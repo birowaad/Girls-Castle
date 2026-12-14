@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import post_button with context %}
+{% block title %}{{ tr(program, 'name') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container split">
+  <div class="main">
+    <a href="{{ url_for('programs.index') }}">← {{ t('nav.programs') }}</a>
+    <h1 style="margin-top:10px">{{ tr(program, 'name') }}</h1>
+    <div class="chips">{% for lv in program.level_list() %}<span class="chip">{{ t('level.' ~ lv) }}</span>{% endfor %}<span class="chip chip-gold">{{ t('programs.weeks', n=program.duration_weeks) }}</span></div>
+    <p class="lead" style="margin-top:14px">{{ tr(program, 'summary') }}</p>
+    <h2>{{ t('programs.objectives') }}</h2>
+    <ul>{% for f in program.focus_list(lang) %}<li>{{ f }}</li>{% endfor %}</ul>
+    <h2>{{ t('programs.batches') }}</h2>
+    {% for b in program.batches if b.status != 'cancelled' %}
+    {% set e = mine.get(b.id) %}
+    <article class="card" style="margin-bottom:14px">
+      <div class="row">
+        <h3 style="margin:0">{{ b.name }}</h3>
+        <span class="chip {% if b.status == 'open' %}chip-gold{% endif %}">{{ t('status.' ~ b.status) }}</span>
+      </div>
+      <p class="muted" style="margin:6px 0">{{ fdate(b.start_date) }} → {{ fdate(b.end_date) }}{% if b.schedule_note %} · {{ b.schedule_note }}{% endif %}</p>
+      {% if b.instructor %}<p style="margin:0"><strong>{{ t('programs.instructor') }}:</strong> {{ b.instructor.display_name }} — <span class="muted">{{ tr(b.instructor, 'bio') }}</span></p>{% endif %}
+      <p style="margin:6px 0"><strong>{{ t('programs.seats') }}:</strong> {{ t('programs.seats_left', n=b.seats_left(), cap=b.capacity) }}</p>
+      {% if e and e.status != 'withdrawn' %}
+        <p><span class="chip">{{ t('enroll.' ~ e.status) }}</span></p>
+        {% if e.status in ('pending', 'active') %}{{ post_button(url_for('programs.withdraw', batch_id=b.id), t('programs.withdraw'), 'btn btn-ghost') }}{% endif %}
+      {% elif b.status in ('open', 'upcoming') %}
+        {% if current_user.is_authenticated %}
+          {% if b.is_full() %}<button class="btn btn-outline" disabled>{{ t('programs.full') }}</button>
+          {% else %}{{ post_button(url_for('programs.enroll', batch_id=b.id), t('programs.enroll'), 'btn btn-primary') }}{% endif %}
+        {% else %}<a class="btn btn-primary" href="{{ url_for('auth.register', program=program.id) }}">{{ t('programs.join_to_enroll') }}</a>{% endif %}
+      {% endif %}
+    </article>
+    {% else %}<p class="muted">{{ t('programs.no_batches') }}</p>{% endfor %}
+  </div>
+  <aside class="side card card-gold" style="align-self:flex-start">
+    <h2>{{ t('programs.how') }}</h2>
+    <ol>{% for i in [1,2,3,4] %}<li>{{ t('programs.how' ~ i) }}</li>{% endfor %}</ol>
+  </aside>
+</div></section>
+{% endblock %}
