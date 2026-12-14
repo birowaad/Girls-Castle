@@ -1,0 +1,73 @@
+import logging
+
+from flask import Flask, render_template, request, redirect, url_for, flash
+
+from config import Config
+from .extensions import db, login_manager, migrate, csrf, limiter
+from . import i18n
+
+
+def create_app(config_class=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+    logging.basicConfig(level=logging.INFO)
+
+    db.init_app(app)
+    login_manager.init_app(app)
+    migrate.init_app(app, db)
+    csrf.init_app(app)
+    limiter.init_app(app)
+    i18n.load_translations(app)
+
+    from . import models  # noqa: F401  (register tables)
+
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        flash(i18n.translate("flash.login_required"), "info")
+        return redirect(url_for("auth.login", next=request.path))
+
+    app.context_processor(i18n.template_helpers)
+
+    import os
+
+    @app.context_processor
+    def photo_helper():
+        folder = os.path.join(app.static_folder, "images")
+        return {"photo_exists": lambda name: os.path.isfile(os.path.join(folder, name))}
+
+    from .main.routes import bp as main_bp
+    from .auth.routes import bp as auth_bp
+    from .programs.routes import bp as programs_bp
+    from .community.routes import bp as community_bp
+    from .member.routes import bp as member_bp
+    from .learning.routes import bp as learning_bp
+    from .admin.routes import bp as admin_bp
+    app.register_blueprint(main_bp)
+    app.register_blueprint(auth_bp, url_prefix="/auth")
+    app.register_blueprint(programs_bp, url_prefix="/programs")
+    app.register_blueprint(community_bp, url_prefix="/community")
+    app.register_blueprint(member_bp, url_prefix="/my-castle")
+    app.register_blueprint(learning_bp, url_prefix="/learning")
+    app.register_blueprint(admin_bp, url_prefix="/admin")
+
+    for code in (401, 403, 404, 413, 429, 500):
+        app.register_error_handler(code, _error_handler(code))
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return resp
+
+    from .cli import register_cli
+    register_cli(app)
+    return app
+
+
+def _error_handler(code):
+    def handler(error):
+        if code == 500:
+            db.session.rollback()
+        return render_template("error.html", code=code), code
+    return handler
