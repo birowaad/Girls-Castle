@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import progress with context %}
+{% block title %}{{ tr(ls, 'title') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="lesson"
+  data-progress="{{ url_for('courses.progress', lesson_id=ls.id) }}" data-done-label="{{ t('lesson.status.completed') }}">
+  <a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }} · {{ p.pct }}%</a>
+  <p style="margin:12px 0 0"><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span> <span class="chip {% if prog and prog.status == 'completed' %}chip-gold{% endif %}" data-status>{{ t('lesson.status.' ~ (prog.status if prog else 'new')) }}</span></p>
+  <h1 style="margin-top:8px">{{ tr(ls, 'title') }}</h1>
+  {% if ls.video_url %}
+    {% set yt = ls.youtube_id() %}
+    <div class="panel" style="padding:10px">
+      {% if yt %}<div style="position:relative;aspect-ratio:16/9"><div id="yt-player" data-video-id="{{ yt }}" style="position:absolute;inset:0;width:100%;height:100%"></div></div>
+      {% elif ls.video_url.lower().split('?')[0].endswith(('.mp4', '.webm')) %}<video data-html5 controls preload="metadata" src="{{ ls.video_url }}" style="width:100%;border-radius:14px"></video>
+      {% else %}<a class="btn btn-outline" href="{{ ls.video_url }}" target="_blank" rel="noopener" data-external>{{ t('lesson.open_video') }}</a>{% endif %}
+    </div>
+    <p class="muted" style="font-size:.9rem">{{ t('lesson.auto_note') }}</p>
+  {% endif %}
+  {% if tr(ls, 'body') %}<div class="panel" style="white-space:pre-line;margin-top:14px">{{ tr(ls, 'body') }}</div>{% endif %}
+  {% if ls.kind == 'task' %}
+  <div class="panel" style="margin-top:14px">
+    <h2>{{ t('lesson.your_work') }}</h2>
+    <form class="form" method="post" action="{{ url_for('courses.submit', lesson_id=ls.id) }}" style="max-width:none">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="submission">{{ t('lesson.submission') }}</label><textarea id="submission" name="submission" required maxlength="5000">{{ prog.submission if prog and prog.submission else '' }}</textarea></div>
+      <button class="btn btn-primary" type="submit">{{ t('lesson.submit') }}</button>
+    </form>
+  </div>
+  {% elif not prog or prog.status != 'completed' %}
+  <form method="post" action="{{ url_for('courses.progress', lesson_id=ls.id) }}" style="margin-top:14px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="completed">
+    <button class="btn btn-outline" type="submit">{{ t('lesson.mark_done') }}</button></form>
+  {% endif %}
+  <div class="row" style="margin-top:22px">
+    {% if prv %}<a href="{{ url_for('courses.lesson', lesson_id=prv.id) }}">← {{ tr(prv, 'title') }}</a>{% else %}<span></span>{% endif %}
+    {% if nxt %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.lesson', lesson_id=nxt.id) }}">{{ tr(nxt, 'title') }} →</a>{% endif %}
+  </div>
+</div></section>
+<script src="{{ url_for('static', filename='js/lesson.js') }}" defer></script>
+{% endblock %}
