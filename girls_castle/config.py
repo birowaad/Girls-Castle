@@ -11,8 +11,10 @@ def _bool(name, default=False):
 
 def _db_url():
     url = os.environ.get("DATABASE_URL") or "sqlite:///" + os.path.join(BASE_DIR, "girls_castle.db")
-    if url.startswith("postgres://"):  # some hosts give the old scheme; SQLAlchemy needs postgresql://
-        url = url.replace("postgres://", "postgresql://", 1)
+    # Render gives "postgres://" or "postgresql://" without a driver; pin the psycopg (v3) driver explicitly.
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg://" + url[len(prefix):]
     return url
 
 
