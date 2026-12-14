@@ -1,0 +1,17 @@
+{
+  "name": "Girls' Castle — قلعة الفتيات",
+  "short_name": "Girls' Castle",
+  "description": "Women-only English speaking community · مجتمع نسائي لتعلّم الإنجليزية",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf6f3",
+  "theme_color": "#800008",
+  "lang": "ar",
+  "dir": "auto",
+  "icons": [
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
