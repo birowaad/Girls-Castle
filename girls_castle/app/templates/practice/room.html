@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import post_button with context %}
+{% from "partials/icons.html" import icon, avatar with context %}
+{% block title %}{{ room.title }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:24px"><div class="container" id="room"
+  data-messages="{{ url_for('practice.messages', room_id=room.id) }}" data-hide="{{ url_for('practice.hide_message', msg_id=0) }}"
+  data-can-manage="{{ 'true' if can_manage else 'false' }}" data-hide-label="{{ t('admin.hide') }}">
+  <div class="row">
+    <div>{% if room.parent %}<a href="{{ url_for('practice.room', room_id=room.parent.id) }}">← {{ room.parent.title }}</a>{% else %}<a href="{{ url_for('practice.index') }}">← {{ t('nav.practice') }}</a>{% endif %}
+      <h1 style="margin:6px 0 0">{{ room.title }}</h1>
+      <p class="muted" style="margin:0">{{ t('practice.host') }}: {{ root.host.full_name }}{% if room.level %} · {{ t('level.' ~ room.level) }}{% endif %}{% if not room.is_open %} · <strong>{{ t('practice.closed') }}</strong>{% endif %}</p></div>
+    {{ post_button(url_for('practice.leave', room_id=room.id), t('practice.leave')) }}
+  </div>
+
+  <div class="split" style="margin-top:18px">
+    <div class="main" style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel">
+        <div class="row"><h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2>
+          <button class="btn btn-primary btn-sm" type="button" data-voice data-src="https://{{ jitsi }}/{{ room.voice_name }}#config.startWithVideoMuted=true&config.startAudioOnly=true&config.prejoinConfig.enabled=false&config.disableDeepLinking=true&userInfo.displayName=%22{{ current_user.full_name|urlencode }}%22">{{ t('practice.join_voice') }}</button></div>
+        <p class="muted" style="margin:6px 0 0">{{ t('practice.voice_note') }}</p>
+        <div data-voice-frame hidden style="margin-top:12px"></div>
+      </div>
+      <div class="panel">
+        <h2>{{ icon('chat') }} {{ t('practice.chat') }}</h2>
+        <div data-log aria-live="polite" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;background:#fdf6f3;border-radius:14px"></div>
+        {% if room.is_open %}
+        <form data-send style="display:flex;gap:8px;margin-top:10px">
+          <label for="msg" class="skip">{{ t('practice.message') }}</label>
+          <input id="msg" name="body" maxlength="1000" autocomplete="off" placeholder="{{ t('practice.message_ph') }}" style="flex:1;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
+          <button class="btn btn-primary" type="submit">{{ t('practice.send') }}</button>
+        </form>{% endif %}
+      </div>
+    </div>
+    <aside class="side" style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel"><h2>{{ t('practice.members') }}</h2><ul class="list" data-members>{% for m in room.members %}<li class="who">{{ avatar(m.user.full_name, 30) }} {{ m.user.full_name }}</li>{% endfor %}</ul></div>
+      {% if not room.parent %}
+      <div class="panel">
+        <h2>{{ t('practice.breakouts') }}</h2>
+        <ul class="list">{% for b in room.breakouts if b.is_open %}<li class="row"><span>{{ b.title }} · {{ b.members|length }}</span><a href="{{ url_for('practice.room', room_id=b.id) }}">{{ t('practice.enter') }}</a></li>{% else %}<li class="muted">{{ t('practice.no_breakouts') }}</li>{% endfor %}</ul>
+        {% if can_manage and room.is_open %}
+        <form method="post" action="{{ url_for('practice.split', room_id=room.id) }}" class="row" style="justify-content:flex-start;margin-top:10px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="count">{{ t('practice.split_into') }}</label>
+          <select id="count" name="count">{% for n in range(2, 7) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select>
+          <button class="btn btn-outline btn-sm" type="submit">{{ t('practice.split') }}</button>
+        </form>
+        <p class="muted" style="font-size:.88rem">{{ t('practice.split_help') }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% if can_manage and room.is_open %}<div class="panel">{{ post_button(url_for('practice.close', room_id=room.id), t('practice.close'), 'btn btn-ruby btn-sm') }}</div>{% endif %}
+    </aside>
+  </div>
+</div></section>
+<script src="{{ url_for('static', filename='js/room.js') }}" defer></script>
+{% endblock %}

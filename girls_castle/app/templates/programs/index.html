@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.programs') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <p class="eyebrow">Programs & Learning Paths</p>
+  <h1>{{ t('programs.title') }}</h1>
+  <p class="lead">{{ t('programs.intro') }}</p>
+  <nav aria-label="{{ t('programs.filter') }}" style="margin-block:20px">
+    <p style="font-weight:700;margin:0 0 8px">{{ t('programs.filter') }}</p>
+    <div class="filters">
+      <a href="{{ url_for('programs.index') }}" {% if not level %}aria-current="true"{% endif %}>{{ t('programs.all_levels') }}</a>
+      {% for lv in levels %}<a href="{{ url_for('programs.index', level=lv) }}" {% if level == lv %}aria-current="true"{% endif %}>{{ t('level.' ~ lv) }}</a>{% endfor %}
+    </div>
+  </nav>
+  <p class="muted" role="status">{{ t('programs.count', n=programs|length) }}</p>
+  <div class="grid">
+    {% for p in programs %}
+    <article class="card {% if p.slug == 'speaking-course' %}card-gold{% endif %}">
+      <div class="chips">{% for lv in p.level_list() %}<span class="chip">{{ t('level.' ~ lv) }}</span>{% endfor %}<span class="chip chip-gold">{{ t('programs.weeks', n=p.duration_weeks) }}</span></div>
+      <h2 style="font-size:1.4rem;margin-top:12px">{{ tr(p, 'name') }}</h2>
+      <p class="muted">{{ tr(p, 'summary') }}</p>
+      {% set ob = p.open_batches() %}
+      <p><strong>{{ t('programs.availability') }}:</strong> {% if ob %}{{ t('programs.open_batches', n=ob|length) }}{% else %}{{ t('programs.no_batches') }}{% endif %}</p>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('programs.detail', slug=p.slug) }}">{{ t('programs.details') }}</a>
+    </article>
+    {% else %}<p class="muted">{{ t('programs.none_level') }}</p>{% endfor %}
+  </div>
+</div></section>
+{% endblock %}

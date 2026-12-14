@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ t('course.report') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <a href="{{ url_for('admin.content', program_id=program.id) }}">← {{ t('course.content') }}</a>
+  <h1 style="margin-top:10px">{{ t('course.report') }} · {{ tr(program, 'name') }}</h1>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ t('auth.full_name') }}</th><th>%</th>{% for ls in lessons %}<th title="{{ tr(ls, 'title') }}">{{ loop.index }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for u in learners %}      {% set ns = namespace(c=0) %}{% for ls in lessons %}{% if grid.get((u.id, ls.id)) and grid[(u.id, ls.id)].status == 'completed' %}{% set ns.c = ns.c + 1 %}{% endif %}{% endfor %}
+      <tr><td>{{ u.full_name }}</td><td><strong>{{ (ns.c / lessons|length * 100)|round|int if lessons else 0 }}%</strong></td>
+      {% for ls in lessons %}{% set r = grid.get((u.id, ls.id)) %}
+        <td title="{{ tr(ls, 'title') }}">{% if r and r.status == 'completed' %}<span class="chip chip-gold">✓</span>{% if r.submission %}<details><summary>{{ t('lesson.view_work') }}</summary><p style="white-space:pre-line;max-width:260px">{{ r.submission }}</p></details>{% endif %}{% elif r %}<span class="chip">…</span>{% else %}—{% endif %}</td>
+      {% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ lessons|length + 2 }}" class="muted">{{ t('admin.no_enrolled') }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <ol class="muted" style="margin-top:14px">{% for ls in lessons %}<li>{{ tr(ls, 'title') }} ({{ t('lesson.kind.' ~ ls.kind) }})</li>{% endfor %}</ol>
+</div></section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <a href="{{ back }}">← {{ t('common.back') }}</a>
+  <h1 style="margin-top:10px">{{ title }}</h1>
+  <form class="form card" method="post" {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+    {{ form.hidden_tag() }}
+    {% for f in form if f.type not in ('CSRFTokenField', 'HiddenField', 'SubmitField') %}
+      {% if f.type == 'DateField' %}{{ field(f, type='date') }}
+      {% elif f.type == 'DateTimeLocalField' %}{{ field(f, type='datetime-local') }}
+      {% elif f.type == 'IntegerField' %}{{ field(f, type='number') }}
+      {% elif f.type == 'FileField' %}{{ field(f, type='file') }}
+      {% else %}{{ field(f) }}{% endif %}
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import illus, icon with context %}
+{% block content %}
+<section class="damask-soft" style="background-position:center 30%">
+  <div class="container" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center;padding-block:64px">
+    <div style="flex:999 1 520px">
+      <p class="eyebrow" style="color:#f3d7a6">{{ t('home.eyebrow') }}</p>
+      <h1 style="color:#fff">{{ t('home.title') }}</h1>
+      <p class="slogan" lang="en" dir="ltr" style="color:#fff">Speak with confidence. <em style="color:#f3d7a6">Shine with every word.</em></p>
+      <p class="lead" style="color:#fbe4e1">{{ t('home.intro') }}</p>
+      <div class="row" style="justify-content:flex-start;margin-top:18px">
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('home.cta_member') }}</a>
+        <a class="btn btn-outline" style="color:#fff;border-color:#f3d7a6" href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a>
+      </div>
+    </div>
+    <div style="flex:1 1 300px;max-width:380px;margin-inline:auto">
+      <img class="poster" src="{{ url_for('static', filename='images/speaking-course.jpg') }}" alt="Speaking Course — Girls' Castle" style="transform:rotate(-2deg)">
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2>{{ t('home.highlights') }}</h2>
+    <div class="grid">
+      {% for key, ic in [('safe','shield'), ('live','mic'), ('levels','crown'), ('telegram','chat')] %}
+      <div class="card"><span class="avatar" style="width:46px;height:46px">{{ icon(ic) }}</span><h3 style="margin-top:12px">{{ t('home.hl.' ~ key) }}</h3><p class="muted">{{ t('home.hl.' ~ key ~ '.text') }}</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <p class="eyebrow">{{ t('home.experience') }}</p>
+    <div class="grid">
+      {% for key in ['speak', 'connect', 'grow'] %}
+      <article class="card">
+        {{ illus(key, t('home.exp.' ~ key)) }}
+        <h3 style="margin-top:16px">{{ t('home.exp.' ~ key) }}</h3>
+        <p class="muted">{{ t('home.exp.' ~ key ~ '.text') }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="row"><h2>{{ t('home.featured') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
+    <div class="course-cards">
+      {% for p in programs %}
+      <article class="course-card">
+        <span class="tag">{% for lv in p.level_list() %}{{ t('level.' ~ lv) }}{% if not loop.last %} · {% endif %}{% endfor %}</span>
+        <h3>{{ tr(p, 'name') }}</h3>
+        <p class="muted" style="margin:0">{{ tr(p, 'summary') }}</p>
+        <a class="btn btn-outline btn-sm" style="align-self:flex-start" href="{{ url_for('programs.detail', slug=p.slug) }}">{{ t('programs.details') }}</a>
+      </article>
+      {% else %}<p class="muted">{{ t('programs.none') }}</p>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <h2>{{ t('home.activities') }}</h2>
+    <div class="grid-2" style="align-items:center">
+      <img class="poster" src="{{ url_for('static', filename='images/english-club.jpg') }}" alt="English Club — {{ t('home.club_alt') }}" loading="lazy" style="max-width:420px;margin-inline:auto">
+      <img class="poster" src="{{ url_for('static', filename='images/knowledge-to-use.jpg') }}" alt="From Knowledge to Use" loading="lazy" style="max-width:420px;margin-inline:auto">
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container split">
+    <div class="main">
+      <h2>{{ t('home.events') }}</h2>
+      {% for s in events %}
+      <div class="event" style="margin-bottom:12px"><div class="datetile"><b>{{ s.starts_at.day }}</b><span>{{ fdate(s.starts_at).split(' ')[1] }}</span></div>
+        <div><strong>{{ s.title }}</strong><div class="muted">{{ tr(s.batch.program, 'name') }} · {{ s.batch.name }} · {{ s.starts_at.strftime('%H:%M') }}</div></div></div>
+      {% else %}<p class="muted">{{ t('home.no_events') }}</p>{% endfor %}
+    </div>
+    {% if challenge %}
+    <aside class="side panel-dark" style="align-self:flex-start">
+      <p class="eyebrow" style="color:#f3d7a6">{{ t('community.challenge') }}</p>
+      <h3>{{ tr(challenge, 'title') }}</h3>
+      <p>{{ tr(challenge, 'prompt') }}</p>
+      <a style="color:#f3d7a6" href="{{ url_for('community.topic', topic_id=challenge.id) }}">{{ t('community.join_in') }}</a>
+    </aside>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <h2>{{ t('home.testimonials') }}</h2>
+    <p class="muted">{{ t('home.testimonials_note') }}</p>
+    <div class="grid">
+      {% for i in [1, 2, 3] %}
+      <figure class="card" style="margin:0"><blockquote style="margin:0">“{{ t('home.quote' ~ i) }}”</blockquote><figcaption class="muted who" style="margin-top:12px"><span class="avatar">{{ icon('heart') }}</span>[{{ t('home.member_name') }}]</figcaption></figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container damask-soft" style="border-radius:28px;padding:44px 24px;text-align:center">
+    <h2 style="color:#fff">{{ t('home.cta_title') }}</h2>
+    <p class="lead" style="margin-inline:auto;color:#fbe4e1">{{ t('home.cta_text') }}</p>
+    <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('home.cta_member') }}</a>
+  </div>
+</section>
+{% endblock %}
