@@ -1,0 +1,120 @@
+from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response
+from flask_login import current_user
+
+from ..extensions import db
+from ..models import Program, DiscussionTopic, Session
+from ..models.base import utcnow
+
+bp = Blueprint("main", __name__)
+
+
+@bp.route("/")
+def home():
+    programs = (Program.query.filter_by(is_published=True)
+                .order_by(Program.sort_order, Program.id).limit(3).all())
+    events = (Session.query.filter(Session.starts_at > utcnow())
+              .order_by(Session.starts_at).limit(3).all())
+    challenge = (DiscussionTopic.query.filter_by(kind="challenge", is_published=True)
+                 .order_by(DiscussionTopic.created_at.desc()).first())
+    return render_template("home.html", programs=programs, events=events, challenge=challenge)
+
+
+@bp.route("/lang/<code>", methods=["POST", "GET"])
+def set_language(code):
+    if code not in current_app.config["LANGUAGES"]:
+        code = current_app.config["DEFAULT_LANGUAGE"]
+    session["lang"] = code
+    if current_user.is_authenticated:
+        current_user.preferred_language = code
+        db.session.commit()
+    target = request.referrer or url_for("main.home")
+    if not target.startswith(request.host_url):  # never redirect off-site
+        target = url_for("main.home")
+    resp = make_response(redirect(target))
+    resp.set_cookie("lang", code, max_age=60 * 60 * 24 * 365, samesite="Lax", httponly=True)
+    return resp
+
+
+@bp.route("/guidelines")
+def guidelines():
+    return render_template("guidelines.html")
+
+
+TELEGRAM_CHANNEL = "https://t.me/+dRCjMq1wELA4YmNk"
+PLANS = [
+    {"code": "basic", "price": 10, "features": ["plan.f.sessions", "plan.f.community", "plan.f.stories"]},
+    {"code": "plus", "price": 12, "features": ["plan.f.sessions", "plan.f.coach", "plan.f.resources", "plan.f.events"], "featured": True},
+    {"code": "premium", "price": 15, "features": ["plan.f.all", "plan.f.feedback", "plan.f.accent", "plan.f.certificate"]},
+]
+
+
+@bp.app_context_processor
+def membership_helpers():
+    info = None
+    if current_user.is_authenticated:
+        kind, left = current_user.access()
+        info = {"kind": kind, "left": left}
+    return {"acc": info, "telegram_channel": TELEGRAM_CHANNEL, "asset_v": current_app.config["ASSET_VERSION"]}
+
+
+@bp.route("/membership")
+def membership():
+    return render_template("membership.html", plans=PLANS)
+
+
+@bp.route("/start")
+def start():
+    return render_template("start.html")
+
+
+@bp.route("/stories")
+def stories():
+    from ..models import Story, STORY_LEVELS
+    level = request.args.get("level")
+    q = Story.query.filter_by(is_published=True)
+    if level in STORY_LEVELS:
+        q = q.filter_by(level=level)
+    else:
+        level = None
+    return render_template("stories/index.html", stories=q.order_by(Story.level, Story.position, Story.id).all(),
+                           levels=STORY_LEVELS, level=level)
+
+
+@bp.route("/stories/<int:story_id>")
+def story(story_id):
+    from ..models import Story
+    st = db.get_or_404(Story, story_id)
+    if not st.is_published:
+        from flask import abort
+        abort(404)
+    same = Story.query.filter(Story.level == st.level, Story.is_published.is_(True), Story.id != st.id).limit(4).all()
+    return render_template("stories/story.html", st=st, more=same)
+
+
+@bp.route("/stories/<int:story_id>/read", methods=["POST"])
+def story_read(story_id):
+    from flask import abort, flash
+    from flask_login import login_required  # noqa: F401
+    from ..forms import ConfirmForm
+    from ..models import Story, ProgressRecord
+    from ..i18n import translate
+    if not current_user.is_authenticated:
+        return redirect(url_for("auth.login", next=url_for("main.story", story_id=story_id)))
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    st = db.get_or_404(Story, story_id)
+    note = f"Story read: {st.title}"[:300]
+    if not ProgressRecord.query.filter_by(user_id=current_user.id, note=note).first():
+        db.session.add(ProgressRecord(user_id=current_user.id, kind="activity", note=note))
+        db.session.commit()
+    flash(translate("stories.marked"), "success")
+    return redirect(url_for("main.story", story_id=st.id))
+
+
+@bp.route("/sw.js")
+def service_worker():
+    """Service worker at the site root so it can keep pages for offline reading."""
+    resp = make_response(render_template("sw.js", v=current_app.config["ASSET_VERSION"]))
+    resp.headers["Content-Type"] = "application/javascript; charset=utf-8"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
