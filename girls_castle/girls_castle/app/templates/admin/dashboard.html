@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.admin') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <h1>{{ t('admin.title') }}</h1>
+  {% include "admin/_nav.html" %}
+  <div class="grid" style="margin-bottom:24px">
+    {% for key in ['members','active_enrollments','programs','open_batches','upcoming_sessions','posts','open_reports','attendance_marks'] %}
+    <div class="card"><div class="stat">{{ stats[key] }}</div><div>{{ t('stats.' ~ key) }}</div></div>
+    {% endfor %}
+  </div>
+  <div class="split">
+    <div class="main card">
+      <div class="row"><h2 style="margin:0">{{ t('admin.batches') }}</h2>{% if current_user.is_staff %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.batch_form') }}">{{ t('admin.new_batch') }}</a>{% endif %}</div>
+      <ul class="list">{% for b in batches %}<li class="row"><a href="{{ url_for('admin.batch_detail', batch_id=b.id) }}">{{ tr(b.program, 'name') }} · {{ b.name }}</a><span class="chip">{{ t('status.' ~ b.status) }}</span></li>{% else %}<li class="muted">{{ t('admin.no_batches') }}</li>{% endfor %}</ul>
+    </div>
+    {% if current_user.is_staff %}
+    <aside class="side card">
+      <h2>{{ t('admin.reports') }}</h2>
+      <ul class="list">
+        <li><a href="{{ url_for('admin.export', kind='members') }}">{{ t('admin.export_members') }}</a></li>
+        <li><a href="{{ url_for('admin.export', kind='enrollments') }}">{{ t('admin.export_enrollments') }}</a></li>
+        <li><a href="{{ url_for('admin.export', kind='attendance') }}">{{ t('admin.export_attendance') }}</a></li>
+      </ul>
+      {% if reports %}<p><a href="{{ url_for('admin.community') }}">{{ t('admin.pending_reports', n=reports) }}</a></p>{% endif %}
+    </aside>
+    {% endif %}
+  </div>
+</div></section>
+{% endblock %}

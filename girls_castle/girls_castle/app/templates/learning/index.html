@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.learning') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <p class="eyebrow">Learning Hub</p>
+  <h1>{{ t('learning.title') }}</h1>
+  <p class="lead">{{ t('learning.intro') }}</p>
+  <nav class="filters" aria-label="{{ t('learning.category') }}" style="margin-block:18px">
+    <a href="{{ url_for('learning.index') }}" {% if not category %}aria-current="true"{% endif %}>{{ t('common.all') }}</a>
+    {% for c in categories %}<a href="{{ url_for('learning.index', category=c) }}" {% if category == c %}aria-current="true"{% endif %}>{{ t('res.' ~ c) }}</a>{% endfor %}
+  </nav>
+  <div class="grid">
+    {% for r in resources %}
+    <article class="card">
+      <span class="chip">{{ t('res.' ~ r.category) }}</span>{% if r.program %} <span class="chip chip-gold">{{ tr(r.program, 'name') }}</span>{% endif %}
+      <h3 style="margin-top:10px">{{ tr(r, 'title') }}</h3>
+      <p class="muted">{{ tr(r, 'description') }}</p>
+      {% if r.file_path %}<a class="btn btn-outline btn-sm" href="{{ url_for('learning.download', resource_id=r.id) }}">{{ t('learning.download') }}</a>{% endif %}
+      {% if r.external_url %}<a class="btn btn-ghost" href="{{ r.external_url }}" target="_blank" rel="noopener">{{ t('learning.open_link') }}</a>{% endif %}
+    </article>
+    {% else %}<p class="muted">{{ t('learning.none') }}</p>{% endfor %}
+  </div>
+</div></section>
+{% endblock %}
