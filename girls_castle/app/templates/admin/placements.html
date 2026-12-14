@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin.placements') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <h1>{{ t('admin.placements') }}</h1>
+  {% include "admin/_nav.html" %}
+  <p class="muted">{{ t('placement.review_help') }}</p>
+  <div class="chips" style="margin:8px 0 18px">
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'submitted' else 'btn-outline' }}" href="{{ url_for('admin.placements', status='submitted') }}">{{ t('placement.filter.submitted') }} ({{ pending }})</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'confirmed' else 'btn-outline' }}" href="{{ url_for('admin.placements', status='confirmed') }}">{{ t('placement.filter.confirmed') }}</a>
+    <a class="btn btn-sm {{ 'btn-primary' if status == 'all' else 'btn-outline' }}" href="{{ url_for('admin.placements', status='all') }}">{{ t('placement.filter.all') }}</a>
+  </div>
+
+  {% for a in rows %}{% set d = details[a.id] %}{% set rec = d.get('speech_recognised') %}{% set w = weights if rec else weights_nt %}{% set rb = a.rubric() %}
+  <article class="panel pl-card" id="p{{ a.id }}" style="margin-bottom:16px">
+    <div class="row"><div><strong>{{ a.user.full_name }}</strong> · {{ fdate(a.created_at, True) }}</div>
+      <div class="chips">
+        {% if a.status == 'confirmed' %}<span class="chip">{{ t('placement.confirmed_as') }} {{ t('level.' ~ a.confirmed_level) }}</span>
+        {% else %}<span class="chip chip-gold">{{ t('placement.status.submitted') }}</span>{% endif %}
+      </div></div>
+
+    <div class="pl-scores">
+      <div><span>{{ t('placement.part1') }}</span><strong>{{ a.quiz_score }}</strong><small>{{ w.quiz }}%</small></div>
+      <div><span>{{ t('placement.auto_speaking') }}</span><strong>{{ a.speaking_score if rec else '—' }}</strong><small>{{ w.auto_speaking }}%</small></div>
+      <div><span>{{ t('placement.trainer_score') }}</span><strong data-pl-trainer>{{ a.trainer_score if a.trainer_score is not none else '—' }}</strong><small>{{ w.trainer }}%</small></div>
+      <div class="pl-final"><span>{{ t('placement.final_score') }}</span><strong data-pl-final>{{ a.final_score if a.final_score is not none else '—' }}</strong><small data-pl-level>{% if a.final_score is not none %}{{ t('level.' ~ (a.confirmed_level or 'A1-A2')) }}{% endif %}</small></div>
+    </div>
+    {% if not rec %}<p class="muted" style="font-size:.9rem;margin:6px 0 0">{{ t('placement.no_transcript_weights') }}</p>{% endif %}
+
+    <details {% if a.status != 'confirmed' %}open{% endif %} style="margin-top:12px"><summary><strong>{{ t('placement.listen_first') }}</strong></summary>
+      {% for item in d.get('tasks', []) %}
+      <div class="pl-task">
+        <div><strong>#{{ loop.index }}</strong>{% if rec %} · {{ t('placement.auto_short') }} {{ item.score }}/100 · {{ item.words }} {{ t('placement.words') }} · {{ item.wpm }} {{ t('placement.wpm') }}{% endif %}</div>
+        {% if item.transcript %}<p dir="ltr" lang="en" class="muted" style="text-align:left;margin:4px 0">“{{ item.transcript }}”</p>{% endif %}
+        {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}<audio controls preload="none" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%"></audio>
+        {% else %}<p class="muted">{{ t('placement.no_audio') }}</p>{% endif %}
+      </div>{% endfor %}
+    </details>
+
+    <form method="post" action="{{ url_for('admin.confirm_placement', attempt_id=a.id) }}" class="pl-form" data-pl
+          data-quiz="{{ a.quiz_score }}" data-auto="{{ a.speaking_score if rec else 0 }}" data-wq="{{ w.quiz }}" data-wa="{{ w.auto_speaking }}" data-wt="{{ w.trainer }}"
+          data-levels='{{ {"A1-A2": t("level.A1-A2"), "B1-B2": t("level.B1-B2"), "B2-C1": t("level.B2-C1")}|tojson }}'>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3 style="margin:14px 0 6px">{{ t('placement.trainer_review') }}</h3>
+      <p class="muted" style="margin:0 0 10px;font-size:.9rem">{{ t('placement.rubric_scale') }}</p>
+      <div class="pl-rubric">
+        {% for c in rubric %}
+        <label>{{ t('placement.rubric.' ~ c) }}<small class="muted">{{ t('placement.rubric.' ~ c ~ '_help') }}</small>
+          <select name="{{ c }}" required>
+            <option value="">—</option>
+            {% for n in range(1, 6) %}<option value="{{ n }}" {% if rb.get(c) == n %}selected{% endif %}>{{ n }} · {{ t('placement.scale.' ~ n) }}</option>{% endfor %}
+          </select></label>
+        {% endfor %}
+      </div>
+      <label style="display:block;margin-top:10px">{{ t('placement.comment') }}
+        <textarea name="comment" rows="2" maxlength="2000" placeholder="{{ t('placement.comment_ph') }}" style="width:100%">{{ a.trainer_comment or '' }}</textarea></label>
+      <div class="row" style="justify-content:flex-start;margin-top:10px">
+        <label for="lv-{{ a.id }}">{{ t('placement.confirm_level') }}</label>
+        <select id="lv-{{ a.id }}" name="level">
+          <option value="auto">{{ t('placement.level_auto') }}</option>
+          {% for lv in ['A1-A2','B1-B2','B2-C1'] %}<option value="{{ lv }}" {% if overrides.get(a.id) == lv %}selected{% endif %}>{{ t('level.' ~ lv) }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary btn-sm" type="submit">{{ t('placement.save_review') }}</button>
+      </div>
+      {% if a.reviewer %}<p class="muted" style="font-size:.88rem;margin:8px 0 0">{{ t('placement.reviewed_by') }} {{ a.reviewer.full_name }} · {{ fdate(a.reviewed_at, True) }}</p>{% endif %}
+    </form>
+  </article>
+  {% else %}<p class="muted">{{ t('admin.no_placements') }}</p>{% endfor %}
+</div></section>
+<script>
+// Live preview of the trainer score and the final score while the trainer fills the rubric.
+document.querySelectorAll("[data-pl]").forEach(function (f) {
+  var card = f.closest(".pl-card"), L = JSON.parse(f.dataset.levels);
+  function level(x) { return x >= 72 ? "B2-C1" : (x >= 40 ? "B1-B2" : "A1-A2"); }
+  function update() {
+    var vals = Array.prototype.map.call(f.querySelectorAll(".pl-rubric select"), function (s) { return parseInt(s.value, 10); });
+    if (vals.some(isNaN)) return;
+    var tr = Math.round(vals.reduce(function (a, b) { return a + b; }, 0) / (5 * vals.length) * 100);
+    var fin = Math.round((+f.dataset.quiz * +f.dataset.wq + +f.dataset.auto * +f.dataset.wa + tr * +f.dataset.wt) / 100);
+    card.querySelector("[data-pl-trainer]").textContent = tr;
+    card.querySelector("[data-pl-final]").textContent = fin;
+    card.querySelector("[data-pl-level]").textContent = L[level(fin)];
+  }
+  f.addEventListener("change", update);
+});
+</script>
+{% endblock %}

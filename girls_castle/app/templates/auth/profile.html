@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field with context %}
+{% block title %}{{ t('auth.profile') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container split">
+  <div class="main">
+    <h1>{{ t('auth.profile') }}</h1>
+    <form class="form" method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.full_name) }}{{ field(form.country) }}{{ field(form.preferred_language) }}
+      {{ field(form.telegram_username) }}{{ field(form.goals) }}{{ field(form.weekly_goal_sessions, type='number') }}{{ field(form.bio) }}
+      <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+    </form>
+  </div>
+  <aside class="side card" style="align-self:flex-start">
+    <h2>{{ t('auth.account') }}</h2>
+    <p><strong>{{ t('auth.email') }}:</strong> {{ current_user.email }}</p>
+    <p><strong>{{ t('auth.level') }}:</strong> {{ t('level.' ~ (current_user.profile.english_level or 'A1-A2')) }}</p>
+    <p class="muted">{{ t('auth.level_change_note') }}</p>
+    <a href="{{ url_for('auth.reset_request') }}">{{ t('auth.change_password') }}</a>
+  </aside>
+</div></section>
+{% endblock %}

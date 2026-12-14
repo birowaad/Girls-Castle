@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, progress, post_button, notif_text with context %}
+{% from "partials/icons.html" import icon, avatar, illus with context %}
+{% block title %}{{ t('nav.my_castle') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container shell">
+  <nav class="rail" aria-label="My Castle">
+    <a href="{{ url_for('member.dashboard') }}" aria-current="page" aria-label="{{ t('nav.my_castle') }}">{{ icon('home') }}</a>
+    <a href="{{ url_for('programs.index') }}" aria-label="{{ t('nav.programs') }}">{{ icon('book') }}</a>
+    <a href="#sessions" aria-label="{{ t('member.upcoming') }}">{{ icon('calendar') }}</a>
+    <a href="{{ url_for('community.index') }}" aria-label="{{ t('nav.community') }}">{{ icon('chat') }}</a>
+    <a href="{{ url_for('learning.index') }}" aria-label="{{ t('nav.learning') }}">{{ icon('star') }}</a>
+    <a href="{{ url_for('practice.index') }}" aria-label="{{ t('nav.practice') }}">{{ icon('mic') }}</a>
+    <a href="{{ url_for('main.stories') }}" aria-label="{{ t('nav.stories') }}">{{ icon('book') }}</a>
+    <a href="#notifications" aria-label="{{ t('member.notifications') }}">{{ icon('bell') }}</a>
+    <a href="{{ url_for('auth.profile') }}" aria-label="{{ t('auth.profile') }}">{{ icon('user') }}</a>
+  </nav>
+
+  <div class="shell-main">
+    <div class="greet">
+      <div class="who">
+        {{ avatar(current_user.full_name, 52) }}
+        <div><p class="eyebrow" style="margin:0">My Castle</p><h1>{{ t(greeting, name=current_user.first_name) }}</h1></div>
+      </div>
+      <span class="tag" style="align-self:center">{{ t('level.' ~ (current_user.profile.english_level if current_user.profile else 'A1-A2')) }}</span>
+    </div>
+
+    {% if acc and acc.kind in ('trial', 'guest') %}
+    <div class="panel card-gold">
+      <h2 style="margin-top:0">{{ t('start.title') }}</h2>
+      <p>{% if acc.kind == 'trial' %}{{ t('membership.trial_left', n=acc.left) }}{% else %}{{ t('membership.trial_over') }}{% endif %}</p>
+      <div class="chips">
+        <a class="chip" href="{{ url_for('placement.test') }}">{{ t('start.level') }}</a>
+        <a class="chip" href="{{ url_for('main.stories') }}">{{ t('start.stories') }}</a>
+        <a class="chip" href="{{ url_for('events.index') }}">{{ t('start.thursday') }}</a>
+        <a class="chip chip-gold" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
+      </div>
+    </div>
+    {% endif %}
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">
+      <div class="panel"><div class="stat">{{ s.attended }}</div><div>{{ t('member.attended') }}</div></div>
+      <div class="panel"><div class="stat">{{ s.attendance_rate }}%</div><div>{{ t('member.attendance_rate') }}</div><small class="muted">{{ t('member.of_sessions', n=s.past_sessions) }}</small></div>
+      <div class="panel"><div class="stat">{{ s.week_done }}/{{ s.week_goal }}</div><div>{{ t('member.weekly_goal') }}</div>{{ progress(s.week_pct, t('member.weekly_goal')) }}</div>
+      <div class="panel"><div class="stat">{{ s.posts + s.comments }}</div><div>{{ t('member.community_activity') }}</div></div>
+    </div>
+
+    <div>
+      <div class="row"><h2 style="margin:0">{{ t('member.my_programs') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
+      <div class="course-cards" style="margin-top:12px">
+        {% for b in s.batches %}
+        <article class="course-card">
+          <span class="tag">{{ t('enroll.' ~ b.enrollment.status) }}</span>
+          <h3>{{ tr(b.batch.program, 'name') }} · {{ b.batch.name }}</h3>
+          <div class="row" style="font-size:.9rem"><span>{{ t('member.progress') }}</span><span>{{ t('member.sessions_done', done=b.done, total=b.total) }}</span></div>
+          {{ progress(b.pct, tr(b.batch.program, 'name')) }}
+          <div class="row"><span class="who">{{ avatar(b.batch.instructor.display_name if b.batch.instructor else '?', 30) }}<small>{{ b.batch.instructor.display_name if b.batch.instructor else '—' }}</small></span>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('programs.detail', slug=b.batch.program.slug) }}">{{ t('member.continue') }}</a></div>
+        </article>
+        {% else %}<div class="panel"><p class="muted" style="margin:0">{{ t('member.no_programs') }} <a href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a></p></div>{% endfor %}
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>{{ t('course.my_courses') }}</h2>
+        {% for c in courses %}
+        <div style="margin-bottom:14px"><div class="row"><strong>{{ tr(c.program, 'name') }}</strong><span>{{ t('course.done_of', done=c.done, total=c.total) }}</span></div>
+          {{ progress(c.pct, tr(c.program, 'name')) }}
+          <a class="btn btn-outline btn-sm" style="margin-top:8px" href="{{ url_for('courses.course', slug=c.program.slug) }}">{{ t('member.continue') }}</a>
+          <a class="btn btn-primary btn-sm" style="margin-top:8px" href="{{ url_for('coach.page', slug=c.program.slug) }}">{{ icon('chat') }} {{ t('coach.open') }}</a></div>
+        {% else %}<p class="muted">{{ t('course.none_yet') }}</p>{% endfor %}
+      </div>
+      <div class="panel">
+        <h2>{{ t('placement.title') }}</h2>
+        {% if placement %}
+          <p>{{ t('placement.suggested') }}: <strong>{{ t('level.' ~ (placement.confirmed_level or placement.suggested_level)) }}</strong>
+            <span class="chip">{{ t('placement.status.' ~ placement.status) }}</span></p>
+          <a href="{{ url_for('placement.result', attempt_id=placement.id) }}">{{ t('placement.see_result') }}</a> · <a href="{{ url_for('placement.test') }}">{{ t('placement.retake') }}</a>
+        {% else %}
+          <p class="muted">{{ t('placement.dashboard_cta') }}</p>
+          <a class="btn btn-primary" href="{{ url_for('placement.test') }}">{{ icon('mic') }} {{ t('placement.start') }}</a>
+        {% endif %}
+        <h2 style="margin-top:18px">{{ t('events.my_events') }}</h2>
+        <ul class="list">{% for ev in my_events %}<li class="row"><a href="{{ url_for('events.detail', event_id=ev.id) }}">{{ ev.title }}</a><span class="chip chip-gold">{{ fdate(ev.starts_at, True) }}</span></li>{% else %}<li class="muted">{{ t('events.none_mine') }} <a href="{{ url_for('events.index') }}">{{ t('nav.events') }}</a></li>{% endfor %}</ul>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="main panel" id="sessions">
+        <h2>{{ t('member.upcoming') }}</h2>
+        {% if s.upcoming %}
+        <div class="table-wrap"><table class="lesson-table">
+          <thead><tr><th>{{ t('admin.session') }}</th><th>{{ t('programs.instructor') }}</th><th>{{ t('admin.starts_at') }}</th><th></th></tr></thead>
+          <tbody>{% for ss in s.upcoming %}
+            <tr><td><strong>{{ ss.title }}</strong><div class="muted" style="font-size:.85rem">{{ tr(ss.batch.program, 'name') }} · {{ ss.batch.name }}</div></td>
+              <td><span class="who">{{ avatar(ss.batch.instructor.display_name if ss.batch.instructor else '?', 30) }}{{ ss.batch.instructor.display_name if ss.batch.instructor else '—' }}</span></td>
+              <td>{{ fdate(ss.starts_at, True) }}</td>
+              <td>{% if ss.meeting_url %}<a class="btn btn-primary btn-sm" href="{{ ss.meeting_url }}" target="_blank" rel="noopener">{{ t('member.join_meet') }}</a>{% endif %}</td></tr>
+          {% endfor %}</tbody></table></div>
+        {% else %}<p class="muted">{{ t('member.no_upcoming') }}</p>{% endif %}
+      </div>
+      <aside class="side panel-dark">
+        {% if suggestion %}
+        <p style="margin:0;color:#f3d7a6">{{ t('member.suggested') }}</p>
+        <span class="tag" style="background:var(--gold);color:var(--burgundy-dark);margin-top:10px;display:inline-block">{% for lv in suggestion.level_list() %}{{ t('level.' ~ lv) }} {% endfor %}</span>
+        <h3 style="margin-top:12px">{{ tr(suggestion, 'name') }}</h3>
+        <p>{{ tr(suggestion, 'summary') }}</p>
+        <a class="btn btn-primary" style="width:100%" href="{{ url_for('programs.detail', slug=suggestion.slug) }}">{{ t('member.more_details') }}</a>
+        {% else %}
+        {{ illus('grow', t('home.exp.grow')) }}
+        <h3 style="margin-top:14px">{{ t('home.exp.grow') }}</h3><p>{{ t('home.exp.grow.text') }}</p>
+        {% endif %}
+      </aside>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <h2>{{ t('member.log_activity') }}</h2>
+        <form class="form" method="post" action="{{ url_for('member.log_activity') }}" style="max-width:none" novalidate>
+          {{ progress_form.hidden_tag() }}{{ field(progress_form.kind) }}{{ field(progress_form.note) }}
+          <button class="btn btn-outline" type="submit">{{ t('common.save') }}</button>
+        </form>
+        <p class="muted">{{ t('member.activities_n', n=s.activities) }}</p>
+      </div>
+      <div class="panel">
+        <h2>{{ t('member.feedback') }}</h2>
+        {% for f in s.feedback %}
+        <div style="margin-bottom:12px"><div class="chips"><span class="chip">{{ t('feedback.fluency') }} {{ f.fluency }}/5</span><span class="chip">{{ t('feedback.vocabulary') }} {{ f.vocabulary }}/5</span><span class="chip">{{ t('feedback.confidence') }} {{ f.confidence }}/5</span></div>
+          {% if f.comment %}<p style="margin:6px 0">{{ f.comment }}</p>{% endif %}<small class="muted">{{ f.author.full_name }} · {{ fdate(f.created_at) }}</small></div>
+        {% else %}<p class="muted">{{ t('member.no_feedback') }}</p>{% endfor %}
+      </div>
+      <div class="panel" id="notifications">
+        <div class="row"><h2 style="margin:0">{{ t('member.notifications') }}</h2>{% if s.unread %}<span class="chip">{{ s.unread }}</span>{% endif %}</div>
+        <ul class="list">{% for n in s.notifications %}<li {% if not n.is_read %}style="font-weight:700"{% endif %}>{% if n.link %}<a href="{{ n.link }}">{{ notif_text(n) }}</a>{% else %}{{ notif_text(n) }}{% endif %}<div class="muted" style="font-weight:400;font-size:.85rem">{{ fdate(n.created_at) }}</div></li>{% else %}<li class="muted">{{ t('member.no_notifications') }}</li>{% endfor %}</ul>
+        {% if s.unread %}{{ post_button(url_for('member.read_notifications'), t('member.mark_read'), 'btn btn-ghost') }}{% endif %}
+      </div>
+      <div class="panel">
+        <h2>{{ t('member.achievements') }}</h2>
+        <div class="chips">{% for ma in s.achievements %}<span class="chip chip-gold" title="{{ tr(ma.achievement, 'description') }}">{{ icon('crown') }} {{ tr(ma.achievement, 'name') }}</span>{% else %}<span class="muted">{{ t('member.no_achievements') }}</span>{% endfor %}</div>
+        <h2 style="margin-top:18px">{{ t('member.certificates') }}</h2>
+        <ul class="list">{% for c in s.certificates %}<li><a href="{{ url_for('member.certificate', code=c.code) }}">{{ tr(c.batch.program, 'name') }} · {{ c.batch.name }}</a></li>{% else %}<li class="muted">{{ t('member.no_certificates') }}</li>{% endfor %}</ul>
+      </div>
+      <div class="panel">
+        <h2>{{ t('nav.learning') }}</h2>
+        <ul class="list">{% for r in s.resources %}<li>{{ tr(r, 'title') }} <span class="chip">{{ t('res.' ~ r.category) }}</span></li>{% else %}<li class="muted">{{ t('learning.none') }}</li>{% endfor %}</ul>
+        <a href="{{ url_for('learning.index') }}">{{ t('common.see_all') }}</a>
+      </div>
+    </div>
+  </div>
+</div></section>
+{% endblock %}
