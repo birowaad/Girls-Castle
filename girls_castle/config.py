@@ -32,9 +32,32 @@ class Config:
     REMEMBER_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10 MB uploads
     # Static files carry ?v=ASSET_VERSION, so phones can keep them for a week; bump the version to refresh them.
-    ASSET_VERSION = "2026.12.15e"
+    ASSET_VERSION = "2026.12.15h"
     SEND_FILE_MAX_AGE_DEFAULT = 7 * 24 * 3600
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.join(BASE_DIR, "instance", "uploads")  # outside /static: served only via permission-checked routes
+    # ---- course media (videos, voice notes, PDFs) kept on the platform instead of Telegram ----
+    # Files go to UPLOAD_FOLDER/course on the server disk, or to Cloudflare R2 when the four R2_* values are set
+    # (recommended for videos: 10 GB free, no download fees). Admins upload in small chunks, so big videos work.
+    MEDIA_MAX_MB = int(os.environ.get("MEDIA_MAX_MB", "1500"))          # largest single file
+    MEDIA_CHUNK_MB = 4                                                     # small pieces survive weak connections; below MAX_CONTENT_LENGTH
+    MEDIA_TMP = os.environ.get("MEDIA_TMP")                                # default: UPLOAD_FOLDER/_parts
+    MEDIA_PDF_MAX_PAGES = int(os.environ.get("MEDIA_PDF_MAX_PAGES", "200"))
+    MEDIA_LINK_MINUTES = 180                                               # life of an R2 viewing link
+    R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID")
+    R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID")
+    R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY")
+    R2_BUCKET = os.environ.get("R2_BUCKET")
+    R2_ENDPOINT = os.environ.get("R2_ENDPOINT")                            # optional override
+    # ---- founding members (launch offer) ----
+    # Until FOUNDING_UNTIL (end of that day, UTC) a member whose share link is opened by FOUNDING_VISITS different
+    # people becomes a founding member: FOUNDING_DAYS of full access, a profile badge, FOUNDING_DISCOUNT % off every
+    # plan for good, and a line on her certificates.
+    FOUNDING_UNTIL = os.environ.get("FOUNDING_UNTIL", "2027-01-29")
+    FOUNDING_VISITS = int(os.environ.get("FOUNDING_VISITS", "3"))
+    FOUNDING_DAYS = int(os.environ.get("FOUNDING_DAYS", "183"))
+    FOUNDING_DISCOUNT = int(os.environ.get("FOUNDING_DISCOUNT", "20"))
+    # Render (and most hosts) sit behind one proxy: trust its X-Forwarded-For so visitors and rate limits use real addresses
+    PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "1" if os.environ.get("RENDER") else "0"))
     ALLOWED_UPLOADS = {"pdf", "docx", "pptx", "png", "jpg", "jpeg", "mp3", "m4a", "webm", "ogg", "wav", "mp4"}
     # Voice rooms. "builtin" = audio-only WebRTC inside the platform (no time limit, low data use).
     # "jitsi" = embed a self-hosted / JaaS Jitsi domain instead (the public meet.jit.si cuts embedded calls after 5 min).

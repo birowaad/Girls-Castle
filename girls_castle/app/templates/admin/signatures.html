@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ t('sig.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <h1>{{ t('sig.title') }}</h1>
+  {% include "admin/_nav.html" %}
+  <p class="muted">{{ t('sig.intro') }}</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    {% for ins in instructors %}
+    <article class="panel" id="ins{{ ins.id }}">
+      <div class="row"><h2 style="margin:0">{{ ins.display_name }}</h2>{% if ins.is_founder %}<span class="chip chip-gold">{{ t('sig.founder') }}</span>{% endif %}</div>
+      <div class="sig-preview">{% if ins.has_signature %}<img src="{{ url_for('admin.signature_image', instructor_id=ins.id) }}?v={{ ins.signature_at.timestamp()|int }}" alt="{{ t('sig.current', name=ins.display_name) }}">
+        {% else %}<span class="muted">{{ t('sig.none') }}</span>{% endif %}</div>
+      {% if ins.has_signature %}<p class="muted" style="font-size:.85rem">{{ t('sig.updated', date=fdate(ins.signature_at)) }}</p>{% endif %}
+      <form class="form" method="post" enctype="multipart/form-data" style="max-width:none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="upload"><input type="hidden" name="instructor_id" value="{{ ins.id }}">
+        <div class="field"><label for="sig{{ ins.id }}">{{ t('sig.file') }}</label><input id="sig{{ ins.id }}" type="file" name="signature" accept="image/png,image/jpeg,image/webp" required>
+          <small class="muted">{{ t('sig.file_help') }}</small></div>
+        <label class="check"><input type="checkbox" name="consent" value="1" required><span>{{ t('sig.consent', name=ins.display_name) }}</span></label>
+        <button class="btn btn-primary" type="submit">{{ t('sig.save') }}</button>
+      </form>
+      <div class="chips" style="margin-top:10px">
+        {% if ins.has_signature %}<form class="inline" method="post" onsubmit="return confirm('{{ t('admin.confirm_delete') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="remove"><input type="hidden" name="instructor_id" value="{{ ins.id }}"><button class="btn btn-ghost btn-sm" type="submit">{{ t('sig.remove') }}</button></form>{% endif %}
+        {% if is_staff and not ins.is_founder %}<form class="inline" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="founder"><input type="hidden" name="instructor_id" value="{{ ins.id }}"><button class="btn btn-ghost btn-sm" type="submit">{{ t('sig.make_founder') }}</button></form>{% endif %}
+      </div>
+    </article>
+    {% else %}<p class="panel muted">{{ t('sig.no_instructors') }}</p>{% endfor %}
+  </div>
+  {% if is_staff and programs %}
+  <div class="panel" style="margin-top:20px"><h2>{{ t('sig.leads') }}</h2><p class="muted">{{ t('sig.leads_help') }}</p>
+    <div class="table-wrap"><table><tbody>{% for p in programs %}<tr><td>{{ tr(p, 'name') }}</td><td>
+      <form class="inline" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lead"><input type="hidden" name="program_id" value="{{ p.id }}">
+        <select name="instructor_id" aria-label="{{ t('sig.lead_for', course=tr(p, 'name')) }}" onchange="this.form.submit()"><option value="0">—</option>
+          {% for ins in all_instructors %}<option value="{{ ins.id }}" {% if p.lead_instructor_id == ins.id %}selected{% endif %}>{{ ins.display_name }}</option>{% endfor %}</select>
+        <noscript><button class="btn btn-ghost btn-sm" type="submit">{{ t('common.save') }}</button></noscript></form></td></tr>{% endfor %}</tbody></table></div></div>
+  {% endif %}
+</div></section>
+{% endblock %}

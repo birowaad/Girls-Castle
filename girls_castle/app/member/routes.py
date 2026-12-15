@@ -50,7 +50,19 @@ def dashboard():
     return render_template("member/dashboard.html", s=stats, progress_form=ProgressForm(), confirm=ConfirmForm(),
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
-                           can_review=_can_review(current_user), my_review=my_review)
+                           can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user))
+
+
+def _founding_card(user):
+    """Dashboard card for the launch offer: shown while it is open (and to founding members)."""
+    from flask import current_app
+    from ..founding import is_open, eligible, visit_count
+    if user.is_founding:
+        return {"state": "member"}
+    if not is_open() or not eligible(user):
+        return None
+    return {"state": "open", "visits": visit_count(user) if user.ref_code else 0,
+            "need": current_app.config["FOUNDING_VISITS"], "days": current_app.config["FOUNDING_DAYS"] // 30}
 
 
 # ---------------------------------------------------------------- rate the platform
@@ -63,6 +75,26 @@ def _can_review(user):
     if user.is_staff or user.has_role("trainer"):
         return False          # staff can't rate their own platform
     return bool(user.created_at and user.created_at <= utcnow() - timedelta(days=REVIEW_MIN_DAYS))
+
+
+@bp.route("/founding")
+@login_required
+def founding():
+    """Her share link, how many people opened it, and what a founding member gets."""
+    from datetime import timedelta
+    from flask import current_app
+    from ..founding import ensure_code, visit_count, is_open, window_end, eligible
+    from ..models.base import utcnow
+    staff = current_user.is_staff or current_user.has_role("trainer")
+    code = None if staff else ensure_code(current_user)
+    end = window_end()
+    cfg = current_app.config
+    return render_template("member/founding.html", code=code, staff=staff,
+                           link=url_for("main.referral", code=code, _external=True) if code else None,
+                           visits=visit_count(current_user) if code else 0, need=cfg["FOUNDING_VISITS"],
+                           open=is_open(), last_day=(end - timedelta(days=1)) if end else None,
+                           eligible=eligible(current_user), days=cfg["FOUNDING_DAYS"], discount=cfg["FOUNDING_DISCOUNT"],
+                           now=utcnow())
 
 
 @bp.route("/review", methods=["GET", "POST"])
@@ -198,7 +230,7 @@ def directory():
                            friends_n=len(friends), confirm=ConfirmForm())
 
 
-BADGE_ORDER = ["first_session", "active_participant", "consistency_champion", "discussion_contributor",
+BADGE_ORDER = ["founding_member", "first_session", "active_participant", "consistency_champion", "discussion_contributor",
                "learning_milestone", "speaking_confidence"]
 BADGE_TARGET = {"first_session": ("attended", 1), "active_participant": ("attended", 5), "consistency_champion": ("attended", 10),
                 "discussion_contributor": ("talk", 5), "learning_milestone": ("activities", 10)}
@@ -230,6 +262,10 @@ def _profile_data(user, private):
         a = all_ach.get(code)
         if not a:
             continue
+        if code == "founding_member" and not owned.get(code):
+            from ..founding import is_open
+            if not is_open():
+                continue      # the launch offer is over: nothing left to earn here
         tgt = BADGE_TARGET.get(code)
         badges.append({"code": code, "a": a, "earned": owned.get(code),
                        "have": min(stats[tgt[0]], tgt[1]) if tgt else None, "need": tgt[1] if tgt else None})

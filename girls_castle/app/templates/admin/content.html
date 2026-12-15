@@ -47,6 +47,22 @@
     </table></div>
     {% elif sched and not sched.errors %}<p class="muted">{{ t('sched.nothing') }}</p>{% endif %}
   </details>
+  <details class="panel" id="telegram" style="margin-bottom:20px" {% if not program.modules %}open{% endif %}>
+    <summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{ t('tgi.title') }}</h2></summary>
+    <p class="muted" style="margin-top:8px">{{ t('tgi.intro') }}</p>
+    <ol class="steps-list">
+      <li>{{ t('tgi.step1') }}</li><li>{{ t('tgi.step2') }}</li><li>{{ t('tgi.step3') }}</li><li>{{ t('tgi.step4') }}</li>
+    </ol>
+    <form class="form" method="post" action="{{ url_for('admin.telegram_upload', program_id=program.id) }}" enctype="multipart/form-data" style="max-width:none">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label for="tg-json">{{ t('tgi.json_label') }}</label><input id="tg-json" type="file" name="export" accept=".json,application/json" required></div>
+      <button class="btn btn-primary" type="submit">{{ t('tgi.read') }}</button>
+    </form>
+    {% if imports %}<h3 style="margin-top:16px">{{ t('tgi.previous') }}</h3>
+    <ul class="list">{% for im in imports %}<li class="row"><span>{{ im.channel_name or '—' }} · {{ fdate(im.created_at) }}{% if im.status == 'created' %} · {{ t('tgi.n_lessons', n=im.lessons_created) }}{% endif %}</span>
+      <a href="{{ url_for('admin.telegram_media', import_id=im.id) if im.status == 'created' else url_for('admin.telegram_preview', import_id=im.id) }}">{{ t('tgi.continue') if im.status == 'created' else t('tgi.review') }}</a></li>{% endfor %}</ul>{% endif %}
+    <p class="muted" style="font-size:.88rem;margin-bottom:0">{{ t('media.where', place=storage_name or t('media.server_disk')) }}</p>
+  </details>
   <div class="split">
     <div class="main">
       {% for m in program.modules %}
@@ -54,7 +70,7 @@
         <div class="row"><h2 style="margin:0">{{ m.position }}. {{ tr(m, 'title') }}</h2>
           <form method="post" onsubmit="return confirm('{{ t('admin.confirm_delete') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_module"><input type="hidden" name="module_id" value="{{ m.id }}"><button class="btn btn-ghost" type="submit">{{ t('common.delete') }}</button></form></div>
         <ul class="list">{% for ls in m.lessons %}
-          <li class="row"><span>{{ ls.position }}. {{ tr(ls, 'title') }} <span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span>{% if ls.video_url %} <span class="chip chip-gold">{{ t('lesson.has_video') }}</span>{% endif %}{% if not ls.is_released() %} <span class="chip">{{ t('lesson.scheduled', date=fdate(ls.publish_at, True)) }}</span>{% endif %}</span>
+          <li class="row"><span>{{ ls.position }}. {{ tr(ls, 'title') }} <span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span>{% if ls.video_url %} <span class="chip chip-gold">{{ t('lesson.has_video') }}</span>{% endif %}{% if ls.files %} <span class="chip">{{ t('media.n_files', n=ls.files|length) }}{% set waiting = ls.files|rejectattr('status', 'equalto', 'ready')|list %}{% if waiting %} · {{ t('media.n_waiting', n=waiting|length) }}{% endif %}</span>{% endif %}{% if ls.is_held() %} <span class="chip">{{ t('lesson.held') }}</span>{% endif %}{% if not ls.is_released() and not ls.is_held() %} <span class="chip">{{ t('lesson.scheduled', date=fdate(ls.publish_at, True)) }}</span>{% endif %}</span>
             <span><a href="{{ url_for('admin.content', program_id=program.id, edit=ls.id) }}#lesson-form">{{ t('common.edit') }}</a> ·
             <form class="inline" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_lesson"><input type="hidden" name="lesson_id" value="{{ ls.id }}"><button class="btn btn-ghost" type="submit">{{ t('common.delete') }}</button></form></span></li>
         {% else %}<li class="muted">{{ t('course.no_lessons') }}</li>{% endfor %}</ul>
@@ -94,6 +110,34 @@
           <div class="field"><label for="l-pub">{{ t('lesson.publish_at') }}</label><input id="l-pub" type="datetime-local" name="publish_at" value="{{ edit.publish_at.strftime('%Y-%m-%dT%H:%M') if edit and edit.publish_at else '' }}"><small class="muted">{{ t('lesson.publish_help') }}</small></div>
           <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button></form>
         <p class="muted" style="font-size:.88rem">{{ t('course.video_help') }}</p></div>
+      {% if edit %}
+      <div class="panel" id="lesson-files" data-uploader data-lesson="{{ edit.id }}"
+           data-init="{{ url_for('admin.media_init') }}" data-up="{{ url_for('admin.media_status', uid='UID') }}"
+           data-status="{{ url_for('admin.media_file_status', file_id=0) }}" data-max-mb="{{ max_mb }}"
+           data-msg-done="{{ t('media.done') }}" data-msg-failed="{{ t('media.failed') }}" data-msg-processing="{{ t('media.processing') }}"
+           data-msg-retry="{{ t('media.retrying') }}" data-msg-big="{{ t('media.too_big') }}">
+        <h2>{{ t('media.lesson_files') }}</h2>
+        <p class="muted" style="font-size:.88rem">{{ t('media.files_help', mb=max_mb) }}</p>
+        <ul class="list">{% for f in edit.files %}
+          <li><div class="row"><span><span class="chip">{{ t('media.kind.' ~ f.kind) }}</span> {{ f.original_name or ('#' ~ f.id) }}{% if f.size %} <small class="muted">· {{ (f.size / 1048576)|round(1) }} MB</small>{% endif %}{% if f.pages %} <small class="muted">· {{ t('media.n_pages', n=f.pages) }}</small>{% endif %}
+            {% if f.status == 'ready' %}<span class="chip chip-gold">{{ t('media.status.ready') }}</span>{% else %}<span class="chip">{{ t('media.status.' ~ f.status) }}</span>{% endif %}
+            {% if f.error %}<small class="muted" style="color:#8a1010"> {{ t(f.error) }}</small>{% endif %}</span>
+            <span class="chips">
+              {% if f.status == 'ready' %}<a class="btn btn-ghost btn-sm" href="{{ url_for('courses.media_page', file_id=f.id, n=1) if f.kind == 'pdf' else url_for('courses.media', file_id=f.id) }}" target="_blank" rel="noopener">{{ t('media.preview') }}</a>{% endif %}
+              {% for act in ['up', 'down', 'download', 'delete'] %}
+              <form class="inline" method="post" action="{{ url_for('admin.lesson_file_action', file_id=f.id, action=act) }}" {% if act == 'delete' %}onsubmit="return confirm('{{ t('admin.confirm_delete') }}')"{% endif %}><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-ghost btn-sm" type="submit">{% if act == 'download' %}{{ t('media.downloads_on') if f.allow_download else t('media.downloads_off') }}{% else %}{{ t('media.act.' ~ act) }}{% endif %}</button></form>
+              {% endfor %}
+            </span></div>
+            {% if f.status != 'ready' %}<label class="btn btn-outline btn-sm" style="margin-top:6px">{{ t('media.replace') }}<input type="file" hidden data-file-input data-file-id="{{ f.id }}"></label>{% endif %}
+          </li>
+        {% else %}<li class="muted">{{ t('media.no_files') }}</li>{% endfor %}</ul>
+        <label class="btn btn-primary" style="margin-top:8px">{{ t('media.add_files') }}<input type="file" hidden multiple data-file-input
+          accept=".mp4,.m4v,.mov,.webm,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.pdf,.jpg,.jpeg,.png,.webp,.docx,.pptx,.xlsx,.txt"></label>
+        <ul class="upload-list" data-progress-list></ul>
+      </div>
+      <script src="{{ url_for('static', filename='js/media-upload.js', v=asset_v) }}" defer></script>
+      {% endif %}
       {% endif %}
     </aside>
   </div>

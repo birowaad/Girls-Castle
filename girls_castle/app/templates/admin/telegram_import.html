@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ t('tgi.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <p><a href="{{ url_for('admin.content', program_id=program.id) }}#telegram">← {{ tr(program, 'name') }}</a></p>
+  <h1>{{ t('tgi.preview_title') }}{% if imp.channel_name %} · {{ imp.channel_name }}{% endif %}</h1>
+  <p class="muted">{{ t('tgi.preview_summary', posts=totals.posts, lessons=totals.lessons, files=totals.files) }}</p>
+  {% if totals.missing %}<p class="flash flash-error">{{ t('tgi.some_not_exported', n=totals.missing) }}</p>{% endif %}
+  <div class="row" style="justify-content:flex-start;margin-bottom:12px">
+    <a class="btn btn-sm {{ 'btn-primary' if merge else 'btn-outline' }}" href="{{ url_for('admin.telegram_preview', import_id=imp.id, merge=1) }}">{{ t('tgi.merge_on') }}</a>
+    <a class="btn btn-sm {{ 'btn-primary' if not merge else 'btn-outline' }}" href="{{ url_for('admin.telegram_preview', import_id=imp.id, merge=0) }}">{{ t('tgi.merge_off') }}</a>
+  </div>
+  <form class="form" method="post" style="max-width:none">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="merge" value="{{ '1' if merge else '0' }}">
+    <div class="panel" style="margin-bottom:16px">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+        <div class="field"><label for="tg-mod">{{ t('tgi.target_module') }}</label>
+          <select id="tg-mod" name="module_id"><option value="new">{{ t('tgi.new_module') }}</option>
+            {% for m in program.modules %}<option value="{{ m.id }}">{{ tr(m, 'title') }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="tg-mar">{{ t('tgi.new_module_ar') }}</label><input id="tg-mar" name="new_module_ar" maxlength="200" value="{{ imp.channel_name or '' }}"></div>
+        <div class="field"><label for="tg-men">{{ t('tgi.new_module_en') }}</label><input id="tg-men" name="new_module_en" maxlength="200" value="{{ imp.channel_name or '' }}"></div>
+      </div>
+      <fieldset class="field"><legend>{{ t('tgi.release') }}</legend>
+        <label class="check"><input type="radio" name="release" value="hold" checked><span>{{ t('tgi.release.hold') }}</span></label>
+        <label class="check"><input type="radio" name="release" value="now"><span>{{ t('tgi.release.now') }}</span></label>
+        <label class="check"><input type="radio" name="release" value="dates"><span>{{ t('tgi.release.dates') }}</span></label>
+      </fieldset>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th><input type="checkbox" checked aria-label="{{ t('tgi.all') }}" onclick="document.querySelectorAll('[name=include]').forEach(function(c){c.checked=this.checked}.bind(this))"></th>
+        <th>{{ t('sched.when') }}</th><th>{{ t('admin.kind') }}</th><th>{{ t('tgi.lesson') }}</th><th>{{ t('tgi.files') }}</th></tr></thead>
+      <tbody>{% for r in rows %}<tr>
+        <td><input type="checkbox" name="include" value="{{ r.idx }}" checked aria-label="{{ r.title }}"></td>
+        <td style="white-space:nowrap"><small>{{ (r.date or '')[:16]|replace('T', ' ') }}</small></td>
+        <td><span class="chip">{{ t('lesson.kind.' ~ r.kind) }}</span></td>
+        <td><strong dir="auto">{{ r.title }}</strong>{% if r.text %}<div class="muted" dir="auto" style="font-size:.86rem;white-space:pre-line">{{ r.text }}</div>{% endif %}</td>
+        <td>{% for f in r.files %}<div><span class="chip {{ '' if f.excluded else 'chip-gold' }}">{{ t('media.kind.' ~ f.kind) if f.kind in ['video','audio','pdf','image','doc'] else f.kind }}</span>
+          <small dir="ltr">{{ f.name or '' }}</small>{% if f.excluded %} <small style="color:#8a1010">{{ t('tgi.not_in_export') }}</small>{% endif %}</div>{% else %}<small class="muted">—</small>{% endfor %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <button class="btn btn-primary" type="submit" style="margin-top:16px" onclick="return confirm('{{ t('tgi.confirm') }}')">{{ t('tgi.create') }}</button>
+  </form>
+</div></section>
+{% endblock %}

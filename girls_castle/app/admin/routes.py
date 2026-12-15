@@ -1,7 +1,7 @@
 import csv
 import io
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, Response
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, Response, current_app
 from flask_login import current_user
 
 from ..decorators import role_required
@@ -14,6 +14,7 @@ from ..models import (User, Role, Program, Batch, Enrollment, Instructor, Sessio
                       ATTENDANCE_STATUSES, SUPER_ADMIN, ADMIN, TRAINER)
 from ..services import platform_stats, notify, notify_batch, award, new_certificate_code, check_achievements
 from ..uploads import save_upload
+from ..storage import collect_keys, delete_keys
 
 bp = Blueprint("admin", __name__)
 STAFF = (SUPER_ADMIN, ADMIN)
@@ -239,6 +240,9 @@ def issue_certificate(batch_id, user_id):
         cert = Certificate(user_id=user_id, batch_id=batch.id, program_id=batch.program_id, code=new_certificate_code(),
                            issued_by_id=current_user.id, name=u.full_name.replace("(sample)", "").strip(),
                            level=u.profile.english_level if u.profile else None)
+        from ..services import certificate_trainer
+        signer = certificate_trainer(program=batch.program, batch=batch, issued_by=current_user)
+        cert.signer_id = signer.id if signer else None
         db.session.add(cert)
         notify(user_id, "notif.certificate", url_for("main.verify_certificate", code=cert.code),
                program=batch.program.name_en, program_ar=batch.program.name_ar)
@@ -507,6 +511,7 @@ def content(program_id):
         _confirm()
         f = request.form
         action = f.get("action")
+        purge = []
         if action == "module" and f.get("title_en") and f.get("title_ar"):
             db.session.add(CourseModule(program_id=program.id, title_en=f["title_en"][:200], title_ar=f["title_ar"][:200],
                                         position=f.get("position", type=int) or len(program.modules) + 1))
@@ -544,6 +549,7 @@ def content(program_id):
             lesson = db.get_or_404(Lesson, f.get("lesson_id", type=int))
             if lesson.module.program_id != program.id:
                 abort(403)
+            purge = collect_keys(lesson.files)
             db.session.delete(lesson)
         elif action == "challenge":
             from datetime import date as _date
@@ -569,18 +575,27 @@ def content(program_id):
             module = db.get_or_404(CourseModule, f.get("module_id", type=int))
             if module.program_id != program.id:
                 abort(403)
+            purge = collect_keys([lf for ls in module.lessons for lf in ls.files])
             db.session.delete(module)
         db.session.commit()
+        delete_keys(purge)   # stored videos/PDFs go only after the rows are gone
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.content", program_id=program.id))
     edit = db.session.get(Lesson, request.args.get("edit", type=int)) if request.args.get("edit") else None
+    if edit and edit.module.program_id != program.id:
+        edit = None
     from datetime import date as _date
     from ..models import DailyChallenge
     challenges = (DailyChallenge.query.filter(DailyChallenge.program_id == program.id, DailyChallenge.day >= _date.today())
                   .order_by(DailyChallenge.day).all())
     from ..courses.schedule import DAY_CODES
+    from ..storage import r2_configured
+    from ..models import TelegramImport
+    imports = (TelegramImport.query.filter_by(program_id=program.id).order_by(TelegramImport.created_at.desc()).limit(5).all())
     return render_template("admin/content.html", program=program, kinds=LESSON_KINDS, edit=edit, confirm=ConfirmForm(),
-                           challenges=challenges, sched=sched, day_codes=DAY_CODES)
+                           challenges=challenges, sched=sched, day_codes=DAY_CODES, imports=imports,
+                           storage_name="Cloudflare R2" if r2_configured() else None,
+                           max_mb=current_app.config["MEDIA_MAX_MB"])
 
 
 def _autoschedule(program, f):
@@ -697,6 +712,14 @@ def set_membership(user_id):
         user.membership_status, user.trial_ends_at = "trial", utcnow() + timedelta(days=7)
     elif action == "expire":
         user.membership_status = "expired"
+    elif action == "founding":
+        from ..founding import grant
+        if user.is_staff or user.has_role("trainer"):
+            abort(400)
+        grant(user, by_admin=True)
+    elif action == "unfounding":
+        from ..founding import revoke
+        revoke(user)
     else:
         abort(400)
     db.session.commit()
@@ -834,3 +857,6 @@ def reviews():
         q = q.filter_by(status=status)
     return render_template("admin/reviews.html", items=q.order_by(PlatformReview.updated_at.desc()).all(),
                            summary=summary, status=status, aspects=REVIEW_ASPECTS)
+
+
+from . import media_routes  # noqa: E402,F401  (registers upload, Telegram import and signature routes)

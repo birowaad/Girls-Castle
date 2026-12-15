@@ -26,11 +26,29 @@
     <article class="course-card" {% if p.featured %}style="box-shadow:0 0 0 3px var(--gold)"{% endif %}>
       {% if p.featured %}<span class="tag" style="background:var(--gold);color:var(--burgundy-dark)">{{ t('membership.popular') }}</span>{% endif %}
       <h2 style="margin:0">{{ t('plan.' ~ p.code) }}</h2>
-      <p style="margin:0"><span class="stat">${{ p.price }}</span> <span class="muted">/ {{ t('membership.month') }}</span></p>
-      <ul style="margin:0;padding-inline-start:20px">{% for f in p.features %}<li>{{ t(f) }}</li>{% endfor %}</ul>
+      <p style="margin:0">{% if p.mine != p.price %}<span class="price-was">${{ p.price }}</span>{% endif %}<span class="stat">${{ p.mine }}</span> <span class="muted">/ {{ t('plan.period.' ~ p.code) }}</span></p>
+      {% if p.mine != p.price %}<p style="margin:0"><span class="chip chip-gold">{{ t('founding.your_price', discount=founding_cfg.FOUNDING_DISCOUNT) }}</span></p>{% endif %}
+      {% if p.months > 1 %}<p style="margin:0" class="muted">{{ t('plan.per_month', n=('%g' % p.per_month)) }} · <strong style="color:var(--burgundy)">{{ t('plan.save', n=p.save) }}</strong></p>{% else %}<p style="margin:0" class="muted">{{ t('plan.flexible') }}</p>{% endif %}
+      <ul style="margin:0;padding-inline-start:20px">{% for f in features %}<li>{{ t(f) }}</li>{% endfor %}</ul>
       <a class="btn btn-primary" href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('membership.subscribe') }}</a>
     </article>
     {% endfor %}
+    {% if founding_open %}
+    <article class="course-card plan-founding" id="founding">
+      <span class="tag">{{ t('founding.limited', date=fdate(founding_last)) }}</span>
+      <h2 style="margin:0">{{ t('founding.plan_name') }}</h2>
+      <p style="margin:0"><span class="stat">{{ t('founding.free') }}</span> <span class="muted">/ {{ t('founding.months', n=(founding_cfg.FOUNDING_DAYS // 30)) }}</span></p>
+      <p style="margin:0" class="muted">{{ t('founding.how_short', need=founding_cfg.FOUNDING_VISITS) }}</p>
+      <ul style="margin:0;padding-inline-start:20px">
+        <li>{{ t('founding.perk_all') }}</li>
+        <li>{{ t('founding.perk_badge') }}</li>
+        <li>{{ t('founding.perk_discount', discount=founding_cfg.FOUNDING_DISCOUNT) }}</li>
+        <li>{{ t('founding.perk_certificate') }}</li>
+      </ul>
+      {% if current_user.is_authenticated %}<a class="btn btn-primary" href="{{ url_for('member.founding') }}">{{ t('founding.cta_member') }}</a>
+      {% else %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('founding.cta_guest') }}</a>{% endif %}
+    </article>
+    {% endif %}
   </div>
   <div class="grid-2" style="margin-top:24px">
     <div class="panel">

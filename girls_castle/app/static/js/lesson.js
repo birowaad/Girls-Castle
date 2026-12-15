@@ -17,12 +17,24 @@
         }
       }).catch(function () {});
   }
-  var v = root.querySelector("video[data-html5]");
+  var v = root.querySelector("video[data-html5]") || root.querySelector("audio[data-html5]");
   if (v) {
     v.addEventListener("play", function () { send("started", v.currentTime); });
     v.addEventListener("timeupdate", function () { if (v.duration && v.currentTime / v.duration >= 0.9) send("completed", v.currentTime); });
     v.addEventListener("ended", function () { send("completed", v.duration); });
   }
+  // course media: no right-click saving, and the member's name drifts across the picture as a watermark
+  root.querySelectorAll("[data-protect]").forEach(function (box) {
+    box.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    box.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    var wm = box.querySelector(".wm");
+    if (!wm) return;
+    function move() {
+      wm.style.top = (8 + Math.random() * 72) + "%";
+      wm.style.insetInlineStart = (4 + Math.random() * 46) + "%";
+    }
+    move(); setInterval(move, 12000);
+  });
   var ext = root.querySelector("[data-external]");
   if (ext) ext.addEventListener("click", function () { send("started", 0); });
   var host = document.getElementById("yt-player");

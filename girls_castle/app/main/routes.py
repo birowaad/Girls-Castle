@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response
 from flask_login import current_user
 
-from ..extensions import db
+from ..extensions import db, limiter
 from ..models import Program, DiscussionTopic, Session
 from ..models.base import utcnow
 
@@ -46,11 +46,17 @@ def guidelines():
 
 
 TELEGRAM_CHANNEL = "https://t.me/+dRCjMq1wELA4YmNk"
+# One membership with every feature; the only difference is how long you pay for.
+PLAN_FEATURES = ["plan.f.sessions", "plan.f.coach", "plan.f.resources", "plan.f.events", "plan.f.community",
+                 "plan.f.stories", "plan.f.feedback", "plan.f.certificate"]
 PLANS = [
-    {"code": "basic", "price": 5, "features": ["plan.f.sessions", "plan.f.community", "plan.f.stories"]},
-    {"code": "plus", "price": 7, "features": ["plan.f.sessions", "plan.f.coach", "plan.f.resources", "plan.f.events"], "featured": True},
-    {"code": "premium", "price": 9, "features": ["plan.f.all", "plan.f.feedback", "plan.f.accent", "plan.f.certificate"]},
+    {"code": "monthly", "price": 5, "months": 1},
+    {"code": "quarter", "price": 10, "months": 3, "featured": True},
+    {"code": "half", "price": 15, "months": 6},
 ]
+for _p in PLANS:
+    _p["per_month"] = round(_p["price"] / _p["months"], 2)
+    _p["save"] = round(100 - _p["price"] / (PLANS[0]["price"] * _p["months"]) * 100)
 
 
 @bp.app_context_processor
@@ -93,7 +99,27 @@ def _shell_data():
 
 @bp.route("/membership")
 def membership():
-    return render_template("membership.html", plans=PLANS)
+    from ..founding import is_open, window_end, discounted
+    from datetime import timedelta
+    user = current_user if current_user.is_authenticated else None
+    plans = [dict(p, mine=discounted(p["price"], user)) for p in PLANS]
+    end = window_end()
+    return render_template("membership.html", plans=plans, features=PLAN_FEATURES, founding_open=is_open(),
+                           founding_last=(end - timedelta(days=1)) if end else None,
+                           founding_cfg=current_app.config)
+
+
+@bp.route("/r/<code>")
+@limiter.limit("40 per minute")
+def referral(code):
+    """A member's share link: counts the visit towards her founding membership, then shows the home page."""
+    from ..founding import record_visit
+    from ..models import User
+    code = (code or "").lower()[:12]
+    owner = User.query.filter_by(ref_code=code).first() if code.isalnum() else None
+    if owner:
+        record_visit(owner, request.remote_addr, request.headers.get("User-Agent", ""), visitor=current_user)
+    return redirect(url_for("main.home"))
 
 
 @bp.route("/how-it-works")
@@ -203,4 +229,27 @@ def verify_certificate(code):
     url = url_for("main.verify_certificate", code=cert.code, _external=True)
     qr = segno.make(url, error="m").svg_inline(scale=3, dark="#3a0005", light=None, border=0)
     mine = current_user.is_authenticated and current_user.id == cert.user_id
-    return render_template("certificate.html", cert=cert, program=cert.the_program, qr=qr, url=url, mine=mine)
+    from ..services import certificate_signers
+    founder, trainer = certificate_signers(cert)
+    return render_template("certificate.html", cert=cert, program=cert.the_program, qr=qr, url=url, mine=mine,
+                           founder=founder, trainer=trainer)
+
+
+@bp.route("/certificate/<code>/signature/<slot>.png")
+def certificate_signature(code, slot):
+    """A signer's signature, only as part of a genuine, valid certificate (no way to list or fetch them otherwise)."""
+    from flask import Response, abort
+    from ..models import Certificate, Instructor
+    from ..services import certificate_signers
+    cert = Certificate.query.filter_by(code=code.upper()[:32]).first_or_404()
+    if cert.revoked or slot not in ("founder", "trainer"):
+        abort(404)
+    founder, trainer = certificate_signers(cert)
+    who = founder if slot == "founder" else trainer
+    if not who or not who.has_signature:
+        abort(404)
+    data = db.session.query(Instructor.signature).filter_by(id=who.id).scalar()
+    if not data:
+        abort(404)
+    return Response(data, mimetype="image/png", headers={"Cache-Control": "public, max-age=3600",
+                                                          "X-Content-Type-Options": "nosniff"})

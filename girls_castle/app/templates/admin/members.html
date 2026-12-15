@@ -28,7 +28,7 @@
         </td>
         <td>{{ t('level.' ~ u.profile.english_level) if u.profile else '—' }}</td>
         <td>{{ t('admin.active') if u.is_active_account else t('admin.inactive') }}</td>
-        <td>{% set a = u.access() %}<span class="chip {% if a[0] == 'member' %}chip-gold{% endif %}">{{ t('access.' ~ a[0]) }}{% if a[0] == 'member' and u.membership_until %} · {{ fdate(u.membership_until) }}{% elif a[0] == 'trial' %} · {{ a[1] }}d{% endif %}</span>
+        <td>{% set a = u.access() %}<span class="chip {% if a[0] == 'member' %}chip-gold{% endif %}">{{ t('access.' ~ a[0]) }}{% if a[0] == 'member' and u.membership_status == 'active' and u.membership_until %} · {{ fdate(u.membership_until) }}{% elif a[0] == 'member' and u.founding_until %} · {{ fdate(u.founding_until) }}{% elif a[0] == 'trial' %} · {{ a[1] }}d{% endif %}</span>{% if u.is_founding %} <span class="chip chip-gold">{{ t('founding.chip') }}</span>{% endif %}
           {% if a[0] != 'staff' %}
           <form method="post" action="{{ url_for('admin.set_membership', user_id=u.id) }}" class="row" style="justify-content:flex-start;gap:4px;margin-top:6px">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="activate">
@@ -37,6 +37,9 @@
             <label class="skip" for="m-{{ u.id }}">{{ t('membership.months') }}</label>
             <select id="m-{{ u.id }}" name="months">{% for m in [1,3,6,12] %}<option value="{{ m }}">{{ m }} {{ t('membership.month') }}</option>{% endfor %}</select>
             <button class="btn btn-ghost" type="submit">{{ t('membership.activate') }}</button></form>
+          <form method="post" action="{{ url_for('admin.set_membership', user_id=u.id) }}" style="margin-top:4px">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ 'unfounding' if u.is_founding else 'founding' }}">
+            <button class="btn btn-ghost btn-sm" type="submit">{{ t('founding.revoke') if u.is_founding else t('founding.grant') }}</button></form>
           {% endif %}</td>
         <td>{% if u.id != current_user.id %}{{ post_button(url_for('admin.toggle_member', user_id=u.id), t('admin.deactivate') if u.is_active_account else t('admin.activate'), 'btn btn-ghost') }}{% endif %}</td>
       </tr>

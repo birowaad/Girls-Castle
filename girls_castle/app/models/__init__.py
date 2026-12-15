@@ -1,4 +1,4 @@
-from .user import Role, User, MemberProfile, UserAvatar, Friendship, ROLE_NAMES, LEVELS, SUPER_ADMIN, ADMIN, TRAINER, MEMBER  # noqa
+from .user import Role, User, MemberProfile, UserAvatar, Friendship, ReferralVisit, ROLE_NAMES, LEVELS, SUPER_ADMIN, ADMIN, TRAINER, MEMBER  # noqa
 from .program import Instructor, Program, Batch, Enrollment, BATCH_STATUSES  # noqa
 from .session import Session, Attendance, ATTENDANCE_STATUSES  # noqa
 from .community import DiscussionTopic, Post, Comment, Reaction, Report, TOPIC_CATEGORIES, REACTIONS  # noqa
@@ -11,3 +11,4 @@ from .practice import (  # noqa
     CourseModule, Lesson, LessonProgress, LESSON_KINDS, DailyChallenge, CoachMessage, Story, STORY_LEVELS, FeaturedTopic, FEATURE_ART, ReminderLog,
 )
 from .review import PlatformReview, REVIEW_ASPECTS, REVIEW_STATUSES  # noqa
+from .media import LessonFile, TelegramImport, MEDIA_KINDS, FILE_STATUSES  # noqa

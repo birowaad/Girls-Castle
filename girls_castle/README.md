@@ -237,6 +237,30 @@ Setup:
 3. **Credentials → Create credentials → OAuth client ID**, type *Web application*. Authorized redirect URI: `https://<your-site>/auth/google/callback` (exactly your `SITE_URL` + that path).
 4. Copy the Client ID and Client secret into Render → Environment as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and make sure `SITE_URL` is set.
 
+## 9h. Course content only on the platform, signatures, founding members
+
+**Moving the Telegram channel.** Admin → Programs → course content → "Move content from the Telegram channel".
+Export the channel with Telegram Desktop (Export chat history, JSON, all media, highest size limit), upload
+`result.json`, review the lessons, then pick the whole export folder on the next page: files upload in 4 MB pieces
+(resumable) and attach to their lessons. Imported lessons are held until you schedule them.
+
+- Members reach files only through permission-checked routes (`/courses/file/<id>`): signed in, membership or trial
+  active, enrolled in the course, lesson released. PDFs are shown as page pictures; originals download only when the
+  trainer allows it. Videos and pages carry the member's name as a moving watermark.
+- Storage: the server disk (`UPLOAD_FOLDER`, e.g. a Render disk at `/var/data/uploads`) or Cloudflare R2 when
+  `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` are set (recommended for videos; members
+  get a short-lived signed link after the same checks).
+- Voice notes (.ogg) become .m4a for iPhones; MP4s are rewritten to start playing at once (needs `imageio-ffmpeg`).
+- Use threaded workers (`gunicorn -k gthread --threads 8 --timeout 120`) so video streaming does not block the site.
+
+**Signatures.** Admin → Signatures: upload a photo of each trainer's signature (paper background removed); choose the
+founder and each course's trainer. Signatures appear only on valid certificates.
+
+**Founding members.** Until `FOUNDING_UNTIL` (default 2027-01-29), a member whose link `/r/<code>` is opened by
+`FOUNDING_VISITS` (3) different people gets `FOUNDING_DAYS` (183) of full access, a badge, `FOUNDING_DISCOUNT` (20) %
+off every plan for good, and a line on her certificates. Robots, her own visits and repeat visitors do not count;
+only a salted hash of the visitor's address is stored. Admins can also grant or remove it on the members page.
+
 ## 10. Completed features
 - Bilingual interface with RTL/LTR, saved language preference, bilingual database content and notifications
 - Registration (adult and guidelines confirmation), login, logout, profile editing, password reset by email link

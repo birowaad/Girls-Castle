@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/badges.html" import badge with context %}
 {% from "partials/macros.html" import field, progress, post_button, notif_text with context %}
 {% from "partials/icons.html" import icon, avatar with context %}
 {% block title %}{{ t('nav.my_castle') }}{% endblock %}
@@ -77,6 +78,23 @@
       <a class="btn btn-primary" href="{{ url_for('events.index') }}">{{ t('home2.browse_events') }}</a>
       {% endif %}
     </section>
+
+    {% if founding %}
+    <section class="panel founding-card">
+      <div aria-hidden="true">{{ badge('founding_member', founding.state == 'member', 64) }}</div>
+      <div style="flex:1 1 220px">
+        {% if founding.state == 'member' %}
+          <h2 style="margin:0">{{ t('founding.you_are') }}</h2>
+          {% if current_user.founding_until %}<p class="muted" style="margin:4px 0 0">{{ t('founding.until', date=fdate(current_user.founding_until)) }}</p>{% endif %}
+        {% else %}
+          <h2 style="margin:0">{{ t('founding.card_title') }}</h2>
+          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months=founding.days) }}</p>
+          {% if founding.visits %}<p style="margin:4px 0 0;font-weight:700">{{ t('founding.progress', n=founding.visits, need=founding.need) }}</p>{% endif %}
+        {% endif %}
+      </div>
+      <a class="btn {{ 'btn-outline' if founding.state == 'member' else 'btn-primary' }} btn-sm" href="{{ url_for('member.founding') }}">{{ t('founding.open_page') if founding.state == 'member' else t('founding.cta_member') }}</a>
+    </section>
+    {% endif %}
 
     {% set pr = current_user.profile %}
     {% if tg_enabled and pr %}
@@ -230,7 +248,7 @@
         <h2>{{ t('member.achievements') }}</h2>
         <div class="chips">{% for ma in s.achievements %}<span class="chip chip-gold" title="{{ tr(ma.achievement, 'description') }}">{{ icon('crown') }} {{ tr(ma.achievement, 'name') }}</span>{% else %}<span class="muted">{{ t('member.no_achievements') }}</span>{% endfor %}</div>
         <h2 style="margin-top:18px">{{ t('member.certificates') }}</h2>
-        <ul class="list">{% for c in s.certificates if not c.revoked %}<li><a href="{{ url_for('main.verify_certificate', code=c.code) }}">🎓 {{ tr(c.the_program, 'name') if c.the_program else c.code }}{% if c.batch %} · {{ c.batch.name }}{% endif %}</a></li>{% else %}<li class="muted">{{ t('member.no_certificates') }}</li>{% endfor %}</ul>
+        <ul class="list">{% for c in s.certificates if not c.revoked %}<li><a href="{{ url_for('main.verify_certificate', code=c.code) }}">{{ icon('cap') }} {{ tr(c.the_program, 'name') if c.the_program else c.code }}{% if c.batch %} · {{ c.batch.name }}{% endif %}</a></li>{% else %}<li class="muted">{{ t('member.no_certificates') }}</li>{% endfor %}</ul>
       </div>
       <div class="panel">
         <h2>{{ t('nav.learning') }}</h2>

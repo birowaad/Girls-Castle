@@ -32,6 +32,11 @@ class User(UserMixin, TimestampMixin, db.Model):
     membership_plan = db.Column(db.String(20))
     membership_until = db.Column(db.DateTime)
     trial_ends_at = db.Column(db.DateTime)
+    # Founding member (launch offer): her share link /r/<ref_code> opened by enough different people unlocks
+    # full access for 6 months; founding_at stays for good (badge, lifelong discount, line on certificates).
+    ref_code = db.Column(db.String(12), unique=True, index=True)
+    founding_at = db.Column(db.DateTime)
+    founding_until = db.Column(db.DateTime)
 
     role = db.relationship("Role")
     profile = db.relationship("MemberProfile", back_populates="user", uselist=False, cascade="all, delete-orphan")
@@ -65,10 +70,17 @@ class User(UserMixin, TimestampMixin, db.Model):
         if self.membership_status == "active" and (self.membership_until is None or self.membership_until > now):
             left = (self.membership_until - now).days if self.membership_until else None
             return "member", left
+        if self.founding_until and self.founding_until > now:
+            return "member", (self.founding_until - now).days
         ends = self.trial_ends_at or ((self.created_at or now) + timedelta(days=self.TRIAL_DAYS))
         if self.membership_status == "trial" and ends > now:
             return "trial", max((ends - now).days, 0) + (1 if (ends - now).seconds else 0)
         return "guest", 0
+
+    @property
+    def is_founding(self):
+        """Became a founding member (kept for good, even after the 6 free months end)."""
+        return self.founding_at is not None
 
     @property
     def has_full_access(self):
@@ -131,6 +143,18 @@ class UserAvatar(db.Model):
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
+
+
+class ReferralVisit(db.Model):
+    """One person who opened a member's share link. Only a salted hash of the visitor's network address is kept
+    (never the address itself), so the same person counts once."""
+    __tablename__ = "referral_visits"
+    __table_args__ = (db.UniqueConstraint("referrer_id", "visitor_hash", name="uq_referral_visit"),)
+    id = db.Column(db.Integer, primary_key=True)
+    referrer_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_referral_visits_user", ondelete="CASCADE"),
+                            nullable=False, index=True)
+    visitor_hash = db.Column(db.String(64), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
 
 class Friendship(db.Model):

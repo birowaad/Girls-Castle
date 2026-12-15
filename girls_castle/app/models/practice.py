@@ -165,6 +165,13 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
     def is_released(self):
         return self.publish_at is None or self.publish_at <= utcnow()
 
+    def is_held(self):
+        """Imported and waiting for the trainer to schedule it (see telegram_import.HOLD_DATE)."""
+        return self.publish_at is not None and self.publish_at.year >= 2099
+
+    def ready_files(self):
+        return [f for f in self.files if f.status == "ready"]
+
     def youtube_id(self):
         import re
         if not self.video_url:

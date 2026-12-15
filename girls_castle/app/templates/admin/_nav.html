@@ -10,6 +10,7 @@
   <a href="{{ url_for('admin.batches') }}" {% if ep.startswith('admin.batch') or ep in ('admin.session_form','admin.attendance') %}aria-current="true"{% endif %}>{{ t('admin.batches') }}</a>
   <a href="{{ url_for('admin.placements') }}" {% if ep in ('admin.placements',) %}aria-current="true"{% endif %}>{{ t('admin.placements') }}</a>
   <a href="{{ url_for('admin.certificates') }}" {% if ep == 'admin.certificates' %}aria-current="true"{% endif %}>{{ t('cert.admin_title') }}</a>
+  <a href="{{ url_for('admin.signatures') }}" {% if ep == 'admin.signatures' %}aria-current="true"{% endif %}>{{ t('sig.title') }}</a>
   <a href="{{ url_for('admin.featured') }}" {% if ep == 'admin.featured' %}aria-current="true"{% endif %}>{{ t('featured.title') }}</a>
   <a href="{{ url_for('admin.stories') }}" {% if ep == 'admin.stories' %}aria-current="true"{% endif %}>{{ t('stories.title') }}</a>
   <a href="{{ url_for('admin.resources') }}" {% if ep == 'admin.resources' %}aria-current="true"{% endif %}>{{ t('admin.resources') }}</a>

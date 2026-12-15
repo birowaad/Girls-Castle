@@ -16,6 +16,34 @@
     </div>
     <p class="muted" style="font-size:.9rem">{{ t('lesson.auto_note') }}</p>
   {% endif %}
+  {% set teacher = current_user.is_staff or current_user.has_role('trainer') %}
+  {% set files = ls.files if teacher else ls.ready_files() %}
+  {% if files %}
+  {% set em = current_user.email or '' %}
+  {% set wm = (current_user.full_name or '').replace('(sample)', '').strip() ~ ' · ' ~ em[:2] ~ '•••' ~ (em[em.find('@'):] if '@' in em else '') %}
+  <div class="lesson-media" data-wm-text="{{ wm }}">
+    {% for f in files %}
+    {% if f.status != 'ready' %}<p class="panel muted">{{ t('media.kind.' ~ f.kind) }} · {{ f.original_name or '' }} — {{ t('media.status.' ~ f.status) }} <small>({{ t('media.only_staff_see') }})</small></p>
+    {% elif f.kind == 'video' %}
+      <div class="media-frame" data-protect><video data-html5 controls controlsList="nodownload noremoteplayback" disablePictureInPicture playsinline preload="metadata" src="{{ url_for('courses.media', file_id=f.id) }}"></video><span class="wm" aria-hidden="true">{{ wm }}</span></div>
+    {% elif f.kind == 'audio' %}
+      <div class="media-frame media-audio" data-protect><span class="chip">{{ t('media.kind.audio') }}{% if f.duration %} · {{ '%d:%02d'|format(f.duration // 60, f.duration % 60) }}{% endif %}</span>
+        <audio data-html5 controls controlsList="nodownload" preload="none" src="{{ url_for('courses.media', file_id=f.id) }}"></audio></div>
+    {% elif f.kind == 'pdf' %}
+      <div class="media-frame pdf-pages" data-protect>
+        <p class="pdf-head"><span class="chip">PDF</span> {{ f.original_name or '' }} · {{ t('media.n_pages', n=f.pages) }}</p>
+        {% for n in range(1, f.pages + 1) %}<img src="{{ url_for('courses.media_page', file_id=f.id, n=n) }}" alt="{{ t('media.page_n', n=n) }}" loading="{{ 'eager' if n == 1 else 'lazy' }}" decoding="async" draggable="false">{% endfor %}
+        <span class="wm" aria-hidden="true">{{ wm }}</span></div>
+    {% elif f.kind == 'image' %}
+      <figure class="media-frame" data-protect style="margin:0"><img src="{{ url_for('courses.media', file_id=f.id) }}" alt="{{ f.original_name or tr(ls, 'title') }}" loading="lazy" draggable="false"><span class="wm" aria-hidden="true">{{ wm }}</span></figure>
+    {% endif %}
+    {% if f.status == 'ready' and (f.kind == 'doc' or f.allow_download or (teacher and f.kind == 'pdf')) %}
+      <p style="margin:6px 0 14px"><a class="btn btn-outline btn-sm" href="{{ url_for('courses.media', file_id=f.id, dl=1) }}">{{ t('media.download') }} · {{ f.original_name or t('media.kind.' ~ f.kind) }}</a></p>
+    {% endif %}
+    {% endfor %}
+    <p class="muted" style="font-size:.85rem">{{ t('media.member_note') }}</p>
+  </div>
+  {% endif %}
   {% if tr(ls, 'body') %}<div class="panel" style="white-space:pre-line;margin-top:14px">{{ tr(ls, 'body') }}</div>{% endif %}
   {% if ls.kind == 'task' %}
   <div class="panel" style="margin-top:14px">

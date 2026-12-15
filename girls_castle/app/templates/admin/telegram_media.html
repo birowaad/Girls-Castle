@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ t('tgi.media_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <p><a href="{{ url_for('admin.content', program_id=program.id) }}">← {{ tr(program, 'name') }}</a></p>
+  <h1>{{ t('tgi.media_title') }}{% if imp.channel_name %} · {{ imp.channel_name }}{% endif %}</h1>
+  {% set ready = files|selectattr('status', 'equalto', 'ready')|list %}
+  <p class="muted">{{ t('tgi.media_intro', n=imp.lessons_created, ready=ready|length, total=files|length) }}</p>
+  <div class="panel card-gold" data-tg-media
+       data-init="{{ url_for('admin.media_init') }}" data-up="{{ url_for('admin.media_status', uid='UID') }}"
+       data-status="{{ url_for('admin.media_file_status', file_id=0) }}"
+       data-msg-done="{{ t('media.done') }}" data-msg-failed="{{ t('media.failed') }}" data-msg-processing="{{ t('media.processing') }}"
+       data-msg-retry="{{ t('media.retrying') }}" data-msg-found="{{ t('tgi.found') }}">
+    <ol class="steps-list"><li>{{ t('tgi.media_step1') }}</li><li>{{ t('tgi.media_step2') }}</li><li>{{ t('tgi.media_step3') }}</li></ol>
+    <div class="row" style="justify-content:flex-start;gap:12px">
+      <label class="btn btn-outline">{{ t('tgi.pick_folder') }}<input type="file" hidden webkitdirectory directory multiple data-folder></label>
+      <button class="btn btn-primary" type="button" data-start disabled>{{ t('tgi.start_upload') }}</button>
+      <strong data-summary></strong>
+    </div>
+    <p class="muted" style="font-size:.86rem">{{ t('tgi.media_note', mb=max_mb) }}</p>
+    <ul class="upload-list" data-progress-list></ul>
+  </div>
+  <div class="table-wrap" style="margin-top:16px"><table>
+    <thead><tr><th>{{ t('tgi.lesson') }}</th><th>{{ t('tgi.files') }}</th><th>{{ t('tgi.in_folder') }}</th><th>{{ t('tgi.state') }}</th></tr></thead>
+    <tbody>{% for f in files %}
+      <tr data-file-id="{{ f.id }}" data-lesson="{{ f.lesson_id }}" data-ref="{{ f.source_ref or '' }}" data-name="{{ (f.source_ref or '').split('/')[-1] }}" data-state="{{ f.status }}">
+        <td dir="auto"><a href="{{ url_for('admin.content', program_id=program.id, edit=f.lesson_id) }}#lesson-files">{{ tr(f.lesson, 'title') }}</a></td>
+        <td><span class="chip">{{ t('media.kind.' ~ f.kind) }}</span> <small dir="ltr">{{ f.source_ref or f.original_name or '' }}</small></td>
+        <td data-match>{% if not f.source_ref %}<small style="color:#8a1010">{{ t('tgi.not_in_export') }}</small>{% else %}—{% endif %}</td>
+        <td data-state-cell>{% if f.status == 'ready' %}<span class="chip chip-gold">{{ t('media.status.ready') }}</span>{% else %}{{ t('media.status.' ~ f.status) }}{% if f.error %} · <small>{{ t(f.error) }}</small>{% endif %}{% endif %}</td>
+      </tr>{% else %}<tr><td colspan="4" class="muted">{{ t('tgi.no_media') }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="panel" style="margin-top:18px"><h2>{{ t('tgi.next_title') }}</h2><p>{{ t('tgi.next_text') }}</p>
+    <a class="btn btn-primary" href="{{ url_for('admin.content', program_id=program.id) }}#autoschedule">{{ t('sched.title') }}</a></div>
+</div></section>
+<script src="{{ url_for('static', filename='js/media-upload.js', v=asset_v) }}" defer></script>
+{% endblock %}

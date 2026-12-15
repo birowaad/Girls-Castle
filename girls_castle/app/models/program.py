@@ -1,3 +1,5 @@
+from sqlalchemy.orm import deferred
+
 from ..extensions import db
 from .base import TimestampMixin, BilingualMixin
 
@@ -12,7 +14,16 @@ class Instructor(TimestampMixin, BilingualMixin, db.Model):
     display_name = db.Column(db.String(120), nullable=False)
     bio_en = db.Column(db.Text)
     bio_ar = db.Column(db.Text)
-    user = db.relationship("User")
+    # handwritten signature (transparent PNG) printed on certificates; loaded only when needed
+    signature = deferred(db.Column(db.LargeBinary))
+    signature_at = db.Column(db.DateTime)
+    signature_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_instructors_signature_by"))
+    is_founder = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())  # signs the left slot
+    user = db.relationship("User", foreign_keys=[user_id])
+
+    @property
+    def has_signature(self):
+        return self.signature_at is not None
 
 
 class Program(TimestampMixin, BilingualMixin, db.Model):
@@ -29,6 +40,9 @@ class Program(TimestampMixin, BilingualMixin, db.Model):
     duration_weeks = db.Column(db.Integer, default=6)
     is_published = db.Column(db.Boolean, default=True, nullable=False)
     sort_order = db.Column(db.Integer, default=0)
+    # the trainer who signs certificates earned by finishing the course online
+    lead_instructor_id = db.Column(db.Integer, db.ForeignKey("instructors.id", name="fk_programs_lead_instructor"))
+    lead_instructor = db.relationship("Instructor", foreign_keys=[lead_instructor_id])
 
     batches = db.relationship("Batch", back_populates="program", cascade="all, delete-orphan", order_by="Batch.start_date")
 

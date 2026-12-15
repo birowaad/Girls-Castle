@@ -12,3 +12,6 @@ psycopg[binary]>=3.1
 gunicorn>=22.0
 Pillow>=10.0
 segno>=1.6
+imageio-ffmpeg>=0.5    # converts Telegram voice notes for iPhones, makes videos start fast
+pypdfium2>=4.30        # shows course PDFs as page pictures inside the platform
+boto3>=1.34            # only used when course media is stored in Cloudflare R2

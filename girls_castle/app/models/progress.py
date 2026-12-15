@@ -109,6 +109,8 @@ class Certificate(TimestampMixin, db.Model):
     lessons_done = db.Column(db.Integer)
     revoked = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
     issued_by_id = db.Column(db.Integer, db.ForeignKey("users.id"))  # empty = earned automatically
+    signer_id = db.Column(db.Integer, db.ForeignKey("instructors.id", name="fk_certificates_signer"))  # trainer who signs
+    signer = db.relationship("Instructor")
     batch = db.relationship("Batch")
     program = db.relationship("Program")
     user = db.relationship("User", foreign_keys=[user_id])

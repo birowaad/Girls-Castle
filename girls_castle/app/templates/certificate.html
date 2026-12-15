@@ -41,6 +41,9 @@
   .foot { position:absolute; left:8cqw; right:8cqw; bottom:6.2cqw; display:grid; grid-template-columns:1fr auto 1fr; align-items:end; gap:2cqw; }
   .sig { text-align:center; font-size:1.2cqw; color:#6b4a4d; }
   .sig .hand { font-family:Caveat, cursive; font-size:3.4cqw; color:var(--b); line-height:1; display:block; border-bottom:.12cqw solid #c9b3a8; padding-bottom:.3cqw; margin-bottom:.4cqw; }
+  .founding-line { margin:.6cqw 0 0; display:inline-block; padding:.25cqw 1.4cqw; border:.12cqw solid var(--g, #C89858); border-radius:99px; color:var(--b, #800008); font-weight:700; font-size:1.2cqw; letter-spacing:.06em; }
+  .sig-img { display:block; height:5.6cqw; max-width:100%; margin:0 auto; object-fit:contain; border-bottom:.12cqw solid #c9b3a8; padding-bottom:.2cqw; margin-bottom:.4cqw; }
+  .sig-name { display:block; font-weight:700; color:var(--ink); font-size:1.15cqw; margin-bottom:.15cqw; }
   .qr { text-align:center; font-size:.95cqw; color:#6b4a4d; }
   .qr svg { width:8cqw; height:8cqw; display:block; margin:0 auto .3cqw; }
   .void { position:absolute; inset:0; display:grid; place-items:center; font-size:9cqw; font-weight:900; color:rgba(138,16,16,.28); transform:rotate(-18deg); pointer-events:none; letter-spacing:1cqw; }
@@ -81,11 +84,19 @@
       {% if cert.lessons_done %}<span>Lessons · الدروس: <b>{{ cert.lessons_done }}</b></span>{% endif %}
       <span>Date · التاريخ: <b>{{ cert.created_at.strftime('%d %B %Y') }}</b></span>
     </div>
+    {% if cert.user and cert.user.founding_at and cert.user.founding_at <= cert.created_at %}<p class="founding-line">Founding Member · عضوة مؤسِّسة</p>{% endif %}
   </div>
   <div class="foot">
-    <div class="sig"><span class="hand">Miss.Ibtihal</span>Founder · المؤسِّسة</div>
+    <div class="sig">
+      {% if founder and founder.has_signature and not cert.revoked %}<img class="sig-img" src="{{ url_for('main.certificate_signature', code=cert.code, slot='founder') }}" alt="{{ founder.display_name }}">
+      {% else %}<span class="hand">{{ founder.display_name if founder else 'Miss.Ibtihal' }}</span>{% endif %}
+      {% if founder and founder.has_signature %}<span class="sig-name">{{ founder.display_name }}</span>{% endif %}Founder · المؤسِّسة</div>
     <div class="qr">{{ qr|safe }}{{ cert.code }}</div>
-    <div class="sig"><span class="hand">{{ (cert.issued_by.full_name.replace('(sample)', '').strip() if cert.issued_by and cert.issued_by.has_role('trainer') else 'Girls\' Castle Academy') }}</span>{{ 'Trainer · المدرّبة' if cert.issued_by and cert.issued_by.has_role('trainer') else 'Academic team · الفريق الأكاديمي' }}</div>
+    <div class="sig">
+      {% if trainer %}
+        {% if trainer.has_signature and not cert.revoked %}<img class="sig-img" src="{{ url_for('main.certificate_signature', code=cert.code, slot='trainer') }}" alt="{{ trainer.display_name }}"><span class="sig-name">{{ trainer.display_name }}</span>
+        {% else %}<span class="hand">{{ trainer.display_name }}</span>{% endif %}Trainer · المدرّبة
+      {% else %}<span class="hand">Girls' Castle Academy</span>Academic team · الفريق الأكاديمي{% endif %}</div>
   </div>
   {% if cert.revoked %}<div class="void">VOID · ملغاة</div>{% endif %}
 </div></div>

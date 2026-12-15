@@ -160,7 +160,32 @@ def issue_course_certificate(user, program, name=None, issued_by=None, lessons_d
                        name=(name or user.full_name).replace("(sample)", "").strip()[:90],
                        level=user.profile.english_level if user.profile else None,
                        lessons_done=lessons_done, issued_by_id=issued_by.id if issued_by else None)
+    signer = certificate_trainer(program=program, issued_by=issued_by)
+    cert.signer_id = signer.id if signer else None
     db.session.add(cert)
     notify(user.id, "notif.certificate", url_for("main.verify_certificate", code=cert.code),
            program=program.name_en, program_ar=program.name_ar)
     return cert
+
+
+def certificate_trainer(program=None, batch=None, issued_by=None):
+    """Who signs as the trainer: the batch's trainer, else the course's lead trainer, else the trainer who issued it."""
+    from .models import Instructor
+    if batch and batch.instructor:
+        return batch.instructor
+    if program and program.lead_instructor:
+        return program.lead_instructor
+    if issued_by is not None:
+        return Instructor.query.filter_by(user_id=issued_by.id).first()
+    return None
+
+
+def certificate_signers(cert):
+    """(founder, trainer) Instructor rows for the two signature lines. The trainer line is left to the
+    academic team when the founder is also the course trainer, so nobody signs twice."""
+    from .models import Instructor
+    founder = Instructor.query.filter_by(is_founder=True).first()
+    trainer = cert.signer or certificate_trainer(program=cert.the_program, batch=cert.batch, issued_by=cert.issued_by)
+    if founder and trainer and founder.id == trainer.id:
+        trainer = None
+    return founder, trainer

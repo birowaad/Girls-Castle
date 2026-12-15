@@ -1,11 +1,11 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, current_app
 from flask_login import login_required, current_user
 
 from ..decorators import member_access_required
 from ..extensions import db
 from ..forms import ConfirmForm
 from ..i18n import translate as t
-from ..models import Program, Lesson, LessonProgress, Enrollment, Batch, ProgressRecord
+from ..models import Program, Lesson, LessonProgress, Enrollment, Batch, ProgressRecord, LessonFile
 from ..models.base import utcnow
 from ..services import check_achievements, course_certificate, issue_course_certificate, notify
 
@@ -152,3 +152,58 @@ def certificate(slug):
         return redirect(url_for("main.verify_certificate", code=cert.code))
     return render_template("courses/claim_certificate.html", program=program, p=p, confirm=form,
                            default_name=current_user.full_name.replace("(sample)", "").strip())
+
+
+# ---------------- course media (only through the platform) ----------------
+def _is_teacher():
+    return current_user.is_staff or current_user.has_role("trainer")
+
+
+def _member_file(file_id):
+    """The file, after the same checks as the lesson page: active membership (decorator), enrolled in the
+    course, lesson released (staff and trainers can preview), file finished processing."""
+    lf = db.get_or_404(LessonFile, file_id)
+    ls = lf.lesson
+    if not can_view_course(ls.module.program):
+        abort(403)
+    if not ls.is_released() and not _is_teacher():
+        abort(404)
+    if lf.status != "ready" or not lf.key:
+        abort(404)
+    return lf
+
+
+def _private(resp):
+    resp.headers["Cache-Control"] = "private, max-age=3600"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    if resp.status_code != 302:   # local file: other websites may not embed it
+        resp.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    return resp
+
+
+@bp.route("/file/<int:file_id>")
+@member_access_required
+def media(file_id):
+    from ..storage import get_storage
+    lf = _member_file(file_id)
+    download = request.args.get("dl") == "1"
+    if download and not (lf.allow_download or lf.kind == "doc" or _is_teacher()):
+        abort(403)
+    if lf.kind == "pdf" and not download and not _is_teacher():
+        abort(403)   # members read PDFs page by page; the original is only for files the trainer allows
+    store = get_storage(lf.storage)
+    name = lf.original_name or f"lesson-{lf.lesson_id}.{lf.key.rsplit('.', 1)[-1]}"
+    if lf.kind in ("video", "audio", "pdf") and not name.lower().endswith("." + lf.key.rsplit(".", 1)[-1]):
+        name = name.rsplit(".", 1)[0] + "." + lf.key.rsplit(".", 1)[-1]   # converted files keep a matching ending
+    return _private(store.serve(lf.key, lf.mime, download_name=name, as_attachment=download or lf.kind == "doc"))
+
+
+@bp.route("/file/<int:file_id>/page/<int:n>")
+@member_access_required
+def media_page(file_id, n):
+    from ..storage import get_storage
+    lf = _member_file(file_id)
+    if lf.kind != "pdf" or not 1 <= n <= (lf.pages or 0):
+        abort(404)
+    return _private(get_storage(lf.storage).serve(lf.page_key(n), "image/webp"))

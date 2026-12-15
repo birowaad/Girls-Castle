@@ -6,6 +6,10 @@ services:
     plan: starter  # paid: always on (no 15-minute sleep), so the first visit is fast
     buildCommand: pip install -r requirements.txt
     startCommand: flask db upgrade && flask init-roles && flask create-admin && gunicorn -w 2 -k gthread --threads 8 --timeout 120 -b 0.0.0.0:$PORT run:app
+    disk:                      # course files kept on the platform (lesson PDFs, voice notes, pictures)
+      name: castle-files
+      mountPath: /var/data
+      sizeGB: 2
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
@@ -42,6 +46,20 @@ services:
       - key: SFU_APP_ID
         sync: false
       - key: SFU_APP_SECRET
+        sync: false
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+      # Founding-member launch offer: last day (YYYY-MM-DD) or "off"
+      - key: FOUNDING_UNTIL
+        value: "2027-01-29"
+      # Optional: Cloudflare R2 for course videos (10 GB free, no download fees). Leave empty to use the disk.
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
         sync: false
       - key: DATABASE_URL
         fromDatabase:
