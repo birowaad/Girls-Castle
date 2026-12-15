@@ -15,10 +15,17 @@
     </li>{% endfor %}</ul>
   </div>{% endif %}
 
+  <nav class="filters" aria-label="{{ t('friends.interest') }}" style="margin-top:18px">
+    <a href="{{ url_for('member.directory') }}" {% if not f.interest %}aria-current="true"{% endif %}>{{ t('friends.any_interest') }}</a>
+    {% if my_goals %}<a href="{{ url_for('member.directory', interest='mine') }}" {% if f.interest == 'mine' %}aria-current="true"{% endif %}>♥ {{ t('friends.like_me') }}</a>{% endif %}
+    {% for g in goals %}<a href="{{ url_for('member.directory', interest=g) }}" {% if f.interest == g %}aria-current="true"{% endif %}>{{ t('goal.' ~ g) }}</a>{% endfor %}
+  </nav>
+
   <form class="people-filter" method="get">
     <label class="skip" for="pq">{{ t('friends.search') }}</label>
     <input id="pq" name="q" value="{{ f.q or '' }}" placeholder="{{ t('friends.search') }}">
     <select name="level" aria-label="{{ t('auth.level') }}"><option value="">{{ t('friends.any_level') }}</option>{% for lv in levels %}<option value="{{ lv }}" {% if f.level == lv %}selected{% endif %}>{{ t('level.' ~ lv) }}</option>{% endfor %}</select>
+    <select name="interest" aria-label="{{ t('friends.interest') }}"><option value="">{{ t('friends.any_interest') }}</option>{% if my_goals %}<option value="mine" {% if f.interest == 'mine' %}selected{% endif %}>{{ t('friends.like_me') }}</option>{% endif %}{% for g in goals %}<option value="{{ g }}" {% if f.interest == g %}selected{% endif %}>{{ t('goal.' ~ g) }}</option>{% endfor %}</select>
     <select name="country" aria-label="{{ t('auth.country') }}"><option value="">{{ t('friends.any_country') }}</option>{% for c in countries %}<option value="{{ c }}" {% if f.country == c %}selected{% endif %}>{{ t('country.' ~ c) }}</option>{% endfor %}</select>
     {% if f.show %}<input type="hidden" name="show" value="{{ f.show }}">{% endif %}
     <button class="btn btn-primary btn-sm" type="submit">{{ t('friends.filter') }}</button>
@@ -32,6 +39,10 @@
         <span class="muted">{{ t('level.' ~ (p.profile.english_level or 'A1-A2')) }}{% if p.profile.country %} · {{ t('country.' ~ p.profile.country) }}{% endif %}</span>
         {% if p.has_role('trainer') %}<span class="chip chip-gold">{{ t('friends.trainer') }}</span>{% endif %}
       </a>
+      {% set her_goals = (p.profile.learning_goals or '').split(',') | select | list %}
+      {% if her_goals %}<div class="chips" style="justify-content:center;margin-bottom:8px">{% for g in her_goals if g in goals %}<span class="chip {% if g in my_goals and p.id != current_user.id %}chip-gold{% endif %}" title="{{ t('friends.shared') if g in my_goals else '' }}">{{ t('goal.' ~ g) }}</span>{% endfor %}</div>{% endif %}
+      {% set shared = her_goals | select('in', my_goals) | list %}
+      {% if shared and p.id != current_user.id %}<p class="muted" style="font-size:.85rem;margin:0 0 6px">{{ t('friends.shared_n', n=shared|length) }}</p>{% endif %}
       {% if p.profile.bio %}<p class="person-bio" dir="auto">{{ p.profile.bio|truncate(90) }}</p>{% endif %}
       {% with uid=p.id, state=states[p.id], back=request.full_path %}{% include "member/_friend_button.html" %}{% endwith %}
     </article>
