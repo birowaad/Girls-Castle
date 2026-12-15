@@ -1,0 +1,48 @@
+# Render Blueprint: New > Blueprint, then pick this repository.
+services:
+  - type: web
+    name: girls-castle
+    runtime: python
+    plan: starter  # paid: always on (no 15-minute sleep), so the first visit is fast
+    buildCommand: pip install -r requirements.txt
+    startCommand: flask db upgrade && flask init-roles && flask create-admin && gunicorn -w 2 -k gthread --threads 8 --timeout 120 -b 0.0.0.0:$PORT run:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: FLASK_APP
+        value: run.py
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: DEFAULT_LANGUAGE
+        value: ar
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Voice-call relay for mobile networks (Cloudflare Realtime TURN key; optional but recommended)
+      # Telegram reminder bot (from @BotFather) and the public address of the site
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: TURN_KEY_ID
+        sync: false
+      - key: TURN_KEY_API_TOKEN
+        sync: false
+      - key: SFU_APP_ID
+        sync: false
+      - key: SFU_APP_SECRET
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: girls-castle-db
+          property: connectionString
+databases:
+  - name: girls-castle-db
+    plan: basic-256mb  # paid: the free database is deleted after 30 days

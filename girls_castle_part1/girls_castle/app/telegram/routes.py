@@ -1,0 +1,94 @@
+"""Linking a member's Telegram account to the reminder bot, and the bot's webhook."""
+import hmac
+import secrets
+
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, request, url_for
+from flask_login import current_user, login_required
+
+from ..extensions import csrf, db, limiter
+from ..forms import ConfirmForm
+from ..i18n import translate as t
+from ..models import MemberProfile
+from . import bot
+
+bp = Blueprint("telegram", __name__)
+
+REPLIES = {
+    "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في قلعة الفتيات قبلها بيوم وقبلها بنصف ساعة.\n"
+              "✅ Linked! You'll get reminders here 1 day and 30 minutes before your sessions.\n\n"
+              "لإيقاف التذكيرات أرسلي /stop",
+    "unknown": "أهلًا بكِ في بوت تذكيرات قلعة الفتيات 🌸\nلربط حسابك افتحي المنصة ← قلعتي ← «تذكيرات تلغرام».\n\n"
+               "Welcome to the Girls' Castle reminder bot. To link your account, open the platform → My Castle → "
+               "“Telegram reminders”.",
+    "stopped": "تم إيقاف التذكيرات وفك الربط. يمكنك الربط من جديد في أي وقت من المنصة.\n"
+               "Reminders stopped and your account was unlinked.",
+}
+
+
+@bp.route("/my-castle/telegram/link")
+@login_required
+def link():
+    if not bot.enabled():
+        flash(t("tg.not_configured"), "info")
+        return redirect(url_for("member.dashboard"))
+    pr = current_user.profile
+    if pr is None:
+        abort(400)
+    pr.telegram_link_token = secrets.token_urlsafe(18)[:24]
+    db.session.commit()
+    return redirect(f"https://t.me/{current_app.config['TELEGRAM_BOT_USERNAME']}?start={pr.telegram_link_token}")
+
+
+@bp.route("/my-castle/telegram/settings", methods=["POST"])
+@login_required
+def settings():
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    pr = current_user.profile
+    action = request.form.get("action")
+    if action == "unlink":
+        pr.telegram_chat_id = None
+        pr.telegram_link_token = None
+    elif action == "toggle":
+        pr.telegram_reminders = not pr.telegram_reminders
+    else:
+        abort(400)
+    db.session.commit()
+    flash(t("flash.saved"), "success")
+    return redirect(request.form.get("next") if (request.form.get("next") or "").startswith("/") else url_for("member.dashboard"))
+
+
+@bp.route("/telegram/webhook", methods=["POST"])
+@csrf.exempt
+@limiter.limit("120 per minute")
+def webhook():
+    if not bot.enabled():
+        abort(404)
+    got = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not hmac.compare_digest(got, bot.webhook_secret()):
+        abort(403)
+    msg = (request.get_json(silent=True) or {}).get("message") or {}
+    chat = msg.get("chat") or {}
+    text = (msg.get("text") or "").strip()
+    if chat.get("type") != "private" or not text:
+        return jsonify(ok=True)
+    chat_id = str(chat.get("id"))
+    if text.startswith("/start"):
+        token = text.split(maxsplit=1)[1].strip() if " " in text else ""
+        pr = MemberProfile.query.filter_by(telegram_link_token=token).first() if token else None
+        if pr:
+            # one Telegram account belongs to one member
+            MemberProfile.query.filter(MemberProfile.telegram_chat_id == chat_id, MemberProfile.id != pr.id) \
+                .update({"telegram_chat_id": None})
+            pr.telegram_chat_id, pr.telegram_link_token, pr.telegram_reminders = chat_id, None, True
+            db.session.commit()
+            bot.send(chat_id, REPLIES["linked"])
+        else:
+            bot.send(chat_id, REPLIES["unknown"])
+    elif text.startswith("/stop"):
+        MemberProfile.query.filter_by(telegram_chat_id=chat_id).update({"telegram_chat_id": None})
+        db.session.commit()
+        bot.send(chat_id, REPLIES["stopped"])
+    else:
+        bot.send(chat_id, REPLIES["unknown"])
+    return jsonify(ok=True)
