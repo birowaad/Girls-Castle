@@ -19,14 +19,32 @@
     <p class="eyebrow">Discover Your Level</p>
     <h1>{{ t('placement.title') }}</h1>
     <p class="lead">{{ t('placement.intro') }}</p>
-    {% if last %}<p class="card card-gold">{{ t('placement.last', date=fdate(last.created_at)) }} <a href="{{ url_for('placement.result', attempt_id=last.id) }}">{{ t('placement.see_result') }}</a></p>{% endif %}
+    {% if last %}
+    <div class="card card-gold">
+      <p style="margin:0">{{ t('placement.last', date=fdate(last.created_at)) }} <a href="{{ url_for('placement.result', attempt_id=last.id) }}">{{ t('placement.see_result') }}</a></p>
+      {% if current_level %}<p style="margin:6px 0 0">{% if lang == 'ar' %}مستواكِ الحالي:{% else %}Your current level:{% endif %} <strong>{{ t('level.' ~ current_level) }}</strong></p>{% endif %}
+      {% if wait_until %}
+      <p style="margin:6px 0 0">{% if lang == 'ar' %}
+        يمكنكِ إعادة الاختبار لرفع مستواكِ بعد {{ retake_days }} يومًا من آخر اختبار، أي من {{ fdate(wait_until) }}. استمري في الجلسات والتدرّب حتى ذلك اليوم.
+      {% else %}
+        You can retake the test to move up a level {{ retake_days }} days after your last test, from {{ fdate(wait_until) }}. Keep practising until then.
+      {% endif %}</p>
+      {% else %}
+      <p style="margin:6px 0 0">{% if lang == 'ar' %}
+        مرّ وقت كافٍ على اختباركِ الأخير. إن شعرتِ أنكِ تحسّنتِ، أعيدي الاختبار؛ ستراجعه المدرّبة، وإذا ارتفع مستواكِ يُحدَّث في حسابكِ.
+      {% else %}
+        Enough time has passed since your last test. If you feel you have improved, take it again: a trainer reviews it, and your level is updated if it has gone up.
+      {% endif %}</p>
+      {% endif %}
+    </div>
+    {% endif %}
     <div class="grid" style="margin-block:18px">
       <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('book') }}</span><h3 style="margin-top:10px">{{ t('placement.part1') }}</h3><p class="muted">{{ t('placement.part1.text') }}</p></div>
       <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('mic') }}</span><h3 style="margin-top:10px">{{ t('placement.part2') }}</h3><p class="muted">{{ t('placement.part2.text') }}</p></div>
       <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('crown') }}</span><h3 style="margin-top:10px">{{ t('placement.part3') }}</h3><p class="muted">{{ t('placement.part3.text') }}</p></div>
     </div>
     <p class="card" style="display:flex;gap:10px;align-items:center">{{ icon('shield') }} {{ t('placement.privacy') }}</p>
-    <button class="btn btn-primary" type="button" data-start>{{ t('placement.start') }}</button>
+    <button class="btn btn-primary" type="button" data-start{% if wait_until %} disabled aria-disabled="true"{% endif %}>{% if last and not wait_until %}{{ t('placement.retake') }}{% else %}{{ t('placement.start') }}{% endif %}</button>
   </div>
 
   <div data-step="quiz" hidden>
