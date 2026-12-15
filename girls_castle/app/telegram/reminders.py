@@ -89,6 +89,7 @@ def start_background_loop(app, every=60):
     """Runs inside each web worker. The paid Render plan keeps the service awake, so reminders go out on time."""
     def loop():
         hooked = False
+        time.sleep(20)   # let the worker finish starting before the first round
         while True:
             try:
                 with app.app_context():
@@ -99,7 +100,7 @@ def start_background_loop(app, every=60):
                     run_due_reminders()
                     announce_released_lessons()
             except Exception as exc:  # keep the loop alive whatever happens
-                app.logger.warning("Reminder loop error: %s", exc)
+                app.logger.warning("Reminder loop error: %s: %s", type(exc).__name__, str(exc)[:300])
                 try:
                     with app.app_context():
                         db.session.rollback()
