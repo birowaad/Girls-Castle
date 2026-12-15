@@ -195,7 +195,7 @@
         <h2 style="color:#fff">{{ t('hiw.cta_title') }}</h2>
         <p>{{ t('hiw.cta_text') }}</p>
       </div>
-      <div class="hiw-price"><small>{{ t('hiw.cta_from') }}</small><strong>$10</strong><small>{{ t('hiw.cta_month') }}</small>
+      <div class="hiw-price"><small>{{ t('hiw.cta_from') }}</small><strong>${{ plans[0].price if plans is defined else 5 }}</strong><small>{{ t('hiw.cta_month') }}</small>
         <a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('hiw.cta_plans') }}</a></div>
     </div>
   </div>
