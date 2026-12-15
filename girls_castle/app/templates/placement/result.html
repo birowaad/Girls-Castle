@@ -32,7 +32,7 @@
       <div style="margin-bottom:12px"><strong dir="ltr" lang="en">{{ item.prompt or tasks[item.task].prompt }}</strong>
         {% if item.transcript %}<div class="chips" style="margin-top:6px"><span class="chip">{{ item.score }}/100</span><span class="chip">{{ t('placement.words') }}: {{ item.words }}</span><span class="chip">{{ t('placement.wpm') }}: {{ item.wpm }}</span></div>
         {% else %}<div class="chips" style="margin-top:6px"><span class="chip chip-gold">{{ t('placement.awaiting_trainer') }}</span></div>{% endif %}
-        {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}<audio controls preload="none" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%;margin-top:6px"></audio>{% endif %}
+        {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}<audio controls preload="metadata" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%;margin-top:6px"></audio>{% endif %}
       </div>
       {% endfor %}
     </div>

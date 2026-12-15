@@ -1,5 +1,13 @@
 {% extends "base.html" %}
-{% block title %}{{ t('admin.placements') }}{% endblock %}
+{% block title %}{{ t('admin.placements') }}<script>
+  // If a recording can't be loaded (e.g. an old file lost in a server restart), say so instead of a silent player.
+  document.querySelectorAll("[data-pl-audio]").forEach(function (au) {
+    au.addEventListener("error", function () {
+      var note = au.parentNode.querySelector("[data-pl-audio-err]"); if (note) note.hidden = false;
+    });
+  });
+</script>
+{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
   <h1>{{ t('admin.placements') }}</h1>
@@ -32,7 +40,10 @@
       <div class="pl-task">
         <div><strong>#{{ loop.index }}</strong>{% if rec %} · {{ t('placement.auto_short') }} {{ item.score }}/100 · {{ item.words }} {{ t('placement.words') }} · {{ item.wpm }} {{ t('placement.wpm') }}{% endif %}</div>
         {% if item.transcript %}<p dir="ltr" lang="en" class="muted" style="text-align:left;margin:4px 0">“{{ item.transcript }}”</p>{% endif %}
-        {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}<audio controls preload="none" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%"></audio>
+        {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}{% if item.prompt %}<p dir="ltr" lang="en" style="margin:2px 0;font-weight:700;text-align:left">{{ item.prompt }}</p>{% endif %}
+        <audio controls preload="metadata" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%" data-pl-audio></audio>
+        <p class="muted" style="margin:4px 0 0;font-size:.85rem"><a href="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0, dl=1) }}">{{ t('placement.download_audio') }}</a>
+          <span data-pl-audio-err hidden> · {{ t('placement.audio_gone') }}</span></p>
         {% else %}<p class="muted">{{ t('placement.no_audio') }}</p>{% endif %}
       </div>{% endfor %}
     </details>

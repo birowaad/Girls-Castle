@@ -40,6 +40,20 @@ class PlacementAttempt(TimestampMixin, db.Model):
             return {}
 
 
+class PlacementAudio(db.Model):
+    """A placement recording kept in the database, so it survives server restarts and redeploys
+    (Render's local disk is wiped on every restart, which made trainers' playback fail)."""
+    __tablename__ = "placement_audio"
+    __table_args__ = (db.UniqueConstraint("attempt_id", "n", name="uq_placement_audio"),)
+    id = db.Column(db.Integer, primary_key=True)
+    attempt_id = db.Column(db.Integer, db.ForeignKey("placement_attempts.id", name="fk_placement_audio_attempt", ondelete="CASCADE"),
+                           nullable=False, index=True)
+    n = db.Column(db.Integer, nullable=False)          # task number
+    mime = db.Column(db.String(40), nullable=False)
+    data = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
 class PracticeRoom(TimestampMixin, db.Model):
     """A speaking-practice room with text chat and an audio-only voice room. Breakouts have a parent."""
     __tablename__ = "practice_rooms"

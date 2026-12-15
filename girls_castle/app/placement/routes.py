@@ -74,14 +74,7 @@ def submit():
         details.append({"task": i, "tid": task["id"], "prompt": task["prompt"], "transcript": transcript, "seconds": seconds, **result})
         if transcript.strip():
             scores.append(result["score"])
-        stored = ""
-        f = request.files.get(f"audio_{i}")
-        if f and f.filename:
-            try:
-                stored = save_upload(f) or ""
-            except ValueError:
-                stored = ""
-        audio.append(stored)  # keep positions aligned with tasks
+        audio.append(_read_audio(request.files.get(f"audio_{i}")))  # keep positions aligned with tasks
     speaking_pct = round(sum(scores) / len(task_list)) if scores else 0
     # Without any transcript (browser without speech recognition) the level comes from the quiz,
     # and the recordings wait for a trainer.
@@ -89,14 +82,43 @@ def submit():
     attempt = PlacementAttempt(user_id=current_user.id, quiz_score=quiz_pct, speaking_score=speaking_pct, total=total,
                                suggested_level=level_for(total), details=json.dumps({"correct": correct, "n": n_questions, "qids": [q[0] for q in served], "tasks": details,
                                                                                       "speech_recognised": bool(scores)}),
-                               audio_files=",".join(audio))
+                               audio_files="")
     db.session.add(attempt)
     db.session.flush()
+    # Recordings go into the database (the server's own disk is wiped on every restart).
+    from ..models import PlacementAudio
+    markers = []
+    for n, item in enumerate(audio):
+        if item:
+            db.session.add(PlacementAudio(attempt_id=attempt.id, n=n, mime=item[0], data=item[1]))
+            markers.append(f"db:{n}")
+        else:
+            markers.append("")
+    attempt.audio_files = ",".join(markers)
     session.pop("pl_form", None)
     for staff in User.query.join(Role).filter(Role.name.in_(("super_admin", "admin", "trainer"))):
         notify(staff.id, "notif.placement", url_for("admin.placements"), name=current_user.full_name, name_ar=current_user.full_name)
     db.session.commit()
     return jsonify({"ok": True, "redirect": url_for("placement.result", attempt_id=attempt.id)})
+
+
+AUDIO_TYPES = {"webm": "audio/webm", "ogg": "audio/ogg", "mp4": "audio/mp4", "m4a": "audio/mp4", "mp3": "audio/mpeg",
+               "wav": "audio/wav", "aac": "audio/aac"}
+MAX_AUDIO_BYTES = 4 * 1024 * 1024   # a 90-second answer is about 0.35 MB; this leaves plenty of room
+
+
+def _read_audio(f):
+    """Return (mime, bytes) for an uploaded recording, or None if missing/too big/not audio."""
+    if not f or not f.filename:
+        return None
+    ext = f.filename.rsplit(".", 1)[-1].lower() if "." in f.filename else ""
+    mime = AUDIO_TYPES.get(ext)
+    if not mime:
+        return None
+    data = f.read(MAX_AUDIO_BYTES + 1)
+    if not data or len(data) > MAX_AUDIO_BYTES:
+        return None
+    return mime, data
 
 
 def _default_form():
@@ -132,5 +154,21 @@ def audio(attempt_id, n):
     a = _attempt_for_viewer(attempt_id)
     files = a.audio_list()
     if n >= len(files) or not files[n]:
+        abort(404)
+    if files[n].startswith("db:"):
+        import io
+        from flask import send_file
+        from ..models import PlacementAudio
+        rec = PlacementAudio.query.filter_by(attempt_id=a.id, n=n).first_or_404()
+        ext = {v: k for k, v in AUDIO_TYPES.items()}.get(rec.mime, "webm")
+        # conditional=True answers "Range" requests, which Safari/iPhone needs to play audio
+        resp = send_file(io.BytesIO(rec.data), mimetype=rec.mime, conditional=True, etag=f"pa{rec.id}",
+                         download_name=f"placement-{a.id}-task{n + 1}.{ext}", as_attachment=request.args.get("dl") == "1",
+                         last_modified=rec.created_at)
+        resp.headers["Cache-Control"] = "private, max-age=3600"
+        return resp
+    # older attempts saved on disk (may be gone after a restart on the free plan)
+    import os
+    if not os.path.exists(os.path.join(current_app.config["UPLOAD_FOLDER"], files[n])):
         abort(404)
     return send_from_directory(current_app.config["UPLOAD_FOLDER"], files[n])

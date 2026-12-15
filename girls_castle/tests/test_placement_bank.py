@@ -61,3 +61,27 @@ def test_retake_gets_different_questions(app, client, data):
     with client.session_transaction() as sess:
         second = sess["pl_form"]
     assert len({q for q, _ in first["q"]} & {q for q, _ in second["q"]}) <= 1
+
+
+def test_recordings_survive_in_database_and_play_with_range(app, client, data, tmp_path):
+    import io, os, shutil
+    login(client, "member@t.dev")
+    client.get("/placement/")
+    audio = b"OggS" + os.urandom(5000)
+    r = client.post("/placement/submit", data={"answers": "[]", "tasks": "[]",
+                                               "audio_0": (io.BytesIO(audio), "task0.webm"),
+                                               "audio_2": (io.BytesIO(b"x" * 10), "task2.exe")},
+                    content_type="multipart/form-data")
+    a = PlacementAttempt.query.one()
+    assert a.audio_list() == ["db:0", "", ""]
+    # the server's upload folder is wiped (as on a restart): the recording still plays
+    shutil.rmtree(app.config["UPLOAD_FOLDER"], ignore_errors=True)
+    full = client.get(f"/placement/audio/{a.id}/0")
+    assert full.status_code == 200 and full.data == audio and full.mimetype == "audio/webm"
+    part = client.get(f"/placement/audio/{a.id}/0", headers={"Range": "bytes=0-99"})
+    assert part.status_code == 206 and len(part.data) == 100                       # what Safari/iPhone needs
+    assert "attachment" in client.get(f"/placement/audio/{a.id}/0?dl=1").headers["Content-Disposition"]
+    assert client.get(f"/placement/audio/{a.id}/2").status_code == 404
+    # another member can't listen
+    client.post("/auth/logout"); login(client, "member2@t.dev")
+    assert client.get(f"/placement/audio/{a.id}/0").status_code == 403
