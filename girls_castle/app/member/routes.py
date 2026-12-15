@@ -104,9 +104,12 @@ def _friend_state(other_id):
 @member_access_required
 def directory():
     from ..models import User, MemberProfile, Friendship, LEVELS
-    from ..forms import COUNTRIES
+    from ..forms import COUNTRIES, GOALS
     q = _member_query()
     name = (request.args.get("q") or "").strip()[:60]
+    my_goals = [g for g in ((current_user.profile.learning_goals if current_user.profile else "") or "").split(",") if g in GOALS]
+    interest = request.args.get("interest")
+    interest = interest if interest in GOALS or (interest == "mine" and my_goals) else None
     level = request.args.get("level") if request.args.get("level") in LEVELS else None
     country = request.args.get("country") if request.args.get("country") in COUNTRIES else None
     if name:
@@ -115,6 +118,10 @@ def directory():
         q = q.filter(MemberProfile.english_level == level)
     if country:
         q = q.filter(MemberProfile.country == country)
+    if interest == "mine":      # at least one interest in common with me
+        q = q.filter(db.or_(*[MemberProfile.learning_goals.like(f"%{g}%") for g in my_goals]))
+    elif interest:
+        q = q.filter(MemberProfile.learning_goals.like(f"%{interest}%"))
     show = request.args.get("show")
     friends = set(Friendship.friend_ids(current_user.id))
     if show == "friends":
@@ -124,7 +131,8 @@ def directory():
     incoming = (Friendship.query.filter_by(addressee_id=current_user.id, status="pending")
                 .order_by(Friendship.created_at.desc()).all())
     return render_template("member/directory.html", people=people, states=states, incoming=incoming,
-                           levels=LEVELS, countries=COUNTRIES, f={"q": name, "level": level, "country": country, "show": show},
+                           levels=LEVELS, countries=COUNTRIES, goals=GOALS, my_goals=my_goals,
+                           f={"q": name, "level": level, "country": country, "show": show, "interest": interest},
                            friends_n=len(friends), confirm=ConfirmForm())
 
 
