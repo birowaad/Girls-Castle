@@ -1,13 +1,14 @@
 import json
 
-from flask import Blueprint, render_template, request, jsonify, abort, url_for, current_app, send_from_directory
+from flask import Blueprint, render_template, request, jsonify, abort, url_for, current_app, send_from_directory, session
 from flask_login import login_required, current_user
 
 from ..extensions import db, limiter
 from ..models import PlacementAttempt, User, Role
 from ..services import notify
 from ..uploads import save_upload
-from .scoring import QUESTIONS, TASKS, score_quiz, score_speaking, level_for
+from .scoring import TASKS, score_speaking, level_for
+from .bank import BANK, FORM, TASK_BANK, TASK_BY_ID, draw_form, draw_tasks, client_questions, score_served
 
 bp = Blueprint("placement", __name__)
 
@@ -37,7 +38,13 @@ def test():
     last = _last_attempt(current_user.id)
     wait_until = _next_allowed(last)
     current_level = current_user.profile.english_level if current_user.profile else None
-    return render_template("placement/test.html", questions=QUESTIONS, tasks=TASKS, last=last,
+    # A fresh mix of questions and speaking tasks every time; she avoids the ones from her last test.
+    prev = json.loads(last.details or "{}") if last else {}
+    served = draw_form(avoid=prev.get("qids", []))
+    task_ids = draw_tasks(avoid=[t.get("tid") for t in prev.get("tasks", [])])
+    session["pl_form"] = {"q": served, "t": task_ids}   # the server remembers what it served (signed cookie)
+    tasks = [TASK_BY_ID[i] for i in task_ids]
+    return render_template("placement/test.html", questions=client_questions(served), tasks=tasks, last=last,
                            wait_until=wait_until, current_level=current_level,
                            retake_days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS)))
 
@@ -53,15 +60,18 @@ def submit():
         spoken = json.loads(request.form.get("tasks", "[]"))
     except ValueError:
         abort(400)
-    answers = [a if isinstance(a, int) else None for a in answers][: len(QUESTIONS)]
-    quiz_pct, correct = score_quiz(answers)
+    form = session.get("pl_form") or {}
+    served = form.get("q") or _default_form()
+    task_list = [TASK_BY_ID[i] for i in form.get("t", []) if i in TASK_BY_ID] or [TASK_BANK[lv][0] for lv in ("A2", "B1", "B2")]
+    answers = [a if isinstance(a, int) else None for a in answers][: len(served)]
+    quiz_pct, correct, n_questions = score_served(served, answers)
     details, scores, audio = [], [], []
-    for i, task in enumerate(TASKS):
+    for i, task in enumerate(task_list):
         item = spoken[i] if i < len(spoken) and isinstance(spoken[i], dict) else {}
         transcript = str(item.get("transcript", ""))[:4000]
         seconds = min(int(item.get("seconds") or 0), 180)
         result = score_speaking(transcript, seconds, task["target"])
-        details.append({"task": i, "transcript": transcript, "seconds": seconds, **result})
+        details.append({"task": i, "tid": task["id"], "prompt": task["prompt"], "transcript": transcript, "seconds": seconds, **result})
         if transcript.strip():
             scores.append(result["score"])
         stored = ""
@@ -72,20 +82,30 @@ def submit():
             except ValueError:
                 stored = ""
         audio.append(stored)  # keep positions aligned with tasks
-    speaking_pct = round(sum(scores) / len(TASKS)) if scores else 0
+    speaking_pct = round(sum(scores) / len(task_list)) if scores else 0
     # Without any transcript (browser without speech recognition) the level comes from the quiz,
     # and the recordings wait for a trainer.
     total = round(quiz_pct * 0.5 + speaking_pct * 0.5) if scores else quiz_pct
     attempt = PlacementAttempt(user_id=current_user.id, quiz_score=quiz_pct, speaking_score=speaking_pct, total=total,
-                               suggested_level=level_for(total), details=json.dumps({"correct": correct, "tasks": details,
+                               suggested_level=level_for(total), details=json.dumps({"correct": correct, "n": n_questions, "qids": [q[0] for q in served], "tasks": details,
                                                                                       "speech_recognised": bool(scores)}),
                                audio_files=",".join(audio))
     db.session.add(attempt)
     db.session.flush()
+    session.pop("pl_form", None)
     for staff in User.query.join(Role).filter(Role.name.in_(("super_admin", "admin", "trainer"))):
         notify(staff.id, "notif.placement", url_for("admin.placements"), name=current_user.full_name, name_ar=current_user.full_name)
     db.session.commit()
     return jsonify({"ok": True, "redirect": url_for("placement.result", attempt_id=attempt.id)})
+
+
+def _default_form():
+    """Used only if the served set was lost (e.g. cookies cleared): the first items of each level, unshuffled."""
+    served = []
+    for lv, n in FORM:
+        for q in [q for q in BANK if q["lv"] == lv][:n]:
+            served.append([q["id"], list(range(len(q["o"])))])
+    return served
 
 
 def _attempt_for_viewer(attempt_id):

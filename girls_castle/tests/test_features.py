@@ -13,7 +13,10 @@ from tests.conftest import login
 def test_placement_scored_on_server(app, client, data):
     login(client, "member@t.dev")
     assert client.get("/placement/").status_code == 200
-    answers = [q["a"] for q in QUESTIONS]
+    from app.placement.bank import BY_ID
+    with client.session_transaction() as sess:
+        served = sess["pl_form"]["q"]
+    answers = [order.index(BY_ID[qid]["a"]) for qid, order in served]
     text = ("Hello my name is Sara and I live in Cairo because my family moved here. First I studied, then I worked. "
             "However I love reading and cooking, so I spend time with friends and my sisters.")
     tasks = [{"transcript": text, "seconds": 30}] * 3
@@ -30,7 +33,12 @@ def test_placement_scored_on_server(app, client, data):
 
 def test_placement_client_cannot_fake_quiz(app, client, data):
     login(client, "member@t.dev")
-    client.post("/placement/submit", data={"answers": json.dumps([2] * 8), "tasks": "[]"})
+    client.get("/placement/")
+    from app.placement.bank import BY_ID
+    with client.session_transaction() as sess:
+        served = sess["pl_form"]["q"]
+    wrong = [next(i for i in range(len(order)) if order[i] != BY_ID[qid]["a"]) for qid, order in served]
+    client.post("/placement/submit", data={"answers": json.dumps(wrong), "tasks": "[]"})
     a = PlacementAttempt.query.first()
     assert a.quiz_score < 30 and a.suggested_level == "A1-A2"
 

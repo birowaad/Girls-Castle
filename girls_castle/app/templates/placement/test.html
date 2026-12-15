@@ -9,7 +9,8 @@
       "finish": t("placement.finish"), "sending": t("placement.sending"), "no_mic": t("placement.no_mic"), "no_sr": t("placement.no_sr"),
       "words": t("placement.words"), "wpm": t("placement.wpm"), "variety": t("placement.variety"), "links": t("placement.links"),
       "tip_length": t("tip.length"), "tip_fluency": t("tip.fluency"), "tip_links": t("tip.links"), "tip_variety": t("tip.variety"),
-      "great": t("tip.great"), "error": t("error.500"), "retry": t("placement.retry"), "retrying": t("placement.retrying"), "q_of": t("placement.q_of"), "task_of": t("placement.task_of"), "placeholder": t("placement.transcript_here")}|tojson }}'>
+      "great": t("tip.great"), "error": t("error.500"), "retry": t("placement.retry"), "retrying": t("placement.retrying"), "q_of": t("placement.q_of"), "listen": t("placement.listen"), "listen_again": t("placement.listen_again"), "no_tts": t("placement.no_tts"),
+      "type_gap": t("placement.type.gap"), "type_vocab": t("placement.type.vocab"), "type_reply": t("placement.type.reply"), "type_read": t("placement.type.read"), "type_listen": t("placement.type.listen"), "type_correct": t("placement.type.correct"), "task_of": t("placement.task_of"), "placeholder": t("placement.transcript_here")}|tojson }}'>
 
   <ol class="filters" aria-label="{{ t('placement.title') }}" style="list-style:none;padding:0;margin:0 0 20px" data-stepper>
     {% for k in ['intro','quiz','speak','done'] %}<li><a aria-current="{{ 'true' if loop.first else 'false' }}" data-step-label="{{ k }}">{{ loop.index }} · {{ t('placement.step.' ~ k) }}</a></li>{% endfor %}
@@ -51,8 +52,13 @@
     <div class="row"><strong data-q-count></strong><span class="chip" data-q-level></span></div>
     <div class="bar" style="margin:10px 0 18px"><span data-q-bar style="width:0%"></span></div>
     <div class="panel">
-      <p class="muted" style="margin:0">{{ t('placement.choose') }}</p>
-      <p dir="ltr" lang="en" data-q-text style="font-family:var(--serif);font-size:1.8rem;color:var(--burgundy);text-align:center;margin:14px 0"></p>
+      <p class="muted" style="margin:0"><span class="chip chip-gold" data-q-type></span> {{ t('placement.choose') }}</p>
+      <div dir="ltr" lang="en" data-q-ctx hidden style="margin:14px 0 0;background:#fdf1ef;border-inline-start:4px solid var(--gold);border-radius:12px;padding:12px 14px;line-height:1.7;text-align:left"></div>
+      <div data-q-listen hidden style="text-align:center;margin-top:14px">
+        <button class="btn btn-primary" type="button" data-q-play>▶ <span>{{ t('placement.listen') }}</span></button>
+        <p class="muted" data-q-tts-note style="margin:8px 0 0;font-size:.9rem"></p>
+      </div>
+      <p dir="ltr" lang="en" data-q-text style="font-family:var(--serif);font-size:1.6rem;color:var(--burgundy);text-align:center;margin:14px 0;white-space:pre-line"></p>
       <div dir="ltr" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))" role="group" data-q-options></div>
       <div data-q-feedback role="status" aria-live="polite" style="margin-top:14px"></div>
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" type="button" data-q-next hidden></button></div>
@@ -86,5 +92,6 @@
     <div class="panel" style="text-align:center"><p data-done-msg>{{ t('placement.sending') }}</p></div>
   </div>
 </div></section>
+<script src="{{ url_for('static', filename='js/female-voice.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/placement.js', v=asset_v) }}" defer></script>
 {% endblock %}

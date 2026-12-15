@@ -24,6 +24,18 @@
     $("[data-q-level]").textContent = q.lv;
     $("[data-q-bar]").style.width = Math.round(qi / Q.length * 100) + "%";
     $("[data-q-text]").textContent = q.q;
+    $("[data-q-type]").textContent = L["type_" + q.type] || "";
+    var ctx = $("[data-q-ctx]");
+    ctx.hidden = !q.ctx; ctx.textContent = q.ctx || "";
+    var lb = $("[data-q-listen]"), note = $("[data-q-tts-note]");
+    lb.hidden = !q.say; note.textContent = "";
+    if (q.say) {
+      lb.querySelector("span").textContent = L.listen;
+      if (!(window.CastleVoice && window.speechSynthesis)) {   // no voice on this device: show the words instead
+        lb.querySelector("button").hidden = true;
+        ctx.hidden = false; ctx.textContent = "“" + q.say + "”"; note.textContent = L.no_tts;
+      } else { lb.querySelector("button").hidden = false; }
+    }
     var box = $("[data-q-options]"); box.innerHTML = "";
     $("[data-q-feedback]").innerHTML = ""; $("[data-q-next]").hidden = true;
     q.o.forEach(function (txt, i) {
@@ -47,7 +59,14 @@
     var nb = $("[data-q-next]"); nb.hidden = false;
     nb.textContent = qi < Q.length - 1 ? L.next : L.to_speaking; nb.focus();
   }
+  $("[data-q-play]").addEventListener("click", function () {
+    var q = Q[qi]; if (!q || !q.say || !window.CastleVoice) return;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    window.CastleVoice.speak(q.say, { rate: q.lv === "A1" || q.lv === "A2" ? 0.85 : 0.95 });
+    this.querySelector("span").textContent = L.listen_again;
+  });
   $("[data-q-next]").addEventListener("click", function () {
+    try { speechSynthesis.cancel(); } catch (e) {}
     if (qi < Q.length - 1) { qi++; renderQ(); } else { show("speak"); renderT(); }
   });
   $("[data-start]").addEventListener("click", function () { show("quiz"); renderQ(); });

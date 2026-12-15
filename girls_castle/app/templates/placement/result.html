@@ -13,14 +13,14 @@
     <div class="panel">
       {% if a.final_score is not none %}
       <h2>{{ t('placement.final_score') }} · {{ a.final_score }}/100</h2>
-      <p>{{ t('placement.part1') }} ({{ d.get('correct', 0) }}/8): <strong>{{ a.quiz_score }}%</strong> <small class="muted">· {{ w.quiz }}%</small></p>{{ progress(a.quiz_score, t('placement.part1')) }}
+      <p>{{ t('placement.part1') }} ({{ d.get('correct', 0) }}/{{ d.get('n', 8) }}): <strong>{{ a.quiz_score }}%</strong> <small class="muted">· {{ w.quiz }}%</small></p>{{ progress(a.quiz_score, t('placement.part1')) }}
       {% if d.get('speech_recognised') %}<p style="margin-top:12px">{{ t('placement.auto_speaking') }}: <strong>{{ a.speaking_score }}%</strong> <small class="muted">· {{ w.auto_speaking }}%</small></p>{{ progress(a.speaking_score, t('placement.auto_speaking')) }}{% endif %}
       <p style="margin-top:12px">{{ t('placement.trainer_score') }}: <strong>{{ a.trainer_score }}%</strong> <small class="muted">· {{ w.trainer }}%</small></p>{{ progress(a.trainer_score, t('placement.trainer_score')) }}
       <ul class="list" style="margin-top:12px">{% for c in rubric %}{% if a.rubric().get(c) %}<li class="row"><span>{{ t('placement.rubric.' ~ c) }}</span><strong>{{ a.rubric()[c] }}/5 · {{ t('placement.scale.' ~ a.rubric()[c]) }}</strong></li>{% endif %}{% endfor %}</ul>
       {% if a.trainer_comment %}<div class="flash flash-success" style="margin-top:12px"><strong>{{ t('placement.trainer_note') }}</strong><br><span dir="auto" style="white-space:pre-line">{{ a.trainer_comment }}</span></div>{% endif %}
       {% else %}
       <h2>{{ t('placement.breakdown') }} · {{ a.total }}/100</h2>
-      <p>{{ t('placement.part1') }} ({{ d.get('correct', 0) }}/8): <strong>{{ a.quiz_score }}%</strong></p>{{ progress(a.quiz_score, t('placement.part1')) }}
+      <p>{{ t('placement.part1') }} ({{ d.get('correct', 0) }}/{{ d.get('n', 8) }}): <strong>{{ a.quiz_score }}%</strong></p>{{ progress(a.quiz_score, t('placement.part1')) }}
       {% if d.get('speech_recognised') %}<p style="margin-top:14px">{{ t('placement.part2') }}: <strong>{{ a.speaking_score }}%</strong></p>{{ progress(a.speaking_score, t('placement.part2')) }}{% endif %}
       {% if not d.get('speech_recognised') %}<p class="muted" style="margin-top:12px">{{ t('placement.no_sr_result') }}</p>{% endif %}
       <p class="muted" style="margin-top:12px">{{ t('placement.final_pending') }}</p>
@@ -29,7 +29,7 @@
     <div class="panel">
       <h2>{{ t('placement.tasks') }}</h2>
       {% for item in d.get('tasks', []) %}
-      <div style="margin-bottom:12px"><strong dir="ltr" lang="en">{{ tasks[item.task].prompt }}</strong>
+      <div style="margin-bottom:12px"><strong dir="ltr" lang="en">{{ item.prompt or tasks[item.task].prompt }}</strong>
         {% if item.transcript %}<div class="chips" style="margin-top:6px"><span class="chip">{{ item.score }}/100</span><span class="chip">{{ t('placement.words') }}: {{ item.words }}</span><span class="chip">{{ t('placement.wpm') }}: {{ item.wpm }}</span></div>
         {% else %}<div class="chips" style="margin-top:6px"><span class="chip chip-gold">{{ t('placement.awaiting_trainer') }}</span></div>{% endif %}
         {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}<audio controls preload="none" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%;margin-top:6px"></audio>{% endif %}
