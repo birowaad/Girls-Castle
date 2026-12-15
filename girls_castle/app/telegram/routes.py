@@ -14,10 +14,10 @@ from . import bot
 bp = Blueprint("telegram", __name__)
 
 REPLIES = {
-    "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في قلعة الفتيات قبلها بيوم وقبلها بنصف ساعة.\n"
+    "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في القلعة قبلها بيوم وقبلها بنصف ساعة.\n"
               "✅ Linked! You'll get reminders here 1 day and 30 minutes before your sessions.\n\n"
               "لإيقاف التذكيرات أرسلي /stop",
-    "unknown": "أهلًا بكِ في بوت تذكيرات قلعة الفتيات 🌸\nلربط حسابك افتحي المنصة ← قلعتي ← «تذكيرات تلغرام».\n\n"
+    "unknown": "أهلًا بكِ في بوت تذكيرات القلعة 🌸\nلربط حسابك افتحي المنصة ← قلعتي ← «تذكيرات تلغرام».\n\n"
                "Welcome to the Girls' Castle reminder bot. To link your account, open the platform → My Castle → "
                "“Telegram reminders”.",
     "stopped": "تم إيقاف التذكيرات وفك الربط. يمكنك الربط من جديد في أي وقت من المنصة.\n"

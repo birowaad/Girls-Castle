@@ -18,7 +18,7 @@ WINDOWS = (("24h", timedelta(hours=24), timedelta(hours=2)),   # send between 24
            ("30m", timedelta(minutes=30), timedelta(0)))        # send in the last 30 minutes
 
 TEXT = {
-    "ar": {"24h": "⏰ تذكير من قلعة الفتيات\nجلستك «{title}» غدًا\n🗓 {when} (بتوقيت مكة)",
+    "ar": {"24h": "⏰ تذكير من القلعة\nجلستك «{title}» غدًا\n🗓 {when} (بتوقيت مكة)",
            "30m": "🔔 جلستك «{title}» تبدأ بعد أقل من 30 دقيقة!\nجهّزي سماعتك وادخلي من الزر بالأسفل 🌸",
            "btn": "ادخلي الجلسة"},
     "en": {"24h": "⏰ Girls' Castle reminder\nYour session “{title}” is tomorrow\n🗓 {when} (Makkah time)",

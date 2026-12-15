@@ -17,7 +17,7 @@ ACHIEVEMENTS = [
     ("discussion_contributor", "Discussion Contributor", "مساهِمة في النقاش", "5 posts or comments in the community.", "5 مشاركات أو تعليقات في المجتمع."),
     ("learning_milestone", "Learning Milestone", "إنجاز تعليمي", "Logged 10 learning activities.", "سجّلتِ 10 أنشطة تعليمية."),
     ("founding_member", "Founding Member", "عضوة مؤسِّسة", "Helped launch Girls' Castle by sharing it in its first weeks.",
-     "ساهمت في إطلاق قلعة الفتيات بمشاركتها في أسابيعها الأولى."),
+     "ساهمت في إطلاق القلعة بمشاركتها في أسابيعها الأولى."),
 ]
 
 
