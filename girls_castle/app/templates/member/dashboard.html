@@ -1,14 +1,32 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import field, progress, post_button, notif_text with context %}
-{% from "partials/icons.html" import icon, avatar, illus with context %}
-{% from "partials/feature_art.html" import feature_art with context %}
+{% from "partials/icons.html" import icon, avatar with context %}
 {% block title %}{{ t('nav.my_castle') }}{% endblock %}
 {% block content %}
+<style>
+  /* Slides use the same damask banner as the Events page (no illustrations of people). */
+  .hero-slides.damask-soft { border-radius: 24px;
+    background: linear-gradient(rgba(70,0,6,.62), rgba(70,0,6,.62)), url("{{ url_for('static', filename='images/damask.jpg') }}") center 60% / cover no-repeat;
+    background-image: linear-gradient(rgba(70,0,6,.62), rgba(70,0,6,.62)), image-set(url("{{ url_for('static', filename='images/damask.webp') }}") type("image/webp"), url("{{ url_for('static', filename='images/damask.jpg') }}") type("image/jpeg")); }
+  .hero-slide { grid-template-columns: 1fr; min-height: 0; padding: 30px 32px 42px; }
+  .hero-copy h2 { color: #fff; }
+  .hero-copy p { color: #fbe4e1; }
+  .hero-eyebrow { color: #f3d7a6 !important; }
+  .ne-art { background: #fde8e4; color: var(--burgundy); display: grid; place-items: center; min-height: 140px; border: 1.5px solid var(--line); }
+  .ne-art svg { width: 54px; height: 54px; }
+  .side-badge { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,245,240,.12); border: 2px solid var(--gold);
+    display: grid; place-items: center; color: #f3d7a6; }
+  .side-badge svg { width: 34px; height: 34px; }
+  @media (max-width: 900px) {
+    .hero-slide { padding: 24px 22px 38px; }
+    .ne-art { min-height: 96px; max-width: none; }
+  }
+</style>
 <section class="section" style="padding-top:28px"><div class="container shell">
 
   <div class="shell-main">
     {# ---- topic slides (managed by trainers) ---- #}
-    <section class="hero-slides" aria-roledescription="carousel" aria-label="{{ t('home2.slides') }}" data-slides>
+    <section class="hero-slides damask-soft" aria-roledescription="carousel" aria-label="{{ t('home2.slides') }}" data-slides>
       <div class="hero-track" data-track>
         {% for f in featured %}
         <article class="hero-slide" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ featured|length }}">
@@ -18,7 +36,6 @@
             {% if tr(f, 'text') %}<p>{{ tr(f, 'text') }}</p>{% endif %}
             {% if f.link %}<a class="btn btn-gold-solid" href="{{ f.link }}">{{ tr(f, 'button') or t('home2.explore') }}</a>{% endif %}
           </div>
-          {{ feature_art(f.art) }}
         </article>
         {% else %}
         <article class="hero-slide">
@@ -28,7 +45,6 @@
             <p>{{ t('home2.default_text') }}</p>
             <a class="btn btn-gold-solid" href="{{ url_for('coach.page') }}">{{ t('home2.default_button') }}</a>
           </div>
-          {{ feature_art('coffee') }}
         </article>
         {% endfor %}
       </div>
@@ -41,7 +57,7 @@
       {% if next_event %}{% set ev = next_event %}
       <p class="muted" style="margin:2px 0 14px">{{ t('home2.next_sub') }}</p>
       <div class="ne-body">
-        <div class="ne-art"><span>{{ t('home2.going') }}</span>{{ illus('speak' if ev.kind == 'practice' else 'connect', '') }}</div>
+        <div class="ne-art"><span>{{ t('home2.going') }}</span>{{ icon('mic' if ev.kind == 'practice' else 'calendar') }}</div>
         <div class="ne-info">
           <p class="ne-meta">{{ t('events.kind.' ~ ev.kind) }} · {{ t('level.' ~ ev.level) if ev.level else t('home2.any_level') }}</p>
           <h3 dir="auto"><a href="{{ url_for('events.detail', event_id=ev.id) }}">{{ ev.title }}</a></h3>
@@ -176,7 +192,7 @@
         <p>{{ tr(suggestion, 'summary') }}</p>
         <a class="btn btn-primary" style="width:100%" href="{{ url_for('programs.detail', slug=suggestion.slug) }}">{{ t('member.more_details') }}</a>
         {% else %}
-        {{ illus('grow', t('home.exp.grow')) }}
+        <div class="side-badge" aria-hidden="true">{{ icon('crown') }}</div>
         <h3 style="margin-top:14px">{{ t('home.exp.grow') }}</h3><p>{{ t('home.exp.grow.text') }}</p>
         {% endif %}
       </aside>
