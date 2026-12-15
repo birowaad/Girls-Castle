@@ -11,19 +11,43 @@ from .scoring import QUESTIONS, TASKS, score_quiz, score_speaking, level_for
 
 bp = Blueprint("placement", __name__)
 
+# A member may take the test again after this many days, so a new level reflects real progress.
+RETAKE_DAYS = 30
+
+
+def _last_attempt(user_id):
+    return (PlacementAttempt.query.filter_by(user_id=user_id)
+            .order_by(PlacementAttempt.created_at.desc()).first())
+
+
+def _next_allowed(last):
+    """When she may take the test again (None = now). Staff can always test, e.g. to try it out."""
+    from datetime import timedelta
+    from ..models.base import utcnow
+    if last is None or current_user.has_role("super_admin", "admin", "trainer"):
+        return None
+    days = int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))
+    when = last.created_at + timedelta(days=days)
+    return when if when > utcnow() else None
+
 
 @bp.route("/")
 @login_required
 def test():
-    last = (PlacementAttempt.query.filter_by(user_id=current_user.id)
-            .order_by(PlacementAttempt.created_at.desc()).first())
-    return render_template("placement/test.html", questions=QUESTIONS, tasks=TASKS, last=last)
+    last = _last_attempt(current_user.id)
+    wait_until = _next_allowed(last)
+    current_level = current_user.profile.english_level if current_user.profile else None
+    return render_template("placement/test.html", questions=QUESTIONS, tasks=TASKS, last=last,
+                           wait_until=wait_until, current_level=current_level,
+                           retake_days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS)))
 
 
 @bp.route("/submit", methods=["POST"])
 @login_required
 @limiter.limit("5 per hour")
 def submit():
+    if _next_allowed(_last_attempt(current_user.id)):
+        return jsonify({"error": "wait"}), 429   # checked on the server, not only by the hidden button
     try:
         answers = json.loads(request.form.get("answers", "[]"))
         spoken = json.loads(request.form.get("tasks", "[]"))
