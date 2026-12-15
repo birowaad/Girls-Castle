@@ -1,10 +1,109 @@
 {% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
 {% block title %}{{ t('nav.learning') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
   <p class="eyebrow">Learning Hub</p>
   <h1>{{ t('learning.title') }}</h1>
   <p class="lead">{{ t('learning.intro') }}</p>
+
+  {# ================= Resources by level =================
+     Miss.Ibtihal's course links: paste each link between the quotes. While empty, the button opens the Telegram channel. #}
+  {% set ibtihal_phonetics_url = "" %}
+  {% set ibtihal_shadowing_url = "" %}
+  {% set ar = (lang == 'ar') %}
+  {% set my_level = (current_user.profile.english_level if current_user.profile else None) or 'A1-A2' %}
+  {% set levels = [
+    ('A1-A2', [
+      ('pron', 'Let\'s Learn English — Level 1 (VOA)', 'دروس فيديو قصيرة للمبتدئات مع تدريب على النطق والمحادثة.', 'Short video lessons for beginners, with speaking and pronunciation practice.', 'https://learningenglish.voanews.com/p/5644.html'),
+      ('sounds', 'The Sounds of English (BBC)', 'كل أصوات الإنجليزية بالفيديو: شاهدي واسمعي وكرّري.', 'Every English sound on video: watch, listen and repeat.', 'https://www.bbc.co.uk/learningenglish/english/features/pronunciation'),
+      ('speak', 'LearnEnglish — Speaking (British Council)', 'مواقف يومية وعبارات مفيدة؛ اختاري مستوى A1 أو A2.', 'Everyday situations and useful phrases; choose A1 or A2.', 'https://learnenglish.britishcouncil.org/skills/speaking'),
+      ('story', 'قصص القلعة A1–A2' if ar else 'Castle stories A1–A2', 'اقرئي واستمعي ثم أعيدي القراءة بصوتكِ.', 'Read, listen, then read aloud yourself.', url_for('main.stories')),
+    ]),
+    ('B1-B2', [
+      ('listen', '6 Minute English (BBC)', 'نقاشات قصيرة عن مواضيع يومية مع النص الكامل والمفردات.', 'Short talks on everyday topics with full transcript and vocabulary.', 'https://www.bbc.co.uk/learningenglish/english/features/6-minute-english'),
+      ('sounds', 'Tim\'s Pronunciation Workshop (BBC)', 'كيف تُنطق الكلمات فعلًا في الكلام السريع: الربط والحذف.', 'How words really sound in fast speech: linking and weak forms.', 'https://www.bbc.co.uk/learningenglish/english/features/pronunciation'),
+      ('shadow', 'YouGlish', 'اكتبي أي كلمة أو عبارة واسمعيها من متحدثين حقيقيين، ثم قلّديها (شادوينق).', 'Type any word or phrase, hear real speakers say it, then shadow them.', 'https://youglish.com'),
+      ('speak', 'B1 Intermediate (British Council)', 'استماع وقراءة وتحدّث وقواعد لمستوى B1–B2.', 'Listening, reading, speaking and grammar for B1–B2.', 'https://learnenglish.britishcouncil.org/level/understand-your-level/b1-intermediate'),
+    ]),
+    ('B2-C1', [
+      ('speak', 'B2 Upper intermediate (British Council)', 'نصوص ونقاشات أطول لتقوية الطلاقة والدقة.', 'Longer texts and discussions to build fluency and accuracy.', 'https://learnenglish.britishcouncil.org/level/understand-your-level/b2-upper-intermediate'),
+      ('listen', 'BBC Learning English', 'أخبار ومحادثات وإنجليزية العمل بمستوى متقدم.', 'News, conversations and English for work at an advanced level.', 'https://www.bbc.co.uk/learningenglish'),
+      ('shadow', 'TED Talks', 'اختاري محاضرة قصيرة، شغّلي الترجمة الإنجليزية، وقلّدي جملة جملة.', 'Pick a short talk, turn on English subtitles, and shadow it sentence by sentence.', 'https://www.ted.com/talks'),
+      ('shadow', 'YouGlish', 'تدرّبي على نطق العبارات الصعبة وتنغيمها في سياقات حقيقية.', 'Practise hard phrases and intonation in real contexts.', 'https://youglish.com'),
+    ]),
+  ] %}
+  {% set kind_icon = {'pron':'book','sounds':'mic','speak':'chat','story':'book','listen':'bell','shadow':'heart'} %}
+
+  <section style="margin-block:10px 34px">
+    <div class="banner damask-soft" style="margin-bottom:18px">
+      <div>
+        <p class="eyebrow" style="color:#f3d7a6;margin:0">Miss.Ibtihal</p>
+        <h2 style="color:#fff;margin:4px 0 6px">{{ 'من كورسات مس ابتهال' if ar else "From Miss.Ibtihal's courses" }}</h2>
+        <p style="color:#fbe4e1;margin:0">{{ 'للنطق الصحيح والتحدّث بثقة، لكل المستويات.' if ar else 'For clear pronunciation and confident speaking, for every level.' }}</p>
+      </div>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <article class="card card-gold">
+        <span class="avatar" style="width:44px;height:44px">{{ icon('mic') }}</span>
+        <h3 style="margin-top:10px">{{ 'كورس الصوتيات (Phonetics)' if ar else 'Phonetics course' }}</h3>
+        <p class="muted">{{ 'تعرّفي على أصوات الإنجليزية ورموزها، وكيف تنطقين كل صوت بوضوح.' if ar else 'Learn the sounds of English and their symbols, and how to say each one clearly.' }}</p>
+        <a class="btn btn-primary btn-sm" href="{{ ibtihal_phonetics_url or telegram_channel }}" target="_blank" rel="noopener">{{ 'افتحي الكورس' if ar else 'Open the course' }}</a>
+      </article>
+      <article class="card card-gold">
+        <span class="avatar" style="width:44px;height:44px">{{ icon('heart') }}</span>
+        <h3 style="margin-top:10px">{{ 'كورس الشادوينق (Shadowing)' if ar else 'Shadowing course' }}</h3>
+        <p class="muted">{{ 'استمعي للجملة ثم كرّريها مباشرة بنفس السرعة والتنغيم، يومًا بعد يوم.' if ar else 'Listen to a sentence, then repeat it straight away at the same speed and rhythm, day after day.' }}</p>
+        <a class="btn btn-primary btn-sm" href="{{ ibtihal_shadowing_url or telegram_channel }}" target="_blank" rel="noopener">{{ 'افتحي الكورس' if ar else 'Open the course' }}</a>
+      </article>
+      <article class="card">
+        <h3 style="margin-top:0">{{ 'كيف تتدرّبين على الشادوينق؟' if ar else 'How to practise shadowing' }}</h3>
+        <ol class="muted" style="padding-inline-start:20px;margin:0">
+          <li>{{ 'اختاري مقطعًا قصيرًا (30–60 ثانية) بمستواكِ.' if ar else 'Pick a short clip (30–60 seconds) at your level.' }}</li>
+          <li>{{ 'استمعي مرتين مع النص.' if ar else 'Listen twice with the transcript.' }}</li>
+          <li>{{ 'كرّري مع المتحدثة في نفس الوقت، جملة جملة.' if ar else 'Speak along with the speaker, sentence by sentence.' }}</li>
+          <li>{{ 'سجّلي صوتكِ وقارنيه بالأصل.' if ar else 'Record yourself and compare.' }}</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <section style="margin-bottom:34px" data-levels>
+    <h2>{{ 'موارد حسب مستواكِ' if ar else 'Resources for your level' }}</h2>
+    <p class="muted">{{ 'مواقع مجانية مختارة لكل مستوى. مستواكِ الحالي محدّد تلقائيًا، ويمكنكِ تصفّح غيره.' if ar else 'Hand-picked free websites for each level. Your current level is selected; you can browse the others.' }}</p>
+    <div class="filters" role="tablist" style="margin-block:12px">
+      {% for lv, _ in levels %}
+      <a href="#lv-{{ lv }}" role="tab" data-lv-tab="{{ lv }}" aria-current="{{ 'true' if lv == my_level else 'false' }}">{{ t('level.' ~ lv) }}{% if lv == my_level %} · {{ 'مستواكِ' if ar else 'your level' }}{% endif %}</a>
+      {% endfor %}
+    </div>
+    {% for lv, items in levels %}
+    <div class="grid" id="lv-{{ lv }}" data-lv-panel="{{ lv }}" {% if lv != my_level %}hidden{% endif %}>
+      {% for kind, title, d_ar, d_en, url in items %}
+      <article class="card">
+        <span class="chip">{{ t('level.' ~ lv) }}</span>
+        <h3 style="margin-top:10px;display:flex;gap:8px;align-items:center"><span class="avatar" style="width:34px;height:34px;flex:none">{{ icon(kind_icon[kind]) }}</span><span dir="auto">{{ title }}</span></h3>
+        <p class="muted">{{ d_ar if ar else d_en }}</p>
+        <a class="btn btn-outline btn-sm" href="{{ url }}" {% if url.startswith('http') %}target="_blank" rel="noopener"{% endif %}>{{ t('learning.open_link') }}</a>
+      </article>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </section>
+  <script>
+    (function () {
+      var box = document.querySelector("[data-levels]"); if (!box) return;
+      box.querySelectorAll("[data-lv-tab]").forEach(function (tab) {
+        tab.addEventListener("click", function (e) {
+          e.preventDefault();
+          var lv = tab.getAttribute("data-lv-tab");
+          box.querySelectorAll("[data-lv-tab]").forEach(function (x) { x.setAttribute("aria-current", x === tab ? "true" : "false"); });
+          box.querySelectorAll("[data-lv-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-lv-panel") !== lv; });
+        });
+      });
+    })();
+  </script>
+
+  <h2>{{ 'ملفات وروابط من المدرّبات' if ar else 'Files and links from your trainers' }}</h2>
   <nav class="filters" aria-label="{{ t('learning.category') }}" style="margin-block:18px">
     <a href="{{ url_for('learning.index') }}" {% if not category %}aria-current="true"{% endif %}>{{ t('common.all') }}</a>
     {% for c in categories %}<a href="{{ url_for('learning.index', category=c) }}" {% if category == c %}aria-current="true"{% endif %}>{{ t('res.' ~ c) }}</a>{% endfor %}
