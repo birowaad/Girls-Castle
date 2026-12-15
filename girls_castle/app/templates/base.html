@@ -82,7 +82,7 @@
 {% if shell %}
 <footer class="app-foot">
   <span class="signature" lang="en" dir="ltr"><svg width="26" height="18" viewBox="0 0 46 30" aria-hidden="true"><path d="M4 26 L8 6 L17 16 L23 3 L29 16 L38 6 L42 26 Z" fill="none" stroke="#C89858" stroke-width="2.6" stroke-linejoin="round"/></svg><span class="hand">Miss.Ibtihal</span></span>
-  <span class="app-legal">{{ t('legal.tm') }} · © {{ year }} · {{ t('legal.dev') }} <span lang="en" dir="ltr">Dr. Abir Osman Elfakki</span></span>
+  <span class="app-legal">{{ t('legal.tm') }} · © {{ year }} · {{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</span>
   <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
 </footer>
 </div>
@@ -115,7 +115,7 @@
   </div>
   <div class="legal-bar" role="contentinfo">
   <p>{{ t('legal.tm') }} · © {{ year }} {{ t('legal.rights') }}</p>
-  <p class="dev-credit">{{ t('legal.dev') }} <a href="https://orcid.org/0000-0003-0889-1947" target="_blank" rel="noopener" lang="en" dir="ltr">Dr. Abir Osman Elfakki</a></p>
+  <p class="dev-credit">{{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</p>
 </div>
 </footer>
 {% endif %}
