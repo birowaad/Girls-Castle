@@ -24,6 +24,14 @@ def create_app(config_class=Config):
     i18n.load_translations(app)
 
     from . import models  # noqa: F401  (register tables)
+    # Link all the tables to each other now, once, before the server starts answering. Left to the first requests,
+    # several threads (gunicorn gthread) can do it at the same time and some requests then fail.
+    from sqlalchemy.orm import configure_mappers
+    try:
+        configure_mappers()
+    except Exception:
+        app.logger.exception("STARTUP: linking the database models failed")
+        raise
 
     @login_manager.unauthorized_handler
     def unauthorized():
