@@ -21,6 +21,9 @@
       {% for endpoint, ic, label, active, badge in items %}
       <li><a href="{{ url_for(endpoint) }}" {% if active %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{% if badge %}<em class="app-badge">{{ badge }}</em>{% endif %}</a></li>
       {% endfor %}
+      {% if founding_offer %}
+      <li><a href="{{ url_for('member.founding') }}" class="app-nav-offer" {% if ep == 'member.founding' %}aria-current="page"{% endif %}>{{ icon('crown') }}<span>{{ t('founding.nav') }}</span></a></li>
+      {% endif %}
       {% if current_user.has_role('super_admin', 'admin', 'trainer') %}
       <li class="app-nav-sep"><a href="{{ url_for('admin.teach') if current_user.has_role('trainer') and not current_user.is_staff else url_for('admin.dashboard') }}" {% if ep.startswith('admin.') %}aria-current="page"{% endif %}>{{ icon('shield') }}<span>{{ t('nav.admin') }}</span></a></li>
       {% endif %}

@@ -69,7 +69,10 @@ def membership_helpers():
     ctx = {"acc": info, "telegram_channel": TELEGRAM_CHANNEL, "asset_v": current_app.config["ASSET_VERSION"],
            "avatar_presets": PRESETS, "shell": None, "year": max(2026, __import__("datetime").date.today().year),
            "tg_enabled": bool(current_app.config.get("TELEGRAM_BOT_TOKEN") and current_app.config.get("TELEGRAM_BOT_USERNAME"))}
+    ctx["founding_offer"] = False
     if current_user.is_authenticated and request.endpoint not in (None, "static", "main.service_worker"):
+        from ..founding import is_open, eligible
+        ctx["founding_offer"] = is_open() and eligible(current_user)
         ctx["shell"] = _shell_data()
     return ctx
 
@@ -104,7 +107,13 @@ def membership():
     user = current_user if current_user.is_authenticated else None
     plans = [dict(p, mine=discounted(p["price"], user)) for p in PLANS]
     end = window_end()
+    share_link = None
+    if user is not None and is_open():
+        from ..founding import eligible, ensure_code
+        if eligible(user):
+            share_link = url_for("main.referral", code=ensure_code(user), _external=True)
     return render_template("membership.html", plans=plans, features=PLAN_FEATURES, founding_open=is_open(),
+                           share_link=share_link,
                            founding_last=(end - timedelta(days=1)) if end else None,
                            founding_cfg=current_app.config)
 

@@ -5,6 +5,15 @@
   <p class="eyebrow">Programs & Learning Paths</p>
   <h1>{{ t('programs.title') }}</h1>
   <p class="lead">{{ t('programs.intro') }}</p>
+  <div class="panel card-gold promo-split">
+    <picture><source type="image/webp" srcset="{{ url_for('static', filename='images/castle-poster.webp') }}"><img class="poster" src="{{ url_for('static', filename='images/castle-poster.jpg') }}" alt="{{ t('home.poster_alt') }}" loading="lazy"></picture>
+    <div>
+      <p class="eyebrow" style="margin:0">Your next step in English speaking</p>
+      <h2 style="margin:6px 0">{{ t('promo.next_title') }}</h2>
+      <p class="muted">{{ t('promo.next_text') }}</p>
+      <a class="btn btn-primary" href="{{ url_for('placement.test') }}">{{ t('promo.next_cta') }}</a>
+    </div>
+  </div>
   <nav aria-label="{{ t('programs.filter') }}" style="margin-block:20px">
     <p style="font-weight:700;margin:0 0 8px">{{ t('programs.filter') }}</p>
     <div class="filters">

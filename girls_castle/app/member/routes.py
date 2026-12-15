@@ -94,7 +94,7 @@ def founding():
                            visits=visit_count(current_user) if code else 0, need=cfg["FOUNDING_VISITS"],
                            open=is_open(), last_day=(end - timedelta(days=1)) if end else None,
                            eligible=eligible(current_user), days=cfg["FOUNDING_DAYS"], discount=cfg["FOUNDING_DISCOUNT"],
-                           now=utcnow())
+                           now=utcnow(), welcome=request.args.get("welcome") == "1")
 
 
 @bp.route("/review", methods=["GET", "POST"])

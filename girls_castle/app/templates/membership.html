@@ -22,17 +22,6 @@
     <p style="margin:14px 0 0;font-weight:700">{{ t('scatter.price') }}</p>
   </section>
   <div class="course-cards" style="margin-top:24px">
-    {% for p in plans %}
-    <article class="course-card" {% if p.featured %}style="box-shadow:0 0 0 3px var(--gold)"{% endif %}>
-      {% if p.featured %}<span class="tag" style="background:var(--gold);color:var(--burgundy-dark)">{{ t('membership.popular') }}</span>{% endif %}
-      <h2 style="margin:0">{{ t('plan.' ~ p.code) }}</h2>
-      <p style="margin:0">{% if p.mine != p.price %}<span class="price-was">${{ p.price }}</span>{% endif %}<span class="stat">${{ p.mine }}</span> <span class="muted">/ {{ t('plan.period.' ~ p.code) }}</span></p>
-      {% if p.mine != p.price %}<p style="margin:0"><span class="chip chip-gold">{{ t('founding.your_price', discount=founding_cfg.FOUNDING_DISCOUNT) }}</span></p>{% endif %}
-      {% if p.months > 1 %}<p style="margin:0" class="muted">{{ t('plan.per_month', n=('%g' % p.per_month)) }} · <strong style="color:var(--burgundy)">{{ t('plan.save', n=p.save) }}</strong></p>{% else %}<p style="margin:0" class="muted">{{ t('plan.flexible') }}</p>{% endif %}
-      <ul style="margin:0;padding-inline-start:20px">{% for f in features %}<li>{{ t(f) }}</li>{% endfor %}</ul>
-      <a class="btn btn-primary" href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('membership.subscribe') }}</a>
-    </article>
-    {% endfor %}
     {% if founding_open %}
     <article class="course-card plan-founding" id="founding">
       <span class="tag">{{ t('founding.limited', date=fdate(founding_last)) }}</span>
@@ -45,10 +34,25 @@
         <li>{{ t('founding.perk_discount', discount=founding_cfg.FOUNDING_DISCOUNT) }}</li>
         <li>{{ t('founding.perk_certificate') }}</li>
       </ul>
-      {% if current_user.is_authenticated %}<a class="btn btn-primary" href="{{ url_for('member.founding') }}">{{ t('founding.cta_member') }}</a>
+      {% if share_link %}
+        <a class="btn btn-whatsapp" href="https://wa.me/?text={{ (t('founding.share_text') ~ '\n' ~ share_link)|urlencode }}" target="_blank" rel="noopener">{{ t('founding.whatsapp') }}</a>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('member.founding') }}">{{ t('founding.see_steps') }}</a>
+      {% elif current_user.is_authenticated %}<a class="btn btn-primary" href="{{ url_for('member.founding') }}">{{ t('founding.open_page') }}</a>
       {% else %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('founding.cta_guest') }}</a>{% endif %}
     </article>
     {% endif %}
+    {% for p in plans %}
+    <article class="course-card" {% if p.featured %}style="box-shadow:0 0 0 3px var(--gold)"{% endif %}>
+      {% if p.featured %}<span class="tag" style="background:var(--gold);color:var(--burgundy-dark)">{{ t('membership.popular') }}</span>{% endif %}
+      <h2 style="margin:0">{{ t('plan.' ~ p.code) }}</h2>
+      <p style="margin:0">{% if p.mine != p.price %}<span class="price-was">${{ p.price }}</span>{% endif %}<span class="stat">${{ p.mine }}</span> <span class="muted">/ {{ t('plan.period.' ~ p.code) }}</span></p>
+      {% if p.mine != p.price %}<p style="margin:0"><span class="chip chip-gold">{{ t('founding.your_price', discount=founding_cfg.FOUNDING_DISCOUNT) }}</span></p>{% endif %}
+      {% if p.months > 1 %}<p style="margin:0" class="muted">{{ t('plan.per_month', n=('%g' % p.per_month)) }} · <strong style="color:var(--burgundy)">{{ t('plan.save', n=p.save) }}</strong></p>{% else %}<p style="margin:0" class="muted">{{ t('plan.flexible') }}</p>{% endif %}
+      <ul style="margin:0;padding-inline-start:20px">{% for f in features %}<li>{{ t(f) }}</li>{% endfor %}</ul>
+      <a class="btn btn-primary" href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('membership.subscribe') }}</a>
+    </article>
+    {% endfor %}
+
   </div>
   <div class="grid-2" style="margin-top:24px">
     <div class="panel">

@@ -57,7 +57,7 @@ def register():
             session["lang"] = user.preferred_language
             login_user(user)
             flash(t("flash.welcome", name=user.first_name), "success")
-            return redirect(url_for("member.dashboard"))
+            return redirect(_after_signup())
     return render_template("auth/register.html", form=form)
 
 
@@ -84,6 +84,12 @@ def login():
 
 
 # ---------------------------------------------------------------- Sign in with Google
+def _after_signup():
+    """A new member first sees the founding-member offer (while it is open), then her dashboard."""
+    from ..founding import is_open
+    return url_for("member.founding", welcome=1) if is_open() else url_for("member.dashboard")
+
+
 def _finish_login(user, remember=True):
     login_user(user, remember=remember)
     user.last_login_at = utcnow()
@@ -183,7 +189,7 @@ def google_complete():
         session.pop("g_pending", None)
         _finish_login(user)
         flash(t("flash.welcome", name=user.first_name), "success")
-        return redirect(url_for("member.dashboard"))
+        return redirect(_after_signup())
     return render_template("auth/google_complete.html", form=form, email=pending["email"])
 
 

@@ -71,7 +71,7 @@
 <div class="access-bar {{ 'access-trial' if acc.kind == 'trial' else 'access-guest' }}" role="status">
   <div class="container row">
     <span>{% if acc.kind == 'trial' %}{{ t('membership.bar_trial', n=acc.left) }}{% else %}{{ t('membership.bar_guest') }}{% endif %}</span>
-    <span><a href="{{ url_for('main.start') }}">{{ t('start.title') }}</a> · <a class="btn btn-primary btn-sm" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a></span>
+    <span><a href="{{ url_for('main.start') }}">{{ t('start.title') }}</a> · {% if founding_offer %}<a class="btn btn-primary btn-sm" href="{{ url_for('member.founding') }}">{{ t('founding.bar_cta') }}</a> <a href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>{% else %}<a class="btn btn-primary btn-sm" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>{% endif %}</span>
   </div>
 </div>
 {% endif %}

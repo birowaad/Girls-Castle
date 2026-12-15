@@ -3,12 +3,12 @@
 {% from "partials/icons.html" import icon with context %}
 {% block title %}{{ t('founding.title') }}{% endblock %}
 {% block content %}
-<section class="section" style="padding-top:28px"><div class="container" style="max-width:900px">
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:820px">
   <div class="banner damask-soft" style="margin-bottom:20px">
-    <div style="flex:1 1 380px">
+    <div style="flex:1 1 360px">
       <p class="eyebrow" style="color:#f3d7a6;margin:0">Founding Member</p>
-      <h1>{{ t('founding.title') }}</h1>
-      <p style="margin:6px 0 0;color:#fbe4e1">{{ t('founding.lead', days=(days // 30), discount=discount) }}</p>
+      <h1>{{ t('founding.welcome_title', name=current_user.first_name) if welcome else t('founding.title') }}</h1>
+      <p style="margin:6px 0 0;color:#fbe4e1;font-size:1.08rem">{{ t('founding.simple_lead', months=(days // 30), need=need) }}</p>
     </div>
     <div class="founding-medal">{{ badge('founding_member', current_user.is_founding, 112) }}</div>
   </div>
@@ -20,31 +20,42 @@
       <h2 style="margin-top:0">{{ t('founding.you_are') }}</h2>
       {% if current_user.founding_until and current_user.founding_until > now %}<p>{{ t('founding.until', date=fdate(current_user.founding_until)) }}</p>
       {% else %}<p>{{ t('founding.ended', discount=discount) }}</p>{% endif %}
-      <a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('founding.see_prices') }}</a>
+      <a class="btn btn-primary" href="{{ url_for('member.dashboard') }}">{{ t('founding.go_dashboard') }}</a>
     </div>
   {% elif not open %}
     <p class="panel muted">{{ t('founding.closed') }}</p>
   {% else %}
+    {% set msg = t('founding.share_text') ~ '\n' ~ link %}
     <div class="panel" data-share data-copied="{{ t('founding.copied') }}">
-      <div class="row" style="align-items:flex-end">
-        <div><h2 style="margin:0">{{ t('founding.progress_title') }}</h2>
-          <p class="muted" style="margin:4px 0 0">{{ t('founding.deadline', date=fdate(last_day)) }}</p></div>
-        <p class="founding-count" aria-label="{{ t('founding.progress', n=visits, need=need) }}"><b>{{ [visits, need]|min }}</b><span>/ {{ need }}</span></p>
+      <h2 style="margin:0">{{ t('founding.how_title') }}</h2>
+      <ol class="steps-big">
+        <li><span>{{ t('founding.step1') }}</span></li>
+        <li><span>{{ t('founding.step2') }}</span></li>
+        <li><span>{{ t('founding.step3', need=need, months=(days // 30)) }}</span></li>
+      </ol>
+
+      <div class="share-main">
+        <a class="btn btn-whatsapp" href="https://wa.me/?text={{ msg|urlencode }}" target="_blank" rel="noopener">{{ icon('chat') }} {{ t('founding.whatsapp') }}</a>
+        <button class="btn btn-outline" type="button" data-native hidden data-text="{{ t('founding.share_text') }}">{{ t('founding.share_other') }}</button>
       </div>
-      <div class="founding-bar" style="margin:10px 0 16px"><span style="width:{{ ([visits, need]|min) * 100 // need }}%"></span></div>
-      <label for="ref-link"><strong>{{ t('founding.your_link') }}</strong></label>
-      <div class="share-link"><input id="ref-link" type="text" value="{{ link }}" readonly dir="ltr" data-link>
-        <button class="btn btn-primary" type="button" data-copy>{{ t('founding.copy') }}</button></div>
-      {% set msg = t('founding.share_text') ~ ' ' ~ link %}
-      <div class="share-buttons">
-        <button class="btn btn-outline" type="button" data-native hidden data-text="{{ t('founding.share_text') }}">{{ t('founding.share') }}</button>
-        <a class="btn btn-outline" href="https://wa.me/?text={{ msg|urlencode }}" target="_blank" rel="noopener">WhatsApp</a>
-        <a class="btn btn-outline" href="https://www.facebook.com/sharer/sharer.php?u={{ link|urlencode }}" target="_blank" rel="noopener">Facebook</a>
-        <a class="btn btn-outline" href="https://t.me/share/url?url={{ link|urlencode }}&text={{ t('founding.share_text')|urlencode }}" target="_blank" rel="noopener">Telegram</a>
-        <a class="btn btn-outline" href="https://twitter.com/intent/tweet?text={{ t('founding.share_text')|urlencode }}&url={{ link|urlencode }}" target="_blank" rel="noopener">X</a>
-      </div>
-      <p class="muted" style="font-size:.88rem;margin-bottom:0">{{ t('founding.rules', need=need) }}</p>
+
+      <details style="margin-bottom:12px">
+        <summary style="cursor:pointer;font-weight:700">{{ t('founding.more_ways') }}</summary>
+        <label for="ref-link" style="display:block;margin-top:10px">{{ t('founding.your_link') }}</label>
+        <div class="share-link"><input id="ref-link" type="text" value="{{ link }}" readonly dir="ltr" data-link>
+          <button class="btn btn-primary" type="button" data-copy>{{ t('founding.copy') }}</button></div>
+        <div class="share-buttons">
+          <a class="btn btn-outline btn-sm" href="https://www.facebook.com/sharer/sharer.php?u={{ link|urlencode }}" target="_blank" rel="noopener">Facebook</a>
+          <a class="btn btn-outline btn-sm" href="https://t.me/share/url?url={{ link|urlencode }}&text={{ t('founding.share_text')|urlencode }}" target="_blank" rel="noopener">Telegram</a>
+          <a class="btn btn-outline btn-sm" href="https://twitter.com/intent/tweet?text={{ t('founding.share_text')|urlencode }}&url={{ link|urlencode }}" target="_blank" rel="noopener">X</a>
+        </div>
+      </details>
+
+      <h3 style="margin:14px 0 0">{{ t('founding.progress', n=[visits, need]|min, need=need) }}</h3>
+      <div class="visit-dots" aria-hidden="true">{% for i in range(need) %}<span class="{{ 'on' if i < visits else '' }}">{{ '✓' if i < visits else i + 1 }}</span>{% endfor %}</div>
+      <p class="muted" style="font-size:.9rem;margin:10px 0 0">{{ t('founding.deadline', date=fdate(last_day)) }} · {{ t('founding.rules_short') }}</p>
     </div>
+    {% if welcome %}<p class="welcome-skip" style="margin-top:14px"><a href="{{ url_for('member.dashboard') }}">{{ t('founding.skip') }}</a></p>{% endif %}
   {% endif %}
 
   <div class="panel" style="margin-top:18px">

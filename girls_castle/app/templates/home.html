@@ -65,7 +65,8 @@
 <section class="section section-alt">
   <div class="container">
     <h2>{{ t('home.activities') }}</h2>
-    <div class="grid-2" style="align-items:center">
+    <div class="grid" style="align-items:center;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+      <a href="{{ url_for('programs.index') }}" style="display:block"><picture><source type="image/webp" srcset="{{ url_for('static', filename='images/castle-poster.webp') }}"><img class="poster" src="{{ url_for('static', filename='images/castle-poster.jpg') }}" alt="{{ t('home.poster_alt') }}" loading="lazy" style="max-width:420px;margin-inline:auto;display:block"></picture></a>
       <picture><source type="image/webp" srcset="{{ url_for('static', filename='images/english-club.webp') }}"><img class="poster" src="{{ url_for('static', filename='images/english-club.jpg') }}" alt="English Club — {{ t('home.club_alt') }}" loading="lazy" style="max-width:420px;margin-inline:auto"></picture>
       <picture><source type="image/webp" srcset="{{ url_for('static', filename='images/knowledge-to-use.webp') }}"><img class="poster" src="{{ url_for('static', filename='images/knowledge-to-use.jpg') }}" alt="From Knowledge to Use" loading="lazy" style="max-width:420px;margin-inline:auto"></picture>
     </div>
