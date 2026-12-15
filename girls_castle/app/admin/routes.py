@@ -737,3 +737,37 @@ def certificates():
     rows = Certificate.query.order_by(Certificate.created_at.desc()).limit(300).all()
     return render_template("admin/certificates.html", rows=rows, programs=Program.query.order_by(Program.sort_order).all(),
                            confirm=ConfirmForm())
+
+
+# ---------------- members' ratings of the platform ----------------
+@bp.route("/reviews", methods=["GET", "POST"])
+@role_required(*STAFF)
+def reviews():
+    from ..models import PlatformReview, REVIEW_ASPECTS, REVIEW_STATUSES
+    if request.method == "POST":
+        _confirm()
+        r = db.get_or_404(PlatformReview, request.form.get("review_id", type=int))
+        status = request.form.get("status")
+        if status not in REVIEW_STATUSES:
+            abort(400)
+        r.status = status
+        db.session.commit()
+        flash(t("flash.saved"), "success")
+        return redirect(url_for("admin.reviews", status=request.args.get("status")) + f"#r{r.id}")
+    status = request.args.get("status") if request.args.get("status") in REVIEW_STATUSES else None
+    allr = PlatformReview.query.all()
+    n = len(allr)
+
+    def avg(field):
+        vals = [getattr(x, field) for x in allr if getattr(x, field)]
+        return round(sum(vals) / len(vals), 1) if vals else None
+    rec = [x.recommend for x in allr if x.recommend is not None]
+    summary = {"n": n, "overall": avg("rating"), "aspects": {a: avg(a) for a in REVIEW_ASPECTS},
+               "recommend": round(100 * sum(rec) / len(rec)) if rec else None,
+               "dist": {s: sum(1 for x in allr if x.rating == s) for s in range(5, 0, -1)},
+               "pending": sum(1 for x in allr if x.status == "pending")}
+    q = PlatformReview.query
+    if status:
+        q = q.filter_by(status=status)
+    return render_template("admin/reviews.html", items=q.order_by(PlatformReview.updated_at.desc()).all(),
+                           summary=summary, status=status, aspects=REVIEW_ASPECTS)

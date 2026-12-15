@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ t('review.title') }}{% endblock %}
+{% block content %}
+<style>
+  .stars { display: inline-flex; flex-direction: row-reverse; gap: 4px; }
+  [dir="rtl"] .stars { flex-direction: row-reverse; }
+  .stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .stars label { font-size: 2rem; line-height: 1; color: #e6cfc8; cursor: pointer; padding: 2px; }
+  .stars.small label { font-size: 1.5rem; }
+  .stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: var(--gold); }
+  .stars input:focus-visible + label { outline: 2px solid var(--burgundy); border-radius: 6px; }
+  .aspect { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+  .rec { display: flex; gap: 10px; flex-wrap: wrap; }
+  .rec label { border: 1.5px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-weight: 700; }
+  .rec input { accent-color: var(--burgundy); }
+</style>
+{% macro stars(name, value, small=False, label='') %}
+<div class="stars {{ 'small' if small }}" role="radiogroup" aria-label="{{ label }}">
+  {% for n in [5,4,3,2,1] %}
+  <input type="radio" id="{{ name }}{{ n }}" name="{{ name }}" value="{{ n }}" {% if value == n %}checked{% endif %}>
+  <label for="{{ name }}{{ n }}" title="{{ n }}/5">★<span class="skip">{{ n }}/5</span></label>
+  {% endfor %}
+</div>
+{% endmacro %}
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:720px">
+  <div class="banner damask-soft" style="margin-bottom:22px"><div>
+    <p class="eyebrow" style="color:#f3d7a6;margin:0">Your feedback</p>
+    <h1>{{ t('review.title') }}</h1>
+    <p style="margin:6px 0 0;color:#fbe4e1">{{ t('review.intro') }}</p>
+  </div></div>
+  {% if r and r.status == 'approved' and r.public %}<p class="flash flash-info">{{ t('review.is_public') }}</p>{% endif %}
+  <form class="panel form" method="post">
+    {{ confirm.hidden_tag() }}
+    <h2 style="margin-top:0">{{ t('review.overall') }} *</h2>
+    {{ stars('rating', r.rating if r else None, label=t('review.overall')) }}
+
+    <h3 style="margin-top:20px">{{ t('review.aspects') }}</h3>
+    {% for a in aspects %}
+    <div class="aspect"><span>{{ t('review.a.' ~ a) }}</span>{{ stars(a, r[a] if r else None, True, t('review.a.' ~ a)) }}</div>
+    {% endfor %}
+
+    <h3 style="margin-top:20px">{{ t('review.recommend') }}</h3>
+    <div class="rec">
+      <label><input type="radio" name="recommend" value="yes" {% if r and r.recommend %}checked{% endif %}> {{ t('review.yes') }}</label>
+      <label><input type="radio" name="recommend" value="no" {% if r and r.recommend == false %}checked{% endif %}> {{ t('review.no') }}</label>
+    </div>
+
+    <label style="margin-top:20px" for="comment">{{ t('review.comment') }}</label>
+    <textarea id="comment" name="comment" rows="5" maxlength="600" placeholder="{{ t('review.comment_ph') }}">{{ r.comment if r and r.comment else '' }}</textarea>
+    <label class="check"><input type="checkbox" name="can_publish" value="1" {% if not r or r.can_publish %}checked{% endif %}><span>{{ t('review.publish') }}</span></label>
+    <p class="muted" style="font-size:.9rem">{{ t('review.privacy') }}</p>
+    <button class="btn btn-primary" type="submit">{{ t('review.send') if not r else t('review.update') }}</button>
+  </form>
+</div></section>
+{% endblock %}

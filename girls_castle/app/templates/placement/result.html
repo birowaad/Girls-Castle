@@ -37,6 +37,59 @@
       {% endfor %}
     </div>
   </div>
+  {# ---------- free 4-week plan, rebuilt after every test ---------- #}
+  <section class="panel" id="plan" style="margin-top:20px" data-plan="{{ a.id }}">
+    <div class="row" style="align-items:flex-start">
+      <div>
+        <p class="eyebrow" style="margin:0">{{ t('plan.free') }}</p>
+        <h2 style="margin:4px 0">{{ t('plan.title') }} · {{ t('level.' ~ plan.level) }}</h2>
+        <p class="muted" style="margin:0">{{ t('plan.daily', n=plan.minutes) }} · {{ t('plan.focus.' ~ plan.focus) }}</p>
+        {% if not plan.confirmed %}<p class="muted" style="margin:6px 0 0;font-size:.9rem">{{ t('plan.may_change') }}</p>{% endif %}
+      </div>
+      <button class="btn btn-outline btn-sm no-print" type="button" onclick="window.print()">{{ t('plan.print') }}</button>
+    </div>
+    <div class="bar" style="margin:14px 0 4px" aria-hidden="true"><span data-plan-bar style="width:0%"></span></div>
+    <p class="muted" style="margin:0 0 10px;font-size:.9rem" data-plan-count></p>
+    {% for wk in plan.weeks %}
+    <details class="plan-week" {% if loop.first %}open{% endif %} style="border-top:1px solid var(--line);padding:10px 0">
+      <summary style="cursor:pointer;font-weight:800;color:var(--burgundy)">{{ t('plan.week', n=wk.n) }} · {{ wk[lang] if lang in ('ar','en') else wk.en }}</summary>
+      <ul style="list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:8px">
+        {% for tk in wk.tasks %}
+        <li style="display:flex;gap:10px;align-items:flex-start">
+          <input type="checkbox" id="pt{{ wk.n }}-{{ loop.index }}" data-plan-item="{{ wk.n }}-{{ loop.index }}" style="margin-top:5px;accent-color:var(--burgundy);width:18px;height:18px;flex:none">
+          <label for="pt{{ wk.n }}-{{ loop.index }}" style="flex:1">{{ tk[lang] if lang in ('ar','en') else tk.en }}
+            {% if tk.link %}<a href="{{ tk.link }}" {% if tk.ext %}target="_blank" rel="noopener"{% endif %} style="white-space:nowrap">{{ t('plan.open') }}{% if tk.ext %} ↗{% endif %}</a>{% endif %}</label>
+        </li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endfor %}
+    <p class="muted" style="margin:12px 0 0;font-size:.9rem">{{ t('plan.end') }}</p>
+  </section>
+  <script>
+    // Ticks are kept on this phone only (a light convenience; nothing is sent to the server).
+    (function () {
+      var box = document.querySelector("[data-plan]"); if (!box) return;
+      var key = "gc-plan-" + box.getAttribute("data-plan"), saved = {};
+      try { saved = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) {}
+      var items = box.querySelectorAll("[data-plan-item]");
+      var tpl = {{ t('plan.done_n', n='__N__', total='__T__')|tojson }};
+      function update() {
+        var done = 0; items.forEach(function (i) { if (i.checked) done++; });
+        box.querySelector("[data-plan-bar]").style.width = (items.length ? Math.round(100 * done / items.length) : 0) + "%";
+        box.querySelector("[data-plan-count]").textContent = tpl.replace("__N__", done).replace("__T__", items.length);
+      }
+      items.forEach(function (i) {
+        i.checked = !!saved[i.getAttribute("data-plan-item")];
+        i.addEventListener("change", function () {
+          saved[i.getAttribute("data-plan-item")] = i.checked;
+          try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}
+          update();
+        });
+      });
+      update();
+    })();
+  </script>
   <p class="muted" style="margin-top:16px">{{ t('placement.disclaimer') }}</p>
   <div class="row" style="justify-content:flex-start">
     <a class="btn btn-primary" href="{{ url_for('programs.index', level=a.confirmed_level or a.suggested_level) }}">{{ t('placement.see_programs') }}</a>

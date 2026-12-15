@@ -91,17 +91,26 @@
   </div>
 </section>
 
-<section class="section section-alt">
+{% if voices or rating %}
+<section class="section section-alt" id="voices">
   <div class="container">
-    <h2>{{ t('home.testimonials') }}</h2>
-    <p class="muted">{{ t('home.testimonials_note') }}</p>
-    <div class="grid">
-      {% for i in [1, 2, 3] %}
-      <figure class="card" style="margin:0"><blockquote style="margin:0">“{{ t('home.quote' ~ i) }}”</blockquote><figcaption class="muted who" style="margin-top:12px"><span class="avatar">{{ icon('heart') }}</span>[{{ t('home.member_name') }}]</figcaption></figure>
+    <div class="row" style="align-items:flex-end">
+      <div><p class="eyebrow">What members say</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
+      {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
+    </div>
+    <div class="grid" style="margin-top:16px">
+      {% for r in voices %}
+      <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
+        <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
+        <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
+        <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
+          <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
+      </figure>
       {% endfor %}
     </div>
   </div>
 </section>
+{% endif %}
 
 <section class="section">
   <div class="container damask-soft" style="border-radius:28px;padding:44px 24px;text-align:center">

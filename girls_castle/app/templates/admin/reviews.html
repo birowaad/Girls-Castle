@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ t('review.admin_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <h1>{{ t('review.admin_title') }}</h1>
+  {% include "admin/_nav.html" %}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:20px">
+    <div class="card"><p class="muted" style="margin:0">{{ t('review.overall') }}</p><p class="stat" style="margin:4px 0">{{ summary.overall or '—' }} <span style="color:var(--gold)">★</span></p><small class="muted">{{ t('review.count', n=summary.n) }}</small></div>
+    {% for a in aspects %}<div class="card"><p class="muted" style="margin:0">{{ t('review.a.' ~ a) }}</p><p class="stat" style="margin:4px 0">{{ summary.aspects[a] or '—' }} <span style="color:var(--gold)">★</span></p></div>{% endfor %}
+    <div class="card"><p class="muted" style="margin:0">{{ t('review.recommend_pct') }}</p><p class="stat" style="margin:4px 0">{{ (summary.recommend ~ '%') if summary.recommend is not none else '—' }}</p></div>
+  </div>
+  <div class="panel" style="margin-bottom:20px">
+    <h2 style="margin-top:0">{{ t('review.dist') }}</h2>
+    {% for s, c in summary.dist.items() %}
+    <div style="display:grid;grid-template-columns:48px 1fr 40px;gap:10px;align-items:center;margin:6px 0">
+      <span>{{ s }} ★</span><div class="bar"><span style="width:{{ (100 * c / summary.n) if summary.n else 0 }}%"></span></div><span class="muted">{{ c }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  <nav class="filters" style="margin-bottom:14px">
+    <a href="{{ url_for('admin.reviews') }}" {% if not status %}aria-current="true"{% endif %}>{{ t('common.all') }}</a>
+    {% for s in ['pending', 'approved', 'hidden'] %}<a href="{{ url_for('admin.reviews', status=s) }}" {% if status == s %}aria-current="true"{% endif %}>{{ t('review.s.' ~ s) }}{% if s == 'pending' and summary.pending %} ({{ summary.pending }}){% endif %}</a>{% endfor %}
+  </nav>
+  {% for r in items %}
+  <article class="panel" id="r{{ r.id }}" style="margin-bottom:12px">
+    <div class="row">
+      <div><strong>{{ r.user.full_name }}</strong> <span class="muted">· {{ fdate(r.updated_at) }}</span></div>
+      <span class="chip {{ 'chip-ok' if r.status == 'approved' else 'chip-gold' if r.status == 'pending' else '' }}">{{ t('review.s.' ~ r.status) }}</span>
+    </div>
+    <p style="margin:6px 0;color:var(--gold);font-size:1.3rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
+    <p class="muted" style="margin:0 0 6px;font-size:.9rem">{% for a in aspects %}{% if r[a] %}{{ t('review.a.' ~ a) }}: {{ r[a] }}/5 · {% endif %}{% endfor %}{% if r.recommend is not none %}{{ t('review.recommend_short') }}: {{ t('review.yes') if r.recommend else t('review.no') }}{% endif %}</p>
+    {% if r.comment %}<blockquote dir="auto" style="margin:8px 0;padding:10px 14px;background:#fdf0ec;border-radius:12px">{{ r.comment }}</blockquote>{% endif %}
+    <p class="muted" style="font-size:.85rem;margin:0 0 8px">{{ t('review.may_publish') if r.can_publish else t('review.private') }}</p>
+    <div class="chips">
+      {% for s in ['approved', 'hidden'] if s != r.status %}
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="review_id" value="{{ r.id }}"><input type="hidden" name="status" value="{{ s }}">
+        <button class="btn btn-sm {{ 'btn-primary' if s == 'approved' else 'btn-outline' }}" type="submit" {% if s == 'approved' and not r.can_publish %}title="{{ t('review.private') }}"{% endif %}>{{ t('review.do.' ~ s) }}</button></form>
+      {% endfor %}
+    </div>
+  </article>
+  {% else %}<p class="muted">{{ t('review.none') }}</p>{% endfor %}
+</div></section>
+{% endblock %}

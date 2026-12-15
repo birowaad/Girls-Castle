@@ -8,7 +8,6 @@
     <a href="{{ url_for('community.index', view='topics') }}" {% if not category and view == 'topics' %}aria-current="true"{% endif %}>{{ icon('chat') }} {{ t('community.tab_topics') }}</a>
     <a href="{{ url_for('events.index') }}">{{ icon('calendar') }} {{ t('nav.events') }}</a>
     <a href="{{ url_for('practice.index') }}">{{ icon('mic') }} {{ t('nav.practice') }}</a>
-    <h2>{{ t('community.start_here') }}</h2>
     <a href="{{ url_for('main.start') }}">{{ icon('crown') }} {{ t('start.title') }}</a>
     <a href="{{ url_for('main.stories') }}">{{ icon('book') }} {{ t('nav.stories') }}</a>
     <a href="{{ url_for('main.guidelines') }}">{{ icon('heart') }} {{ t('community.welcome') }}</a>

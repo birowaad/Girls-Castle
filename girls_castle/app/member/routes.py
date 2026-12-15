@@ -45,9 +45,71 @@ def dashboard():
     today = date.today()
     featured = [f for f in FeaturedTopic.query.filter_by(is_active=True).order_by(FeaturedTopic.position, FeaturedTopic.id).all()
                 if f.is_current(today)][:6]
+    from ..models import PlatformReview
+    my_review = PlatformReview.query.filter_by(user_id=current_user.id).first()
     return render_template("member/dashboard.html", s=stats, progress_form=ProgressForm(), confirm=ConfirmForm(),
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
-                           next_event=soon[0] if soon else None, featured=featured)
+                           next_event=soon[0] if soon else None, featured=featured,
+                           can_review=_can_review(current_user), my_review=my_review)
+
+
+# ---------------------------------------------------------------- rate the platform
+REVIEW_MIN_DAYS = 3   # she should have tried the platform for a few days first
+
+
+def _can_review(user):
+    from datetime import timedelta
+    from ..models.base import utcnow
+    if user.is_staff or user.has_role("trainer"):
+        return False          # staff can't rate their own platform
+    return bool(user.created_at and user.created_at <= utcnow() - timedelta(days=REVIEW_MIN_DAYS))
+
+
+@bp.route("/review", methods=["GET", "POST"])
+@login_required
+@limiter.limit("10 per hour", methods=["POST"])
+def review():
+    from ..models import PlatformReview, REVIEW_ASPECTS
+    if not _can_review(current_user):
+        flash(t("review.too_soon", n=REVIEW_MIN_DAYS), "info")
+        return redirect(url_for("member.dashboard"))
+    r = PlatformReview.query.filter_by(user_id=current_user.id).first()
+    if request.method == "POST":
+        if not ConfirmForm().validate_on_submit():
+            abort(400)
+        f = request.form
+
+        def stars(name, required=False):
+            v = f.get(name, type=int)
+            if v is None and not required:
+                return None
+            if v is None or not 1 <= v <= 5:
+                abort(400)
+            return v
+        if f.get("rating") is None:
+            flash(t("review.need_rating"), "error")
+            return redirect(url_for("member.review"))
+        r = r or PlatformReview(user_id=current_user.id)
+        r.rating = stars("rating", True)
+        for a in REVIEW_ASPECTS:
+            setattr(r, a, stars(a))
+        rec = f.get("recommend")
+        r.recommend = True if rec == "yes" else False if rec == "no" else None
+        new_comment = (f.get("comment") or "").strip()[:600] or None
+        changed = new_comment != r.comment
+        r.comment = new_comment
+        r.can_publish = bool(f.get("can_publish"))
+        if changed or r.status is None or r.id is None:
+            r.status = "pending"            # any new text is checked again before it is shown
+        db.session.add(r)
+        db.session.flush()
+        from ..models import User, Role
+        for staff in User.query.join(Role).filter(Role.name.in_(("super_admin", "admin"))):
+            notify(staff.id, "notif.review", url_for("admin.reviews"), name=current_user.full_name, name_ar=current_user.full_name)
+        db.session.commit()
+        flash(t("review.thanks"), "success")
+        return redirect(url_for("member.dashboard"))
+    return render_template("member/review.html", r=r, aspects=REVIEW_ASPECTS, confirm=ConfirmForm())
 
 
 @bp.route("/activity", methods=["POST"])

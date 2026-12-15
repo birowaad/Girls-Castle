@@ -101,8 +101,9 @@ def result(attempt_id):
     a = _attempt_for_viewer(attempt_id)
     from .scoring import RUBRIC, weights_for
     d = json.loads(a.details or "{}")
+    from .plan import build_plan
     return render_template("placement/result.html", a=a, d=d, tasks=TASKS, rubric=RUBRIC,
-                           w=weights_for(bool(d.get("speech_recognised"))))
+                           w=weights_for(bool(d.get("speech_recognised"))), plan=build_plan(a))
 
 
 @bp.route("/audio/<int:attempt_id>/<int:n>")

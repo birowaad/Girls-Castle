@@ -110,6 +110,13 @@
       <span class="tag" style="align-self:center">{{ t('level.' ~ (current_user.profile.english_level if current_user.profile else 'A1-A2')) }}</span>
     </div>
 
+    {% if can_review %}
+    <div class="panel" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+      <div><h2 style="margin:0">{{ t('review.card_title') if not my_review else t('review.card_thanks') }}</h2>
+        <p class="muted" style="margin:4px 0 0">{% if my_review %}<span style="color:var(--gold)">{{ '★' * my_review.rating }}</span> · {{ t('review.card_edit') }}{% else %}{{ t('review.card_text') }}{% endif %}</p></div>
+      <a class="btn {{ 'btn-outline' if my_review else 'btn-primary' }} btn-sm" href="{{ url_for('member.review') }}">{{ t('review.update') if my_review else t('review.cta') }}</a>
+    </div>
+    {% endif %}
     {% if acc and acc.kind in ('trial', 'guest') %}
     <div class="panel card-gold">
       <h2 style="margin-top:0">{{ t('start.title') }}</h2>

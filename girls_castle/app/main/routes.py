@@ -16,7 +16,12 @@ def home():
               .order_by(Session.starts_at).limit(3).all())
     challenge = (DiscussionTopic.query.filter_by(kind="challenge", is_published=True)
                  .order_by(DiscussionTopic.created_at.desc()).first())
-    return render_template("home.html", programs=programs, events=events, challenge=challenge)
+    from ..models import PlatformReview
+    approved = PlatformReview.query.filter_by(status="approved").order_by(PlatformReview.updated_at.desc()).all()
+    voices = [r for r in approved if r.public][:6]
+    rated = PlatformReview.query.filter(PlatformReview.status != "hidden").all()
+    rating = {"avg": round(sum(r.rating for r in rated) / len(rated), 1), "n": len(rated)} if len(rated) >= 3 else None
+    return render_template("home.html", programs=programs, events=events, challenge=challenge, voices=voices, rating=rating)
 
 
 @bp.route("/lang/<code>", methods=["POST", "GET"])
