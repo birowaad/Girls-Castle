@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "partials/feature_art.html" import feature_art with context %}
+{% block title %}{{ t('featured.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <h1>{{ t('featured.title') }}</h1>
+  {% include "admin/_nav.html" %}
+  <p class="muted">{{ t('featured.help') }}</p>
+  <div class="split">
+    <div class="main">
+      {% for it in items %}
+      <article class="panel" style="margin-bottom:12px;display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center">
+        <div style="background:#800008;border-radius:14px">{{ feature_art(it.art) }}</div>
+        <div>
+          <div class="row"><strong>{{ tr(it, 'title') }}</strong>
+            <span class="chip {{ 'chip-ok' if it.is_current(today) else '' }}">{{ t('featured.showing') if it.is_current(today) else t('featured.hidden') }}</span></div>
+          <p class="muted" style="margin:4px 0">{{ tr(it, 'eyebrow') }}{% if it.starts_on or it.ends_on %} · {{ it.starts_on or '…' }} → {{ it.ends_on or '…' }}{% endif %}</p>
+          <div class="chips"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.featured', edit=it.id) }}#form">{{ t('common.edit') }}</a>
+            <form method="post" onsubmit="return confirm('{{ t('featured.confirm_delete') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="item_id" value="{{ it.id }}"><button class="btn btn-ghost btn-sm" type="submit">{{ t('common.delete') }}</button></form></div>
+        </div>
+      </article>
+      {% else %}<p class="muted">{{ t('featured.none') }}</p>{% endfor %}
+    </div>
+    <aside class="side">
+      <form class="panel form" method="post" id="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if edit %}<input type="hidden" name="item_id" value="{{ edit.id }}">{% endif %}
+        <h2 style="margin-top:0">{{ t('common.edit') if edit else t('featured.add') }}</h2>
+        {% for k, rows in [('eyebrow', 0), ('title', 0), ('text', 2), ('button', 0)] %}
+          {% for lg in ['ar', 'en'] %}
+          <label>{{ t('featured.f.' ~ k) }} ({{ 'عربي' if lg == 'ar' else 'English' }}){% if k == 'title' %} *{% endif %}
+            {% if rows %}<textarea name="{{ k }}_{{ lg }}" rows="{{ rows }}" dir="{{ 'rtl' if lg == 'ar' else 'ltr' }}">{{ edit[k ~ '_' ~ lg] or '' if edit else '' }}</textarea>
+            {% else %}<input name="{{ k }}_{{ lg }}" dir="{{ 'rtl' if lg == 'ar' else 'ltr' }}" value="{{ (edit[k ~ '_' ~ lg] or '') if edit else '' }}" {% if k == 'title' %}required{% endif %}>{% endif %}</label>
+          {% endfor %}
+        {% endfor %}
+        <label>{{ t('featured.f.link') }}<input name="link" dir="ltr" placeholder="/community/topic/3" value="{{ edit.link or '' if edit else '' }}"></label>
+        <label>{{ t('featured.f.art') }}<select name="art">{% for a in arts %}<option value="{{ a }}" {% if edit and edit.art == a %}selected{% endif %}>{{ t('featured.art.' ~ a) }}</option>{% endfor %}</select></label>
+        <div class="row"><label>{{ t('featured.f.from') }}<input type="date" name="starts_on" value="{{ edit.starts_on or '' if edit else '' }}"></label>
+          <label>{{ t('featured.f.to') }}<input type="date" name="ends_on" value="{{ edit.ends_on or '' if edit else '' }}"></label></div>
+        <label>{{ t('featured.f.position') }}<input type="number" name="position" min="1" value="{{ edit.position if edit else 1 }}"></label>
+        <label class="check"><input type="checkbox" name="is_active" {% if not edit or edit.is_active %}checked{% endif %}><span>{{ t('featured.f.active') }}</span></label>
+        <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+      </form>
+    </aside>
+  </div>
+</div></section>
+{% endblock %}

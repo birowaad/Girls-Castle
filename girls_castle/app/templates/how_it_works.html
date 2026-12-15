@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, woman, crown with context %}
+{% block title %}{{ t('hiw.title') }}{% endblock %}
+{% block content %}
+
+{# ---------- hero ---------- #}
+<section class="damask hiw-hero">
+  <div class="container hiw-hero-in">
+    <div>
+      <p class="eyebrow" style="color:#f3d7a6">{{ t('hiw.eyebrow') }}</p>
+      <h1 style="color:#fff">{{ t('hiw.title') }}</h1>
+      <p class="hiw-lead">{{ t('hiw.lead') }}</p>
+      <div class="chips" style="margin-top:18px">
+        {% if not current_user.is_authenticated %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('hiw.cta_trial') }}</a>{% endif %}
+        <a class="btn btn-outline hiw-btn-light" href="#map">{{ t('hiw.see_map') }} ↓</a>
+      </div>
+    </div>
+    {# mini overview map #}
+    <ol class="hiw-overview" aria-label="{{ t('hiw.overview') }}">
+      {% for k, ic in [('1','user'),('2','mic'),('3','book'),('4','chat'),('5','heart'),('6','calendar'),('7','crown')] %}
+      <li><a href="#step{{ k }}"><span class="hiw-dot">{{ icon(ic) }}</span><span>{{ t('hiw.s' ~ k ~ '.short') }}</span></a></li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+{# ---------- the journey map ---------- #}
+<section class="section" id="map">
+  <div class="container">
+    <div class="center" style="max-width:640px;margin:0 auto 36px">
+      <p class="eyebrow">{{ t('hiw.map_eyebrow') }}</p>
+      <h2>{{ t('hiw.map_title') }}</h2>
+      <p class="muted">{{ t('hiw.map_text') }}</p>
+      <div class="chips" style="justify-content:center"><span class="chip chip-gold">{{ t('hiw.for_guests') }}</span><span class="chip">{{ t('hiw.for_members') }}</span></div>
+    </div>
+
+    <div class="hiw-trail">
+
+      {# 1 join #}
+      <article class="hiw-step" id="step1">
+        <span class="hiw-num" aria-hidden="true">1</span>
+        <div class="hiw-text">
+          <span class="chip chip-gold">{{ t('hiw.for_guests') }}</span>
+          <h3>{{ t('hiw.s1.title') }}</h3><p>{{ t('hiw.s1.text') }}</p>
+          <ul class="hiw-list"><li>{{ t('hiw.s1.b1') }}</li><li>{{ t('hiw.s1.b2') }}</li><li>{{ t('hiw.s1.b3') }}</li></ul>
+        </div>
+        <div class="hiw-art"><div class="phone" aria-hidden="true">
+          <div class="ph-bar">{{ t('hiw.m.trial') }}</div>
+          <div class="ph-card ph-center"><svg viewBox="0 0 64 64" width="54" height="54">{{ woman(0, 0, 1) }}</svg>
+            <strong>{{ t('hiw.m.welcome') }}</strong><small>{{ t('hiw.m.welcome_sub') }}</small></div>
+          <div class="ph-row"><span class="ph-pill">A1–A2</span><span class="ph-pill">B1–B2</span><span class="ph-pill">B2–C1</span></div>
+          <div class="ph-btn">{{ t('hiw.m.start') }}</div>
+        </div></div>
+      </article>
+
+      {# 2 placement #}
+      <article class="hiw-step" id="step2">
+        <span class="hiw-num" aria-hidden="true">2</span>
+        <div class="hiw-text">
+          <span class="chip chip-gold">{{ t('hiw.for_guests') }}</span>
+          <h3>{{ t('hiw.s2.title') }}</h3><p>{{ t('hiw.s2.text') }}</p>
+          <ul class="hiw-list"><li>{{ t('hiw.s2.b1') }}</li><li>{{ t('hiw.s2.b2') }}</li><li>{{ t('hiw.s2.b3') }}</li></ul>
+        </div>
+        <div class="hiw-art"><div class="phone" aria-hidden="true">
+          <div class="ph-title">{{ t('hiw.m.task') }}</div>
+          <div class="ph-card"><small lang="en" dir="ltr">Describe the best day of your life.</small>
+            <div class="ph-wave">{% for h in [6,14,22,10,26,18,30,12,20,8,24,16,28,10,18] %}<i style="height:{{ h }}px"></i>{% endfor %}</div>
+            <div class="ph-rec">{{ icon('mic') }} 0:42</div></div>
+          <div class="ph-row"><span class="ph-score">{{ t('hiw.m.quiz') }} <b>75</b></span><span class="ph-score">{{ t('hiw.m.auto') }} <b>62</b></span></div>
+          <div class="ph-card ph-gold"><b>{{ t('hiw.m.trainer') }}</b><small>{{ t('hiw.m.trainer_sub') }}</small></div>
+        </div></div>
+      </article>
+
+      {# 3 learn #}
+      <article class="hiw-step" id="step3">
+        <span class="hiw-num" aria-hidden="true">3</span>
+        <div class="hiw-text">
+          <span class="chip chip-gold">{{ t('hiw.for_guests') }}</span> <span class="chip">{{ t('hiw.for_members') }}</span>
+          <h3>{{ t('hiw.s3.title') }}</h3><p>{{ t('hiw.s3.text') }}</p>
+          <ul class="hiw-list"><li>{{ t('hiw.s3.b1') }}</li><li>{{ t('hiw.s3.b2') }}</li><li>{{ t('hiw.s3.b3') }}</li></ul>
+          <a class="hiw-link" href="{{ url_for('main.stories') }}">{{ t('hiw.s3.link') }}</a>
+        </div>
+        <div class="hiw-art"><div class="phone" aria-hidden="true">
+          <div class="ph-title">{{ t('hiw.m.library') }}</div>
+          {% for lv, ttl in [('A1',"Amna's New Plant"),('A2','The Wrong Bus'),('B1','The Interview'),('B2','The Bridge Between Two Languages')] %}
+          <div class="ph-story"><span class="ph-lv">{{ lv }}</span><span lang="en" dir="ltr">{{ ttl }}</span>{{ icon('mic') }}</div>
+          {% endfor %}
+          <div class="ph-row"><span class="ph-pill">{{ t('hiw.m.grammar') }}</span><span class="ph-pill">{{ t('hiw.m.pron') }}</span><span class="ph-pill">{{ t('hiw.m.accent') }}</span></div>
+        </div></div>
+      </article>
+
+      {# 4 coach #}
+      <article class="hiw-step" id="step4">
+        <span class="hiw-num" aria-hidden="true">4</span>
+        <div class="hiw-text">
+          <span class="chip">{{ t('hiw.for_members') }}</span>
+          <h3>{{ t('hiw.s4.title') }}</h3><p>{{ t('hiw.s4.text') }}</p>
+          <ul class="hiw-list"><li>{{ t('hiw.s4.b1') }}</li><li>{{ t('hiw.s4.b2') }}</li><li>{{ t('hiw.s4.b3') }}</li></ul>
+        </div>
+        <div class="hiw-art"><div class="phone" aria-hidden="true">
+          <div class="ph-title">Coach Castle ♀</div>
+          <div class="ph-bubble" lang="en" dir="ltr">Today's challenge: tell me about a woman who inspires you. 🌸</div>
+          <div class="ph-bubble ph-me" lang="en" dir="ltr">My mother. She teach me to be strong…</div>
+          <div class="ph-bubble" lang="en" dir="ltr">Beautiful! Small tip: <b>she taught me</b>. Why does she inspire you?</div>
+          <div class="ph-progress"><span style="width:70%"></span></div><small class="ph-note">{{ t('hiw.m.streak') }}</small>
+        </div></div>
+      </article>
+
+      {# 5 live #}
+      <article class="hiw-step" id="step5">
+        <span class="hiw-num" aria-hidden="true">5</span>
+        <div class="hiw-text">
+          <span class="chip chip-gold">{{ t('hiw.s5.guest_chip') }}</span> <span class="chip">{{ t('hiw.for_members') }}</span>
+          <h3>{{ t('hiw.s5.title') }}</h3><p>{{ t('hiw.s5.text') }}</p>
+          <ul class="hiw-list"><li>{{ t('hiw.s5.b1') }}</li><li>{{ t('hiw.s5.b2') }}</li><li>{{ t('hiw.s5.b3') }}</li></ul>
+        </div>
+        <div class="hiw-art"><div class="phone" aria-hidden="true">
+          <div class="ph-title">{{ icon('mic') }} English Club · Thursday</div>
+          <div class="ph-voices">
+            {% for n, on in [('Hiba', true), ('Amna', true), ('Sara', false), ('Mona', true)] %}
+            <div class="ph-v {{ 'on' if on else '' }}"><svg viewBox="0 0 64 64" width="38" height="38">{{ woman(0, 0, 1, '#800008' if loop.index is odd else '#B06A43') }}</svg><small>{{ n }}</small></div>
+            {% endfor %}
+          </div>
+          <div class="ph-row"><span class="ph-pill">{{ t('hiw.m.breakout') }} 1</span><span class="ph-pill">{{ t('hiw.m.breakout') }} 2</span></div>
+          <div class="ph-row"><span class="ph-btn ph-small">{{ t('voice.mute') }}</span><span class="ph-btn ph-small ph-ruby">{{ t('voice.leave') }}</span></div>
+          <small class="ph-note">{{ t('hiw.m.data') }}</small>
+        </div></div>
+      </article>
+
+      {# 6 host #}
+      <article class="hiw-step" id="step6">
+        <span class="hiw-num" aria-hidden="true">6</span>
+        <div class="hiw-text">
+          <span class="chip">{{ t('hiw.for_members') }}</span>
+          <h3>{{ t('hiw.s6.title') }}</h3><p>{{ t('hiw.s6.text') }}</p>
+          <ul class="hiw-list"><li>{{ t('hiw.s6.b1') }}</li><li>{{ t('hiw.s6.b2') }}</li><li>{{ t('hiw.s6.b3') }}</li></ul>
+        </div>
+        <div class="hiw-art"><div class="phone" aria-hidden="true">
+          <div class="ph-title">{{ t('hiw.m.new_topic') }}</div>
+          <div class="ph-field">{{ t('hiw.m.topic_ph') }}</div>
+          <div class="ph-cal">{% for d in range(1, 15) %}<i class="{{ 'sel' if d == 11 else ('has' if d in (4, 8) else '') }}">{{ d }}</i>{% endfor %}</div>
+          <div class="ph-row"><span class="ph-pill">B1–B2</span><span class="ph-pill">19:00</span><span class="ph-pill">6 {{ t('hiw.m.seats') }}</span></div>
+          <div class="ph-btn">{{ t('hiw.m.schedule') }}</div>
+        </div></div>
+      </article>
+
+      {# 7 grow #}
+      <article class="hiw-step" id="step7">
+        <span class="hiw-num" aria-hidden="true">7</span>
+        <div class="hiw-text">
+          <span class="chip">{{ t('hiw.for_members') }}</span>
+          <h3>{{ t('hiw.s7.title') }}</h3><p>{{ t('hiw.s7.text') }}</p>
+          <ul class="hiw-list"><li>{{ t('hiw.s7.b1') }}</li><li>{{ t('hiw.s7.b2') }}</li><li>{{ t('hiw.s7.b3') }}</li></ul>
+        </div>
+        <div class="hiw-art"><div class="phone" aria-hidden="true">
+          <div class="ph-title">{{ t('nav.my_castle') }}</div>
+          <div class="ph-card ph-center"><svg viewBox="0 0 48 30" width="56" height="34">{{ crown(1, 1, 1) }}</svg><strong>B1–B2</strong><small>{{ t('hiw.m.level_up') }}</small></div>
+          {% for lbl, w in [(t('hiw.m.videos'), 80), (t('hiw.m.tasks'), 60), (t('hiw.m.sessions'), 45)] %}
+          <small class="ph-note" style="text-align:start">{{ lbl }}</small><div class="ph-progress"><span style="width:{{ w }}%"></span></div>
+          {% endfor %}
+          <div class="ph-row"><span class="ph-pill">🔥 12</span><span class="ph-pill">⭐ 5</span><span class="ph-pill">🏅 3</span></div>
+        </div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+{# ---------- compared with a Telegram group ---------- #}
+<section class="section" style="padding-top:0" id="vs-telegram">
+  <div class="container" style="max-width:980px">
+    <div class="center" style="margin-bottom:20px">
+      <p class="eyebrow">{{ t('vs.eyebrow') }}</p>
+      <h2>{{ t('vs.title') }}</h2>
+      <p class="muted">{{ t('vs.text') }}</p>
+    </div>
+    <div class="vs-table" role="table" aria-label="{{ t('vs.title') }}">
+      <div class="vs-row vs-head" role="row"><span role="columnheader"></span><span role="columnheader">{{ t('vs.col_tg') }}</span><span role="columnheader">Girls' Castle</span></div>
+      {% for k, tg_ok in [('level', false), ('speak', false), ('daily', false), ('path', false), ('stories', false), ('privacy', false), ('certificate', false), ('reminders', true), ('data', true)] %}
+      <div class="vs-row" role="row">
+        <span role="rowheader">{{ t('vs.' ~ k) }}</span>
+        <span role="cell" class="{{ 'vs-yes' if tg_ok else 'vs-no' }}"><b aria-hidden="true">{{ '✓' if tg_ok else '✕' }}</b> {{ t('vs.' ~ k ~ '_tg') }}</span>
+        <span role="cell" class="vs-yes vs-us"><b aria-hidden="true">✓</b> {{ t('vs.' ~ k ~ '_us') }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="muted center" style="margin-top:14px;font-size:.92rem">{{ t('vs.note') }}</p>
+  </div>
+</section>
+
+{# ---------- mid CTA: membership ---------- #}
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="hiw-cta damask-soft">
+      <div>
+        <h2 style="color:#fff">{{ t('hiw.cta_title') }}</h2>
+        <p>{{ t('hiw.cta_text') }}</p>
+      </div>
+      <div class="hiw-price"><small>{{ t('hiw.cta_from') }}</small><strong>$10</strong><small>{{ t('hiw.cta_month') }}</small>
+        <a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('hiw.cta_plans') }}</a></div>
+    </div>
+  </div>
+</section>
+
+{# ---------- extras: sisterhood + weak internet ---------- #}
+<section class="section" style="padding-top:0">
+  <div class="container grid-2">
+    <div class="panel hiw-extra">
+      <svg viewBox="0 0 220 70" width="220" height="70" aria-hidden="true">
+        {{ woman(0, 4, 0.95, '#800008') }}{{ woman(52, 0, 1.05, '#B06A43') }}{{ woman(108, 4, 0.95, '#5c0006') }}{{ woman(160, 2, 1, '#C89858') }}</svg>
+      <h3>{{ t('hiw.x1.title') }}</h3><p class="muted">{{ t('hiw.x1.text') }}</p>
+    </div>
+    <div class="panel hiw-extra">
+      <div class="hiw-signal" aria-hidden="true"><i></i><i></i><i></i><i class="off"></i></div>
+      <h3>{{ t('hiw.x2.title') }}</h3>
+      <ul class="hiw-list"><li>{{ t('hiw.x2.b1') }}</li><li>{{ t('hiw.x2.b2') }}</li><li>{{ t('hiw.x2.b3') }}</li></ul>
+    </div>
+  </div>
+</section>
+
+{# ---------- closing CTA ---------- #}
+<section class="damask hiw-close">
+  <div class="container center">
+    <svg viewBox="0 0 48 30" width="64" height="40" aria-hidden="true">{{ crown(1, 1, 1) }}</svg>
+    <h2 style="color:#fff">{{ t('hiw.close_title') }}</h2>
+    <p class="hand" lang="en" dir="ltr" style="font-size:1.8rem;color:#f3d7a6;margin:0">Better English, Bigger You</p>
+    <div class="chips" style="justify-content:center;margin-top:18px">
+      {% if current_user.is_authenticated %}<a class="btn btn-primary" href="{{ url_for('member.dashboard') }}">{{ t('hiw.close_member') }}</a>
+      {% else %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('hiw.cta_trial') }}</a>{% endif %}
+      <a class="btn btn-outline hiw-btn-light" href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('hiw.close_telegram') }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

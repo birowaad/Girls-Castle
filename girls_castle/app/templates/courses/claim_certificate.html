@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ t('cert.claim_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:640px">
+  <div class="panel card-gold" style="text-align:center">
+    <svg viewBox="0 0 48 30" width="72" height="45" aria-hidden="true"><path d="M4 26 L8 6 L17 16 L23 3 L29 16 L38 6 L42 26 Z" fill="#C89858"/></svg>
+    <h1 style="margin:.2em 0">{{ t('cert.claim_title') }}</h1>
+    <p>{{ t('cert.claim_text', program=tr(program, 'name'), n=p.total) }}</p>
+    <form method="post" class="form" style="text-align:start;margin-top:16px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>{{ t('cert.name_label') }}<input name="name" value="{{ default_name }}" maxlength="90" required dir="auto"></label>
+      <p class="muted" style="font-size:.9rem;margin:0">{{ t('cert.name_help') }}</p>
+      <button class="btn btn-primary" type="submit" style="margin-top:12px">{{ t('cert.claim_btn') }}</button>
+    </form>
+  </div>
+</div></section>
+{% endblock %}

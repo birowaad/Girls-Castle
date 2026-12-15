@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import avatar with context %}
+{% block title %}{{ u.full_name }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:960px">
+  <div class="profile-head damask-soft">
+    {{ avatar(u.full_name, 112, u) }}
+    <div class="profile-id">
+      <h1 style="color:#fff;margin:0">{{ u.full_name }}</h1>
+      <p>{{ t('level.' ~ (u.profile.english_level or 'A1-A2')) }}{% if u.profile.country %} · {{ t('country.' ~ u.profile.country) }}{% endif %} · {{ t('friends.since', date=fdate(u.created_at)) }}</p>
+      <div class="chips"><span class="chip">{{ friends_n }} {{ t('friends.friends_n') }}</span><span class="chip">{{ posts_n }} {{ t('friends.posts_n') }}</span>{% if u.has_role('trainer') %}<span class="chip chip-gold">{{ t('friends.trainer') }}</span>{% endif %}</div>
+    </div>
+    <div class="profile-act">
+      {% if state == 'self' %}<a class="btn btn-gold-solid btn-sm" href="{{ url_for('auth.profile') }}#photo">{{ t('friends.edit_mine') }}</a>
+      {% else %}{% with uid=u.id, state=state, back=url_for('member.person', user_id=u.id) %}{% include "member/_friend_button.html" %}{% endwith %}
+        {% if state == 'friends' %}<form method="post" action="{{ url_for('member.friend', user_id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost profile-remove" name="action" value="remove">{{ t('friends.remove') }}</button></form>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:18px">
+    <div class="panel">
+      <h2>{{ t('friends.about') }}</h2>
+      {% if u.profile.bio %}<p dir="auto" style="white-space:pre-line">{{ u.profile.bio }}</p>{% else %}<p class="muted">{{ t('friends.no_bio') }}</p>{% endif %}
+      {% set goals = (u.profile.learning_goals or '').split(',')|select|list %}
+      {% if goals %}<h3>{{ t('auth.goals') }}</h3><div class="chips">{% for g in goals %}<span class="chip">{{ t('goal.' ~ g) }}</span>{% endfor %}</div>{% endif %}
+      {% if state in ('friends', 'self') and u.profile.telegram_username %}
+      <p style="margin-top:14px">{{ t('friends.telegram') }}: <a href="https://t.me/{{ u.profile.telegram_username }}" target="_blank" rel="noopener" dir="ltr">@{{ u.profile.telegram_username }}</a></p>
+      {% elif u.profile.telegram_username %}<p class="muted" style="font-size:.9rem;margin-top:14px">{{ t('friends.contact_after') }}</p>{% endif %}
+    </div>
+    <div class="panel">
+      <h2>{{ t('friends.mutual') }}</h2>
+      {% if mutual %}<ul class="people-mini">{% for m in mutual %}<li><a class="who" href="{{ url_for('member.person', user_id=m.id) }}">{{ avatar(m.full_name, 36, m) }} {{ m.full_name }}</a></li>{% endfor %}</ul>
+      {% else %}<p class="muted">{{ t('friends.no_mutual') }}</p>{% endif %}
+      {% if together %}<h3 style="margin-top:16px">{{ t('friends.her_events') }}</h3>
+      <ul class="list">{% for ev in together %}<li><a href="{{ url_for('events.detail', event_id=ev.id) }}" dir="auto">{{ ev.title }}</a> <small class="muted">· {{ fdate(ev.starts_at, True) }}</small></li>{% endfor %}</ul>{% endif %}
+    </div>
+  </div>
+</div></section>
+{% endblock %}

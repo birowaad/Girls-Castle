@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ t('stories.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <h1>{{ t('stories.title') }}</h1>
+  {% include "admin/_nav.html" %}
+  <div class="split">
+    <div class="main panel">
+      <ul class="list">{% for s in stories %}
+        <li class="row"><span><span class="tag">{{ s.level }}</span> <strong dir="ltr">{{ s.title }}</strong>{% if not s.is_published %} <span class="chip">{{ t('admin.unpublish') }}</span>{% endif %}</span>
+          <span><a href="{{ url_for('admin.stories', edit=s.id) }}#story-form">{{ t('common.edit') }}</a> ·
+          <form class="inline" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="story_id" value="{{ s.id }}"><button class="btn btn-ghost" type="submit">{{ t('common.delete') }}</button></form></span></li>
+      {% else %}<li class="muted">{{ t('stories.none') }}</li>{% endfor %}</ul>
+    </div>
+    <aside class="side panel" id="story-form"><h2>{{ t('stories.edit') if edit else t('stories.add') }}</h2>
+      <form class="form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if edit %}<input type="hidden" name="story_id" value="{{ edit.id }}">{% endif %}
+        <div class="field"><label for="s-level">{{ t('auth.level') }}</label><select id="s-level" name="level">{% for lv in levels %}<option {% if edit and edit.level == lv %}selected{% endif %}>{{ lv }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="s-title">{{ t('stories.f_title') }}</label><input id="s-title" type="text" name="title" required dir="ltr" value="{{ edit.title if edit else '' }}"></div>
+        <div class="field"><label for="s-body">{{ t('stories.f_body') }}</label><textarea id="s-body" name="body" required dir="ltr" style="min-height:220px">{{ edit.body if edit else '' }}</textarea></div>
+        <div class="field"><label for="s-gl">{{ t('stories.f_glossary') }}</label><textarea id="s-gl" name="glossary" placeholder="market = السوق">{{ edit.glossary or '' if edit else '' }}</textarea></div>
+        <div class="field"><label for="s-q">{{ t('stories.f_questions') }}</label><textarea id="s-q" name="questions" dir="ltr">{{ edit.questions or '' if edit else '' }}</textarea></div>
+        <div class="field"><label for="s-pos">{{ t('admin.sort') }}</label><input id="s-pos" type="number" name="position" value="{{ edit.position if edit else 0 }}"></div>
+        <label class="check"><input type="checkbox" name="is_published" value="1" {% if not edit or edit.is_published %}checked{% endif %}><span>{{ t('admin.published') }}</span></label>
+        <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+      </form></aside>
+  </div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, post_button with context %}
+{% from "partials/icons.html" import avatar with context %}
+{% block title %}{{ tr(topic, 'title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:860px">
+  <a href="{{ url_for('community.index') }}">← {{ t('nav.community') }}</a>
+  <p style="margin-top:12px"><span class="chip">{{ t('cat.' ~ topic.category) }}</span> <span class="chip chip-gold">{{ t('kind.' ~ topic.kind) }}</span></p>
+  <h1>{{ tr(topic, 'title') }}</h1>
+  <p class="lead">{{ tr(topic, 'prompt') }}</p>
+  {% if current_user.is_authenticated %}
+  <form class="form card" method="post" style="max-width:none;margin-block:20px" novalidate>{{ form.hidden_tag() }}{{ field(form.body) }}
+    <button class="btn btn-primary" type="submit">{{ t('community.share') }}</button></form>
+  {% else %}<p class="card"><a href="{{ url_for('auth.login', next=request.path) }}">{{ t('nav.login') }}</a> {{ t('community.login_to_post') }}</p>{% endif %}
+  {% for p in posts %}
+  <article class="post" id="post-{{ p.id }}">
+    <div class="post-meta who">{{ avatar(p.author.full_name, 34, p.author) }}<span><strong>{{ p.author.full_name }}</strong> · {{ fdate(p.created_at) }}</span></div>
+    <p style="white-space:pre-line">{{ p.body }}</p>
+    {% set counts = p.reaction_counts() %}
+    <div class="reactions">
+      {% for r in reactions %}
+      {% if current_user.is_authenticated %}
+      <form class="inline" method="post" action="{{ url_for('community.react', post_id=p.id, kind=r) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" aria-pressed="{{ 'true' if (p.id, r) in mine else 'false' }}">{{ t('react.' ~ r) }} · {{ counts[r] }}</button></form>
+      {% else %}<span class="chip">{{ t('react.' ~ r) }} · {{ counts[r] }}</span>{% endif %}
+      {% endfor %}
+    </div>
+    {% for c in p.comments if not c.is_hidden %}
+    <div class="comment"><div class="post-meta"><strong>{{ c.author.full_name }}</strong> · {{ fdate(c.created_at) }}</div><p style="margin:4px 0;white-space:pre-line">{{ c.body }}</p></div>
+    {% endfor %}
+    {% if current_user.is_authenticated %}
+    <details style="margin-top:10px"><summary>{{ t('community.reply') }}</summary>
+      <form class="form" method="post" action="{{ url_for('community.comment', post_id=p.id) }}" style="max-width:none;margin-top:8px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="c-{{ p.id }}">{{ t('community.your_comment') }}</label><textarea id="c-{{ p.id }}" name="body" required maxlength="1000"></textarea></div>
+        <button class="btn btn-outline btn-sm" type="submit">{{ t('community.reply') }}</button></form>
+    </details>
+    <details style="margin-top:6px"><summary>{{ t('community.report') }}</summary>
+      <form class="form" method="post" action="{{ url_for('community.report') }}" style="max-width:none;margin-top:8px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="post_id" value="{{ p.id }}">
+        <div class="field"><label for="r-{{ p.id }}">{{ t('community.report_reason') }}</label><input type="text" id="r-{{ p.id }}" name="reason" required maxlength="300"></div>
+        <button class="btn btn-ghost" type="submit">{{ t('community.send_report') }}</button></form>
+    </details>
+    {% if p.author_id == current_user.id or current_user.is_staff %}{{ post_button(url_for('community.delete_post', post_id=p.id), t('common.delete'), 'btn btn-ghost') }}{% endif %}
+    {% endif %}
+  </article>
+  {% else %}<p class="muted">{{ t('community.no_posts') }}</p>{% endfor %}
+</div></section>
+{% endblock %}

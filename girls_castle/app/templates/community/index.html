@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('nav.community') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container cshell">
+  <aside class="cside" aria-label="{{ t('community.category') }}">
+    <a href="{{ url_for('community.index') }}" {% if not category and view == 'upcoming' %}aria-current="true"{% endif %}>{{ icon('home') }} {{ t('community.tab_upcoming') }}</a>
+    <a href="{{ url_for('community.index', view='topics') }}" {% if not category and view == 'topics' %}aria-current="true"{% endif %}>{{ icon('chat') }} {{ t('community.tab_topics') }}</a>
+    <a href="{{ url_for('events.index') }}">{{ icon('calendar') }} {{ t('nav.events') }}</a>
+    <a href="{{ url_for('practice.index') }}">{{ icon('mic') }} {{ t('nav.practice') }}</a>
+    <h2>{{ t('community.start_here') }}</h2>
+    <a href="{{ url_for('main.start') }}">{{ icon('crown') }} {{ t('start.title') }}</a>
+    <a href="{{ url_for('main.stories') }}">{{ icon('book') }} {{ t('nav.stories') }}</a>
+    <a href="{{ url_for('main.guidelines') }}">{{ icon('heart') }} {{ t('community.welcome') }}</a>
+    <a href="{{ url_for('learning.index') }}">{{ icon('book') }} {{ t('community.resources') }}</a>
+    <details class="dropdown" {% if category %}open{% endif %}>
+      <summary>{{ icon('star') }} {{ t('community.topics') }}{% if category %} · {{ t('cat.' ~ category) }}{% endif %}</summary>
+      <div class="dropdown-list">
+      {% for c in categories %}
+      <a href="{{ url_for('community.index', category=c, view='topics') }}" {% if category == c %}aria-current="true"{% endif %}>{{ t('cat.' ~ c) }}{% if counts.get(c) %}<span class="count">{{ counts[c] }}</span>{% endif %}</a>
+      {% endfor %}
+      </div>
+    </details>
+  </aside>
+
+  <div class="cmain">
+    <div class="banner damask-soft">
+      <div><p class="eyebrow" style="color:#f3d7a6;margin:0">Community</p><h1>{{ t('community.sessions_title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('community.sessions_sub') }}</p></div>
+    </div>
+
+    {% for a in announcements %}
+    <div class="card card-gold"><p class="eyebrow" style="margin:0">{{ t('kind.announcement') }}</p><h3 style="margin:4px 0">{{ tr(a, 'title') }}</h3><p class="muted" style="margin:0">{{ tr(a, 'prompt') }}</p></div>
+    {% endfor %}
+
+    <div class="split">
+      <div class="main" style="display:flex;flex-direction:column;gap:14px">
+        <nav class="filters" aria-label="{{ t('nav.community') }}">
+          <a href="{{ url_for('community.index') }}" {% if view == 'upcoming' and not category %}aria-current="true"{% endif %}>{{ t('community.tab_upcoming') }}</a>
+          <a href="{{ url_for('community.index', view='topics') }}" {% if view == 'topics' or category %}aria-current="true"{% endif %}>{{ t('community.tab_topics') }}</a>
+        </nav>
+        {% if view == 'topics' or category %}
+          {% for tp in topics %}
+          <article class="event">
+            <div class="datetile" aria-hidden="true">{{ icon('chat') }}</div>
+            <div style="flex:1;min-width:200px"><span class="chip">{{ t('cat.' ~ tp.category) }}</span>
+              <h3 style="margin:6px 0 2px"><a href="{{ url_for('community.topic', topic_id=tp.id) }}">{{ tr(tp, 'title') }}</a></h3>
+              <p class="muted" style="margin:0">{{ tr(tp, 'prompt') }}</p></div>
+            <span class="muted">{{ t('community.posts_n', n=tp.posts|selectattr('is_hidden', 'equalto', false)|list|length) }}</span>
+          </article>
+          {% else %}<p class="muted">{{ t('community.no_topics') }}</p>{% endfor %}
+        {% else %}
+          {% for s in sessions %}
+          <article class="event">
+            <div class="datetile"><b>{{ s.starts_at.day }}</b><span>{{ fdate(s.starts_at).split(' ')[1] }}</span></div>
+            <div style="flex:1;min-width:200px"><div class="muted" style="font-size:.88rem">{{ s.starts_at.strftime('%H:%M') }} · {{ tr(s.batch.program, 'name') }} · {{ s.batch.name }}</div>
+              <h3 style="margin:4px 0">{{ s.title }}</h3>{% if s.topic and s.topic != s.title %}<p class="muted" style="margin:0">{{ s.topic }}</p>{% endif %}</div>
+            <a class="btn btn-outline btn-sm" href="{{ url_for('member.dashboard') if current_user.is_authenticated else url_for('programs.detail', slug=s.batch.program.slug) }}">{{ t('community.join_in') }}</a>
+          </article>
+          {% else %}<p class="muted">{{ t('home.no_events') }}</p>{% endfor %}
+          <p class="muted" style="font-size:.9rem">{{ t('community.sessions_note') }}</p>
+        {% endif %}
+      </div>
+      <aside class="side" style="display:flex;flex-direction:column;gap:16px">
+        <div class="panel">
+          <h3 style="margin:0 0 8px">{{ t('community.calendar') }} · {{ fdate(month_date).split(' ', 1)[1] }}</h3>
+          <table class="cal"><thead><tr>{% for d in t('community.days').split(',') %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for w in weeks %}<tr>{% for d in w %}<td class="{{ 'today' if d == today_day else ('has' if d in busy else '') }}">{{ d if d else '' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+        </div>
+        {% if challenge %}
+        <div class="panel-dark">
+          <p class="eyebrow" style="color:#f3d7a6">{{ t('community.challenge') }}</p>
+          <h3>{{ tr(challenge, 'title') }}</h3><p>{{ tr(challenge, 'prompt') }}</p>
+          <a style="color:#f3d7a6" href="{{ url_for('community.topic', topic_id=challenge.id) }}">{{ t('community.join_in') }}</a>
+        </div>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+</div></section>
+{% endblock %}

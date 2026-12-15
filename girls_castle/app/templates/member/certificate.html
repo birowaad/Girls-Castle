@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t('member.certificates') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:820px">
+  <div class="card card-gold" style="text-align:center;padding:48px">
+    <p class="eyebrow">Girls' Castle · {{ t('cert.title') }}</p>
+    <h1>{{ cert.batch.program.name_en }}</h1>
+    <p class="lead" style="margin-inline:auto">{{ t('cert.text', name=cert.user.full_name, program=tr(cert.batch.program, 'name'), batch=cert.batch.name) }}</p>
+    <p class="muted">{{ t('cert.code') }}: <code>{{ cert.code }}</code> · {{ fdate(cert.created_at) }}</p>
+    <button class="btn btn-outline no-print" onclick="window.print()">{{ t('cert.print') }}</button>
+  </div>
+</div></section>
+{% endblock %}

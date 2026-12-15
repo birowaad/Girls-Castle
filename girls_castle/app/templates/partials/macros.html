@@ -1,0 +1,76 @@
+{% macro field(f, type=None, help=None) %}
+{% set ftype = f.type %}
+{% if ftype == 'BooleanField' %}
+<div class="field">
+  <label class="check">{{ f(**{'aria-describedby': f.id ~ '-err'}) }}<span>{{ t(f.label.text) }}</span></label>
+  {{ errors(f) }}
+</div>
+{% elif ftype == 'SelectMultipleField' %}
+<fieldset class="field">
+  <legend>{{ t(f.label.text) }}</legend>
+  <div class="checks">
+  {% for value, label in f.choices %}
+    <label><input type="checkbox" name="{{ f.name }}" value="{{ value }}" {% if f.data and value in f.data %}checked{% endif %}> {{ t(label) }}</label>
+  {% endfor %}
+  </div>
+  {{ errors(f) }}
+</fieldset>
+{% elif ftype == 'SelectField' %}
+<div class="field">
+  <label for="{{ f.id }}">{{ t(f.label.text) }}</label>
+  <select id="{{ f.id }}" name="{{ f.name }}">
+  {% for value, label in f.choices %}
+    <option value="{{ value }}" {% if f.data is not none and value|string == f.data|string %}selected{% endif %}>{{ t(label) }}</option>
+  {% endfor %}
+  </select>
+  {{ errors(f) }}
+</div>
+{% else %}
+<div class="field">
+  <label for="{{ f.id }}">{{ t(f.label.text) }}</label>
+  {{ f(**({'type': type} if type else {})) }}
+  {% if help %}<small class="muted">{{ help }}</small>{% endif %}
+  {{ errors(f) }}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro errors(f) %}
+{% if f.errors %}<ul class="errors" id="{{ f.id }}-err" role="alert">{% for e in f.errors %}<li>{{ t(e) }}</li>{% endfor %}</ul>{% endif %}
+{% endmacro %}
+
+{% macro post_button(action, label, cls='btn btn-outline btn-sm', confirm_form=None) %}
+<form class="inline" method="post" action="{{ action }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="{{ cls }}" type="submit">{{ label }}</button></form>
+{% endmacro %}
+
+{% macro photo(name, alt_key) %}
+{% if photo_exists(name) %}
+<img class="photo" src="{{ url_for('static', filename='images/' ~ name) }}" alt="{{ t(alt_key) }}" loading="lazy">
+{% else %}
+<div class="photo photo-slot" role="img" aria-label="{{ t(alt_key) }}"><span>{{ t('photo.slot') }}</span><span>{{ t(alt_key) }}</span><code>static/images/{{ name }}</code></div>
+{% endif %}
+{% endmacro %}
+
+{% macro progress(pct, label) %}
+<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}" aria-label="{{ label }}"><span style="width: {{ pct }}%"></span></div>
+{% endmacro %}
+
+{% macro notif_text(n) %}{% set p = n.param_dict() %}{% if lang == 'ar' %}{% for k in ['name','program','title','room'] %}{% if p.get(k ~ '_ar') %}{% set _ = p.update({k: p[k ~ '_ar']}) %}{% endif %}{% endfor %}{% endif %}{{ t(n.message_key, **p) }}{% endmacro %}
+
+{% macro google_button(next=None) %}
+{% if google_signin %}
+<div class="oauth">
+  <a class="btn btn-google" href="{{ url_for('auth.google_start', next=next) }}" data-google-btn>
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
+    <span>{{ t('google.continue') }}</span>
+  </a>
+  <p class="muted small" data-webview-hint hidden>{{ t('google.webview') }}</p>
+  <div class="or"><span>{{ t('google.or') }}</span></div>
+</div>
+<script>
+  // Google refuses sign-in inside in-app browsers (Telegram, Facebook, Instagram): tell her to open the page in Chrome or Safari.
+  (function () { var ua = navigator.userAgent || "";
+    if (/Telegram|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(ua)) { var h = document.querySelector("[data-webview-hint]"); if (h) h.hidden = false; } })();
+</script>
+{% endif %}
+{% endmacro %}

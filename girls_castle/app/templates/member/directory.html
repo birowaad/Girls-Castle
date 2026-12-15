@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import avatar with context %}
+{% block title %}{{ t('nav.members') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container">
+  <div class="row"><div><h1 style="margin:0">{{ t('nav.members') }}</h1><p class="muted" style="margin:4px 0 0">{{ t('friends.intro') }}</p></div>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('member.directory', show='friends') }}">{{ t('friends.mine') }} ({{ friends_n }})</a></div>
+
+  {% if incoming %}
+  <div class="panel card-gold" id="requests" style="margin-top:18px">
+    <h2 style="margin-top:0">{{ t('friends.requests') }} ({{ incoming|length }})</h2>
+    <ul class="people-mini">{% for r in incoming %}<li>
+      <a class="who" href="{{ url_for('member.person', user_id=r.requester.id) }}">{{ avatar(r.requester.full_name, 44, r.requester) }}<span><strong>{{ r.requester.full_name }}</strong><br><small class="muted">{{ t('level.' ~ (r.requester.profile.english_level or 'A1-A2')) if r.requester.profile }}</small></span></a>
+      {% with uid=r.requester.id, state='received', back=url_for('member.directory') %}{% include "member/_friend_button.html" %}{% endwith %}
+    </li>{% endfor %}</ul>
+  </div>{% endif %}
+
+  <form class="people-filter" method="get">
+    <label class="skip" for="pq">{{ t('friends.search') }}</label>
+    <input id="pq" name="q" value="{{ f.q or '' }}" placeholder="{{ t('friends.search') }}">
+    <select name="level" aria-label="{{ t('auth.level') }}"><option value="">{{ t('friends.any_level') }}</option>{% for lv in levels %}<option value="{{ lv }}" {% if f.level == lv %}selected{% endif %}>{{ t('level.' ~ lv) }}</option>{% endfor %}</select>
+    <select name="country" aria-label="{{ t('auth.country') }}"><option value="">{{ t('friends.any_country') }}</option>{% for c in countries %}<option value="{{ c }}" {% if f.country == c %}selected{% endif %}>{{ t('country.' ~ c) }}</option>{% endfor %}</select>
+    {% if f.show %}<input type="hidden" name="show" value="{{ f.show }}">{% endif %}
+    <button class="btn btn-primary btn-sm" type="submit">{{ t('friends.filter') }}</button>
+  </form>
+
+  <div class="people-grid">
+    {% for p in people %}
+    <article class="person-card">
+      <a class="person-top" href="{{ url_for('member.person', user_id=p.id) }}">{{ avatar(p.full_name, 72, p) }}
+        <strong>{{ p.full_name }}</strong>
+        <span class="muted">{{ t('level.' ~ (p.profile.english_level or 'A1-A2')) }}{% if p.profile.country %} · {{ t('country.' ~ p.profile.country) }}{% endif %}</span>
+        {% if p.has_role('trainer') %}<span class="chip chip-gold">{{ t('friends.trainer') }}</span>{% endif %}
+      </a>
+      {% if p.profile.bio %}<p class="person-bio" dir="auto">{{ p.profile.bio|truncate(90) }}</p>{% endif %}
+      {% with uid=p.id, state=states[p.id], back=request.full_path %}{% include "member/_friend_button.html" %}{% endwith %}
+    </article>
+    {% else %}<p class="muted">{{ t('friends.none') }}</p>{% endfor %}
+  </div>
+</div></section>
+{% endblock %}

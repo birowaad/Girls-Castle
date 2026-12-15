@@ -1,0 +1,9 @@
+{% from "partials/icons.html" import icon with context %}
+{% set ep = request.endpoint or '' %}
+<nav class="app-tabs" aria-label="{{ t('nav.main') }}">
+  <a href="{{ url_for('member.dashboard') }}" {% if ep == 'member.dashboard' %}aria-current="page"{% endif %}>{{ icon('home') }}<span>{{ t('nav.home') }}</span></a>
+  <a href="{{ url_for('events.index') }}" {% if ep.startswith('events.') %}aria-current="page"{% endif %}>{{ icon('calendar') }}<span>{{ t('nav.events') }}</span></a>
+  <a href="{{ url_for('member.directory') }}" {% if ep in ('member.directory','member.person') %}aria-current="page"{% endif %}>{{ icon('user') }}<span>{{ t('nav.members') }}</span>{% if shell.requests %}<em class="app-badge">{{ shell.requests }}</em>{% endif %}</a>
+  <a href="{{ url_for('coach.page') }}" {% if ep.startswith('coach.') %}aria-current="page"{% endif %}>{{ icon('heart') }}<span>{{ t('nav.coach_short') }}</span></a>
+  <button type="button" data-side-open aria-controls="app-side"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>{{ t('nav.more') }}</span></button>
+</nav>

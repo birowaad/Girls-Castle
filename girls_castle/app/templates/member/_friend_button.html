@@ -1,0 +1,9 @@
+{# expects: uid, state, back #}
+<form method="post" action="{{ url_for('member.friend', user_id=uid) }}" class="friend-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ back }}">
+  {% if state == 'none' %}<button class="btn btn-primary btn-sm" name="action" value="request">+ {{ t('friends.add') }}</button>
+  {% elif state == 'sent' %}<button class="btn btn-outline btn-sm" name="action" value="cancel" title="{{ t('friends.cancel') }}">{{ t('friends.pending') }} ✕</button>
+  {% elif state == 'received' %}<button class="btn btn-primary btn-sm" name="action" value="accept">{{ t('friends.accept') }}</button>
+    <button class="btn btn-ghost btn-sm" name="action" value="decline">{{ t('friends.decline') }}</button>
+  {% elif state == 'friends' %}<span class="chip chip-ok">✓ {{ t('friends.friends') }}</span>{% endif %}
+</form>

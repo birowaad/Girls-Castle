@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field, google_button with context %}
+{% block title %}{{ t('nav.login') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:520px">
+  <h1>{{ t('auth.login_title') }}</h1>
+  <div class="card">
+  {{ google_button(request.args.get('next')) }}
+  <form class="form" method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.email, type='email') }}
+    {{ field(form.password) }}
+    {{ field(form.remember) }}
+    <button class="btn btn-primary" type="submit">{{ t('nav.login') }}</button>
+    <div class="row"><a href="{{ url_for('auth.reset_request') }}">{{ t('auth.forgot') }}</a><a href="{{ url_for('auth.register') }}">{{ t('nav.join') }}</a></div>
+  </form>
+  </div>
+</div></section>
+{% endblock %}

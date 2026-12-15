@@ -1,0 +1,46 @@
+{# Signed-in layout: sidebar (desktop) / drawer (phone) #}
+{% from "partials/icons.html" import icon with context %}
+{% set ep = request.endpoint or '' %}
+<aside class="app-side" id="app-side" aria-label="{{ t('nav.main') }}">
+  <a class="app-brand" href="{{ url_for('member.dashboard') }}">
+    <svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="27" fill="#fff5f0" stroke="#C89858" stroke-width="3"/><path d="M32 13 V5 M32 5 l8 2.6 l-8 2.6" stroke="#C89858" stroke-width="1.6" fill="#C89858"/><path d="M23 21 l3 -6 l6 4 l6 -4 l3 6 z" fill="#C89858"/><path d="M21 31 V23 h4 v4 h4 v-4 h6 v4 h4 v-4 h4 v8 h-2 v20 H23 V31 Z" fill="#800008"/><path d="M29 51 v-7 a3 3 0 0 1 6 0 v7z" fill="#fff5f0"/></svg>
+    <span><b>Girls'</b> Castle</span>
+  </a>
+  <nav>
+    <ul class="app-nav">
+      {% set items = [
+        ('member.dashboard', 'home', t('nav.home'), ep == 'member.dashboard', 0),
+        ('events.index', 'calendar', t('nav.events'), ep.startswith('events.'), 0),
+        ('member.directory', 'user', t('nav.members'), ep in ('member.directory', 'member.person'), shell.requests),
+        ('community.index', 'chat', t('nav.topics'), ep.startswith('community.'), 0),
+        ('main.stories', 'book', t('nav.stories'), ep in ('main.stories', 'main.story'), 0),
+        ('learning.index', 'star', t('nav.learning'), ep.startswith('learning.') or ep.startswith('courses.'), 0),
+        ('coach.page', 'heart', t('nav.coach'), ep.startswith('coach.'), 0),
+        ('practice.index', 'mic', t('nav.practice'), ep.startswith('practice.'), 1 if shell.live else 0),
+      ] %}
+      {% for endpoint, ic, label, active, badge in items %}
+      <li><a href="{{ url_for(endpoint) }}" {% if active %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{% if badge %}<em class="app-badge">{{ badge }}</em>{% endif %}</a></li>
+      {% endfor %}
+      {% if current_user.has_role('super_admin', 'admin', 'trainer') %}
+      <li class="app-nav-sep"><a href="{{ url_for('admin.teach') if current_user.has_role('trainer') and not current_user.is_staff else url_for('admin.dashboard') }}" {% if ep.startswith('admin.') %}aria-current="page"{% endif %}>{{ icon('shield') }}<span>{{ t('nav.admin') }}</span></a></li>
+      {% endif %}
+    </ul>
+  </nav>
+  <div class="app-live">
+    {% if shell.live %}
+      <p><span class="live-dot" aria-hidden="true"></span><strong>{{ t('shell.live_now') }}</strong></p>
+      <p class="app-live-title" dir="auto">{{ shell.live.title }}</p>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('practice.room', room_id=shell.live.room_id) if shell.live.room_id else url_for('events.detail', event_id=shell.live.id) }}">{{ t('shell.join_now') }}</a>
+    {% elif shell.next_public %}
+      <p><strong>{{ t('shell.next_club') }}</strong></p>
+      <p class="app-live-title" dir="auto">{{ shell.next_public.title }}</p>
+      <p class="app-live-time">{{ fdate(shell.next_public.starts_at, True) }}</p>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('events.detail', event_id=shell.next_public.id) }}">{{ t('shell.view') }}</a>
+    {% else %}
+      <p><strong>{{ t('shell.no_live') }}</strong></p>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('events.index') }}">{{ t('shell.view') }}</a>
+    {% endif %}
+  </div>
+  <a class="app-help" href="{{ url_for('main.start') }}">{{ icon('bell') }}<span>{{ t('shell.help') }}</span></a>
+</aside>
+<div class="app-scrim" data-side-close hidden></div>

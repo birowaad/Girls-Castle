@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('teach.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <h1>{{ t('teach.title') }}</h1>
+  {% include "admin/_nav.html" %}
+  <p class="lead">{{ t('teach.intro') }}</p>
+  <div class="course-cards" style="margin-bottom:22px">
+    {% for p in programs %}
+    <article class="course-card">
+      <span class="tag">{{ p.modules|length }} {{ t('teach.modules') }}</span>
+      <h3>{{ tr(p, 'name') }}</h3>
+      <div class="row" style="justify-content:flex-start;gap:8px">
+        <a class="btn btn-primary btn-sm" href="{{ url_for('admin.content', program_id=p.id) }}#lesson-form">{{ icon('book') }} {{ t('teach.add_content') }}</a>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_report', program_id=p.id) }}">{{ t('course.report') }}</a>
+      </div>
+    </article>
+    {% else %}<p class="muted">{{ t('teach.no_programs') }}</p>{% endfor %}
+  </div>
+  <div class="grid-2">
+    <div class="panel"><h2>{{ icon('calendar') }} {{ t('teach.scheduled') }}</h2>
+      <ul class="list">{% for ls in scheduled %}<li class="row"><span>{{ tr(ls, 'title') }} <small class="muted">· {{ tr(ls.module.program, 'name') }}</small></span><span class="chip chip-gold">{{ fdate(ls.publish_at, True) }}</span></li>{% else %}<li class="muted">{{ t('teach.none_scheduled') }}</li>{% endfor %}</ul>
+      <p class="muted" style="font-size:.9rem">{{ t('lesson.publish_help') }}</p></div>
+    <div class="panel"><h2>{{ icon('chat') }} {{ t('coach.challenges') }}</h2>
+      <ul class="list">{% for ch in challenges %}<li class="row"><span dir="ltr" lang="en">{{ ch.prompt_en }}</span><span class="chip">{{ fdate(ch.day) }}</span></li>{% else %}<li class="muted">{{ t('coach.no_challenges') }}</li>{% endfor %}</ul>
+      {% if programs %}<a href="{{ url_for('admin.content', program_id=programs[0].id) }}">{{ t('teach.set_challenge') }}</a>{% endif %}</div>
+    <div class="panel"><h2>{{ icon('mic') }} {{ t('teach.sessions') }}</h2>
+      <ul class="list">{% for s in sessions %}<li class="row"><span>{{ s.title }} <small class="muted">· {{ s.batch.name }}</small></span><span class="chip">{{ fdate(s.starts_at, True) }}</span></li>{% else %}<li class="muted">{{ t('admin.no_sessions') }}</li>{% endfor %}</ul>
+      <div class="chips">{% for b in batches[:6] %}<a class="chip" href="{{ url_for('admin.session_form', batch_id=b.id) }}">+ {{ tr(b.program, 'name') }} · {{ b.name }}</a>{% endfor %}</div></div>
+    <div class="panel"><h2>{{ icon('star') }} {{ t('stories.title') }}</h2><p class="muted">{{ t('teach.stories') }}</p><a class="btn btn-outline btn-sm" href="{{ url_for('admin.stories') }}">{{ t('teach.manage_stories') }}</a></div>
+    <div class="panel"><h2>{{ icon('heart') }} {{ t('featured.title') }}</h2><p class="muted">{{ t('featured.teach') }}</p><a class="btn btn-outline btn-sm" href="{{ url_for('admin.featured') }}">{{ t('featured.manage') }}</a></div>
+    <div class="panel"><h2>{{ icon('mic') }} {{ t('admin.placements') }}</h2><p class="muted">{{ t('teach.placements') }}</p><a class="btn btn-outline btn-sm" href="{{ url_for('admin.placements') }}">{{ t('teach.review_tests') }}</a></div>
+  </div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{# Illustrations for the home-page topic slides: two veiled women + a prop per theme. Original artwork, no photos. #}
+{% from "partials/icons.html" import woman with context %}
+{% macro feature_art(kind) %}
+<svg class="feature-art" viewBox="0 0 420 300" role="img" aria-hidden="true">
+  <circle cx="210" cy="170" r="128" fill="#f8d0c8" opacity=".55"/>
+  <path d="M70 70 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5 l12 -5z" fill="#c89858"/>
+  <path d="M350 52 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4 l9 -4z" fill="#800008"/>
+  <path d="M330 140 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z" fill="#e89888"/>
+  {# chairs #}
+  <path d="M92 296 v-70 a52 52 0 0 1 104 0 v70z" fill="#b06a43" opacity=".9"/>
+  <path d="M224 296 v-70 a52 52 0 0 1 104 0 v70z" fill="#800008" opacity=".9"/>
+  <rect x="86" y="250" width="116" height="46" rx="20" fill="#8f4f30"/>
+  <rect x="218" y="250" width="116" height="46" rx="20" fill="#5c0006"/>
+  {{ woman(100, 150, 1.4, '#5c0006', '#f1d1b5') }}
+  {{ woman(232, 146, 1.45, '#c89858', '#c58f6b') }}
+  {% if kind == 'books' %}
+    <g transform="translate(176 30)"><rect width="68" height="14" rx="3" fill="#800008"/><rect x="6" y="-14" width="60" height="14" rx="3" fill="#c89858"/><rect x="2" y="-28" width="64" height="14" rx="3" fill="#e89888"/><rect x="10" y="-42" width="52" height="14" rx="3" fill="#2e6b4a"/></g>
+    <rect x="134" y="226" width="30" height="22" rx="3" fill="#fff5f0" stroke="#800008" stroke-width="2"/><rect x="264" y="222" width="30" height="22" rx="3" fill="#fff5f0" stroke="#c89858" stroke-width="2"/>
+  {% elif kind == 'coffee' %}
+    <g transform="translate(180 14)"><rect width="60" height="34" rx="6" fill="#fff5f0" stroke="#800008" stroke-width="3"/><path d="M60 8 q16 2 0 18" fill="none" stroke="#800008" stroke-width="3"/><path d="M14 -6 q4 -8 0 -14 M30 -6 q4 -8 0 -14 M46 -6 q4 -8 0 -14" stroke="#c89858" stroke-width="3" fill="none"/></g>
+    <rect x="138" y="224" width="20" height="24" rx="4" fill="#fff5f0" stroke="#800008" stroke-width="2"/><rect x="270" y="220" width="20" height="24" rx="4" fill="#fff5f0" stroke="#c89858" stroke-width="2"/>
+  {% elif kind == 'film' %}
+    <g transform="translate(168 18)"><rect width="84" height="52" rx="6" fill="#c89858"/><circle cx="58" cy="26" r="13" fill="#5c0006"/><circle cx="58" cy="26" r="5" fill="#c89858"/><path d="M12 14h26M12 22h26M12 30h26M12 38h26" stroke="#5c0006" stroke-width="3"/><rect x="-6" y="52" width="96" height="10" rx="3" fill="#e89888"/></g>
+    <path d="M136 226 l24 0 l-4 26 l-16 0z" fill="#fff5f0" stroke="#800008" stroke-width="2"/><circle cx="148" cy="222" r="7" fill="#fff5f0"/>
+  {% elif kind == 'travel' %}
+    <g transform="translate(170 20)"><path d="M0 30 L80 12 L70 24 L84 40 L74 42 L58 30 L26 38 L22 52 L14 52 L12 40 Z" fill="#c89858"/></g>
+    <rect x="270" y="214" width="34" height="34" rx="6" fill="#e89888"/><path d="M280 214 v-8 h14 v8" stroke="#800008" stroke-width="3" fill="none"/>
+  {% elif kind == 'work' %}
+    <g transform="translate(172 22)"><rect width="76" height="48" rx="5" fill="#5c0006"/><rect x="6" y="6" width="64" height="36" rx="3" fill="#fde9e4"/><rect x="-8" y="48" width="92" height="8" rx="4" fill="#c89858"/><path d="M14 18h30M14 26h44M14 34h22" stroke="#800008" stroke-width="3"/></g>
+  {% elif kind == 'family' %}
+    <g transform="translate(182 10)"><path d="M28 0 L58 24 H50 V56 H6 V24 H-2 Z" fill="#c89858"/><rect x="20" y="34" width="16" height="22" rx="3" fill="#800008"/></g>
+  {% elif kind == 'music' %}
+    <g fill="#800008"><path d="M190 64 v-46 l34 -8 v46" stroke="#800008" stroke-width="4" fill="none"/><ellipse cx="184" cy="64" rx="9" ry="7"/><ellipse cx="218" cy="56" rx="9" ry="7"/></g>
+    <g fill="#c89858"><path d="M250 40 v-26" stroke="#c89858" stroke-width="4"/><ellipse cx="244" cy="42" rx="8" ry="6"/></g>
+  {% else %}
+    <g transform="translate(160 6)"><path d="M0 0 Q50 30 100 0" stroke="#c89858" stroke-width="2" fill="none"/>
+      {% for x in [10, 32, 54, 76] %}<g transform="translate({{ x }} {{ 8 if x in (10, 76) else 14 }})"><path d="M7 0 v6" stroke="#c89858" stroke-width="2"/><rect y="6" width="14" height="22" rx="7" fill="{{ '#800008' if loop.index is odd else '#e89888' }}"/></g>{% endfor %}</g>
+  {% endif %}
+</svg>
+{% endmacro %}

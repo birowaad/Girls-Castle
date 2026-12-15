@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('membership.title') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container">
+  <div class="damask-soft" style="border-radius:26px;padding:34px;text-align:center">
+    <p class="eyebrow" style="color:#f3d7a6">Membership</p>
+    <h1 style="color:#fff">{{ t('membership.title') }}</h1>
+    <p class="lead" style="color:#fbe4e1;margin-inline:auto">{{ t('membership.intro') }}</p>
+    <a href="{{ url_for('main.how_it_works') }}#vs-telegram" style="color:#f3d7a6;font-weight:700">{{ t('vs.link') }}</a>
+    {% if acc and acc.kind == 'guest' %}<p class="flash flash-info" style="max-width:640px;margin:14px auto 0">{{ t('membership.trial_over') }}</p>{% endif %}
+    {% if acc and acc.kind == 'trial' %}<p class="flash flash-info" style="max-width:640px;margin:14px auto 0">{{ t('membership.trial_left', n=acc.left) }}</p>{% endif %}
+  </div>
+  <div class="course-cards" style="margin-top:24px">
+    {% for p in plans %}
+    <article class="course-card" {% if p.featured %}style="box-shadow:0 0 0 3px var(--gold)"{% endif %}>
+      {% if p.featured %}<span class="tag" style="background:var(--gold);color:var(--burgundy-dark)">{{ t('membership.popular') }}</span>{% endif %}
+      <h2 style="margin:0">{{ t('plan.' ~ p.code) }}</h2>
+      <p style="margin:0"><span class="stat">${{ p.price }}</span> <span class="muted">/ {{ t('membership.month') }}</span></p>
+      <ul style="margin:0;padding-inline-start:20px">{% for f in p.features %}<li>{{ t(f) }}</li>{% endfor %}</ul>
+      <a class="btn btn-primary" href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('membership.subscribe') }}</a>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="grid-2" style="margin-top:24px">
+    <div class="panel">
+      <h2>{{ t('membership.how') }}</h2>
+      <ol>{% for i in [1,2,3] %}<li style="margin-bottom:6px">{{ t('membership.how' ~ i) }}</li>{% endfor %}</ol>
+      <p class="muted">{{ t('membership.payment_soon') }}</p>
+      <p><a class="btn btn-outline" href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ icon('chat') }} {{ t('membership.channel') }}</a></p>
+      <p>{{ t('footer.email') }}: <a href="mailto:hello@girlscastle.example">hello@girlscastle.example</a></p>
+    </div>
+    <div class="panel">
+      <h2>{{ t('membership.compare') }}</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>{{ t('membership.guest') }}</th><th>{{ t('membership.member') }}</th></tr></thead>
+        <tbody>
+          {% for row, guest in [('stories', true), ('thursday', true), ('placement', true), ('community_read', true), ('sessions', false), ('practice', false), ('coach', false), ('courses', false), ('resources', false), ('schedule', false)] %}
+          <tr><td>{{ t('compare.' ~ row) }}</td><td>{{ '✓' if guest else '—' }}</td><td>✓</td></tr>
+          {% endfor %}
+        </tbody></table></div>
+      <p class="muted" style="font-size:.9rem">{{ t('membership.trial_note') }}</p>
+    </div>
+  </div>
+</div></section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field with context %}
+{% from "partials/icons.html" import avatar, preset_avatar with context %}
+{% block title %}{{ t('auth.profile') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container split">
+  <div class="main">
+    <h1>{{ t('auth.profile') }}</h1>
+    <section class="panel photo-box" id="photo">
+      <div class="photo-now">{{ avatar(current_user.full_name, 96, current_user) }}
+        <div><h2 style="margin:0">{{ t('avatar.title') }}</h2><p class="muted" style="margin:4px 0 0">{{ t('avatar.help') }}</p></div></div>
+      <form method="post" action="{{ url_for('auth.change_avatar') }}" enctype="multipart/form-data" class="photo-upload">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="upload">
+        <label class="btn btn-primary btn-sm" for="photo-file">{{ t('avatar.upload') }}</label>
+        <input id="photo-file" class="skip" type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/heic" onchange="this.form.submit()">
+        <span class="muted" style="font-size:.85rem">{{ t('avatar.upload_note') }}</span>
+      </form>
+      <p style="margin:14px 0 6px"><strong>{{ t('avatar.or_pick') }}</strong></p>
+      <form method="post" action="{{ url_for('auth.change_avatar') }}" class="preset-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="preset">
+        {% for n in avatar_presets %}<button type="submit" name="preset" value="{{ n }}" aria-label="{{ t('avatar.preset_n', n=n) }}" {% if current_user.profile and current_user.profile.avatar_preset == n %}aria-pressed="true"{% endif %}>{{ preset_avatar(n, 56) }}</button>{% endfor %}
+      </form>
+      {% if current_user.profile and current_user.profile.avatar %}
+      <form method="post" action="{{ url_for('auth.change_avatar') }}" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="remove">
+        <button class="btn-ghost" type="submit" style="color:var(--ruby);text-decoration:underline">{{ t('avatar.remove') }}</button></form>{% endif %}
+    </section>
+    <form class="form" method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.full_name) }}{{ field(form.country) }}{{ field(form.preferred_language) }}
+      {{ field(form.telegram_username) }}{{ field(form.goals) }}{{ field(form.weekly_goal_sessions, type='number') }}{{ field(form.bio) }}
+      <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+    </form>
+  </div>
+  <aside class="side card" style="align-self:flex-start">
+    <h2>{{ t('auth.account') }}</h2>
+    <p><strong>{{ t('auth.email') }}:</strong> {{ current_user.email }}</p>
+    <p><strong>{{ t('auth.level') }}:</strong> {{ t('level.' ~ (current_user.profile.english_level or 'A1-A2')) }}</p>
+    <p class="muted">{{ t('auth.level_change_note') }}</p>
+    <a href="{{ url_for('auth.reset_request') }}">{{ t('auth.change_password') }}</a>
+  </aside>
+</div></section>
+{% endblock %}

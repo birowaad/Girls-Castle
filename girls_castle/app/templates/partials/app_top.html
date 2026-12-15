@@ -1,0 +1,41 @@
+{% from "partials/icons.html" import icon, avatar with context %}
+{% from "partials/macros.html" import notif_text, post_button with context %}
+<header class="app-top">
+  <button class="app-menu" type="button" data-side-open aria-controls="app-side" aria-label="{{ t('nav.menu') }}">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <form class="app-search" role="search" action="{{ url_for('main.search') }}" method="get">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <label for="app-q" class="skip">{{ t('shell.search') }}</label>
+    <input id="app-q" name="q" type="search" placeholder="{{ t('shell.search') }}" value="{{ request.args.get('q', '') if request.endpoint == 'main.search' else '' }}" autocomplete="off">
+    <label for="app-scope" class="skip">{{ t('shell.search_in') }}</label>
+    <select id="app-scope" name="in">
+      {% for k in ['members', 'topics', 'stories', 'events'] %}<option value="{{ k }}" {% if request.args.get('in') == k %}selected{% endif %}>{{ t('search.' ~ k) }}</option>{% endfor %}
+    </select>
+  </form>
+  <div class="app-tools">
+    <a class="app-streak" href="{{ url_for('coach.page') }}" title="{{ t('shell.streak_help') }}"><span aria-hidden="true">🔥</span> <b>{{ shell.streak }}</b> <span class="streak-word">{{ t('shell.days') }}</span></a>
+    <a class="app-lang" href="{{ url_for('main.set_language', code='en' if lang == 'ar' else 'ar') }}" lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ 'EN' if lang == 'ar' else 'ع' }}</a>
+    <details class="app-pop">
+      <summary class="app-bell" aria-label="{{ t('shell.notifications') }}">{{ icon('bell') }}{% if shell.unread %}<em class="app-badge">{{ shell.unread if shell.unread < 10 else '9+' }}</em>{% endif %}</summary>
+      <div class="app-pop-body">
+        <div class="row"><strong>{{ t('shell.notifications') }}</strong>
+          {% if shell.unread %}<form method="post" action="{{ url_for('member.read_notifications') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost" type="submit">{{ t('shell.mark_read') }}</button></form>{% endif %}</div>
+        <ul>{% for n in shell.notes %}<li class="{{ '' if n.is_read else 'unread' }}">{% if n.link %}<a href="{{ n.link }}">{{ notif_text(n) }}</a>{% else %}{{ notif_text(n) }}{% endif %}<small>{{ fdate(n.created_at, True) }}</small></li>
+        {% else %}<li class="muted">{{ t('member.no_notifications') }}</li>{% endfor %}</ul>
+      </div>
+    </details>
+    <details class="app-pop app-me">
+      <summary aria-label="{{ t('auth.profile') }}">{{ avatar(current_user.full_name, 42, current_user) }}</summary>
+      <div class="app-pop-body">
+        <p style="margin:0"><strong>{{ current_user.full_name }}</strong></p>
+        <ul>
+          <li><a href="{{ url_for('member.person', user_id=current_user.id) if current_user.has_full_access else url_for('auth.profile') }}">{{ t('shell.my_profile') }}</a></li>
+          <li><a href="{{ url_for('auth.profile') }}#photo">{{ t('avatar.change') }}</a></li>
+          <li><a href="{{ url_for('member.directory', show='friends') }}">{{ t('friends.mine') }}</a></li>
+          <li><a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a></li>
+        </ul>
+        {{ post_button(url_for('auth.logout'), t('nav.logout'), 'btn btn-outline btn-sm') }}
+      </div>
+    </details>
+  </div>
+</header>

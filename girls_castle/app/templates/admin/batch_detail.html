@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import post_button with context %}
+{% block title %}{{ batch.name }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  <div class="row"><h1>{{ tr(batch.program, 'name') }} · {{ batch.name }}</h1>
+    <div>{% if current_user.is_staff %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.batch_form', batch_id=batch.id) }}">{{ t('common.edit') }}</a>{% endif %}
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=batch.program_id) }}">{{ t('course.content') }}</a>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('admin.session_form', batch_id=batch.id) }}">{{ t('admin.new_session') }}</a></div></div>
+  {% include "admin/_nav.html" %}
+  <p class="muted">{{ fdate(batch.start_date) }} → {{ fdate(batch.end_date) }} · {{ t('status.' ~ batch.status) }} · {{ batch.active_count() }}/{{ batch.capacity }} · {{ batch.instructor.display_name if batch.instructor else '—' }}{% if batch.meeting_url %} · <a href="{{ batch.meeting_url }}" target="_blank" rel="noopener">Google Meet</a>{% endif %}</p>
+  <div class="grid-2">
+    <div class="card">
+      <h2>{{ t('admin.sessions') }}</h2>
+      <ul class="list">{% for s in batch.sessions %}
+        <li><div class="row"><div><strong>{{ s.title }}</strong><div class="muted">{{ fdate(s.starts_at, True) }} · {{ t('admin.present_n', n=s.attendance|selectattr('status','in',['present','late'])|list|length) }}</div></div>
+        <div><a href="{{ url_for('admin.attendance', session_id=s.id) }}">{{ t('admin.attendance') }}</a> · <a href="{{ url_for('admin.session_form', session_id=s.id) }}">{{ t('common.edit') }}</a>{% if s.materials_path %} · <a href="{{ url_for('learning.session_file', session_id=s.id) }}">{{ t('admin.materials') }}</a>{% endif %}</div></div></li>
+      {% else %}<li class="muted">{{ t('admin.no_sessions') }}</li>{% endfor %}</ul>
+    </div>
+    <div class="card">
+      <h2>{{ t('admin.enrolled') }}</h2>
+      <ul class="list">{% for e in batch.enrollments %}
+        <li><div class="row"><div><a href="{{ url_for('admin.member_detail', user_id=e.user_id) }}">{{ e.user.full_name }}</a> <span class="chip">{{ t('enroll.' ~ e.status) }}</span>{% if e.user_id in certs %} <span class="chip chip-gold">{{ t('member.certificates') }}</span>{% endif %}</div>
+        <div>{% if e.status == 'pending' %}{{ post_button(url_for('admin.set_enrollment', enrollment_id=e.id, status='active'), t('admin.approve'), 'btn btn-ghost') }}{% endif %}
+        {% if e.status == 'active' %}{{ post_button(url_for('admin.set_enrollment', enrollment_id=e.id, status='completed'), t('admin.complete'), 'btn btn-ghost') }}{% endif %}
+        {% if e.status in ('pending','active') %}{{ post_button(url_for('admin.set_enrollment', enrollment_id=e.id, status='withdrawn'), t('programs.withdraw'), 'btn btn-ghost') }}{% endif %}
+        {% if current_user.is_staff and e.status in ('active','completed') and e.user_id not in certs %}{{ post_button(url_for('admin.issue_certificate', batch_id=batch.id, user_id=e.user_id), t('admin.issue_cert'), 'btn btn-ghost') }}{% endif %}</div></div></li>
+      {% else %}<li class="muted">{{ t('admin.no_enrolled') }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div></section>
+{% endblock %}
