@@ -1,21 +1,20 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import illus, icon with context %}
 {% block content %}
-<section class="section">
-  <div class="container" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center">
-    <div style="flex:999 1 520px">
-      <p class="eyebrow">{{ t('home.eyebrow') }}</p>
-      <h1>{{ t('home.title') }}</h1>
-      <p class="slogan" lang="en" dir="ltr">Speak with confidence. <em>Shine with every word.</em></p>
-      <p class="lead">{{ t('home.intro') }}</p>
-      <div class="row" style="justify-content:flex-start;margin-top:18px">
-        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('home.cta_member') }}</a>
-        <a class="btn btn-outline" href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a>
-        <a class="btn btn-outline" href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a>
+<section class="section" style="padding-bottom:0">
+  <div class="container">
+    <div class="banner damask-soft" style="padding:40px 36px">
+      <div style="max-width:760px">
+        <p class="eyebrow" style="color:#f3d7a6;margin:0">{{ t('home.eyebrow') }}</p>
+        <h1 style="color:#fff;margin:8px 0">{{ t('home.title') }}</h1>
+        <p class="slogan" lang="en" dir="ltr" style="color:#fff;margin:0 0 8px">Speak with confidence. <em style="color:#f3d7a6">Shine with every word.</em></p>
+        <p style="color:#fbe4e1;margin:0">{{ t('home.intro') }}</p>
+        <div class="row" style="justify-content:flex-start;margin-top:20px">
+          <a class="btn btn-gold-solid" href="{{ url_for('auth.register') }}">{{ t('home.cta_member') }}</a>
+          <a class="btn btn-outline" style="color:#fff;border-color:#f3d7a6" href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a>
+          <a class="btn btn-outline" style="color:#fff;border-color:#f3d7a6" href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a>
+        </div>
       </div>
-    </div>
-    <div style="flex:1 1 300px;max-width:380px;margin-inline:auto">
-      <picture><source type="image/webp" srcset="{{ url_for('static', filename='images/speaking-course.webp') }}"><img class="poster" src="{{ url_for('static', filename='images/speaking-course.jpg') }}" alt="Speaking Course — Girls' Castle" style="transform:rotate(-2deg)"></picture>
     </div>
   </div>
 </section>
