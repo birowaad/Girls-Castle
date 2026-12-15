@@ -42,9 +42,9 @@ def guidelines():
 
 TELEGRAM_CHANNEL = "https://t.me/+dRCjMq1wELA4YmNk"
 PLANS = [
-    {"code": "basic", "price": 10, "features": ["plan.f.sessions", "plan.f.community", "plan.f.stories"]},
-    {"code": "plus", "price": 12, "features": ["plan.f.sessions", "plan.f.coach", "plan.f.resources", "plan.f.events"], "featured": True},
-    {"code": "premium", "price": 15, "features": ["plan.f.all", "plan.f.feedback", "plan.f.accent", "plan.f.certificate"]},
+    {"code": "basic", "price": 5, "features": ["plan.f.sessions", "plan.f.community", "plan.f.stories"]},
+    {"code": "plus", "price": 7, "features": ["plan.f.sessions", "plan.f.coach", "plan.f.resources", "plan.f.events"], "featured": True},
+    {"code": "premium", "price": 9, "features": ["plan.f.all", "plan.f.feedback", "plan.f.accent", "plan.f.certificate"]},
 ]
 
 
@@ -93,7 +93,7 @@ def membership():
 
 @bp.route("/how-it-works")
 def how_it_works():
-    return render_template("how_it_works.html")
+    return render_template("how_it_works.html", plans=PLANS)
 
 
 @bp.route("/start")
