@@ -1,0 +1,89 @@
+"""Session reminders: 24 hours and 30 minutes before every session a member booked.
+Sent by Telegram (if she linked the bot) and always as an in-platform notification."""
+import html
+import threading
+import time
+from datetime import timedelta
+
+from flask import current_app, url_for
+from sqlalchemy.exc import IntegrityError
+
+from ..extensions import db
+from ..models import Event, EventRSVP, ReminderLog, User
+from ..models.base import utcnow
+from ..services import notify
+from . import bot
+
+WINDOWS = (("24h", timedelta(hours=24), timedelta(hours=2)),   # send between 24h and 2h before
+           ("30m", timedelta(minutes=30), timedelta(0)))        # send in the last 30 minutes
+
+TEXT = {
+    "ar": {"24h": "⏰ تذكير من قلعة الفتيات\nجلستك «{title}» غدًا\n🗓 {when} (بتوقيت مكة)",
+           "30m": "🔔 جلستك «{title}» تبدأ بعد أقل من 30 دقيقة!\nجهّزي سماعتك وادخلي من الزر بالأسفل 🌸",
+           "btn": "ادخلي الجلسة"},
+    "en": {"24h": "⏰ Girls' Castle reminder\nYour session “{title}” is tomorrow\n🗓 {when} (Makkah time)",
+           "30m": "🔔 Your session “{title}” starts in less than 30 minutes!\nGrab your headphones and join below 🌸",
+           "btn": "Join the session"},
+}
+
+
+def _when(ev):
+    local = ev.starts_at + timedelta(hours=3)  # Asia/Riyadh, also close to Sudan (UTC+2)
+    return local.strftime("%Y-%m-%d %H:%M")
+
+
+def run_due_reminders(now=None):
+    """Send every reminder that is due. Safe to run from several workers at once."""
+    now = now or utcnow()
+    sent = 0
+    events = (Event.query.filter(Event.is_published.is_(True), Event.starts_at > now,
+                                 Event.starts_at <= now + timedelta(hours=24)).all())
+    for ev in events:
+        for kind, before, until in WINDOWS:
+            if not (ev.starts_at - before <= now < ev.starts_at - until):
+                continue
+            for rsvp in EventRSVP.query.filter_by(event_id=ev.id).all():
+                log = ReminderLog(event_id=ev.id, user_id=rsvp.user_id, kind=kind)
+                db.session.add(log)
+                try:
+                    db.session.commit()  # claim it first: the unique key stops duplicates
+                except IntegrityError:
+                    db.session.rollback()
+                    continue
+                user = db.session.get(User, rsvp.user_id)
+                link = bot.site_url() + (url_for("practice.room", room_id=ev.room_id) if ev.room_id
+                                         else url_for("events.detail", event_id=ev.id))
+                notify(user.id, "notif.reminder_" + kind, link, title=ev.title, title_ar=ev.title)
+                pr = user.profile
+                if bot.enabled() and pr and pr.telegram_chat_id and pr.telegram_reminders:
+                    lang = "ar" if (user.preferred_language or "ar") == "ar" else "en"
+                    msg = TEXT[lang][kind].format(title=html.escape(ev.title), when=_when(ev))
+                    log.telegram_ok = bot.send(pr.telegram_chat_id, msg, (TEXT[lang]["btn"], link))
+                db.session.commit()
+                sent += 1
+    return sent
+
+
+def start_background_loop(app, every=60):
+    """Runs inside each web worker. The paid Render plan keeps the service awake, so reminders go out on time."""
+    def loop():
+        hooked = False
+        while True:
+            try:
+                with app.app_context():
+                    site = bot.site_url() or "http://localhost"
+                with app.test_request_context(base_url=site):
+                    if not hooked and bot.enabled():
+                        hooked = bot.set_webhook()
+                    run_due_reminders()
+            except Exception as exc:  # keep the loop alive whatever happens
+                app.logger.warning("Reminder loop error: %s", exc)
+                try:
+                    with app.app_context():
+                        db.session.rollback()
+                except Exception:
+                    pass
+            time.sleep(every)
+    t = threading.Thread(target=loop, name="reminders", daemon=True)
+    t.start()
+    return t

@@ -1,0 +1,330 @@
+from datetime import timedelta
+from datetime import timedelta
+from urllib.parse import urlparse
+
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, session
+from flask_login import login_user, logout_user, login_required, current_user
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+
+from ..extensions import db, limiter
+from ..forms import RegisterForm, GoogleCompleteForm, LoginForm, ResetRequestForm, ResetPasswordForm, ProfileForm, ConfirmForm
+from ..i18n import translate as t, get_locale
+from ..models import User, Role, MemberProfile, Program, MEMBER, UserAvatar
+from ..models.base import utcnow
+from ..services import send_mail, notify
+
+bp = Blueprint("auth", __name__)
+
+
+def _program_choices():
+    lang = get_locale()
+    return [(0, "—")] + [(p.id, p.t("name", lang)) for p in Program.query.filter_by(is_published=True).order_by(Program.sort_order)]
+
+
+def _safe_next(target):
+    if target and urlparse(target).netloc == "" and target.startswith("/"):
+        return target
+    return None
+
+
+@bp.route("/register", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for("member.dashboard"))
+    form = RegisterForm()
+    form.program_interest.choices = _program_choices()
+    if request.method == "GET" and request.args.get("program"):
+        form.program_interest.data = request.args.get("program", type=int)
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        if User.query.filter_by(email=email).first():
+            flash(t("flash.email_taken"), "error")
+        else:
+            user = User(email=email, full_name=form.full_name.data.strip(),
+                        role=Role.query.filter_by(name=MEMBER).first(),
+                        preferred_language=form.preferred_language.data,
+                        trial_ends_at=utcnow() + timedelta(days=7))
+            user.set_password(form.password.data)
+            user.profile = MemberProfile(
+                country=form.country.data, english_level=form.english_level.data,
+                learning_goals=",".join(form.goals.data or []),
+                program_interest_id=form.program_interest.data or None, accepted_guidelines=True)
+            db.session.add(user)
+            db.session.flush()
+            notify(user.id, "notif.trial_started", "/membership")
+            db.session.commit()
+            session["lang"] = user.preferred_language
+            login_user(user)
+            flash(t("flash.welcome", name=user.first_name), "success")
+            return redirect(url_for("member.dashboard"))
+    return render_template("auth/register.html", form=form)
+
+
+@bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("member.dashboard"))
+    form = LoginForm()
+    if form.validate_on_submit():
+        user = User.query.filter_by(email=form.email.data.strip().lower()).first()
+        if user and user.check_password(form.password.data):
+            if not user.is_active_account:
+                flash(t("flash.account_inactive"), "error")
+            else:
+                login_user(user, remember=form.remember.data)
+                user.last_login_at = utcnow()
+                db.session.commit()
+                session["lang"] = user.preferred_language
+                return redirect(_safe_next(request.args.get("next")) or url_for("member.dashboard"))
+        else:
+            flash(t("flash.bad_login"), "error")
+    return render_template("auth/login.html", form=form)
+
+
+# ---------------------------------------------------------------- Sign in with Google
+def _finish_login(user, remember=True):
+    login_user(user, remember=remember)
+    user.last_login_at = utcnow()
+    db.session.commit()
+    session["lang"] = user.preferred_language
+
+
+@bp.route("/google")
+@limiter.limit("20 per minute")
+def google_start():
+    from flask import abort
+    from . import google
+    if not google.enabled():
+        abort(404)
+    if current_user.is_authenticated:
+        return redirect(url_for("member.dashboard"))
+    state, nonce = google.new_state(), google.new_state()
+    session["g_oauth"] = {"state": state, "next": _safe_next(request.args.get("next"))}
+    return redirect(google.auth_url(state, nonce, get_locale()))
+
+
+@bp.route("/google/callback")
+@limiter.limit("20 per minute")
+def google_callback():
+    from flask import abort
+    from . import google
+    if not google.enabled():
+        abort(404)
+    saved = session.pop("g_oauth", None) or {}
+    state = request.args.get("state", "")
+    if not saved.get("state") or not secrets_equal(state, saved["state"]):
+        flash(t("google.failed"), "error")
+        return redirect(url_for("auth.login"))
+    if request.args.get("error") or not request.args.get("code"):
+        flash(t("google.cancelled"), "info")   # she pressed cancel on Google's page
+        return redirect(url_for("auth.login"))
+    try:
+        ident = google.fetch_identity(request.args["code"])
+    except google.GoogleError:
+        current_app.logger.warning("Google sign-in failed", exc_info=True)
+        flash(t("google.failed"), "error")
+        return redirect(url_for("auth.login"))
+    user = User.query.filter_by(google_sub=ident["sub"]).first()
+    if user is None:
+        user = User.query.filter_by(email=ident["email"]).first()
+        if user is not None:
+            if user.google_sub and user.google_sub != ident["sub"]:
+                flash(t("google.other_account"), "error")
+                return redirect(url_for("auth.login"))
+            user.google_sub = ident["sub"]          # Google has verified this email, so link the existing account
+    if user is not None:
+        if not user.is_active_account:
+            db.session.rollback()
+            flash(t("flash.account_inactive"), "error")
+            return redirect(url_for("auth.login"))
+        _finish_login(user)
+        return redirect(saved.get("next") or url_for("member.dashboard"))
+    # New member: keep what Google told us (signed in the session cookie) and ask for the rest.
+    session["g_pending"] = {"sub": ident["sub"], "email": ident["email"], "name": ident["name"],
+                            "exp": int(utcnow().timestamp()) + 1800}
+    return redirect(url_for("auth.google_complete"))
+
+
+@bp.route("/google/complete", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
+def google_complete():
+    pending = session.get("g_pending")
+    if current_user.is_authenticated:
+        return redirect(url_for("member.dashboard"))
+    if not pending or pending.get("exp", 0) < utcnow().timestamp():
+        session.pop("g_pending", None)
+        flash(t("google.expired"), "info")
+        return redirect(url_for("auth.register"))
+    form = GoogleCompleteForm()
+    form.program_interest.choices = _program_choices()
+    if request.method == "GET":
+        form.full_name.data = form.full_name.data or pending.get("name")
+        form.preferred_language.data = get_locale()
+    if form.validate_on_submit():
+        if User.query.filter((User.email == pending["email"]) | (User.google_sub == pending["sub"])).first():
+            session.pop("g_pending", None)
+            flash(t("flash.email_taken"), "error")
+            return redirect(url_for("auth.login"))
+        import secrets
+        user = User(email=pending["email"], google_sub=pending["sub"], full_name=form.full_name.data.strip(),
+                    role=Role.query.filter_by(name=MEMBER).first(),
+                    preferred_language=form.preferred_language.data,
+                    trial_ends_at=utcnow() + timedelta(days=7))
+        user.set_password(secrets.token_urlsafe(32))   # no password yet; "forgot password" can set one later
+        user.profile = MemberProfile(
+            country=form.country.data, english_level=form.english_level.data,
+            learning_goals=",".join(form.goals.data or []),
+            program_interest_id=form.program_interest.data or None, accepted_guidelines=True)
+        db.session.add(user)
+        db.session.flush()
+        notify(user.id, "notif.trial_started", "/membership")
+        session.pop("g_pending", None)
+        _finish_login(user)
+        flash(t("flash.welcome", name=user.first_name), "success")
+        return redirect(url_for("member.dashboard"))
+    return render_template("auth/google_complete.html", form=form, email=pending["email"])
+
+
+def secrets_equal(a, b):
+    import hmac
+    return hmac.compare_digest(str(a), str(b))
+
+
+@bp.route("/logout", methods=["POST"])
+@login_required
+def logout():
+    form = ConfirmForm()
+    if form.validate_on_submit():
+        logout_user()
+        flash(t("flash.logged_out"), "info")
+    return redirect(url_for("main.home"))
+
+
+def _serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="password-reset")
+
+
+@bp.route("/reset", methods=["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
+def reset_request():
+    form = ResetRequestForm()
+    if form.validate_on_submit():
+        user = User.query.filter_by(email=form.email.data.strip().lower()).first()
+        if user:
+            # The token embeds part of the current hash so it dies once the password changes.
+            token = _serializer().dumps({"id": user.id, "h": user.password_hash[-12:]})
+            link = url_for("auth.reset_token", token=token, _external=True)
+            send_mail(user.email, "Girls' Castle — password reset", f"{link}\n\nThis link expires in 1 hour.")
+        flash(t("flash.reset_sent"), "info")  # same message whether or not the email exists
+        return redirect(url_for("auth.login"))
+    return render_template("auth/reset_request.html", form=form)
+
+
+@bp.route("/reset/<token>", methods=["GET", "POST"])
+def reset_token(token):
+    try:
+        data = _serializer().loads(token, max_age=current_app.config["PASSWORD_RESET_MAX_AGE"])
+    except (BadSignature, SignatureExpired):
+        flash(t("flash.reset_invalid"), "error")
+        return redirect(url_for("auth.reset_request"))
+    user = db.session.get(User, data.get("id"))
+    if not user or user.password_hash[-12:] != data.get("h"):
+        flash(t("flash.reset_invalid"), "error")
+        return redirect(url_for("auth.reset_request"))
+    form = ResetPasswordForm()
+    if form.validate_on_submit():
+        user.set_password(form.password.data)
+        db.session.commit()
+        flash(t("flash.reset_done"), "success")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/reset_password.html", form=form)
+
+
+@bp.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    user = current_user
+    if user.profile is None:
+        user.profile = MemberProfile(accepted_guidelines=True)
+    form = ProfileForm(obj=user)
+    if request.method == "GET":
+        form.country.data = user.profile.country
+        form.telegram_username.data = user.profile.telegram_username
+        form.goals.data = [g for g in (user.profile.learning_goals or "").split(",") if g]
+        form.weekly_goal_sessions.data = user.profile.weekly_goal_sessions
+        form.bio.data = user.profile.bio
+    if form.validate_on_submit():
+        user.full_name = form.full_name.data.strip()
+        user.preferred_language = form.preferred_language.data
+        p = user.profile
+        p.country = form.country.data
+        p.telegram_username = (form.telegram_username.data or "").strip().lstrip("@") or None
+        p.learning_goals = ",".join(form.goals.data or [])
+        p.weekly_goal_sessions = form.weekly_goal_sessions.data or 2
+        p.bio = form.bio.data
+        db.session.commit()
+        session["lang"] = user.preferred_language
+        flash(t("flash.saved"), "success")
+        return redirect(url_for("auth.profile"))
+    return render_template("auth/profile.html", form=form)
+
+
+@bp.route("/profile/avatar", methods=["POST"])
+@login_required
+@limiter.limit("20 per hour")
+def change_avatar():
+    """Choose a built-in avatar, upload a photo, or remove the photo."""
+    import secrets
+    from flask import abort
+    from ..avatars import PRESETS, process_photo
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    user = current_user
+    if user.profile is None:
+        user.profile = MemberProfile(accepted_guidelines=True)
+    action = request.form.get("action")
+    back = request.form.get("next") if (request.form.get("next") or "").startswith("/") else url_for("auth.profile")
+    if action == "preset":
+        n = request.form.get("preset", type=int)
+        if n not in PRESETS:
+            abort(400)
+        user.profile.avatar = f"preset:{n}"
+        UserAvatar.query.filter_by(user_id=user.id).delete()
+    elif action == "upload":
+        f = request.files.get("photo")
+        if not f or not f.filename:
+            flash(t("avatar.choose_file"), "error")
+            return redirect(back)
+        try:
+            data = process_photo(f)
+        except ValueError as exc:
+            flash(t(str(exc)), "error")
+            return redirect(back)
+        row = db.session.get(UserAvatar, user.id) or UserAvatar(user_id=user.id, data=b"")
+        row.data, row.mime = data, "image/webp"
+        db.session.add(row)
+        user.profile.avatar = "photo:" + secrets.token_hex(4)
+    elif action == "remove":
+        UserAvatar.query.filter_by(user_id=user.id).delete()
+        user.profile.avatar = None
+    else:
+        abort(400)
+    db.session.commit()
+    flash(t("avatar.saved"), "success")
+    return redirect(back)
+
+
+@bp.route("/avatar/<int:user_id>")
+@login_required
+def avatar_image(user_id):
+    """Profile photos are visible to signed-in members only."""
+    from flask import abort, make_response
+    row = db.session.get(UserAvatar, user_id)
+    if not row:
+        abort(404)
+    resp = make_response(row.data)
+    resp.headers["Content-Type"] = row.mime
+    resp.headers["Cache-Control"] = "private, max-age=604800"  # the URL changes whenever the photo changes
+    return resp

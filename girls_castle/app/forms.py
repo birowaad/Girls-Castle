@@ -1,0 +1,177 @@
+"""All WTForms. Validator messages are translation keys; templates render t(error)."""
+from flask_wtf import FlaskForm
+from flask_wtf.file import FileField, FileAllowed
+from wtforms import (
+    StringField, PasswordField, BooleanField, SelectField, TextAreaField, IntegerField,
+    DateField, DateTimeLocalField, SelectMultipleField, SubmitField,
+)
+from wtforms.validators import DataRequired, Email, Length, EqualTo, Optional, NumberRange, URL, ValidationError
+
+from .models import LEVELS, BATCH_STATUSES, TOPIC_CATEGORIES, RESOURCE_CATEGORIES, ROLE_NAMES
+
+REQ = DataRequired(message="v.required")
+COUNTRIES = ["sudan", "egypt", "saudi", "uae", "qatar", "oman", "kuwait", "bahrain", "uk", "usa", "other"]
+GOALS = ["confidence", "career", "study", "travel", "children", "social"]
+
+
+def strong_password(form, field):
+    p = field.data or ""
+    if len(p) < 10 or p.lower() == p or not any(c.isdigit() for c in p):
+        raise ValidationError("v.password_strength")
+
+
+class RegisterForm(FlaskForm):
+    full_name = StringField("auth.full_name", validators=[REQ, Length(2, 120, message="v.length")])
+    email = StringField("auth.email", validators=[REQ, Email(message="v.email"), Length(max=255)])
+    password = PasswordField("auth.password", validators=[REQ, strong_password])
+    confirm = PasswordField("auth.confirm", validators=[REQ, EqualTo("password", message="v.match")])
+    country = SelectField("auth.country", choices=[(c, f"country.{c}") for c in COUNTRIES], validators=[REQ])
+    preferred_language = SelectField("auth.pref_lang", choices=[("en", "English"), ("ar", "العربية")])
+    english_level = SelectField("auth.level", choices=[(lv, f"level.{lv}") for lv in LEVELS])
+    goals = SelectMultipleField("auth.goals", choices=[(g, f"goal.{g}") for g in GOALS], validators=[Optional()])
+    program_interest = SelectField("auth.program_interest", coerce=int, validators=[Optional()])
+    adult = BooleanField("auth.adult", validators=[DataRequired(message="v.adult")])
+    woman = BooleanField("auth.confirm_woman", validators=[DataRequired(message="v.woman")])
+    guidelines = BooleanField("auth.accept_guidelines", validators=[DataRequired(message="v.guidelines")])
+
+
+class GoogleCompleteForm(FlaskForm):
+    """The rest of the sign-up after Google: Google gives name and email only, so the women-only and age
+    confirmations are still asked here and checked on the server."""
+    full_name = StringField("auth.full_name", validators=[REQ, Length(2, 120, message="v.length")])
+    country = SelectField("auth.country", choices=[(c, f"country.{c}") for c in COUNTRIES], validators=[REQ])
+    preferred_language = SelectField("auth.pref_lang", choices=[("en", "English"), ("ar", "العربية")])
+    english_level = SelectField("auth.level", choices=[(lv, f"level.{lv}") for lv in LEVELS])
+    goals = SelectMultipleField("auth.goals", choices=[(g, f"goal.{g}") for g in GOALS], validators=[Optional()])
+    program_interest = SelectField("auth.program_interest", coerce=int, validators=[Optional()])
+    adult = BooleanField("auth.adult", validators=[DataRequired(message="v.adult")])
+    woman = BooleanField("auth.confirm_woman", validators=[DataRequired(message="v.woman")])
+    guidelines = BooleanField("auth.accept_guidelines", validators=[DataRequired(message="v.guidelines")])
+
+
+class LoginForm(FlaskForm):
+    email = StringField("auth.email", validators=[REQ, Email(message="v.email")])
+    password = PasswordField("auth.password", validators=[REQ])
+    remember = BooleanField("auth.remember")
+
+
+class ResetRequestForm(FlaskForm):
+    email = StringField("auth.email", validators=[REQ, Email(message="v.email")])
+
+
+class ResetPasswordForm(FlaskForm):
+    password = PasswordField("auth.new_password", validators=[REQ, strong_password])
+    confirm = PasswordField("auth.confirm", validators=[REQ, EqualTo("password", message="v.match")])
+
+
+class ProfileForm(FlaskForm):
+    full_name = StringField("auth.full_name", validators=[REQ, Length(2, 120, message="v.length")])
+    country = SelectField("auth.country", choices=[(c, f"country.{c}") for c in COUNTRIES])
+    preferred_language = SelectField("auth.pref_lang", choices=[("en", "English"), ("ar", "العربية")])
+    telegram_username = StringField("auth.telegram", validators=[Optional(), Length(max=64)])
+    goals = SelectMultipleField("auth.goals", choices=[(g, f"goal.{g}") for g in GOALS], validators=[Optional()])
+    weekly_goal_sessions = IntegerField("member.weekly_goal", validators=[Optional(), NumberRange(1, 14, message="v.range")])
+    bio = TextAreaField("auth.bio", validators=[Optional(), Length(max=600, message="v.length")])
+
+
+class PostForm(FlaskForm):
+    body = TextAreaField("community.your_post", validators=[REQ, Length(2, 3000, message="v.length")])
+
+
+class CommentForm(FlaskForm):
+    body = TextAreaField("community.your_comment", validators=[REQ, Length(1, 1000, message="v.length")])
+
+
+class ReportForm(FlaskForm):
+    reason = StringField("community.report_reason", validators=[REQ, Length(3, 300, message="v.length")])
+
+
+class ProgressForm(FlaskForm):
+    kind = SelectField("member.activity_kind", choices=[("activity", "member.kind.activity"), ("speaking", "member.kind.speaking"), ("goal", "member.kind.goal")])
+    note = StringField("member.activity_note", validators=[REQ, Length(2, 300, message="v.length")])
+
+
+# ---------- admin ----------
+class ProgramForm(FlaskForm):
+    slug = StringField("admin.slug", validators=[REQ, Length(2, 80)])
+    name_en = StringField("admin.name_en", validators=[REQ, Length(max=120)])
+    name_ar = StringField("admin.name_ar", validators=[REQ, Length(max=120)])
+    summary_en = TextAreaField("admin.summary_en", validators=[Optional()])
+    summary_ar = TextAreaField("admin.summary_ar", validators=[Optional()])
+    focus_en = TextAreaField("admin.focus_en", validators=[Optional()])
+    focus_ar = TextAreaField("admin.focus_ar", validators=[Optional()])
+    levels = SelectMultipleField("admin.levels", choices=[(lv, f"level.{lv}") for lv in LEVELS], validators=[REQ])
+    duration_weeks = IntegerField("admin.duration", validators=[Optional(), NumberRange(1, 52)])
+    sort_order = IntegerField("admin.sort", validators=[Optional()])
+    is_published = BooleanField("admin.published", default=True)
+
+
+class BatchForm(FlaskForm):
+    program_id = SelectField("admin.program", coerce=int)
+    name = StringField("admin.batch_name", validators=[REQ, Length(max=80)])
+    start_date = DateField("admin.start_date", validators=[REQ])
+    end_date = DateField("admin.end_date", validators=[REQ])
+    instructor_id = SelectField("admin.instructor", coerce=int)
+    capacity = IntegerField("admin.capacity", validators=[REQ, NumberRange(1, 500, message="v.range")])
+    schedule_note = StringField("admin.schedule", validators=[Optional(), Length(max=200)])
+    meeting_url = StringField("admin.meeting_url", validators=[Optional(), URL(message="v.url")])
+    status = SelectField("admin.status", choices=[(s, f"status.{s}") for s in BATCH_STATUSES])
+
+    def validate_end_date(self, field):
+        if self.start_date.data and field.data and field.data < self.start_date.data:
+            raise ValidationError("v.end_after_start")
+
+
+class SessionForm(FlaskForm):
+    title = StringField("admin.session_title", validators=[REQ, Length(max=160)])
+    topic = StringField("admin.topic", validators=[Optional(), Length(max=200)])
+    starts_at = DateTimeLocalField("admin.starts_at", format="%Y-%m-%dT%H:%M", validators=[REQ])
+    duration_minutes = IntegerField("admin.duration_min", validators=[Optional(), NumberRange(10, 300)])
+    meeting_url = StringField("admin.meet_link", validators=[Optional(), URL(message="v.url")])
+    materials = FileField("admin.materials", validators=[FileAllowed(["pdf", "docx", "pptx", "png", "jpg", "jpeg"], "v.file_type")])
+    notes = TextAreaField("admin.notes", validators=[Optional()])
+    notes_published = BooleanField("admin.publish_notes")
+    notify_members = BooleanField("admin.notify_members", default=True)
+
+
+class ResourceForm(FlaskForm):
+    category = SelectField("learning.category", choices=[(c, f"res.{c}") for c in RESOURCE_CATEGORIES])
+    title_en = StringField("admin.title_en", validators=[REQ, Length(max=200)])
+    title_ar = StringField("admin.title_ar", validators=[REQ, Length(max=200)])
+    description_en = TextAreaField("admin.desc_en", validators=[Optional()])
+    description_ar = TextAreaField("admin.desc_ar", validators=[Optional()])
+    program_id = SelectField("admin.program_optional", coerce=int)
+    external_url = StringField("admin.external_url", validators=[Optional(), URL(message="v.url")])
+    file = FileField("admin.file", validators=[FileAllowed(["pdf", "docx", "pptx", "png", "jpg", "jpeg", "mp3", "m4a"], "v.file_type")])
+
+
+class TopicForm(FlaskForm):
+    category = SelectField("community.category", choices=[(c, f"cat.{c}") for c in TOPIC_CATEGORIES])
+    kind = SelectField("admin.kind", choices=[("topic", "kind.topic"), ("challenge", "kind.challenge"), ("announcement", "kind.announcement")])
+    title_en = StringField("admin.title_en", validators=[REQ, Length(max=200)])
+    title_ar = StringField("admin.title_ar", validators=[REQ, Length(max=200)])
+    prompt_en = TextAreaField("admin.prompt_en", validators=[Optional()])
+    prompt_ar = TextAreaField("admin.prompt_ar", validators=[Optional()])
+
+
+class FeedbackForm(FlaskForm):
+    fluency = IntegerField("feedback.fluency", validators=[REQ, NumberRange(1, 5, message="v.range")])
+    vocabulary = IntegerField("feedback.vocabulary", validators=[REQ, NumberRange(1, 5, message="v.range")])
+    confidence = IntegerField("feedback.confidence", validators=[REQ, NumberRange(1, 5, message="v.range")])
+    comment = TextAreaField("feedback.comment", validators=[Optional(), Length(max=1500)])
+
+
+class RoleForm(FlaskForm):
+    role = SelectField("admin.role", choices=[(r, f"role.{r}") for r in ROLE_NAMES])
+
+
+class InstructorForm(FlaskForm):
+    display_name = StringField("admin.display_name", validators=[REQ, Length(max=120)])
+    user_email = StringField("admin.user_email", validators=[Optional(), Email(message="v.email")])
+    bio_en = TextAreaField("admin.bio_en", validators=[Optional()])
+    bio_ar = TextAreaField("admin.bio_ar", validators=[Optional()])
+
+
+class ConfirmForm(FlaskForm):
+    """Empty form used for CSRF-protected POST buttons."""
+    submit = SubmitField("ok")
