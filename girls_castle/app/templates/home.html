@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import illus, icon with context %}
 {% block content %}
-<section class="damask-soft" style="background-position:center 30%">
-  <div class="container" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center;padding-block:64px">
+<section class="section">
+  <div class="container" style="display:flex;flex-wrap:wrap;gap:40px;align-items:center">
     <div style="flex:999 1 520px">
-      <p class="eyebrow" style="color:#f3d7a6">{{ t('home.eyebrow') }}</p>
-      <h1 style="color:#fff">{{ t('home.title') }}</h1>
-      <p class="slogan" lang="en" dir="ltr" style="color:#fff">Speak with confidence. <em style="color:#f3d7a6">Shine with every word.</em></p>
-      <p class="lead" style="color:#fbe4e1">{{ t('home.intro') }}</p>
+      <p class="eyebrow">{{ t('home.eyebrow') }}</p>
+      <h1>{{ t('home.title') }}</h1>
+      <p class="slogan" lang="en" dir="ltr">Speak with confidence. <em>Shine with every word.</em></p>
+      <p class="lead">{{ t('home.intro') }}</p>
       <div class="row" style="justify-content:flex-start;margin-top:18px">
         <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('home.cta_member') }}</a>
-        <a class="btn btn-outline" style="color:#fff;border-color:#f3d7a6" href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a>
-        <a class="btn btn-outline" style="color:#fff;border-color:#f3d7a6" href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a>
+        <a class="btn btn-outline" href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a>
+        <a class="btn btn-outline" href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a>
       </div>
     </div>
     <div style="flex:1 1 300px;max-width:380px;margin-inline:auto">
