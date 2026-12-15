@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/icons.html" import banner_photo with context %}
 {% block title %}{{ t('review.title') }}{% endblock %}
 {% block content %}
 <style>
@@ -27,7 +28,7 @@
     <p class="eyebrow" style="color:#f3d7a6;margin:0">Your feedback</p>
     <h1>{{ t('review.title') }}</h1>
     <p style="margin:6px 0 0;color:#fbe4e1">{{ t('review.intro') }}</p>
-  </div></div>
+  </div>{{ banner_photo('arch-flowers') }}</div>
   {% if r and r.status == 'approved' and r.public %}<p class="flash flash-info">{{ t('review.is_public') }}</p>{% endif %}
   <form class="panel form" method="post">
     {{ confirm.hidden_tag() }}

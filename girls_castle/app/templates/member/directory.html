@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import avatar with context %}
+{% from "partials/icons.html" import avatar, icon with context %}
 {% block title %}{{ t('nav.members') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container">
@@ -17,7 +17,7 @@
 
   <nav class="filters" aria-label="{{ t('friends.interest') }}" style="margin-top:18px">
     <a href="{{ url_for('member.directory') }}" {% if not f.interest %}aria-current="true"{% endif %}>{{ t('friends.any_interest') }}</a>
-    {% if my_goals %}<a href="{{ url_for('member.directory', interest='mine') }}" {% if f.interest == 'mine' %}aria-current="true"{% endif %}>♥ {{ t('friends.like_me') }}</a>{% endif %}
+    {% if my_goals %}<a href="{{ url_for('member.directory', interest='mine') }}" {% if f.interest == 'mine' %}aria-current="true"{% endif %}>{{ icon('heart') }} {{ t('friends.like_me') }}</a>{% endif %}
     {% for g in goals %}<a href="{{ url_for('member.directory', interest=g) }}" {% if f.interest == g %}aria-current="true"{% endif %}>{{ t('goal.' ~ g) }}</a>{% endfor %}
   </nav>
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon with context %}
+{% from "partials/icons.html" import icon, banner_photo with context %}
 {% block title %}{{ t('nav.learning') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
@@ -42,6 +42,7 @@
         <h2 style="color:#fff;margin:4px 0 6px">{{ 'من كورسات مس ابتهال' if ar else "From Miss.Ibtihal's courses" }}</h2>
         <p style="color:#fbe4e1;margin:0">{{ 'للنطق الصحيح والتحدّث بثقة، لكل المستويات.' if ar else 'For clear pronunciation and confident speaking, for every level.' }}</p>
       </div>
+      {{ banner_photo('arch-desk') }}
     </div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
       <article class="card card-gold">

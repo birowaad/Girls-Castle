@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon with context %}
+{% from "partials/icons.html" import icon, banner_photo with context %}
 {% block title %}{{ t('nav.community') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container cshell">
@@ -25,6 +25,7 @@
   <div class="cmain">
     <div class="banner damask-soft">
       <div><p class="eyebrow" style="color:#f3d7a6;margin:0">Community</p><h1>{{ t('community.sessions_title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('community.sessions_sub') }}</p></div>
+      {{ banner_photo('arch-succ') }}
     </div>
 
     {% for a in announcements %}

@@ -13,7 +13,7 @@
     </select>
   </form>
   <div class="app-tools">
-    <a class="app-streak" href="{{ url_for('coach.page') }}" title="{{ t('shell.streak_help') }}"><span aria-hidden="true">🔥</span> <b>{{ shell.streak }}</b> <span class="streak-word">{{ t('shell.days') }}</span></a>
+    <a class="app-streak" href="{{ url_for('coach.page') }}" title="{{ t('shell.streak_help') }}">{{ icon('flame') }} <b>{{ shell.streak }}</b> <span class="streak-word">{{ t('shell.days') }}</span></a>
     <a class="app-lang" href="{{ url_for('main.set_language', code='en' if lang == 'ar' else 'ar') }}" lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ 'EN' if lang == 'ar' else 'ع' }}</a>
     <details class="app-pop">
       <summary class="app-bell" aria-label="{{ t('shell.notifications') }}">{{ icon('bell') }}{% if shell.unread %}<em class="app-badge">{{ shell.unread if shell.unread < 10 else '9+' }}</em>{% endif %}</summary>

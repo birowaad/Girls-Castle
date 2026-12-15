@@ -11,8 +11,8 @@
     <p style="color:#fbe4e1;margin:0 0 10px">{{ t('course.done_of', done=p.done, total=p.total) }} · {{ p.pct }}%</p>
     {{ progress(p.pct, tr(program, 'name')) }}
     <a class="btn btn-primary" style="margin-top:14px" href="{{ url_for('coach.page', slug=program.slug) }}">{{ icon('chat') }} {{ t('coach.open') }}</a>
-    {% if p.total and p.done >= p.total %}<a class="btn btn-gold-solid" style="margin-top:14px" href="{{ url_for('courses.certificate', slug=program.slug) }}">🎓 {{ t('cert.get') }}</a>
-    {% else %}<p style="color:#f3d7a6;margin:12px 0 0;font-size:.92rem">🎓 {{ t('cert.after_all', n=p.total - p.done) }}</p>{% endif %}
+    {% if p.total and p.done >= p.total %}<a class="btn btn-gold-solid" style="margin-top:14px" href="{{ url_for('courses.certificate', slug=program.slug) }}">{{ icon('cap') }} {{ t('cert.get') }}</a>
+    {% else %}<p style="color:#f3d7a6;margin:12px 0 0;font-size:.92rem">{{ icon('cap') }} {{ t('cert.after_all', n=p.total - p.done) }}</p>{% endif %}
   </div>
   {% for m in program.modules %}
   <div class="panel" style="margin-top:18px">

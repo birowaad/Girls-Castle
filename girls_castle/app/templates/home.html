@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import illus, icon with context %}
+{% from "partials/icons.html" import illus, icon, photo with context %}
 {% block content %}
 <section class="section" style="padding-bottom:0">
   <div class="container">
-    <div class="banner damask-soft" style="padding:40px 36px">
-      <div style="max-width:760px">
+    <div class="banner damask-soft hero-banner" style="padding:40px 36px">
+      <div style="flex:1 1 440px;max-width:640px">
         <p class="eyebrow" style="color:#f3d7a6;margin:0">{{ t('home.eyebrow') }}</p>
         <h1 style="color:#fff;margin:8px 0">{{ t('home.title') }}</h1>
         <p class="slogan" lang="en" dir="ltr" style="color:#fff;margin:0 0 8px">Speak with confidence. <em style="color:#f3d7a6">Shine with every word.</em></p>
@@ -15,6 +15,7 @@
           <a class="btn btn-outline" style="color:#fff;border-color:#f3d7a6" href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a>
         </div>
       </div>
+      <div class="hero-art hero-photo" aria-hidden="true">{{ photo("photo-hero", "", "", False) }}</div>
     </div>
   </div>
 </section>
@@ -92,7 +93,7 @@
 </section>
 
 {% if voices or rating %}
-<section class="section section-alt" id="voices">
+<section class="section section-alt section-photo" id="voices">
   <div class="container">
     <div class="row" style="align-items:flex-end">
       <div><p class="eyebrow">What members say</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>

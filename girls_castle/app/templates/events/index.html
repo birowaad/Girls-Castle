@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon, avatar with context %}
+{% from "partials/icons.html" import icon, avatar, banner_photo with context %}
 {% block title %}{{ t('nav.events') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container">
-  <div class="banner damask-soft" style="margin-bottom:22px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Events</p><h1>{{ t('events.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('events.intro') }}</p></div></div>
+  <div class="banner damask-soft" style="margin-bottom:22px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Events</p><h1>{{ t('events.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('events.intro') }}</p></div>{{ banner_photo('arch-calendar') }}</div>
   <div class="split">
     <div class="main" style="display:flex;flex-direction:column;gap:12px">
       <nav class="filters" aria-label="{{ t('nav.events') }}">
