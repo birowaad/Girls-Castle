@@ -11,6 +11,16 @@
     {% if acc and acc.kind == 'guest' %}<p class="flash flash-info" style="max-width:640px;margin:14px auto 0">{{ t('membership.trial_over') }}</p>{% endif %}
     {% if acc and acc.kind == 'trial' %}<p class="flash flash-info" style="max-width:640px;margin:14px auto 0">{{ t('membership.trial_left', n=acc.left) }}</p>{% endif %}
   </div>
+  <section class="panel card-gold" style="margin-top:24px">
+    <h2 style="margin-top:0">{{ t('scatter.title') }}</h2>
+    <p style="font-size:1.05rem">{{ t('scatter.problem') }}</p>
+    <div class="grid" style="margin-top:12px">
+      {% for k, ic in [('one','home'), ('path','star'), ('people','heart')] %}
+      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon(ic) }}</span><h3 style="margin-top:10px">{{ t('scatter.' ~ k) }}</h3><p class="muted">{{ t('scatter.' ~ k ~ '.text') }}</p></div>
+      {% endfor %}
+    </div>
+    <p style="margin:14px 0 0;font-weight:700">{{ t('scatter.price') }}</p>
+  </section>
   <div class="course-cards" style="margin-top:24px">
     {% for p in plans %}
     <article class="course-card" {% if p.featured %}style="box-shadow:0 0 0 3px var(--gold)"{% endif %}>
