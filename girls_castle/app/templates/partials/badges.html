@@ -1,0 +1,24 @@
+{# Achievement badges: round medals with a symbol (no people). Earned = brand colours, not yet = grey. #}
+{% macro badge(code, earned=True, size=64) %}
+{% set ring = '#C89858' if earned else '#c9c2c0' %}{% set disc = '#800008' if earned else '#a9a3a2' %}{% set fill = '#FBE4E1' if earned else '#eeeae9' %}{% set ink = '#FFF5F0' %}
+<svg class="badge-svg{{ '' if earned else ' is-locked' }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 64 64" aria-hidden="true">
+  <circle cx="32" cy="32" r="31" fill="{{ fill }}"/>
+  <circle cx="32" cy="32" r="28" fill="none" stroke="{{ ring }}" stroke-width="3"/>
+  <circle cx="32" cy="32" r="22" fill="{{ disc }}"/>
+  {% if code == 'first_session' %}
+    <rect x="27" y="17" width="10" height="17" rx="5" fill="{{ ink }}"/><path d="M23 30c0 6 4 9 9 9s9-3 9-9M32 39v6M27 46h10" fill="none" stroke="{{ ink }}" stroke-width="2.4" stroke-linecap="round"/>
+  {% elif code == 'active_participant' %}
+    <path d="M18 22h18a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-9l-6 5v-5h-3a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z" fill="{{ ink }}"/><path d="M42 28h3a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-2v4l-5-4h-6" fill="none" stroke="{{ ink }}" stroke-width="2.2" stroke-linejoin="round"/>
+  {% elif code == 'consistency_champion' %}
+    <path d="M32 15c3 6 10 9 10 18a10 10 0 0 1-20 0c0-5 3-8 5-10 0 4 2 6 4 6-1-5 0-10 1-14z" fill="{{ ink }}"/><path d="M32 43a4 4 0 0 1-4-4c0-3 3-5 4-7 1 2 4 4 4 7a4 4 0 0 1-4 4z" fill="{{ disc }}"/>
+  {% elif code == 'discussion_contributor' %}
+    <path d="M17 20h22a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H27l-7 6v-6h-3a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4z" fill="{{ ink }}"/><path d="M38 44l10-10 3 3-10 10-4 1z" fill="{{ ring }}"/><path d="M20 27h16M20 32h11" stroke="{{ disc }}" stroke-width="2" stroke-linecap="round"/>
+  {% elif code == 'learning_milestone' %}
+    <path d="M17 21c6-2 11-1 15 2v23c-4-3-9-4-15-2zM47 21c-6-2-11-1-15 2v23c4-3 9-4 15-2z" fill="{{ ink }}"/><path d="M32 23v23" stroke="{{ disc }}" stroke-width="1.6"/><path d="M41 11l1.8 4 4.2.5-3.1 2.8.9 4.2-3.8-2.2-3.8 2.2.9-4.2-3.1-2.8 4.2-.5z" fill="{{ ring }}"/>
+  {% elif code == 'speaking_confidence' %}
+    <path d="M17 41l3-18 7 8 5-11 5 11 7-8 3 18z" fill="{{ ink }}"/><path d="M17 44h30" stroke="{{ ring }}" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="20" r="2.4" fill="{{ ring }}"/>
+  {% else %}
+    <path d="M32 16l4.4 9.6 10.6 1.2-7.9 7.1 2.2 10.4L32 39l-9.3 5.3 2.2-10.4-7.9-7.1 10.6-1.2z" fill="{{ ink }}"/>
+  {% endif %}
+</svg>
+{% endmacro %}

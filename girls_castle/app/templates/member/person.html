@@ -1,40 +1,184 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import avatar with context %}
+{% from "partials/icons.html" import avatar, icon with context %}
+{% from "partials/badges.html" import badge with context %}
 {% block title %}{{ u.full_name }}{% endblock %}
 {% block content %}
-<section class="section" style="padding-top:28px"><div class="container" style="max-width:960px">
-  <div class="profile-head damask-soft">
-    {{ avatar(u.full_name, 112, u) }}
-    <div class="profile-id">
-      <h1 style="color:#fff;margin:0">{{ u.full_name }}</h1>
-      <p>{{ t('level.' ~ (u.profile.english_level or 'A1-A2')) }}{% if u.profile.country %} · {{ t('country.' ~ u.profile.country) }}{% endif %} · {{ t('friends.since', date=fdate(u.created_at)) }}</p>
-      <div class="chips"><span class="chip">{{ friends_n }} {{ t('friends.friends_n') }}</span><span class="chip">{{ posts_n }} {{ t('friends.posts_n') }}</span>{% if u.has_role('trainer') %}<span class="chip chip-gold">{{ t('friends.trainer') }}</span>{% endif %}</div>
-    </div>
-    <div class="profile-act">
-      {% if state == 'self' %}<a class="btn btn-gold-solid btn-sm" href="{{ url_for('auth.profile') }}#photo">{{ t('friends.edit_mine') }}</a>
-      {% else %}{% with uid=u.id, state=state, back=url_for('member.person', user_id=u.id) %}{% include "member/_friend_button.html" %}{% endwith %}
-        {% if state == 'friends' %}<form method="post" action="{{ url_for('member.friend', user_id=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost profile-remove" name="action" value="remove">{{ t('friends.remove') }}</button></form>{% endif %}
+<style>
+  .pf { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+  .pf-card { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: var(--shadow); }
+  .pf-side { text-align: center; position: sticky; top: 90px; }
+  .pf-tools { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .pf-tools button, .pf-tools a { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px; display: inline-flex; }
+  .pf-tools svg { width: 20px; height: 20px; }
+  .pf-side .avatar { margin-inline: auto; box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--gold); }
+  .pf-side h1 { font-size: 1.45rem; margin: 14px 0 2px; }
+  .pf-tag { color: var(--muted); font-size: .92rem; margin: 0 0 12px; }
+  .pf-meter { position: relative; height: 22px; background: #f6e7e2; border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+  .pf-meter span { display: block; height: 100%; background: linear-gradient(90deg, #e8b9ad, var(--gold)); }
+  .pf-meter b { position: absolute; inset: 0; display: grid; place-items: center; font-size: .8rem; color: var(--burgundy-dark); }
+  .pf-info { list-style: none; padding: 16px 0 0; margin: 16px 0 0; border-top: 1px solid var(--line); text-align: start; display: flex; flex-direction: column; gap: 12px; }
+  .pf-info li { display: flex; gap: 12px; align-items: center; color: var(--muted); }
+  .pf-info svg { width: 20px; height: 20px; flex: none; color: var(--gold-text); }
+  .pf-info .ok { color: #1d6b3a; font-weight: 700; } .pf-info .ok svg { color: #1d6b3a; }
+  .pf-sec { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; text-align: start; }
+  .pf-sec h2 { font-size: .95rem; color: var(--muted); font-family: var(--sans); font-weight: 600; margin: 0 0 8px; }
+  .pf-main { display: flex; flex-direction: column; gap: 20px; }
+  .pf-main h2 { font-size: 1.25rem; margin: 0; }
+  .pf-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 12px 0 16px; overflow-x: auto; }
+  .pf-tabs button { background: none; border: 0; border-bottom: 2.5px solid transparent; padding: 8px 12px; font: inherit; font-size: .9rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .pf-tabs button[aria-selected="true"] { color: var(--burgundy); border-color: var(--burgundy); font-weight: 700; }
+  .pf-sum { display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; }
+  .pf-donut { position: relative; width: 120px; height: 120px; }
+  .pf-donut b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 1.6rem; color: var(--ink); line-height: 1.1; }
+  .pf-donut small { display: block; font-size: .62rem; color: var(--muted); font-weight: 400; max-width: 76px; margin-inline: auto; line-height: 1.2; }
+  .pf-legend { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pf-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-inline-end: 8px; vertical-align: middle; }
+  .pf-time { text-align: center; border-inline-start: 1px solid var(--line); padding-inline-start: 22px; }
+  .pf-time p { margin: 0 0 8px; font-weight: 700; }
+  .pf-boxes { display: flex; gap: 8px; } .pf-boxes div { width: 74px; }
+  .pf-boxes strong { display: block; color: #fff; font-size: 1.7rem; border-radius: 10px; padding: 8px 0; }
+  .pf-boxes small { color: var(--muted); font-size: .78rem; }
+  .pf-list { list-style: none; padding: 0; margin: 14px 0 0; }
+  .pf-list li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed var(--line); font-size: .92rem; }
+  .pf-badges { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .pf-badges a { text-decoration: none; }
+  .badge-svg.is-locked { opacity: .75; }
+  .pf-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pf-level { display: grid; grid-template-columns: auto 1fr; gap: 24px; margin-top: 16px; }
+  .pf-total { padding-inline-end: 24px; border-inline-end: 1px solid var(--line); text-align: center; }
+  .pf-total strong { font-size: 2.4rem; color: var(--burgundy); display: block; line-height: 1; }
+  .pf-skill { display: grid; grid-template-columns: 110px 1fr 40px; gap: 12px; align-items: center; margin: 9px 0; font-weight: 600; }
+  .pf-skill .bar span { background: linear-gradient(90deg, var(--burgundy), var(--ruby)); }
+  @media (max-width: 860px) { .pf { grid-template-columns: 1fr; } .pf-side { position: static; } .pf-sum { grid-template-columns: auto 1fr; } .pf-time { grid-column: 1 / -1; border: 0; padding: 0; } .pf-boxes { justify-content: center; } }
+</style>
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:1080px">
+  <h1 style="margin:0 0 16px">{{ t('profile.mine') if state == 'self' else u.full_name }}</h1>
+  <div class="pf">
+    {# ---------------- left: identity card ---------------- #}
+    <aside class="pf-card pf-side">
+      <div class="pf-tools">
+        <button type="button" data-copy="{{ url_for('member.person', user_id=u.id, _external=True) }}" title="{{ t('profile.copy_link') }}" aria-label="{{ t('profile.copy_link') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+        {% if state == 'self' %}<a href="{{ url_for('auth.profile') }}" title="{{ t('friends.edit_mine') }}" aria-label="{{ t('friends.edit_mine') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a>{% endif %}
+      </div>
+      {{ avatar(u.full_name, 116, u) }}
+      <h1>{{ u.full_name }}</h1>
+      <p class="pf-tag">{% if u.has_role('trainer') %}{{ t('friends.trainer') }}{% else %}{{ t('profile.member_since', date=fdate(u.created_at)) }}{% endif %}</p>
+      {% if state == 'self' %}
+      <div class="pf-meter" role="img" aria-label="{{ t('profile.complete') }} {{ d.complete }}%"><span style="width:{{ d.complete }}%"></span><b>{{ d.complete }}%</b></div>
+      {% if d.complete < 100 %}<a href="{{ url_for('auth.profile') }}" style="font-size:.85rem">{{ t('profile.complete_hint') }}</a>{% endif %}
+      {% else %}
+      <div style="margin-top:6px">{% with uid=u.id, state=state, back=url_for('member.person', user_id=u.id) %}{% include "member/_friend_button.html" %}{% endwith %}</div>
+      {% endif %}
+      <ul class="pf-info">
+        {% if u.profile.occupation %}<li>{{ icon('book') }}<span dir="auto">{{ u.profile.occupation }}</span></li>{% endif %}
+        {% if u.profile.city or u.profile.country %}<li>{{ icon('home') }}<span dir="auto">{{ u.profile.city ~ (', ' if u.profile.city and u.profile.country else '') }}{{ t('country.' ~ u.profile.country) if u.profile.country else '' }}</span></li>{% endif %}
+        <li>{{ icon('calendar') }}<span>{{ t('friends.since', date=fdate(u.created_at)) }}</span></li>
+        {% if u.profile.open_to_partners %}<li class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span>{{ t('profile.open_partners') }}</span></li>{% endif %}
+        <li>{{ icon('star') }}<span>{{ t('level.' ~ (u.profile.english_level or 'A1-A2')) }}</span></li>
+        <li>{{ icon('heart') }}<span>{{ friends_n }} {{ t('friends.friends_n') }}</span></li>
+      </ul>
+      {% set goals = (u.profile.learning_goals or '').split(',')|select|list %}
+      {% if goals %}<div class="pf-sec"><h2>{{ t('profile.interests') }}</h2><div class="chips">{% for g in goals %}<span class="chip">{{ t('goal.' ~ g) }}</span>{% endfor %}</div></div>{% endif %}
+      {% if u.profile.bio %}<div class="pf-sec"><h2>{{ t('friends.about') }}</h2><p dir="auto" style="white-space:pre-line;margin:0">{{ u.profile.bio }}</p></div>{% endif %}
+      {% if u.profile.telegram_username and state in ('friends', 'self') %}<div class="pf-sec"><a href="https://t.me/{{ u.profile.telegram_username }}" target="_blank" rel="noopener" dir="ltr">@{{ u.profile.telegram_username }}</a></div>
+      {% elif u.profile.telegram_username %}<p class="muted" style="font-size:.85rem;margin-top:12px">{{ t('friends.contact_after') }}</p>{% endif %}
+      {% if state == 'friends' %}<form method="post" action="{{ url_for('member.friend', user_id=u.id) }}" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost profile-remove" name="action" value="remove">{{ t('friends.remove') }}</button></form>{% endif %}
+    </aside>
+
+    <div class="pf-main">
+      {# ---------------- events summary ---------------- #}
+      <section class="pf-card" data-pf-tabs>
+        <h2>{{ t('profile.events_summary') }}</h2>
+        <div class="pf-tabs" role="tablist">
+          {% for k in ['all', 'attended', 'hosted', 'posts'] %}<button type="button" role="tab" data-tab="{{ k }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ t('profile.tab.' ~ k) }}</button>{% endfor %}
+        </div>
+        {% set n_s, n_e = d.sessions|length, d.events|length %}{% set tot = n_s + n_e %}{% set C = 276.46 %}
+        <div class="pf-sum">
+          <div class="pf-donut">
+            <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true" style="transform:rotate(-90deg)">
+              <circle cx="60" cy="60" r="44" fill="none" stroke="#f3e4df" stroke-width="12"/>
+              {% if tot %}<circle cx="60" cy="60" r="44" fill="none" stroke="var(--burgundy)" stroke-width="12" stroke-dasharray="{{ C * n_s / tot }} {{ C }}"/>
+              <circle cx="60" cy="60" r="44" fill="none" stroke="var(--gold)" stroke-width="12" stroke-dasharray="{{ C * n_e / tot }} {{ C }}" stroke-dashoffset="{{ -C * n_s / tot }}"/>{% endif %}
+            </svg>
+            <b>{{ tot }}<small>{{ t('profile.total_events') }}</small></b>
+          </div>
+          <ul class="pf-legend">
+            <li><i style="background:var(--burgundy)"></i>{{ t('profile.course_sessions') }} · {{ n_s }}</li>
+            <li><i style="background:var(--gold)"></i>{{ t('profile.member_events') }} · {{ n_e }}</li>
+          </ul>
+          <div class="pf-time">
+            <p>{{ t('profile.participation') }}</p>
+            <div class="pf-boxes">
+              <div><strong style="background:#c8742a">{{ '%02d' % (d.minutes // 60) }}</strong><small>{{ t('profile.hours') }}</small></div>
+              <div><strong style="background:var(--burgundy)">{{ '%02d' % (d.minutes % 60) }}</strong><small>{{ t('profile.minutes') }}</small></div>
+            </div>
+          </div>
+        </div>
+        <div data-panel="all"><ul class="pf-list">{% for x in (d.sessions + d.events)|sort(attribute='starts_at', reverse=True) %}{% if loop.index <= 6 %}<li><span dir="auto">{{ x.title }}</span><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% endif %}{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
+        <div data-panel="attended" hidden><ul class="pf-list">{% for x in d.sessions[:6] %}<li><span dir="auto">{{ x.title }}</span><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
+        <div data-panel="hosted" hidden><ul class="pf-list">{% for x in d.hosted[:6] %}<li><a href="{{ url_for('events.detail', event_id=x.id) }}" dir="auto">{{ x.title }}</a><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
+        <div data-panel="posts" hidden><ul class="pf-list">{% for x in d.posts[:6] %}<li><span dir="auto">{{ (x.body or '')|truncate(70) }}</span><small class="muted">{{ fdate(x.created_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
+      </section>
+
+      {# ---------------- achievements ---------------- #}
+      <section class="pf-card">
+        <div class="pf-head"><h2>{{ t('profile.achievements') }} <small class="muted" style="font-size:.85rem;font-weight:400">{{ d.earned_n }}/{{ d.badges|length }}</small></h2>
+          <a href="{{ url_for('member.achievements', user_id=u.id) }}" style="font-weight:700">{{ t('profile.see_more') }}</a></div>
+        <div class="pf-badges">
+          {% for b in d.badges %}{% if b.earned or state == 'self' %}<a href="{{ url_for('member.achievements', user_id=u.id, b=b.code) }}" title="{{ tr(b.a, 'name') }}">{{ badge(b.code, b.earned, 54) }}</a>{% endif %}{% endfor %}
+          {% if not d.earned_n and state != 'self' %}<p class="muted" style="margin:0">{{ t('profile.no_badges') }}</p>{% endif %}
+        </div>
+      </section>
+
+      {# ---------------- speaking level (private: only she and her trainers see it) ---------------- #}
+      {% if private and d.speaking %}{% set c = d.speaking.confirmed %}{% set last = d.speaking.latest %}
+      <section class="pf-card">
+        <div class="pf-head">
+          <div><h2>{{ t('profile.speaking_level') }}</h2>{% if c %}<p class="muted" style="margin:2px 0 0">{{ t('profile.date', date=fdate(c.reviewed_at or c.created_at)) }}</p>{% endif %}</div>
+          {% if state == 'self' %}<div class="chips">{% if last %}<a href="{{ url_for('placement.result', attempt_id=(c or last).id) }}" style="font-weight:700;align-self:center">{{ t('profile.view_report') }}</a>{% endif %}
+            <a class="btn btn-outline btn-sm" href="{{ url_for('placement.test') }}">{{ t('profile.update_score') if last else t('placement.start') }}</a></div>{% endif %}
+        </div>
+        {% if c and c.final_score is not none %}
+        <div class="pf-level">
+          <div class="pf-total"><strong>{{ c.final_score }}</strong><span class="muted">/100</span><p style="margin:6px 0 0;font-weight:700">{{ t('level.' ~ c.confirmed_level) }}</p></div>
+          <div>
+            {% for k in ['fluency', 'pronunciation', 'grammar', 'vocabulary'] %}{% set v = c.rubric().get(k) %}
+            <div class="pf-skill"><span>{{ t('placement.rubric.' ~ k) }}</span><div class="bar"><span style="width:{{ (v or 0) * 20 }}%"></span></div><span>{{ v or '—' }}/5</span></div>
+            {% endfor %}
+            <p class="muted" style="font-size:.85rem;margin:8px 0 0">{{ t('profile.trainer_scored') }}</p>
+          </div>
+        </div>
+        {% elif last %}<p class="muted" style="margin-top:12px">{{ t('profile.awaiting_trainer') }}</p>
+        {% else %}<p class="muted" style="margin-top:12px">{{ t('profile.no_test') }}</p>{% endif %}
+      </section>
+      {% endif %}
+
+      {% if state != 'self' %}
+      <section class="pf-card">
+        <h2>{{ t('friends.mutual') }}</h2>
+        {% if mutual %}<ul class="people-mini" style="margin-top:10px">{% for m in mutual %}<li><a class="who" href="{{ url_for('member.person', user_id=m.id) }}">{{ avatar(m.full_name, 36, m) }} {{ m.full_name }}</a></li>{% endfor %}</ul>
+        {% else %}<p class="muted">{{ t('friends.no_mutual') }}</p>{% endif %}
+        {% if together %}<h3 style="margin-top:16px">{{ t('friends.her_events') }}</h3>
+        <ul class="list">{% for ev in together %}<li><a href="{{ url_for('events.detail', event_id=ev.id) }}" dir="auto">{{ ev.title }}</a> <small class="muted">· {{ fdate(ev.starts_at, True) }}</small></li>{% endfor %}</ul>{% endif %}
+      </section>
       {% endif %}
     </div>
   </div>
-
-  <div class="grid-2" style="margin-top:18px">
-    <div class="panel">
-      <h2>{{ t('friends.about') }}</h2>
-      {% if u.profile.bio %}<p dir="auto" style="white-space:pre-line">{{ u.profile.bio }}</p>{% else %}<p class="muted">{{ t('friends.no_bio') }}</p>{% endif %}
-      {% set goals = (u.profile.learning_goals or '').split(',')|select|list %}
-      {% if goals %}<h3>{{ t('auth.goals') }}</h3><div class="chips">{% for g in goals %}<span class="chip">{{ t('goal.' ~ g) }}</span>{% endfor %}</div>{% endif %}
-      {% if state in ('friends', 'self') and u.profile.telegram_username %}
-      <p style="margin-top:14px">{{ t('friends.telegram') }}: <a href="https://t.me/{{ u.profile.telegram_username }}" target="_blank" rel="noopener" dir="ltr">@{{ u.profile.telegram_username }}</a></p>
-      {% elif u.profile.telegram_username %}<p class="muted" style="font-size:.9rem;margin-top:14px">{{ t('friends.contact_after') }}</p>{% endif %}
-    </div>
-    <div class="panel">
-      <h2>{{ t('friends.mutual') }}</h2>
-      {% if mutual %}<ul class="people-mini">{% for m in mutual %}<li><a class="who" href="{{ url_for('member.person', user_id=m.id) }}">{{ avatar(m.full_name, 36, m) }} {{ m.full_name }}</a></li>{% endfor %}</ul>
-      {% else %}<p class="muted">{{ t('friends.no_mutual') }}</p>{% endif %}
-      {% if together %}<h3 style="margin-top:16px">{{ t('friends.her_events') }}</h3>
-      <ul class="list">{% for ev in together %}<li><a href="{{ url_for('events.detail', event_id=ev.id) }}" dir="auto">{{ ev.title }}</a> <small class="muted">· {{ fdate(ev.starts_at, True) }}</small></li>{% endfor %}</ul>{% endif %}
-    </div>
-  </div>
 </div></section>
+<script>
+  (function () {
+    var box = document.querySelector("[data-pf-tabs]");
+    if (box) box.querySelectorAll("[data-tab]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        box.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+        box.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== b.getAttribute("data-tab"); });
+      });
+    });
+    var cp = document.querySelector("[data-copy]");
+    if (cp) cp.addEventListener("click", function () {
+      var url = cp.getAttribute("data-copy");
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { cp.style.color = "#1d6b3a"; });
+    });
+  })();
+</script>
 {% endblock %}

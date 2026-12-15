@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/badges.html" import badge with context %}
+{% block title %}{{ t('profile.achievements') }}{% endblock %}
+{% block content %}
+<style>
+  .ach { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); }
+  .ach-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 28px; align-items: start; margin-top: 18px; }
+  .ach-big { text-align: center; padding: 10px 18px; }
+  .ach-big h2 { margin: 14px 0 2px; }
+  .ach-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+  .ach-item { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: 16px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: .9rem; text-align: center; border: 1.5px solid transparent; }
+  .ach-item:hover { background: #fdf3ef; }
+  .ach-item[aria-current="true"] { border-color: var(--line); box-shadow: var(--shadow); background: #fff; }
+  .ach-item small { color: #c8742a; font-weight: 700; }
+  @media (max-width: 760px) { .ach-grid { grid-template-columns: 1fr; } }
+</style>
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:1000px">
+  <h1 style="margin:0">{{ t('profile.mine') if is_self else u.full_name }}</h1>
+  <p><a href="{{ url_for('member.person', user_id=u.id) }}">{{ t('profile.back') }}</a></p>
+  <div class="ach">
+    <h2 style="margin:0">{{ t('profile.achievements') }}</h2>
+    <p class="muted" style="margin:6px 0 0">{{ t('profile.ach_intro') }}</p>
+    <div class="ach-grid">
+      {% if chosen %}
+      <div class="ach-big">
+        {{ badge(chosen.code, chosen.earned, 150) }}
+        <h2>{{ tr(chosen.a, 'name') }}</h2>
+        {% if chosen.earned %}<p class="muted" style="margin:0">{{ t('profile.achieved_on', date=fdate(chosen.earned.created_at)) }}</p>
+        {% elif chosen.need %}<p style="margin:0;color:#c8742a;font-weight:700">{{ chosen.have }}/{{ chosen.need }}</p>
+        {% else %}<p class="muted" style="margin:0">{{ t('profile.not_yet') }}</p>{% endif %}
+        <p style="margin-top:14px">{{ tr(chosen.a, 'description') }}</p>
+      </div>
+      {% endif %}
+      <div class="ach-list">
+        {% for b in d.badges %}
+        <a class="ach-item" href="{{ url_for('member.achievements', user_id=u.id, b=b.code) }}" {% if chosen and b.code == chosen.code %}aria-current="true"{% endif %}>
+          {{ badge(b.code, b.earned, 56) }}<span>{{ tr(b.a, 'name') }}</span>
+          {% if not b.earned and b.need %}<small>{{ b.have }}/{{ b.need }}</small>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div></section>
+{% endblock %}

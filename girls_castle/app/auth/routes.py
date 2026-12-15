@@ -255,6 +255,9 @@ def profile():
         form.goals.data = [g for g in (user.profile.learning_goals or "").split(",") if g]
         form.weekly_goal_sessions.data = user.profile.weekly_goal_sessions
         form.bio.data = user.profile.bio
+        form.occupation.data = user.profile.occupation
+        form.city.data = user.profile.city
+        form.open_to_partners.data = user.profile.open_to_partners
     if form.validate_on_submit():
         user.full_name = form.full_name.data.strip()
         user.preferred_language = form.preferred_language.data
@@ -264,6 +267,9 @@ def profile():
         p.learning_goals = ",".join(form.goals.data or [])
         p.weekly_goal_sessions = form.weekly_goal_sessions.data or 2
         p.bio = form.bio.data
+        p.occupation = (form.occupation.data or "").strip() or None
+        p.city = (form.city.data or "").strip() or None
+        p.open_to_partners = bool(form.open_to_partners.data)
         db.session.commit()
         session["lang"] = user.preferred_language
         flash(t("flash.saved"), "success")

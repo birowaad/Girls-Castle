@@ -72,6 +72,9 @@ class ProfileForm(FlaskForm):
     goals = SelectMultipleField("auth.goals", choices=[(g, f"goal.{g}") for g in GOALS], validators=[Optional()])
     weekly_goal_sessions = IntegerField("member.weekly_goal", validators=[Optional(), NumberRange(1, 14, message="v.range")])
     bio = TextAreaField("auth.bio", validators=[Optional(), Length(max=600, message="v.length")])
+    occupation = StringField("profile.occupation", validators=[Optional(), Length(max=80, message="v.length")])
+    city = StringField("profile.city", validators=[Optional(), Length(max=80, message="v.length")])
+    open_to_partners = BooleanField("profile.open_partners")
 
 
 class PostForm(FlaskForm):

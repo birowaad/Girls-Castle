@@ -26,8 +26,8 @@
     </section>
     <form class="form" method="post" novalidate>
       {{ form.hidden_tag() }}
-      {{ field(form.full_name) }}{{ field(form.country) }}{{ field(form.preferred_language) }}
-      {{ field(form.telegram_username) }}{{ field(form.goals) }}{{ field(form.weekly_goal_sessions, type='number') }}{{ field(form.bio) }}
+      {{ field(form.full_name) }}{{ field(form.occupation) }}{{ field(form.city) }}{{ field(form.country) }}{{ field(form.preferred_language) }}
+      {{ field(form.telegram_username) }}{{ field(form.goals) }}{{ field(form.weekly_goal_sessions, type='number') }}{{ field(form.bio) }}{{ field(form.open_to_partners) }}
       <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
     </form>
   </div>

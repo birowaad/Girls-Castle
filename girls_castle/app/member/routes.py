@@ -198,10 +198,61 @@ def directory():
                            friends_n=len(friends), confirm=ConfirmForm())
 
 
+BADGE_ORDER = ["first_session", "active_participant", "consistency_champion", "discussion_contributor",
+               "learning_milestone", "speaking_confidence"]
+BADGE_TARGET = {"first_session": ("attended", 1), "active_participant": ("attended", 5), "consistency_champion": ("attended", 10),
+                "discussion_contributor": ("talk", 5), "learning_milestone": ("activities", 10)}
+
+
+def _profile_data(user, private):
+    """Everything the profile page shows. `private` = she is looking at her own profile (or staff)."""
+    from ..models import (Attendance, Session, Event, EventRSVP, Post, Comment, ProgressRecord, Achievement,
+                          MemberAchievement, PlacementAttempt)
+    from ..models.base import utcnow
+    from ..services import PRESENT
+    now = utcnow()
+    sessions = (Session.query.join(Attendance, Attendance.session_id == Session.id)
+                .filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT))
+                .order_by(Session.starts_at.desc()).all())
+    joined = (Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
+              .filter(EventRSVP.user_id == user.id, Event.starts_at <= now).order_by(Event.starts_at.desc()).all())
+    hosted = Event.query.filter(Event.created_by_id == user.id).order_by(Event.starts_at.desc()).all()
+    hosted_past = [e for e in hosted if e.starts_at <= now and e not in joined]
+    posts = Post.query.filter_by(author_id=user.id).order_by(Post.created_at.desc()).all()
+    events = joined + hosted_past
+    minutes = sum(x.duration_minutes or 60 for x in sessions) + sum(x.duration_minutes or 45 for x in events)
+    stats = {"attended": len(sessions), "talk": len(posts) + Comment.query.filter_by(author_id=user.id).count(),
+             "activities": ProgressRecord.query.filter_by(user_id=user.id).count()}
+    owned = {ma.achievement.code: ma for ma in MemberAchievement.query.filter_by(user_id=user.id)}
+    all_ach = {a.code: a for a in Achievement.query.all()}
+    badges = []
+    for code in BADGE_ORDER + [c for c in all_ach if c not in BADGE_ORDER]:
+        a = all_ach.get(code)
+        if not a:
+            continue
+        tgt = BADGE_TARGET.get(code)
+        badges.append({"code": code, "a": a, "earned": owned.get(code),
+                       "have": min(stats[tgt[0]], tgt[1]) if tgt else None, "need": tgt[1] if tgt else None})
+    pr = user.profile
+    checks = [bool(pr.avatar), bool(pr.bio), bool(pr.country), bool(pr.city), bool(pr.occupation),
+              bool(pr.learning_goals), bool(pr.telegram_username or pr.telegram_chat_id),
+              PlacementAttempt.query.filter_by(user_id=user.id).first() is not None]
+    speaking = None
+    if private:
+        attempt = (PlacementAttempt.query.filter_by(user_id=user.id)
+                   .order_by(PlacementAttempt.created_at.desc()).first())
+        confirmed = (PlacementAttempt.query.filter_by(user_id=user.id, status="confirmed")
+                     .order_by(PlacementAttempt.reviewed_at.desc()).first())
+        speaking = {"latest": attempt, "confirmed": confirmed}
+    return {"sessions": sessions, "events": events, "hosted": hosted, "posts": posts, "minutes": minutes,
+            "total": len(sessions) + len(events), "badges": badges, "earned_n": len(owned),
+            "complete": round(100 * sum(checks) / len(checks)), "speaking": speaking}
+
+
 @bp.route("/members/<int:user_id>")
 @member_access_required
 def person(user_id):
-    from ..models import User, Friendship, Post, EventRSVP, Event
+    from ..models import User, Friendship, EventRSVP, Event
     from ..models.base import utcnow
     user = db.get_or_404(User, user_id)
     if not user.is_active or not user.profile:
@@ -216,8 +267,26 @@ def person(user_id):
     if state in ("friends", "self"):
         together = (Event.query.join(EventRSVP).filter(EventRSVP.user_id == user.id, Event.starts_at >= utcnow())
                     .order_by(Event.starts_at).limit(4).all())
+    private = state == "self" or current_user.has_role("super_admin", "admin", "trainer")
+    if state == "self":
+        check_achievements(current_user)
+        db.session.commit()
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
-                           posts_n=Post.query.filter_by(author_id=user.id).count(), together=together, confirm=ConfirmForm())
+                           together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private)
+
+
+@bp.route("/members/<int:user_id>/achievements")
+@member_access_required
+def achievements(user_id):
+    from ..models import User
+    user = db.get_or_404(User, user_id)
+    if not user.is_active or not user.profile:
+        abort(404)
+    d = _profile_data(user, False)
+    pick = request.args.get("b")
+    chosen = next((b for b in d["badges"] if b["code"] == pick), None) or next((b for b in d["badges"] if b["earned"]), None) \
+        or (d["badges"][0] if d["badges"] else None)
+    return render_template("member/achievements.html", u=user, d=d, chosen=chosen, is_self=user.id == current_user.id)
 
 
 @bp.route("/members/<int:user_id>/friend", methods=["POST"])

@@ -89,6 +89,9 @@ class MemberProfile(TimestampMixin, db.Model):
     program_interest_id = db.Column(db.Integer, db.ForeignKey("programs.id"))
     telegram_username = db.Column(db.String(64))
     bio = db.Column(db.Text)
+    occupation = db.Column(db.String(80))   # e.g. "university student", "nurse"
+    city = db.Column(db.String(80))
+    open_to_partners = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())  # happy to practise with other members
     weekly_goal_sessions = db.Column(db.Integer, default=2)
     accepted_guidelines = db.Column(db.Boolean, default=False, nullable=False)
     # Profile picture: "preset:N" (one of the built-in feminine avatars) or "photo:<version>" (UserAvatar row).
