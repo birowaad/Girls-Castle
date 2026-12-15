@@ -1,0 +1,68 @@
+// Practice room: text chat by polling (works on any host), audio-only voice room on demand.
+(function () {
+  var root = document.getElementById("room");
+  if (!root) return;
+  var csrf = document.querySelector('meta[name="csrf-token"]').content;
+  var log = root.querySelector("[data-log]"), last = 0, manage = root.dataset.canManage === "true";
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function add(m) {
+    var row = el("div", "post");
+    row.style.padding = "10px 12px"; row.style.alignSelf = m.mine ? "flex-end" : "flex-start"; row.style.maxWidth = "85%";
+    if (m.mine) row.style.background = "#fbd9d1";
+    var meta = el("div", "post-meta", m.user + " · " + m.time);
+    var body = el("div", null, m.body); body.setAttribute("dir", "auto"); body.style.whiteSpace = "pre-line";
+    row.appendChild(meta); row.appendChild(body);
+    if (manage) {
+      var h = el("button", "btn btn-ghost", root.dataset.hideLabel); h.type = "button"; h.style.minHeight = "28px";
+      h.addEventListener("click", function () {
+        fetch(root.dataset.hide.replace("/0/", "/" + m.id + "/"), { method: "POST", headers: { "X-CSRFToken": csrf } }).then(function () { row.remove(); });
+      });
+      row.appendChild(h);
+    }
+    log.appendChild(row);
+  }
+  // Adaptive polling to save data: every 3s while the chat is active, slowing to 10s when quiet,
+  // 30s when the page is in the background, and backing off after network errors.
+  var quiet = 0, errors = 0, timer = null, busy = false;
+  function nextDelay() {
+    if (errors) return Math.min(3000 * Math.pow(2, errors - 1), 30000);
+    if (document.hidden) return 30000;
+    return quiet < 5 ? 3000 : (quiet < 20 ? 6000 : 10000);
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(poll, nextDelay()); }
+  function poll() {
+    if (busy) return; busy = true;
+    fetch(root.dataset.messages + "?after=" + last, { credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        errors = 0;
+        var atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+        d.messages.forEach(function (m) { add(m); last = Math.max(last, m.id); });
+        quiet = d.messages.length ? 0 : quiet + 1;
+        if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
+      }).catch(function () { errors++; })
+      .then(function () { busy = false; schedule(); });
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { quiet = 0; clearTimeout(timer); poll(); } });
+  window.addEventListener("online", function () { errors = 0; clearTimeout(timer); poll(); });
+  poll();
+  var form = root.querySelector("[data-send]");
+  if (form) form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = form.querySelector("input"), body = input.value.trim();
+    if (!body) return;
+    input.value = "";
+    fetch(root.dataset.messages, { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf }, body: JSON.stringify({ body: body }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); quiet = 0; clearTimeout(timer); poll(); setTimeout(function () { log.scrollTop = log.scrollHeight; }, 300); })
+      .catch(function () { input.value = body; });  // keep the text so she can resend
+  });
+  var vb = root.querySelector("[data-voice]"), frame = root.querySelector("[data-voice-frame]");
+  if (vb) vb.addEventListener("click", function () {
+    if (!frame.hidden) { frame.innerHTML = ""; frame.hidden = true; return; }
+    var f = document.createElement("iframe");
+    f.src = vb.dataset.src; f.allow = "microphone; autoplay; display-capture";  // no camera permission requested
+    f.title = vb.textContent; f.style.width = "100%"; f.style.height = "420px"; f.style.border = "0"; f.style.borderRadius = "16px";
+    frame.appendChild(f); frame.hidden = false;
+  });
+})();

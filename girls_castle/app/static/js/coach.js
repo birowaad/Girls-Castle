@@ -1,0 +1,64 @@
+// Speaking coach chat: type or speak (microphone only), the coach replies and can read the answer aloud.
+(function () {
+  var root = document.getElementById("coach");
+  if (!root) return;
+  var L = JSON.parse(root.dataset.i18n);
+  var csrf = document.querySelector('meta[name="csrf-token"]').content;
+  var log = root.querySelector("[data-log]"), form = root.querySelector("[data-form]"), input = root.querySelector("#coach-text");
+  var micBtn = root.querySelector("[data-mic]"), spoken = false;
+  log.scrollTop = log.scrollHeight;
+
+  function bubble(who, text, tip, mine) {
+    var b = document.createElement("div"); b.className = "post";
+    b.style.alignSelf = mine ? "flex-end" : "flex-start"; b.style.maxWidth = "85%";
+    if (mine) b.style.background = "#fbd9d1";
+    var meta = document.createElement("div"); meta.className = "post-meta"; meta.textContent = who;
+    var body = document.createElement("div"); body.setAttribute("dir", "auto"); body.style.whiteSpace = "pre-line"; body.textContent = text;
+    b.appendChild(meta); b.appendChild(body);
+    if (tip) { var c = document.createElement("div"); c.className = "chip chip-gold"; c.style.marginTop = "6px"; c.style.whiteSpace = "normal"; c.textContent = L.tip + ": " + tip; b.appendChild(c); }
+    log.appendChild(b); log.scrollTop = log.scrollHeight; return b;
+  }
+  function say(text) {
+    if (!root.querySelector("[data-voice-out]").checked || !window.speechSynthesis) return;
+    if (window.CastleVoice) { CastleVoice.speak(text, { rate: 0.95 }); return; }
+    var u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.rate = 0.95; u.pitch = 1.2;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = input.value.trim(); if (!text) return;
+    input.value = "";
+    bubble(root.dataset.me, text, "", true);
+    var wait = bubble("Coach Castle", L.thinking, "", false);
+    var wasSpoken = spoken; spoken = false;
+    fetch(root.dataset.send, { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf }, body: JSON.stringify({ text: text, spoken: wasSpoken }) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || L.error); return d; }); })
+      .then(function (d) {
+        wait.remove(); bubble("Coach Castle", d.reply, d.tip, false); say(d.reply);
+        root.querySelector("[data-progress-label]").textContent = root.querySelector("[data-progress-label]").textContent
+          .replace(/\d+/, d.turns).replace(/(\d+)(?!.*\d)/, d.words);
+        root.querySelector("[data-bar]").style.width = Math.min(100, Math.round(d.turns / 3 * 50 + d.words / 40 * 50)) + "%";
+        root.querySelector("[data-streak]").textContent = d.streak;
+        if (d.done) root.querySelector("[data-done]").hidden = false;
+        if (d.just_done) bubble("Girls' Castle", L.done, "", false);
+      })
+      .catch(function (err) { wait.remove(); bubble("Girls' Castle", err.message || L.error, "", false); });
+  });
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, listening = false;
+  micBtn.addEventListener("click", function () {
+    if (!SR) { bubble("Girls' Castle", L.no_sr, "", false); return; }
+    if (listening) { rec.stop(); return; }
+    rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false;
+    var base = input.value ? input.value + " " : "";
+    rec.onresult = function (e) {
+      var txt = ""; for (var k = 0; k < e.results.length; k++) txt += e.results[k][0].transcript;
+      input.value = base + txt; spoken = true;
+    };
+    rec.onend = function () { listening = false; micBtn.classList.remove("btn-ruby"); micBtn.querySelector("span").textContent = micBtn.getAttribute("aria-label"); };
+    rec.onerror = function () {};
+    listening = true; micBtn.classList.add("btn-ruby"); micBtn.querySelector("span").textContent = L.listening;
+    try { rec.start(); } catch (e) { listening = false; }
+  });
+})();

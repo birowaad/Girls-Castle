@@ -1,0 +1,79 @@
+// Mobile menu toggle (progressive enhancement; the site works without JS).
+document.addEventListener("DOMContentLoaded", function () {
+  var btn = document.querySelector("[data-menu]");
+  var panel = document.getElementById("nav-collapse");
+  if (btn && panel) {
+    btn.addEventListener("click", function () {
+      var open = panel.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+});
+
+// Offline / back-online notice, so a weak connection doesn't look like a broken site.
+(function () {
+  var bar = document.querySelector("[data-net]");
+  if (!bar) return;
+  var t = null;
+  function show(text, keep) { bar.textContent = text; bar.hidden = false; clearTimeout(t); if (!keep) t = setTimeout(function () { bar.hidden = true; }, 3500); }
+  window.addEventListener("offline", function () { show(bar.dataset.off, true); });
+  window.addEventListener("online", function () { show(bar.dataset.on, false); });
+  if (navigator.onLine === false) show(bar.dataset.off, true);
+})();
+
+// Installable app + offline reading of saved pages.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+  document.addEventListener("submit", function (e) {
+    if (/\/auth\/logout/.test(e.target.action || "") && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("logout");
+  });
+}
+
+// Signed-in layout: sidebar drawer on phones, close pop-up menus when clicking elsewhere.
+(function () {
+  var side = document.getElementById("app-side"), scrim = document.querySelector("[data-side-close]");
+  if (side) {
+    var open = function () { side.classList.add("open"); if (scrim) scrim.hidden = false; document.body.style.overflow = "hidden"; };
+    var close = function () { side.classList.remove("open"); if (scrim) scrim.hidden = true; document.body.style.overflow = ""; };
+    document.querySelectorAll("[data-side-open]").forEach(function (b) { b.addEventListener("click", open); });
+    if (scrim) scrim.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll("details.app-pop[open]").forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute("open"); });
+  });
+  // Search: changing the scope re-runs the search
+  var scope = document.getElementById("app-scope");
+  if (scope) scope.addEventListener("change", function () { if (document.getElementById("app-q").value.trim()) scope.form.submit(); });
+})();
+
+// Home: topic slides (swipe or dots, gentle auto-advance) and next-event countdown.
+(function () {
+  var box = document.querySelector("[data-slides]");
+  if (box) {
+    var track = box.querySelector("[data-track]"), dots = box.querySelectorAll("[data-dot]"), i = 0, timer = null;
+    var go = function (n) { i = (n + dots.length) % dots.length; track.scrollTo({ left: track.clientWidth * i * (document.dir === "rtl" ? -1 : 1), behavior: "smooth" }); mark(); };
+    var mark = function () { dots.forEach(function (d, k) { d.setAttribute("aria-current", k === i ? "true" : "false"); }); };
+    dots.forEach(function (d) { d.addEventListener("click", function () { go(+d.dataset.dot); restart(); }); });
+    track.addEventListener("scroll", function () { var n = Math.round(Math.abs(track.scrollLeft) / track.clientWidth); if (n !== i) { i = n; mark(); } }, { passive: true });
+    var restart = function () { clearInterval(timer); if (dots.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) timer = setInterval(function () { go(i + 1); }, 7000); };
+    track.addEventListener("pointerdown", function () { clearInterval(timer); });
+    mark(); restart();
+  }
+  var c = document.querySelector("[data-countdown]");
+  if (c) {
+    var L = JSON.parse(c.dataset.l), start = Date.parse(c.dataset.countdown), end = start + (+c.dataset.dur) * 60000;
+    var join = document.querySelector("[data-join]");
+    var tick = function () {
+      var now = Date.now(), ms = start - now;
+      if (now >= end) { c.textContent = ""; c.hidden = true; return; }
+      if (ms <= 0) { c.textContent = L.live; c.classList.add("is-live"); }
+      else {
+        var m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+        c.textContent = L["in"] + " " + (d ? d + " " + L.d + " " : "") + (h ? h + " " + L.h + " " : "") + (d ? "" : mm + " " + L.m);
+      }
+      if (join) join.hidden = ms > 15 * 60000;  // the room opens 15 minutes before the start
+    };
+    tick(); setInterval(tick, 30000);
+  }
+})();
