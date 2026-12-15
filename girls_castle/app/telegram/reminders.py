@@ -64,6 +64,27 @@ def run_due_reminders(now=None):
     return sent
 
 
+def announce_released_lessons(now=None):
+    """Tell enrolled members when a scheduled lesson opens (in-platform notification). Runs with the reminders."""
+    from ..models import Lesson
+    from ..services import notify_batch
+    now = now or utcnow()
+    due = Lesson.query.filter(Lesson.release_notified.is_(False), Lesson.publish_at.isnot(None),
+                              Lesson.publish_at <= now).all()
+    for ls in due:
+        claimed = (Lesson.query.filter(Lesson.id == ls.id, Lesson.release_notified.is_(False))
+                   .update({"release_notified": True}, synchronize_session=False))
+        db.session.commit()            # claim first so two workers never announce twice
+        if not claimed:
+            continue
+        program = ls.module.program
+        for b in program.batches:
+            notify_batch(b, "notif.new_lesson", url_for("courses.course", slug=program.slug),
+                         title=ls.title_en, title_ar=ls.title_ar)
+        db.session.commit()
+    return len(due)
+
+
 def start_background_loop(app, every=60):
     """Runs inside each web worker. The paid Render plan keeps the service awake, so reminders go out on time."""
     def loop():
@@ -76,6 +97,7 @@ def start_background_loop(app, every=60):
                     if not hooked and bot.enabled():
                         hooked = bot.set_webhook()
                     run_due_reminders()
+                    announce_released_lessons()
             except Exception as exc:  # keep the loop alive whatever happens
                 app.logger.warning("Reminder loop error: %s", exc)
                 try:

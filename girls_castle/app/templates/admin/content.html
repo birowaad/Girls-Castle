@@ -5,6 +5,48 @@
 <section class="section"><div class="container">
   <div class="row"><h1>{{ t('course.content') }} · {{ tr(program, 'name') }}</h1><a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_report', program_id=program.id) }}">{{ t('course.report') }}</a></div>
   {% include "admin/_nav.html" %}
+  {% set sf = sched.form if sched else {} %}
+  <details class="panel card-gold" id="autoschedule" style="margin-bottom:20px" {% if sched or not program.modules %}open{% endif %}>
+    <summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{ t('sched.title') }}</h2></summary>
+    <p class="muted" style="margin-top:8px">{{ t('sched.intro') }}</p>
+    {% if sched and sched.errors %}<div class="flash flash-error">{% for e in sched.errors %}<p style="margin:0">{{ e }}</p>{% endfor %}</div>{% endif %}
+    <form class="form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="autoschedule">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="field"><label for="s-start">{{ t('sched.start') }}</label><input id="s-start" type="date" name="start" required value="{{ sf.start or today.isoformat() }}"></div>
+        <div class="field"><label for="s-at">{{ t('sched.at') }}</label><input id="s-at" type="time" name="at" value="{{ sf.at or '08:00' }}"></div>
+        {% for k in kinds %}
+        <div class="field"><label for="s-{{ k }}">{{ t('sched.per_day', kind=t('lesson.kind.' ~ k)) }}</label><input id="s-{{ k }}" type="number" name="per_{{ k }}" min="1" max="10" value="{{ sf.per[k] if sf.per else 1 }}"></div>
+        {% endfor %}
+      </div>
+      <fieldset class="field"><legend>{{ t('sched.days') }}</legend>
+        <div class="checks">{% for d in ['sat','sun','mon','tue','wed','thu','fri'] %}
+          <label><input type="checkbox" name="days" value="{{ d }}" {% if (sf.days and d in sf.days) or (not sf.days and d != 'fri') %}checked{% endif %}> {{ t('sched.day.' ~ d) }}</label>{% endfor %}</div>
+      </fieldset>
+      <fieldset class="field"><legend>{{ t('sched.scope') }}</legend>
+        <label class="check"><input type="radio" name="scope" value="upcoming" {% if sf.scope != 'all' %}checked{% endif %}><span>{{ t('sched.scope.upcoming') }}</span></label>
+        <label class="check"><input type="radio" name="scope" value="all" {% if sf.scope == 'all' %}checked{% endif %}><span>{{ t('sched.scope.all') }}</span></label>
+      </fieldset>
+      {% if program.modules %}
+      <div class="field"><label for="s-bulk">{{ t('sched.bulk') }}</label>
+        <textarea id="s-bulk" name="bulk" rows="6" dir="auto" placeholder="فيديو | الدرس 1: التعارف | Lesson 1: Introductions | https://www.youtube.com/watch?v=…&#10;قراءة | قصة قصيرة | A short story&#10;مهمة | سجّلي تعريفًا بنفسكِ | Record your introduction">{{ sf.bulk or '' }}</textarea>
+        <small class="muted">{{ t('sched.bulk_help') }}</small></div>
+      <div class="field"><label for="s-mod">{{ t('sched.bulk_module') }}</label><select id="s-mod" name="module_id">{% for m in program.modules %}<option value="{{ m.id }}" {% if sf.module_id and sf.module_id|int == m.id %}selected{% endif %}>{{ tr(m, 'title') }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <div class="chips">
+        <button class="btn btn-outline" type="submit" name="step" value="preview">{{ t('sched.preview') }}</button>
+        <button class="btn btn-primary" type="submit" name="step" value="apply" onclick="return confirm('{{ t('sched.confirm') }}')">{{ t('sched.apply') }}</button>
+      </div>
+    </form>
+    {% if sched and sched.rows %}
+    <h3 style="margin-top:18px">{{ t('sched.preview_title', n=sched.rows|length) }}</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ t('sched.when') }}</th><th>{{ t('admin.kind') }}</th><th>{{ t('sched.lesson') }}</th></tr></thead>
+      <tbody>{% for r in sched.rows %}<tr><td style="white-space:nowrap">{{ fdate(r.when, True) }}</td><td><span class="chip">{{ t('lesson.kind.' ~ r.kind) }}</span></td>
+        <td>{{ r.title[0] if lang == 'ar' else r.title[1] }}{% if r.new %} <span class="chip chip-gold">{{ t('sched.new') }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% elif sched and not sched.errors %}<p class="muted">{{ t('sched.nothing') }}</p>{% endif %}
+  </details>
   <div class="split">
     <div class="main">
       {% for m in program.modules %}

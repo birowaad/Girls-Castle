@@ -496,7 +496,14 @@ def content(program_id):
     program = db.get_or_404(Program, program_id)
     if not _can_manage_program(program):
         abort(403)
-    if request.method == "POST":
+    sched = None
+    if request.method == "POST" and request.form.get("action") == "autoschedule":
+        _confirm()
+        sched = _autoschedule(program, request.form)
+        if sched.get("done"):
+            flash(t("sched.applied", n=sched["count"]), "success")
+            return redirect(url_for("admin.content", program_id=program.id))
+    elif request.method == "POST":
         _confirm()
         f = request.form
         action = f.get("action")
@@ -526,6 +533,8 @@ def content(program_id):
                 lesson.publish_at = _dt.strptime(f.get("publish_at"), "%Y-%m-%dT%H:%M") if f.get("publish_at") else None
             except ValueError:
                 lesson.publish_at = None
+            # announced right away if open now; a future date is announced when it opens
+            lesson.release_notified = lesson.is_released()
             db.session.add(lesson)
             if not f.get("lesson_id") and lesson.is_released():
                 for b in program.batches:
@@ -569,8 +578,62 @@ def content(program_id):
     from ..models import DailyChallenge
     challenges = (DailyChallenge.query.filter(DailyChallenge.program_id == program.id, DailyChallenge.day >= _date.today())
                   .order_by(DailyChallenge.day).all())
+    from ..courses.schedule import DAY_CODES
     return render_template("admin/content.html", program=program, kinds=LESSON_KINDS, edit=edit, confirm=ConfirmForm(),
-                           challenges=challenges)
+                           challenges=challenges, sched=sched, day_codes=DAY_CODES)
+
+
+def _autoschedule(program, f):
+    """Preview or apply the automatic release plan (optionally adding many lessons pasted at once)."""
+    from datetime import date as _date, time as _time
+    from ..models import CourseModule, Lesson, LESSON_KINDS
+    from ..models.base import utcnow
+    from ..courses.schedule import plan_release, ordered_lessons, parse_bulk, DAY_CODES
+    form = {k: f.get(k, "") for k in ("start", "at", "scope", "bulk", "module_id")}
+    form["days"] = [d for d in f.getlist("days") if d in DAY_CODES]
+    form["per"] = {k: f.get(f"per_{k}", type=int) or 1 for k in LESSON_KINDS}
+    res = {"form": form, "rows": [], "errors": []}
+    try:
+        start = _date.fromisoformat(form["start"])
+        at = _time.fromisoformat(form["at"] or "08:00")
+    except ValueError:
+        res["errors"].append(t("sched.bad_date"))
+        return res
+    new_rows, bad = parse_bulk(form["bulk"]) if form["bulk"].strip() else ([], [])
+    if bad:
+        res["errors"].append(t("sched.bad_lines", lines=", ".join(map(str, bad[:10]))))
+    module = None
+    if new_rows:
+        module = db.session.get(CourseModule, f.get("module_id", type=int))
+        if not module or module.program_id != program.id:
+            res["errors"].append(t("sched.pick_module"))
+            return res
+    now = utcnow()
+    existing = ordered_lessons(program)
+    if form["scope"] != "all":
+        existing = [ls for ls in existing if ls.publish_at and ls.publish_at > now]
+    pending = []
+    if new_rows:
+        pos = max([ls.position for ls in module.lessons] or [0])
+        for i, r in enumerate(new_rows, start=1):
+            pending.append(Lesson(module_id=module.id, position=pos + i, **r))
+    # new lessons go after the module's existing ones, so keep course order: rebuild the list in order
+    lessons = existing + pending
+    order = {id(ls): (ls.module.position if ls.module else module.position, ls.position) for ls in existing}
+    for ls in pending:
+        order[id(ls)] = (module.position, ls.position)
+    lessons.sort(key=lambda ls: order[id(ls)])
+    days = {DAY_CODES.index(d) for d in form["days"]}
+    plan = plan_release(lessons, start, at, days, form["per"], now)
+    res["rows"] = [{"title": (ls.title_ar, ls.title_en), "kind": ls.kind, "when": when, "new": ls in pending} for ls, when in plan]
+    if f.get("step") == "apply" and not res["errors"] and plan:
+        for ls, when in plan:
+            ls.publish_at = when
+            ls.release_notified = when <= now
+            db.session.add(ls)
+        db.session.commit()
+        res.update(done=True, count=len(plan))
+    return res
 
 
 @bp.route("/programs/<int:program_id>/course-progress")

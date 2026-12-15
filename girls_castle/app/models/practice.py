@@ -144,6 +144,8 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
     video_url = db.Column(db.String(500))
     position = db.Column(db.Integer, default=0, nullable=False)
     publish_at = db.Column(db.DateTime, index=True)  # scheduled release; NULL = visible now
+    # set once members have been told the lesson opened (scheduled lessons are announced when they open)
+    release_notified = db.Column(db.Boolean, nullable=False, default=False, server_default=db.true())
     module = db.relationship("CourseModule", back_populates="lessons")
 
     def is_released(self):
