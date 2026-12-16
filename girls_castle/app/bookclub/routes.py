@@ -13,7 +13,7 @@ from flask_login import current_user, login_required
 from ..extensions import db
 from ..forms import ConfirmForm
 from ..i18n import translate as t
-from ..models import Book, BookPart, BookReader, Event, EventRSVP, ProgressRecord, BOOK_LEVELS, LEVELS
+from ..models import Book, BookPart, BookReader, BookVote, Event, EventRSVP, ProgressRecord, BOOK_LEVELS, LEVELS, VOTE_MAX
 from ..models.base import utcnow
 
 bp = Blueprint("bookclub", __name__)
@@ -58,7 +58,14 @@ def index():
         level = None
     books = (Book.query.filter_by(kind="book", is_published=True)
              .order_by(Book.position, Book.id).all())
-    shelves = {s: [b for b in books if b.status == s] for s in ("reading", "upcoming", "finished")}
+    shelves = {s: [b for b in books if b.status == s] for s in ("reading", "vote", "upcoming", "finished")}
+    candidates = shelves["vote"][:VOTE_MAX]   # members only ever see one or two books to choose between
+    counts = {b.id: len(b.votes) for b in candidates}
+    my_vote = None
+    if current_user.is_authenticated and candidates:
+        v = BookVote.query.filter(BookVote.user_id == current_user.id,
+                                  BookVote.book_id.in_([b.id for b in candidates])).first()
+        my_vote = v.book_id if v else None
     shorts = Book.query.filter_by(kind="short", is_published=True)
     if level:
         shorts = shorts.filter_by(level=level)
@@ -74,7 +81,8 @@ def index():
     if current_user.is_authenticated:
         mine = {r.book_id for r in BookReader.query.filter_by(user_id=current_user.id)}
     return render_template("bookclub/index.html", shelves=shelves, shorts=shorts, levels=BOOK_LEVELS, level=level,
-                           next_sessions=upcoming[:4], next_by_book=next_by_book, mine=mine, today=now.date())
+                           next_sessions=upcoming[:4], next_by_book=next_by_book, mine=mine,
+                           candidates=candidates, counts=counts, total_votes=sum(counts.values()), my_vote=my_vote, today=now.date())
 
 
 @bp.route("/<int:book_id>")
@@ -151,6 +159,28 @@ def short_read(book_id):
     db.session.commit()
     flash(t("stories.marked"), "success")
     return redirect(url_for("bookclub.book", book_id=book.id))
+
+
+@bp.route("/<int:book_id>/vote", methods=["POST"])
+@login_required
+def vote(book_id):
+    """Choose the next book. One vote among the current candidates; tapping your choice again takes it back."""
+    book = _published(book_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    if book.status != "vote":
+        flash(t("club.vote_closed"), "info")
+        return redirect(url_for("bookclub.index"))
+    candidate_ids = [b.id for b in Book.query.filter_by(kind="book", status="vote", is_published=True)]
+    mine = BookVote.query.filter(BookVote.user_id == current_user.id, BookVote.book_id.in_(candidate_ids)).all()
+    had_this = any(v.book_id == book.id for v in mine)
+    for v in mine:
+        db.session.delete(v)
+    if not had_this:
+        db.session.add(BookVote(book_id=book.id, user_id=current_user.id))
+        flash(t("club.voted"), "success")
+    db.session.commit()
+    return redirect(url_for("bookclub.index") + "#vote")
 
 
 # ---------------------------------------------------------------- PDF reader

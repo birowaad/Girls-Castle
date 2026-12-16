@@ -1,7 +1,7 @@
 """team Telegram group and its topics
 
 Revision ID: b7d2e9f4a1c6
-Revises: b1c4d7e9f2a3
+Revises: d4a7c1e5b9f2
 Create Date: 2026-12-16 10:30:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'b7d2e9f4a1c6'
-down_revision = 'b1c4d7e9f2a3'
+down_revision = 'd4a7c1e5b9f2'
 branch_labels = None
 depends_on = None
 

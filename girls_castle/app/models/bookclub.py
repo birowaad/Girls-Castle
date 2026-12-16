@@ -10,7 +10,8 @@ from .base import TimestampMixin, BilingualMixin, utcnow
 
 BOOK_LEVELS = ["A1", "A2", "B1", "B2", "C1"]
 BOOK_KINDS = ["book", "short"]                       # short = a short read shown as text (the old stories)
-BOOK_STATUSES = ["reading", "upcoming", "finished"]  # for full books: the club's shelf
+BOOK_STATUSES = ["reading", "vote", "upcoming", "finished"]  # vote = one of the (at most 2) books members choose between
+VOTE_MAX = 2
 BOOK_RIGHTS = ["public_domain", "permission", "own"]  # what lets the club share the PDF
 
 
@@ -114,3 +115,15 @@ class BookReader(TimestampMixin, db.Model):
         ids = self.done_ids()
         (ids.add if done else ids.discard)(part_id)
         self.done_parts = ",".join(str(i) for i in sorted(ids))
+
+
+class BookVote(TimestampMixin, db.Model):
+    """A member's choice for the next book. One vote per member among the current candidates."""
+    __tablename__ = "book_votes"
+    __table_args__ = (db.UniqueConstraint("book_id", "user_id", name="uq_book_vote"),)
+    id = db.Column(db.Integer, primary_key=True)
+    book_id = db.Column(db.Integer, db.ForeignKey("books.id", name="fk_book_votes_book", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_book_votes_user", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    book = db.relationship("Book", backref=db.backref("votes", cascade="all, delete-orphan", passive_deletes=True))
