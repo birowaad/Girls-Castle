@@ -40,9 +40,29 @@
         d.messages.forEach(function (m) { add(m); last = Math.max(last, m.id); });
         quiet = d.messages.length ? 0 : quiet + 1;
         if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
+        if (typeof d.left === "number") syncTimer(d.left, d.open);
       }).catch(function () { errors++; })
       .then(function () { busy = false; schedule(); });
   }
+  // Room timer: counts down on the phone itself (no extra network), corrected by each chat poll.
+  // A gentle note 2 minutes before the end; at zero the server closes the room and the page reloads.
+  var timerBox = root.querySelector("[data-timer]"), timerText = root.querySelector("[data-timer-text]");
+  var warnBox = root.querySelector("[data-timer-warn]"), endAt = null, warned = false, ended = false;
+  function fmt(s) { var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
+  function tick() {
+    if (endAt === null || ended) return;
+    var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+    if (timerBox) { timerBox.hidden = left > 3600; timerText.textContent = fmt(left); timerBox.classList.toggle("is-soon", left <= 120); }
+    if (left <= 120 && left > 0 && !warned && warnBox) { warned = true; warnBox.textContent = root.dataset.warn; warnBox.hidden = false; }
+    if (left === 0) { ended = true; if (warnBox) { warnBox.textContent = root.dataset.ended; warnBox.hidden = false; warnBox.classList.add("is-end"); }
+      setTimeout(function () { location.reload(); }, 4000); }
+  }
+  function syncTimer(left, open) {
+    if (!root.dataset.left) return;
+    if (!open) left = 0;
+    endAt = Date.now() + left * 1000; tick();
+  }
+  if (root.dataset.left) { endAt = Date.now() + (+root.dataset.left) * 1000; tick(); setInterval(tick, 1000); }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { quiet = 0; clearTimeout(timer); poll(); } });
   window.addEventListener("online", function () { errors = 0; clearTimeout(timer); poll(); });
   poll();

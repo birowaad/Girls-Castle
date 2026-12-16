@@ -1,0 +1,36 @@
+{% from "partials/icons.html" import avatar with context %}
+{# Small line icons for event types and chips, in the Castle's own style (currentColor, 24px grid). #}
+{% macro type_icon(k) %}<svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if k in ('speaking', 'speak_short', 'speak_long') %}<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>
+{% elif k == 'listening' %}<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>
+{% elif k == 'study' %}<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c3 2 7 2 10 0v-5"/>
+{% elif k == 'book_club' %}<path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6z"/><path d="M12 6v14.5"/>
+{% elif k == 'new_member' %}<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>
+{% elif k == 'coach' %}<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>
+{% elif k == 'club' %}<path d="M3 18l2-10 4.5 4L12 5l2.5 7L19 8l2 10z"/>
+{% else %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>{% endif %}
+</svg>{% endmacro %}
+
+{% macro tod_icon(x) %}<svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if x == 'morning' %}<path d="M3 18h18M7 18a5 5 0 0 1 10 0"/><path d="M12 6v3M5.5 9.5l2 2M18.5 9.5l-2 2"/>
+{% elif x == 'afternoon' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>
+{% else %}<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>{% endif %}
+</svg>{% endmacro %}
+
+{% macro save_button(ev, is_saved, next_url, big=False) %}
+<form class="inline" method="post" action="{{ url_for('events.save', event_id=ev.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ next_url }}">
+  {% if big %}<button class="btn btn-outline ev-save-big" type="submit" aria-pressed="{{ 'true' if is_saved else 'false' }}">{{ bookmark(is_saved) }} {{ t('events.saved_label') if is_saved else t('events.save') }}</button>
+  {% else %}<button class="ev-save" type="submit" aria-pressed="{{ 'true' if is_saved else 'false' }}" title="{{ t('events.unsave') if is_saved else t('events.save') }}"><span class="sr-only">{{ t('events.unsave') if is_saved else t('events.save') }}: {{ ev.title }}</span>{{ bookmark(is_saved) }}</button>{% endif %}
+</form>
+{% endmacro %}
+
+{% macro bookmark(filled) %}<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="{{ 'currentColor' if filled else 'none' }}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>{% endmacro %}
+
+{% macro people(users, show=4) %}
+{% if users %}<p class="ev-people" aria-label="{{ t('events.n_going', n=users|length) }}">
+  <span class="ev-stack" aria-hidden="true">{% for u in users[:show] %}{{ avatar(u.full_name, 28, u) }}{% endfor %}</span>
+  {% if users|length > show %}<span class="ev-more" aria-hidden="true">+{{ users|length - show }}</span>{% endif %}
+  <span class="muted ev-going-n" aria-hidden="true">{{ t('events.n_going', n=users|length) }}</span>
+</p>{% endif %}
+{% endmacro %}

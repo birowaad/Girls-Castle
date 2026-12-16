@@ -1,5 +1,6 @@
 """Placement test, practice rooms (with breakouts), member events and course content."""
 import secrets
+from datetime import timedelta
 
 from ..extensions import db
 from .base import TimestampMixin, BilingualMixin, utcnow
@@ -54,6 +55,14 @@ class PlacementAudio(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
 
+ROOM_MINUTES = [15, 20, 25, 30]   # lengths a member can pick for a live room
+ROOM_DEFAULT_MINUTES = 20
+ROOM_SEATS = [2, 3, 4, 5, 6, 8, 10, 12]
+PRESENT_SECONDS = 90             # a member whose page stopped checking in for this long has left (frees her seat)
+ROOM_EXTEND_MINUTES = 5
+ROOM_MAX_MINUTES = 60
+
+
 class PracticeRoom(TimestampMixin, db.Model):
     """A speaking-practice room with text chat and an audio-only voice room. Breakouts have a parent."""
     __tablename__ = "practice_rooms"
@@ -65,6 +74,10 @@ class PracticeRoom(TimestampMixin, db.Model):
     voice_name = db.Column(db.String(64), unique=True, nullable=False, default=lambda: "GirlsCastle-" + secrets.token_hex(6))
     capacity = db.Column(db.Integer, default=12, nullable=False)
     is_open = db.Column(db.Boolean, default=True, nullable=False, index=True)
+    # Timed live rooms: the creator picks the length (ROOM_MINUTES); the room closes by itself at ends_at.
+    # NULL = no timer (older rooms).
+    duration_minutes = db.Column(db.Integer)
+    ends_at = db.Column(db.DateTime, index=True)
 
     host = db.relationship("User")
     parent = db.relationship("PracticeRoom", remote_side=[id], backref=db.backref("breakouts", order_by="PracticeRoom.id"))
@@ -74,6 +87,19 @@ class PracticeRoom(TimestampMixin, db.Model):
     def member_ids(self):
         return [m.user_id for m in self.members]
 
+    def seconds_left(self, now=None):
+        if not self.ends_at:
+            return None
+        return max(int((self.ends_at - (now or utcnow())).total_seconds()), 0)
+
+    def present(self, now=None):
+        """Members who had the room open in the last PRESENT_SECONDS (the chat polls keep this fresh)."""
+        cutoff = (now or utcnow()) - timedelta(seconds=PRESENT_SECONDS)
+        return [m for m in self.members if (m.last_seen or m.created_at) >= cutoff]
+
+    def is_full(self, now=None):
+        return len(self.present(now)) >= self.capacity
+
 
 class RoomMember(TimestampMixin, db.Model):
     __tablename__ = "room_members"
@@ -81,6 +107,7 @@ class RoomMember(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id"), nullable=False, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    last_seen = db.Column(db.DateTime, default=utcnow)   # last time her room page checked in
     room = db.relationship("PracticeRoom", back_populates="members")
     user = db.relationship("User")
 
@@ -100,6 +127,7 @@ class ChatMessage(db.Model):
 class Event(TimestampMixin, db.Model):
     """A scheduled practice discussion (opened by any member) or an official community event (staff)."""
     __tablename__ = "events"
+    __table_args__ = (db.UniqueConstraint("template_id", "starts_at", name="uq_event_template_start"),)
     id = db.Column(db.Integer, primary_key=True)
     kind = db.Column(db.String(12), default="practice", nullable=False)  # practice | official
     title = db.Column(db.String(160), nullable=False)
@@ -113,6 +141,14 @@ class Event(TimestampMixin, db.Model):
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id"))
     is_published = db.Column(db.Boolean, default=True, nullable=False)
     is_public = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())  # open to guests (e.g. the Thursday English Club)
+    # What kind of event this is (see EVENT_TYPES); drives the category chips and the card picture.
+    event_type = db.Column(db.String(20), default="speaking", nullable=False, server_default="speaking")
+    is_featured = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
+    # Weekly repeats are stored as one Event per date sharing a series_id, so each date keeps its own seats and room.
+    series_id = db.Column(db.String(16), index=True)
+    repeat_days = db.Column(db.String(20))  # local weekdays, Monday=0, e.g. "0,2,4"
+    repeat_until = db.Column(db.Date)
+    template_id = db.Column(db.Integer, db.ForeignKey("event_templates.id", name="fk_events_template", ondelete="SET NULL"), index=True)
     # Book Club discussion: the book (and optionally the part of the reading schedule) it is about
     book_id = db.Column(db.Integer, db.ForeignKey("books.id", name="fk_events_book", ondelete="SET NULL"), index=True)
     book_part_id = db.Column(db.Integer, db.ForeignKey("book_parts.id", name="fk_events_book_part", ondelete="SET NULL"))
@@ -125,6 +161,51 @@ class Event(TimestampMixin, db.Model):
 
     def seats_left(self):
         return max(self.capacity - len(self.rsvps), 0)
+
+    @property
+    def ends_at(self):
+        from datetime import timedelta
+        return self.starts_at + timedelta(minutes=self.duration_minutes or 45)
+
+    def repeat_day_list(self):
+        return [int(d) for d in (self.repeat_days or "").split(",") if d.strip().isdigit()]
+
+
+# Event types shown as category chips. speaking = casual conversation, listening = listen and say it aloud,
+# book_club = read together and pick out vocabulary (also used by the Book Club sessions).
+EVENT_TYPES = ["speaking", "listening", "study", "book_club", "new_member", "coach", "club"]
+
+
+class EventTemplate(TimestampMixin, db.Model):
+    """A short recurring format (e.g. "Casual conversation, 20 min, every day 8 pm") that staff turn into
+    real events a week at a time. Times are in platform time (Riyadh, UTC+3)."""
+    __tablename__ = "event_templates"
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(160), nullable=False)
+    description = db.Column(db.Text)
+    event_type = db.Column(db.String(20), default="speaking", nullable=False)
+    category = db.Column(db.String(40))
+    level = db.Column(db.String(8))
+    local_time = db.Column(db.String(5), nullable=False)  # "20:00", platform time
+    weekdays = db.Column(db.String(20), nullable=False, default="0,1,2,3,4,5,6")  # Monday=0
+    duration_minutes = db.Column(db.Integer, default=20, nullable=False)
+    capacity = db.Column(db.Integer, default=8, nullable=False)
+    host_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_event_templates_host"), nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    host = db.relationship("User")
+
+    def weekday_list(self):
+        return [int(d) for d in (self.weekdays or "").split(",") if d.strip().isdigit()]
+
+
+class SavedEvent(TimestampMixin, db.Model):
+    """A member's bookmark ("save to my events")."""
+    __tablename__ = "event_saves"
+    __table_args__ = (db.UniqueConstraint("event_id", "user_id", name="uq_event_save"),)
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id", name="fk_event_saves_event", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_event_saves_user", ondelete="CASCADE"), nullable=False, index=True)
+    event = db.relationship("Event", backref=db.backref("saves", cascade="all, delete-orphan"))
 
 
 class EventRSVP(TimestampMixin, db.Model):

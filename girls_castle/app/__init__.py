@@ -43,6 +43,8 @@ def create_app(config_class=Config):
     app.jinja_env.globals["decor_for"] = decor_for
     from .admin.nav import admin_menu
     app.jinja_env.globals["admin_menu"] = admin_menu
+    from .events.timing import ev_local
+    app.jinja_env.globals["ev_local"] = ev_local  # an event's UTC time in the member's own time zone
 
     import os
 

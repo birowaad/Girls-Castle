@@ -1,36 +1,118 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import post_button with context %}
-{% from "partials/icons.html" import icon, avatar with context %}
+{% from "partials/icons.html" import icon, avatar, banner_photo with context %}
+{% from "events/_parts.html" import type_icon, save_button, people with context %}
 {% block title %}{{ ev.title }}{% endblock %}
+
+{% macro art() %}{# Castle-style illustration: two calendar cards (a question and a tick) under a gold crown, with a rose sprig. #}
+<svg class="ev-art" width="220" height="130" viewBox="0 0 220 130" aria-hidden="true">
+  <ellipse cx="110" cy="112" rx="92" ry="14" fill="#f8d0c8" opacity=".55"/>
+  <path d="M86 26 L90 8 L99 18 L110 4 L121 18 L130 8 L134 26 Z" fill="#fff5f0" stroke="#c89858" stroke-width="2.6" stroke-linejoin="round"/>
+  <g transform="rotate(-7 58 70)"><rect x="26" y="40" width="64" height="62" rx="10" fill="#fff" stroke="#800008" stroke-width="2.4"/><rect x="26" y="40" width="64" height="16" rx="8" fill="#800008"/><path d="M40 34v12M76 34v12" stroke="#c89858" stroke-width="3" stroke-linecap="round"/><text x="58" y="91" text-anchor="middle" font-size="30" font-weight="800" fill="#800008" font-family="Georgia,serif">?</text></g>
+  <g transform="rotate(7 162 70)"><rect x="130" y="40" width="64" height="62" rx="10" fill="#fff" stroke="#800008" stroke-width="2.4"/><rect x="130" y="40" width="64" height="16" rx="8" fill="#c89858"/><path d="M144 34v12M180 34v12" stroke="#800008" stroke-width="3" stroke-linecap="round"/><path d="M148 78l9 9 19-20" fill="none" stroke="#800008" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <g fill="#a00018"><circle cx="110" cy="62" r="9"/><circle cx="104" cy="56" r="5" fill="#e89888"/><circle cx="116" cy="57" r="5" fill="#e89888"/></g>
+  <path d="M110 70 C110 84 104 94 98 104 M110 84 C116 80 122 82 124 86 M106 92 C100 88 94 90 92 94" fill="none" stroke="#5c7a4a" stroke-width="2.2" stroke-linecap="round"/>
+</svg>{% endmacro %}
+
 {% block content %}
-<section class="section"><div class="container" style="max-width:900px">
-  <a href="{{ url_for('events.index') }}">← {{ t('nav.events') }}</a>
-  <div class="event" style="margin-top:12px;align-items:flex-start">
-    <div class="datetile"><b>{{ ev.starts_at.day }}</b><span>{{ fdate(ev.starts_at).split(' ')[1] }}</span></div>
-    <div style="flex:1;min-width:240px">
-      <span class="chip {% if ev.kind == 'official' %}chip-gold{% endif %}">{{ t('events.kind.' ~ ev.kind) }}</span>{% if ev.is_public %} <span class="chip chip-gold">{{ t('events.public') }}</span>{% endif %}{% if ev.category %} <span class="chip">{{ t('cat.' ~ ev.category) }}</span>{% endif %}{% if ev.level %} <span class="chip">{{ t('level.' ~ ev.level) }}</span>{% endif %}
-      <h1 style="margin:10px 0 4px">{{ ev.title }}</h1>
-      <p class="muted" style="margin:0">{{ fdate(ev.starts_at, True) }} · {{ ev.duration_minutes }} {{ t('events.min') }} · {{ t('events.time_note') }}</p>
-      {% if ev.description %}<p style="white-space:pre-line">{{ ev.description }}</p>{% endif %}
-      <p class="who">{{ avatar(ev.creator.full_name, 30, ev.creator) }} {{ t('events.opened_by') }} {{ ev.creator.full_name }}</p>
+{% set ls = local(ev.starts_at) %}{% set le = local(ev.ends_at) %}
+<section class="section ev-page" style="padding-top:22px" data-tzo="{{ off }}"><div class="container" style="max-width:1100px">
+  <a href="{{ url_for('events.index') }}">{{ '→' if text_dir == 'rtl' else '←' }} {{ t('nav.events') }}</a>
+  <div class="banner damask-soft ev-hero">
+    <div>
+      <p class="ev-hero-meta"><span class="ev-hero-ico">{{ type_icon(ev.event_type) }}</span>{{ t('events.type.' ~ ev.event_type) }} · {{ t('level.' ~ ev.level) if ev.level else t('events.any_level') }}{% if ev.category %} · {{ t('cat.' ~ ev.category) }}{% endif %}</p>
+      <h1 dir="auto">{{ ev.title }}</h1>
+      <p class="ev-hero-chips">{% if ev.is_featured or ev.kind == 'official' %}<span class="chip chip-gold">{{ t('events.featured') }}</span> {% endif %}{% if ev.is_public %}<span class="chip chip-gold">{{ t('events.public') }}</span> {% endif %}{% if ev.series_id %}<span class="chip">{{ t('events.recurring') }}</span>{% endif %}</p>
     </div>
+    {{ banner_photo(type_photo(ev)) }}
   </div>
-  <div class="grid-2" style="margin-top:18px">
-    <div class="panel">
-      <h2>{{ t('events.attendees') }} · {{ ev.rsvps|length }}/{{ ev.capacity }}</h2>
-      <ul class="list">{% for r in ev.rsvps %}<li class="who">{{ avatar(r.user.full_name, 28, r.user) }} {{ r.user.full_name }}</li>{% endfor %}</ul>
+
+  <div class="ev-detail">
+    <div class="ev-main">
+      <a class="ev-host who" href="{{ url_for('member.person', user_id=ev.creator.id) if current_user.is_authenticated else '#' }}">{{ avatar(ev.creator.full_name, 52, ev.creator) }}
+        <span><b dir="auto">{{ ev.creator.full_name }}</b><small class="muted">{{ t('events.host') }} · {{ t('profile.member_since', date=fdate(ev.creator.created_at)) }}</small></span></a>
+      <h2>{{ t('events.about') }}</h2>
+      {% if ev.description %}<p class="ev-desc" dir="auto">{{ ev.description }}</p>{% else %}<p class="muted">{{ t('events.no_description') }}</p>{% endif %}
+      <h2>{{ t('events.how_it_works') }}</h2>
+      <ol class="ev-steps">
+        <li>{{ t('events.step1') }}</li>
+        <li>{{ t('events.step2') }}</li>
+        <li>{{ t('events.step3') }}</li>
+      </ol>
     </div>
-    <div class="panel" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start">
-      {% if current_user.is_authenticated %}
-        {% if not ev.is_public and not current_user.has_full_access %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary btn-sm" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
-        {% elif ev.created_by_id != current_user.id %}{{ post_button(url_for('events.rsvp', event_id=ev.id), t('events.cancel') if going else t('events.join'), 'btn btn-outline' if going else 'btn btn-primary') }}{% endif %}
-        {% if ev.room and (going or is_owner) %}
-          {% if room_open %}<a class="btn btn-primary" href="{{ url_for('practice.room', room_id=ev.room.id) }}">{{ icon('mic') }} {{ t('events.enter_room') }}</a>
-          {% else %}<p class="muted">{{ t('events.room_opens') }}</p>{% endif %}
+
+    <aside class="ev-side" aria-labelledby="ev-side-h">
+      {% if going and not ended %}<p class="ev-going-band">✓ {{ t('events.you_are_going') }}</p>{% endif %}
+      <h2 id="ev-side-h">{{ t('events.type.' ~ ev.event_type) }}</h2>
+      <dl class="ev-facts">
+        <div><dt>{{ t('events.date') }}</dt><dd>{{ fday(ls.date()) }}</dd></div>
+        {% if ev.series_id %}<div><dt>{{ t('events.repeats') }}</dt><dd>{% set ds = ev.repeat_day_list() %}{% if ds|length == 7 %}{{ t('events.daily') }}{% else %}{{ t('events.weekly_on') }} {% for d in ds %}{{ t('day.' ~ d) }}{{ t('events.list_sep') if not loop.last }}{% endfor %}{% endif %}{% if ev.repeat_until %} {{ t('events.until', date=fdate(ev.repeat_until)) }}{% endif %}</dd></div>{% endif %}
+        <div><dt>{{ t('events.time') }}</dt><dd>{{ ftime(ls) }} <small>({{ tz_label }})</small></dd></div>
+        <div><dt>{{ t('events.duration') }}</dt><dd>{{ ev.duration_minutes }} {{ t('events.min') }}</dd></div>
+        <div><dt>{{ t('events.participants') }}<small class="ev-cap">{{ t('events.seats_left', n=ev.seats_left()) if ev.seats_left() else t('events.is_full') }}</small></dt>
+          <dd>{{ people(attendees, 3) }}
+          {% if attendees %}<details class="ev-all"><summary>{{ t('events.show_all') }}</summary><ul class="list">{% for u in attendees %}<li class="who">{{ avatar(u.full_name, 26, u) }} <span dir="auto">{{ u.full_name }}</span>{% if u.id == ev.created_by_id %} <small class="muted">· {{ t('events.host') }}</small>{% endif %}</li>{% endfor %}</ul></details>{% endif %}</dd></div>
+      </dl>
+
+      <div class="ev-actions">
+      {% if ended %}<p class="muted">{{ t('events.ended') }}</p>
+      {% elif current_user.is_authenticated %}
+        {% if not ev.is_public and not current_user.has_full_access %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
+        {% elif going %}
+          {% if ev.room %}{% if room_open %}<a class="btn btn-primary" href="{{ url_for('practice.room', room_id=ev.room.id) }}">{{ icon('mic') }} {{ t('events.enter_room') }}</a>{% else %}<p class="muted ev-small">{{ t('events.room_opens') }}</p>{% endif %}{% endif %}
+          <button class="btn btn-outline" type="button" data-open="add-calendar" hidden>{{ icon('calendar') }} {{ t('events.add_calendar') }}</button>
+          <noscript><p class="ev-cal-links"><a href="{{ cal.google }}" rel="noopener" target="_blank">Google</a> · <a href="{{ cal.ics }}">Apple / Outlook (.ics)</a></p></noscript>
+          {% if ev.created_by_id != current_user.id %}
+          <form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}" data-confirm-cancel="{{ t('events.cancel_confirm') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel">
+            <button class="ev-cancel" type="submit">{{ t('events.cancel_booking') }}</button>
+          </form>{% endif %}
+        {% elif ev.seats_left() <= 0 %}<p class="flash flash-info">{{ t('events.full') }}</p>
+        {% else %}
+          <form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}" id="rsvp-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="join">
+            <button class="btn btn-primary ev-attend" type="submit" data-confirm="rsvp-confirm">{{ t('events.will_attend') }}</button>
+          </form>
         {% endif %}
-        {% if is_owner %}{{ post_button(url_for('events.delete', event_id=ev.id), t('events.delete'), 'btn btn-ghost') }}{% endif %}
-      {% else %}<a class="btn btn-primary" href="{{ url_for('auth.login', next=request.path) }}">{{ t('nav.login') }}</a>{% endif %}
-    </div>
+        {{ save_button(ev, saved, request.path, True) }}
+      {% else %}<a class="btn btn-primary" href="{{ url_for('auth.login', next=request.path) }}">{{ t('events.login_to_attend') }}</a>{% endif %}
+        <a class="btn btn-outline" href="{{ share_url }}" data-share data-title="{{ ev.title }}" data-copied="{{ t('events.link_copied') }}">{{ t('events.share') }}</a>
+        {% if current_user.is_authenticated and current_user.is_staff %}{{ post_button(url_for('events.feature', event_id=ev.id), t('events.unfeature') if ev.is_featured else t('events.make_featured'), 'btn btn-ghost') }}{% endif %}
+        {% if is_owner %}
+          <form method="post" action="{{ url_for('events.delete', event_id=ev.id) }}" data-confirm-cancel="{{ t('events.delete_confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost" type="submit">{{ t('events.delete') }}</button></form>
+          {% if series_left > 1 %}<form method="post" action="{{ url_for('events.delete', event_id=ev.id) }}" data-confirm-cancel="{{ t('events.delete_confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="scope" value="series"><button class="btn btn-ghost" type="submit">{{ t('events.delete_series', n=series_left) }}</button></form>{% endif %}
+        {% endif %}
+      </div>
+    </aside>
   </div>
 </div></section>
+
+{# "Are you sure?" — opens before booking when JavaScript is on; without it the button books directly. #}
+<dialog class="ev-dialog" id="rsvp-confirm" aria-labelledby="rsvp-confirm-h">
+  <form method="dialog" class="ev-dialog-x"><button type="submit" aria-label="{{ t('common.close') }}">×</button></form>
+  {{ art() }}
+  <h2 id="rsvp-confirm-h" class="ev-script">{{ t('events.sure_title') }}</h2>
+  <p>{{ t('events.sure_1') }}</p>
+  <p>{{ t('events.sure_2', name=ev.creator.full_name) }}</p>
+  <p class="muted">{{ t('events.sure_3') }}</p>
+  <div class="ev-dialog-btns">
+    <form method="dialog"><button class="btn btn-outline" type="submit">{{ t('events.not_sure') }}</button></form>
+    <button class="btn btn-primary" type="submit" form="rsvp-form" data-confirmed>{{ t('events.will_be_there') }}</button>
+  </div>
+</dialog>
+
+{% if going %}
+<dialog class="ev-dialog" id="add-calendar" aria-labelledby="add-calendar-h" {% if show_calendar %}data-autoopen{% endif %}>
+  <form method="dialog" class="ev-dialog-x"><button type="submit" aria-label="{{ t('common.close') }}">×</button></form>
+  {{ art() }}
+  <h2 id="add-calendar-h" class="ev-script">{{ t('events.cal_title') }}</h2>
+  <p class="muted">{{ t('events.cal_text') }}</p>
+  <ul class="ev-cal">
+    <li><a href="{{ cal.google }}" target="_blank" rel="noopener"><span class="ev-cal-ico">{{ icon('calendar') }}</span>Google</a></li>
+    <li><a href="{{ cal.ics }}"><span class="ev-cal-ico">{{ icon('calendar') }}</span>Apple</a></li>
+    <li><a href="{{ cal.outlook }}" target="_blank" rel="noopener"><span class="ev-cal-ico">{{ icon('calendar') }}</span>Outlook</a></li>
+  </ul>
+  <form method="dialog"><button class="btn btn-outline" type="submit">{{ t('events.no_thanks') }}</button></form>
+</dialog>
+{% endif %}
 {% endblock %}
