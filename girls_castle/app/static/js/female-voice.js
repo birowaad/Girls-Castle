@@ -27,14 +27,30 @@
     return sorted()[0] || null;
   }
 
+  // Arabic text (posts, lessons, the companion's answers) is read with an Arabic voice, female when the device has one.
+  var AR_FEMALE = /(female|woman|hoda|salma|zariyah|laila|layla|mariam|maryam|amira|amina|fatima|rana|hala|nour|noura|sana|lana|ar-xa-x-(arc|arz))/i;
+  var AR_MALE = /(\bmale\b|naayf|tarik|hamed|maged|majed|shakir|fahed|omar|ar-xa-x-(ard|are))/i;
+  function arabicVoice() {
+    var all = speechSynthesis.getVoices().filter(function (v) { return /^ar([-_]|$)/i.test(v.lang); });
+    all.sort(function (a, b) {
+      var sa = (AR_FEMALE.test(a.name) ? 100 : 0) - (AR_MALE.test(a.name.replace(/female/i, "")) ? 100 : 0) + (/natural|neural|online/i.test(a.name) ? 5 : 0);
+      var sb = (AR_FEMALE.test(b.name) ? 100 : 0) - (AR_MALE.test(b.name.replace(/female/i, "")) ? 100 : 0) + (/natural|neural|online/i.test(b.name) ? 5 : 0);
+      return sb - sa;
+    });
+    return all[0] || null;
+  }
+  function isArabic(text) { var ar = (text.match(/[\u0600-\u06FF]/g) || []).length; return ar > text.replace(/\s/g, "").length * 0.3; }
+
   function speak(text, opts) {
     opts = opts || {};
-    var u = new SpeechSynthesisUtterance(text), v = chosen();
-    u.lang = v ? v.lang : "en-US";
+    var arabic = opts.lang ? /^ar/i.test(opts.lang) : isArabic(text);
+    var u = new SpeechSynthesisUtterance(text), v = arabic ? arabicVoice() : chosen();
+    u.lang = v ? v.lang : (arabic ? "ar-SA" : "en-US");
     if (v) u.voice = v;
-    u.rate = opts.rate || 0.95;
+    u.rate = opts.rate || (window.castleA11y ? 1 : 0.95);
     // No recognisably female voice on this device: raise the pitch a little so it sounds softer.
-    u.pitch = v && isFemale(v) ? 1 : 1.2;
+    var female = v && (arabic ? AR_FEMALE.test(v.name) && !AR_MALE.test(v.name.replace(/female/i, "")) : isFemale(v));
+    u.pitch = female ? 1 : 1.2;
     if (opts.onend) u.onend = opts.onend;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
     return u;
@@ -67,5 +83,5 @@
   document.addEventListener("DOMContentLoaded", fillPickers);
   setTimeout(fillPickers, 800);  // some phones load voices late without firing the event
 
-  window.CastleVoice = { speak: speak, isFemale: isFemale, current: chosen };
+  window.CastleVoice = { speak: speak, isFemale: isFemale, current: chosen, stop: function () { speechSynthesis.cancel(); } };
 })();

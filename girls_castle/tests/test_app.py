@@ -86,7 +86,9 @@ def test_attendance_awards_first_session(app, client, data):
     r = client.post(f"/admin/sessions/{data['session']}/attendance", data={f"status_{data['member']}": "present"})
     assert r.status_code == 302
     assert Attendance.query.filter_by(user_id=data["member"]).count() == 1
-    assert MemberAchievement.query.filter_by(user_id=data["member"]).count() == 1
+    codes = {ma.achievement.code for ma in MemberAchievement.query.filter_by(user_id=data["member"])}
+    assert "first_session" in codes
+    assert "speaking_hour_1" in codes   # a 60-minute live session is her first hour of practice
 
 
 def test_dashboard_uses_real_data(app, client, data):

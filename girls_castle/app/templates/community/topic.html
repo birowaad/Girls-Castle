@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import field, post_button with context %}
+{% from "partials/macros.html" import field, post_button, member_title, read_aloud with context %}
 {% from "partials/icons.html" import avatar with context %}
 {% block title %}{{ tr(topic, 'title') }}{% endblock %}
 {% block content %}
@@ -14,8 +14,9 @@
   {% else %}<p class="card"><a href="{{ url_for('auth.login', next=request.path) }}">{{ t('nav.login') }}</a> {{ t('community.login_to_post') }}</p>{% endif %}
   {% for p in posts %}
   <article class="post" id="post-{{ p.id }}">
-    <div class="post-meta who">{{ avatar(p.author.full_name, 34, p.author) }}<span><strong>{{ p.author.full_name }}</strong> · {{ fdate(p.created_at) }}</span></div>
-    <p style="white-space:pre-line">{{ p.body }}</p>
+    <div class="post-meta who">{{ avatar(p.author.full_name, 34, p.author) }}<span><strong>{{ p.author.full_name }}</strong> {{ member_title(p.author, 'm-title-sm') }} · {{ fdate(p.created_at) }}</span></div>
+    <p style="white-space:pre-line" dir="auto" id="post-body-{{ p.id }}">{{ p.body }}</p>
+    {{ read_aloud('#post-body-' ~ p.id) }}
     {% set counts = p.reaction_counts() %}
     <div class="reactions">
       {% for r in reactions %}

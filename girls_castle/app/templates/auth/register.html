@@ -42,6 +42,7 @@
       {{ field(form.adult) }}
       {{ field(form.woman) }}
       {{ field(form.guidelines) }}
+      {{ field(form.a11y_mode) }}<p class="muted" style="margin-top:-6px">{{ t('a11y.mode_help') }}</p>
       <p class="muted"><a href="{{ url_for('main.guidelines') }}" target="_blank" rel="noopener">{{ t('nav.guidelines') }}</a></p>
       {% if human_check_on %}
       {# Left empty by people; many bots fill every box. Hidden from eyes and screen readers. #}

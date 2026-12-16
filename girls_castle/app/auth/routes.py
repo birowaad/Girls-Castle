@@ -37,6 +37,8 @@ def register():
     form.program_interest.choices = _program_choices()
     if request.method == "GET" and request.args.get("program"):
         form.program_interest.data = request.args.get("program", type=int)
+    if request.method == "GET" and request.cookies.get("gc_a11y") == "1":
+        form.a11y_mode.data = True
     human_error = False
     if request.method == "POST":
         human_ok = human_check.verify(request.form, request.remote_addr)
@@ -56,7 +58,8 @@ def register():
             user.profile = MemberProfile(
                 country=form.country.data, english_level=form.english_level.data,
                 learning_goals=",".join(form.goals.data or []),
-                program_interest_id=form.program_interest.data or None, accepted_guidelines=True)
+                program_interest_id=form.program_interest.data or None, accepted_guidelines=True,
+            a11y_mode=bool(form.a11y_mode.data))
             db.session.add(user)
             db.session.flush()
             notify(user.id, "notif.trial_started", "/membership")
@@ -187,6 +190,7 @@ def google_complete():
     if request.method == "GET":
         form.full_name.data = form.full_name.data or pending.get("name")
         form.preferred_language.data = get_locale()
+        form.a11y_mode.data = request.cookies.get("gc_a11y") == "1"
     if form.validate_on_submit():
         if User.query.filter((User.email == pending["email"]) | (User.google_sub == pending["sub"])).first():
             session.pop("g_pending", None)
@@ -201,7 +205,8 @@ def google_complete():
         user.profile = MemberProfile(
             country=form.country.data, english_level=form.english_level.data,
             learning_goals=",".join(form.goals.data or []),
-            program_interest_id=form.program_interest.data or None, accepted_guidelines=True)
+            program_interest_id=form.program_interest.data or None, accepted_guidelines=True,
+            a11y_mode=bool(form.a11y_mode.data))
         db.session.add(user)
         db.session.flush()
         notify(user.id, "notif.trial_started", "/membership")
@@ -283,6 +288,8 @@ def profile():
         form.occupation.data = user.profile.occupation
         form.city.data = user.profile.city
         form.open_to_partners.data = user.profile.open_to_partners
+        form.weekly_goal_minutes.data = user.profile.weekly_goal_minutes or 60
+        form.a11y_mode.data = user.profile.a11y_mode
     if form.validate_on_submit():
         user.full_name = form.full_name.data.strip()
         user.preferred_language = form.preferred_language.data
@@ -295,6 +302,8 @@ def profile():
         p.occupation = (form.occupation.data or "").strip() or None
         p.city = (form.city.data or "").strip() or None
         p.open_to_partners = bool(form.open_to_partners.data)
+        p.weekly_goal_minutes = form.weekly_goal_minutes.data or 60
+        p.a11y_mode = bool(form.a11y_mode.data)
         db.session.commit()
         session["lang"] = user.preferred_language
         flash(t("flash.saved"), "success")

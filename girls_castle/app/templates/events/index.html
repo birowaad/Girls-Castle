@@ -11,6 +11,7 @@
         <a href="{{ url_for('events.index', kind='practice') }}" {% if kind == 'practice' %}aria-current="true"{% endif %}>{{ t('events.kind.practice') }}</a>
         <a href="{{ url_for('events.index', kind='official') }}" {% if kind == 'official' %}aria-current="true"{% endif %}>{{ t('events.kind.official') }}</a>
       </nav>
+      <h2 class="sr-only">{{ t('events.title') }}</h2>
       {% for ev in events %}
       <article class="event">
         <div class="datetile"><b>{{ ev.starts_at.day }}</b><span>{{ fdate(ev.starts_at).split(' ')[1] }}</span></div>

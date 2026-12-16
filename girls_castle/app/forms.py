@@ -33,6 +33,7 @@ class RegisterForm(FlaskForm):
     adult = BooleanField("auth.adult", validators=[DataRequired(message="v.adult")])
     woman = BooleanField("auth.confirm_woman", validators=[DataRequired(message="v.woman")])
     guidelines = BooleanField("auth.accept_guidelines", validators=[DataRequired(message="v.guidelines")])
+    a11y_mode = BooleanField("a11y.mode_label")
 
 
 class GoogleCompleteForm(FlaskForm):
@@ -47,6 +48,7 @@ class GoogleCompleteForm(FlaskForm):
     adult = BooleanField("auth.adult", validators=[DataRequired(message="v.adult")])
     woman = BooleanField("auth.confirm_woman", validators=[DataRequired(message="v.woman")])
     guidelines = BooleanField("auth.accept_guidelines", validators=[DataRequired(message="v.guidelines")])
+    a11y_mode = BooleanField("a11y.mode_label")
 
 
 class LoginForm(FlaskForm):
@@ -75,6 +77,9 @@ class ProfileForm(FlaskForm):
     occupation = StringField("profile.occupation", validators=[Optional(), Length(max=80, message="v.length")])
     city = StringField("profile.city", validators=[Optional(), Length(max=80, message="v.length")])
     open_to_partners = BooleanField("profile.open_partners")
+    weekly_goal_minutes = SelectField("journey.goal_label", coerce=int, default=60,
+                                      choices=[(m, f"journey.goal_{m}") for m in (30, 60, 90, 120, 180, 300)])
+    a11y_mode = BooleanField("a11y.mode_label")
 
 
 class PostForm(FlaskForm):

@@ -1,0 +1,86 @@
+"""What the companion knows about the platform. Keep this in step with the site when pages move.
+
+PAGES: path -> (Arabic label, English label). Only these paths can appear as buttons under her answers.
+FAQ: used when no AI key is set (or the AI is unreachable): keywords -> answer + pages.
+"""
+
+PAGES = {
+    "/start": ("ابدئي من هنا", "Start here"),
+    "/placement/": ("اختبار تحديد المستوى", "Placement test"),
+    "/events/": ("الفعاليات ونادي الخميس", "Events & Thursday club"),
+    "/practice/": ("غرف المحادثة الصوتية", "Voice practice rooms"),
+    "/programs/": ("الدورات", "Courses"),
+    "/coach/": ("مدرّبة المحادثة", "Speaking coach"),
+    "/stories": ("مكتبة القصص", "Story library"),
+    "/community/": ("المجتمع", "Community"),
+    "/my-castle/": ("قلعتي", "My Castle"),
+    "/my-castle/founding": ("رابط العضوية المؤسِّسة", "Founding-member link"),
+    "/my-castle/members": ("العضوات", "Members"),
+    "/membership": ("العضوية والاشتراك", "Membership"),
+    "/auth/profile": ("إعدادات حسابي", "My settings"),
+    "/auth/register": ("إنشاء حساب", "Create an account"),
+    "/auth/login": ("تسجيل الدخول", "Sign in"),
+    "/how-it-works": ("كيف تعمل المنصة", "How it works"),
+    "/guidelines": ("إرشادات المجتمع", "Community guidelines"),
+}
+
+GUIDE = """Girls' Castle is a women-only community for practising spoken English, with courses by Miss Ibtihal.
+Pages (use these exact paths in "links"):
+- /start : first steps for a new member.
+- /auth/register : create an account (free 7-day trial with full access). /auth/login : sign in (email or Google).
+- /placement/ : placement test, done with the microphone only (she records short spoken answers; an automatic estimate first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
+- /events/ : scheduled practice discussions and official events, including the Thursday English Club (open to guests). Press "I'll join" (RSVP) on an event; the voice room opens 15 minutes before the start. Reminders can come by Telegram.
+- /practice/ : voice practice rooms: audio only, no camera. Open a room or enter one, press "Join voice", allow the microphone; mute/unmute button; text chat beside it. Time spent talking with others counts towards her practice time and badges.
+- /programs/ : courses. Each course has lessons (videos, voice notes, PDFs with a readable text version) and live sessions; finishing a course gives a certificate.
+- /coach/ : the speaking coach: a daily speaking challenge, she writes or speaks, the coach answers with one tip. Builds a daily streak.
+- /stories : graded short stories (A1-B2) with a read-aloud button and glossary.
+- /community/ : discussion topics; she can post, comment and react.
+- /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.
+- /my-castle/members : find other members and add friends / speaking partners.
+- /my-castle/founding : founding-member offer (until {founding_until}): she shares her personal link; when {visits} different people open it she becomes a founding member: about 6 months of full access, a permanent gold «مؤسِّسة» (Founder) title, a lifelong {discount}% discount and a line on her certificates.
+- /membership : plans and prices; payment is arranged with the team, then an admin activates the plan.
+- /auth/profile : settings: name, language, Telegram reminders, weekly practice goal, accessibility mode.
+Accessibility mode (button with the person icon at the top of every page, or in settings): larger text, high contrast, no motion, read-aloud buttons with a female voice, and the text version of PDFs opened by default. Screen readers are supported.
+Titles (ranks) grow with time in the castle and contribution: قادمة جديدة (Newcomer), ساكنة القلعة (Castle Resident), صوت القلعة (Voice of the Castle), فارسة الكلمة (Knight of the Word), أميرة القلعة (Castle Princess), ملكة القلعة (Castle Queen).
+Badges: first session, 5 and 10 sessions/events, 5 community posts or comments, 10 learning activities, 1 / 10 / 50 practice hours, founding member, and speaking confidence (given by a trainer).
+Contact for anything you cannot solve: the team through the Telegram channel linked at the bottom of every page."""
+
+# (keywords, answer ar, answer en, pages)
+FAQ = [
+    (("مستوى", "مستواي", "اختبار", "تحديد", "placement", "level", "test"),
+     "اختبار تحديد المستوى يكون بالميكروفون فقط: تسجّلين إجابات قصيرة بصوتك، ثم تستمع مدرّبة وتؤكّد مستواك. اسمحي للمتصفح باستخدام الميكروفون عندما يسألك.",
+     "The placement test uses only your microphone: you record short spoken answers, then a trainer listens and confirms your level. Allow the microphone when the browser asks.",
+     ["/placement/"]),
+    (("جلسة", "جلسات", "انضم", "أنضم", "فعالية", "فعاليات", "الخميس", "نادي", "event", "session", "join", "club", "thursday"),
+     "من صفحة الفعاليات اختاري الفعالية واضغطي «سأحضر». تفتح الغرفة الصوتية قبل البداية بـ15 دقيقة، ادخليها واضغطي «انضمّي للصوت» واسمحي بالميكروفون.",
+     "On the Events page pick an event and press RSVP. The voice room opens 15 minutes before it starts: enter, press “Join voice” and allow the microphone.",
+     ["/events/", "/practice/"]),
+    (("غرفة", "صوت", "ميكروفون", "مايك", "كتم", "room", "voice", "mic", "microphone", "mute"),
+     "في غرف المحادثة: ادخلي الغرفة، اضغطي «انضمّي للصوت» واسمحي للمتصفح بالميكروفون. زر الكتم يوقف صوتك مؤقتًا. إن لم يُسمع صوتك جرّبي إعادة تحميل الصفحة أو شبكة أقوى.",
+     "In a practice room press “Join voice” and allow the microphone. The mute button pauses your voice. If nobody hears you, reload the page or try a stronger connection.",
+     ["/practice/"]),
+    (("مؤسس", "مؤسِّسة", "مؤسسة", "رابط", "مشاركة", "founding", "founder", "link", "share"),
+     "عرض العضوية المؤسِّسة: شاركي رابطك الخاص، وعندما يفتحه عدد من الأشخاص المختلفين تصبحين عضوة مؤسِّسة: أشهر من الوصول الكامل، ولقب «مؤسِّسة» الذهبي للأبد، وخصم دائم.",
+     "Founding-member offer: share your personal link; when enough different people open it you become a founding member: months of full access, the gold Founder title for good, and a lifelong discount.",
+     ["/my-castle/founding"]),
+    (("دورة", "دورات", "درس", "دروس", "كورس", "course", "lesson", "program"),
+     "الدورات في صفحة الدورات، وكل دورة فيها دروس (فيديو، تسجيلات صوتية، ملفات PDF مع نسخة نصية) وجلسات مباشرة، وتحصلين على شهادة عند إكمالها.",
+     "Courses are on the Courses page. Each has lessons (video, voice notes, PDFs with a text version) and live sessions, and a certificate at the end.",
+     ["/programs/"]),
+    (("اشتراك", "عضوية", "سعر", "أسعار", "دفع", "تجربة", "membership", "price", "pay", "trial", "plan"),
+     "عند التسجيل تحصلين على تجربة مجانية 7 أيام بوصول كامل. الأسعار في صفحة العضوية، والدفع يتم بالتنسيق مع الفريق ثم تُفعَّل خطتك.",
+     "New accounts get a free 7-day trial with full access. Prices are on the Membership page; payment is arranged with the team, then your plan is activated.",
+     ["/membership"]),
+    (("وصول", "كفيفة", "نظر", "قارئ", "تكبير", "تباين", "accessib", "blind", "screen reader", "contrast", "larger"),
+     "وضع الوصول من زر الشخص أعلى كل صفحة أو من إعداداتك: خط أكبر، تباين عالٍ، بلا حركة، وأزرار «استمعي» بصوت أنثوي، والنسخة النصية للملفات مفتوحة دائمًا.",
+     "Accessibility mode (person button at the top of every page, or in your settings): larger text, high contrast, no motion, read-aloud buttons with a female voice, and file text versions always open.",
+     ["/auth/profile"]),
+    (("شارة", "شارات", "لقب", "رتبة", "وقت", "ساعات", "badge", "title", "rank", "hours", "time"),
+     "تجدين وقت تدريبك (هذا الأسبوع، هذا الشهر، المجموع) وهدفك الأسبوعي وشاراتك ولقبك في «قلعتي». كل شارة فيها شرح لطريقة الحصول عليها وشريط تقدّم.",
+     "Your practice time (week, month, total), weekly goal, badges and title are in My Castle. Every badge shows how to earn it and a progress bar.",
+     ["/my-castle/"]),
+    (("مدربة", "تحدي", "تحدّي", "coach", "challenge", "streak"),
+     "مدرّبة المحادثة تعطيك تحدّيًا يوميًا: اكتبي أو تكلّمي بالإنجليزية وستردّ عليك بنصيحة واحدة لطيفة، ويكبر عدد أيامك المتتالية.",
+     "The speaking coach gives you a daily challenge: write or speak in English and it answers with one gentle tip, and your daily streak grows.",
+     ["/coach/"]),
+]

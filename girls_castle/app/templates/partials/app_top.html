@@ -14,9 +14,10 @@
   </form>
   <div class="app-tools">
     <a class="app-streak" href="{{ url_for('coach.page') }}" title="{{ t('shell.streak_help') }}">{{ icon('flame') }} <b>{{ shell.streak }}</b> <span class="streak-word">{{ t('shell.days') }}</span></a>
+    {% include "partials/a11y_toggle.html" %}
     <a class="app-lang" href="{{ url_for('main.set_language', code='en' if lang == 'ar' else 'ar') }}" lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ 'EN' if lang == 'ar' else 'ع' }}</a>
     <details class="app-pop">
-      <summary class="app-bell" aria-label="{{ t('shell.notifications') }}">{{ icon('bell') }}{% if shell.unread %}<em class="app-badge">{{ shell.unread if shell.unread < 10 else '9+' }}</em>{% endif %}</summary>
+      <summary class="app-bell">{{ icon('bell') }}<span class="sr-only">{{ t('shell.notifications') }}</span>{% if shell.unread %}<em class="app-badge">{{ shell.unread if shell.unread < 10 else '9+' }}</em><span class="sr-only"> {{ t('a11y.unread') }}</span>{% endif %}</summary>
       <div class="app-pop-body">
         <div class="row"><strong>{{ t('shell.notifications') }}</strong>
           {% if shell.unread %}<form method="post" action="{{ url_for('member.read_notifications') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost" type="submit">{{ t('shell.mark_read') }}</button></form>{% endif %}</div>
@@ -25,7 +26,7 @@
       </div>
     </details>
     <details class="app-pop app-me">
-      <summary aria-label="{{ t('auth.profile') }}">{{ avatar(current_user.full_name, 42, current_user) }}</summary>
+      <summary>{{ avatar(current_user.full_name, 42, current_user) }}<span class="sr-only">{{ t('auth.profile') }}</span></summary>
       <div class="app-pop-body">
         <p style="margin:0"><strong>{{ current_user.full_name }}</strong></p>
         <ul>

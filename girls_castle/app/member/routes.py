@@ -14,9 +14,12 @@ bp = Blueprint("member", __name__)
 @bp.route("/")
 @login_required
 def dashboard():
-    check_achievements(current_user)
+    from ..journey import refresh, practice_time, badge_progress, next_badge, rank_for, shows_rank
+    contrib = refresh(current_user)
     db.session.commit()
     stats = member_stats(current_user)
+    journey = {"time": practice_time(current_user), "next_badge": next_badge(badge_progress(current_user, contrib)),
+               "rank": rank_for(contrib) if shows_rank(current_user) else None}
     from datetime import datetime
     from ..models import Program
     level = current_user.profile.english_level if current_user.profile else "A1-A2"
@@ -50,7 +53,8 @@ def dashboard():
     return render_template("member/dashboard.html", s=stats, progress_form=ProgressForm(), confirm=ConfirmForm(),
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
-                           can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user))
+                           can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
+                           d=journey, u=current_user)
 
 
 def _founding_card(user):
@@ -230,16 +234,9 @@ def directory():
                            friends_n=len(friends), confirm=ConfirmForm())
 
 
-BADGE_ORDER = ["founding_member", "first_session", "active_participant", "consistency_champion", "discussion_contributor",
-               "learning_milestone", "speaking_confidence"]
-BADGE_TARGET = {"first_session": ("attended", 1), "active_participant": ("attended", 5), "consistency_champion": ("attended", 10),
-                "discussion_contributor": ("talk", 5), "learning_milestone": ("activities", 10)}
-
-
 def _profile_data(user, private):
     """Everything the profile page shows. `private` = she is looking at her own profile (or staff)."""
-    from ..models import (Attendance, Session, Event, EventRSVP, Post, Comment, ProgressRecord, Achievement,
-                          MemberAchievement, PlacementAttempt)
+    from ..models import Attendance, Session, Event, EventRSVP, Post, PlacementAttempt
     from ..models.base import utcnow
     from ..services import PRESENT
     now = utcnow()
@@ -252,23 +249,11 @@ def _profile_data(user, private):
     hosted_past = [e for e in hosted if e.starts_at <= now and e not in joined]
     posts = Post.query.filter_by(author_id=user.id).order_by(Post.created_at.desc()).all()
     events = joined + hosted_past
-    minutes = sum(x.duration_minutes or 60 for x in sessions) + sum(x.duration_minutes or 45 for x in events)
-    stats = {"attended": len(sessions), "talk": len(posts) + Comment.query.filter_by(author_id=user.id).count(),
-             "activities": ProgressRecord.query.filter_by(user_id=user.id).count()}
-    owned = {ma.achievement.code: ma for ma in MemberAchievement.query.filter_by(user_id=user.id)}
-    all_ach = {a.code: a for a in Achievement.query.all()}
-    badges = []
-    for code in BADGE_ORDER + [c for c in all_ach if c not in BADGE_ORDER]:
-        a = all_ach.get(code)
-        if not a:
-            continue
-        if code == "founding_member" and not owned.get(code):
-            from ..founding import is_open
-            if not is_open():
-                continue      # the launch offer is over: nothing left to earn here
-        tgt = BADGE_TARGET.get(code)
-        badges.append({"code": code, "a": a, "earned": owned.get(code),
-                       "have": min(stats[tgt[0]], tgt[1]) if tgt else None, "need": tgt[1] if tgt else None})
+    from ..journey import contribution, badge_progress, rank_for, practice_time, next_badge, shows_rank
+    stats = contribution(user)
+    minutes = stats["minutes"]   # live sessions, events and real voice-room time
+    badges = badge_progress(user, stats)
+    owned = [b for b in badges if b["earned"]]
     pr = user.profile
     checks = [bool(pr.avatar), bool(pr.bio), bool(pr.country), bool(pr.city), bool(pr.occupation),
               bool(pr.learning_goals), bool(pr.telegram_username or pr.telegram_chat_id),
@@ -280,8 +265,11 @@ def _profile_data(user, private):
         confirmed = (PlacementAttempt.query.filter_by(user_id=user.id, status="confirmed")
                      .order_by(PlacementAttempt.reviewed_at.desc()).first())
         speaking = {"latest": attempt, "confirmed": confirmed}
+    time = practice_time(user) if private else None
+    rank = rank_for(stats) if shows_rank(user) else None
     return {"sessions": sessions, "events": events, "hosted": hosted, "posts": posts, "minutes": minutes,
             "total": len(sessions) + len(events), "badges": badges, "earned_n": len(owned),
+            "time": time, "rank": rank, "next_badge": next_badge(badges) if private else None,
             "complete": round(100 * sum(checks) / len(checks)), "speaking": speaking}
 
 
@@ -306,7 +294,10 @@ def person(user_id):
     private = state == "self" or current_user.has_role("super_admin", "admin", "trainer")
     if state == "self":
         check_achievements(current_user)
-        db.session.commit()
+    else:
+        from ..journey import update_rank
+        update_rank(user)
+    db.session.commit()
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
                            together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private)
 

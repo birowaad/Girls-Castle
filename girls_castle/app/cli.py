@@ -9,15 +9,30 @@ from .models import (Role, User, MemberProfile, Instructor, Program, Batch, Enro
                      DiscussionTopic, Post, Comment, LearningResource, Achievement, ROLE_NAMES, SUPER_ADMIN, TRAINER, MEMBER)
 from .models.base import utcnow
 
+# (code, name en, name ar, how to earn it en, how to earn it ar). Texts are refreshed on every deploy (flask init-roles).
 ACHIEVEMENTS = [
-    ("first_session", "First Session", "أول جلسة", "Attended your first live session.", "حضرتِ أول جلسة مباشرة."),
-    ("active_participant", "Active Participant", "مشاركة فعّالة", "Attended 5 sessions.", "حضرتِ 5 جلسات."),
-    ("speaking_confidence", "Speaking Confidence", "ثقة في الحديث", "Awarded by your trainer for confident speaking.", "تمنحها المدرّبة عند الحديث بثقة."),
-    ("consistency_champion", "Consistency Champion", "بطلة الاستمرارية", "Attended 10 sessions.", "حضرتِ 10 جلسات."),
-    ("discussion_contributor", "Discussion Contributor", "مساهِمة في النقاش", "5 posts or comments in the community.", "5 مشاركات أو تعليقات في المجتمع."),
-    ("learning_milestone", "Learning Milestone", "إنجاز تعليمي", "Logged 10 learning activities.", "سجّلتِ 10 أنشطة تعليمية."),
-    ("founding_member", "Founding Member", "عضوة مؤسِّسة", "Helped launch Girls' Castle by sharing it in its first weeks.",
-     "ساهمت في إطلاق القلعة بمشاركتها في أسابيعها الأولى."),
+    ("first_session", "First Session", "أول جلسة", "Take part in your first live session or castle event.",
+     "شاركي في أول جلسة مباشرة أو فعالية في القلعة."),
+    ("active_participant", "Active Participant", "مشاركة فعّالة", "Take part in 5 live sessions or events.",
+     "شاركي في 5 جلسات مباشرة أو فعاليات."),
+    ("speaking_confidence", "Speaking Confidence", "ثقة في الحديث", "Given by your trainer when you speak with confidence.",
+     "تمنحها المدرّبة عندما تتحدّثين بثقة."),
+    ("consistency_champion", "Consistency Champion", "بطلة الاستمرارية", "Take part in 10 live sessions or events.",
+     "شاركي في 10 جلسات مباشرة أو فعاليات."),
+    ("discussion_contributor", "Discussion Contributor", "مساهِمة في النقاش", "Write 5 posts or comments in the community.",
+     "اكتبي 5 مشاركات أو تعليقات في المجتمع."),
+    ("learning_milestone", "Learning Milestone", "إنجاز تعليمي",
+     "Complete 10 learning activities (daily coach challenges and logged practice).",
+     "أكملي 10 أنشطة تعليمية (تحديات المدرّبة اليومية والتدريب الذي تسجّلينه)."),
+    ("speaking_hour_1", "First Speaking Hour", "أول ساعة حديث", "Practise for 1 hour in voice rooms, live sessions and events.",
+     "تدرّبي ساعة واحدة في الغرف الصوتية والجلسات المباشرة والفعاليات."),
+    ("speaking_hours_10", "10 Speaking Hours", "10 ساعات حديث", "Practise for 10 hours in voice rooms, live sessions and events.",
+     "تدرّبي 10 ساعات في الغرف الصوتية والجلسات المباشرة والفعاليات."),
+    ("speaking_hours_50", "50 Speaking Hours", "50 ساعة حديث", "Practise for 50 hours in voice rooms, live sessions and events.",
+     "تدرّبي 50 ساعة في الغرف الصوتية والجلسات المباشرة والفعاليات."),
+    ("founding_member", "Founding Member", "عضوة مؤسِّسة",
+     "Share your castle link during the launch weeks so enough friends open it.",
+     "شاركي رابطك الخاص في أسابيع الإطلاق حتى يفتحه عدد كافٍ من صديقاتك."),
 ]
 
 
@@ -29,8 +44,11 @@ def ensure_reference_data():
     from .stories_seed import seed_stories
     seed_stories(db, Story)
     for code, en, ar, den, dar in ACHIEVEMENTS:
-        if not Achievement.query.filter_by(code=code).first():
+        a = Achievement.query.filter_by(code=code).first()
+        if not a:
             db.session.add(Achievement(code=code, name_en=en, name_ar=ar, description_en=den, description_ar=dar))
+        else:
+            a.name_en, a.name_ar, a.description_en, a.description_ar = en, ar, den, dar
     db.session.commit()
 
 

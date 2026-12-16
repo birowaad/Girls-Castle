@@ -47,7 +47,23 @@
       .catch(function () {});
   }
 
+  // Screen readers hear who joins or leaves the call (aria-live, see a11y.js).
+  var known = null;
+  function announcePeers() {
+    if (!active) { known = null; return; }
+    var now = {};
+    Object.keys(peers).forEach(function (id) { now[id] = peers[id].name; });
+    if (known && window.castleAnnounce) {
+      var msgs = [];
+      Object.keys(now).forEach(function (id) { if (!known[id]) msgs.push(L.peer_joined.replace("{name}", now[id])); });
+      Object.keys(known).forEach(function (id) { if (!now[id]) msgs.push(L.peer_left.replace("{name}", known[id])); });
+      if (msgs.length) castleAnnounce(msgs.join(". "));
+    }
+    known = now;
+  }
+
   function render() {
+    announcePeers();
     list.innerHTML = "";
     var mine = document.createElement("li");
     mine.className = "v-peer v-ok";
@@ -355,6 +371,7 @@
     if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
     btnMute.textContent = muted ? L.unmute : L.mute;
     btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
+    if (window.castleAnnounce) castleAnnounce(muted ? L.you_muted : L.you_unmuted, true);
     render();
   });
   btnSound.addEventListener("click", function () {
