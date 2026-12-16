@@ -166,17 +166,28 @@ def register_cli(app):
     @click.option("--name", default="Castle Admin")
     @click.option("--password", default=lambda: os.environ.get("ADMIN_PASSWORD"))
     def create_admin(email, name, password):
-        """Create (or promote) the super admin account."""
+        """Create (or promote) the super admin account.
+
+        Safe to run on every deploy: an existing account keeps its password, unless ADMIN_RESET_PASSWORD=1 is set,
+        which sets it to ADMIN_PASSWORD on the next start (remove that variable again afterwards)."""
+        # Values pasted into a dashboard often carry a stray space or line break; the login form strips the email too.
+        email = (email or "").strip().lower()
+        password = (password or "").strip()
         if not email or not password:
             raise click.UsageError("Provide --email and --password or set ADMIN_EMAIL / ADMIN_PASSWORD.")
         ensure_reference_data()
-        user = User.query.filter_by(email=email.lower()).first()
-        if user:  # safe to run on every deploy: never overwrites an existing password
+        user = User.query.filter_by(email=email).first()
+        if user:
             user.role = Role.query.filter_by(name=SUPER_ADMIN).first()
+            if os.environ.get("ADMIN_RESET_PASSWORD") == "1":
+                user.set_password(password)
+                click.echo(f"Super admin ready: {email} (password reset from ADMIN_PASSWORD; remove ADMIN_RESET_PASSWORD now)")
+            else:
+                click.echo(f"Super admin ready: {email} (existing account, password unchanged)")
         else:
-            make_user(email.lower(), name, SUPER_ADMIN, password)
+            make_user(email, name, SUPER_ADMIN, password)
+            click.echo(f"Super admin ready: {email} (new account, password from ADMIN_PASSWORD)")
         db.session.commit()
-        click.echo(f"Super admin ready: {email}")
 
     @app.cli.command("seed")
     def seed():
