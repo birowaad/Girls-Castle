@@ -10,7 +10,8 @@ def test_pages_get_fitting_art_and_motion():
 
 
 def test_plain_pages_and_unknown_pages():
-    assert decor_for("admin.dashboard") == (None, None)
+    assert decor_for("admin.dashboard") == ("blossom", "sway")
+    assert decor_for("admin.members")[1] == "sway"
     assert decor_for("member.certificate") == (None, None)
     assert decor_for(None) == (None, None)
     assert decor_for("some.new_page") == ("blossom", "sway")
