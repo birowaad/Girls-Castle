@@ -80,6 +80,7 @@ class ProfileForm(FlaskForm):
     weekly_goal_minutes = SelectField("journey.goal_label", coerce=int, default=60,
                                       choices=[(m, f"journey.goal_{m}") for m in (30, 60, 90, 120, 180, 300)])
     a11y_mode = BooleanField("a11y.mode_label")
+    show_on_honor = BooleanField("honor.show_label", default=True)
 
 
 class PostForm(FlaskForm):

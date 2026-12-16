@@ -61,7 +61,12 @@ def create_app(config_class=Config):
             return (f"{h} س {m} د" if ar else f"{h} h {m} min") if m else (f"{h} س" if ar else f"{h} h")
         name_ar = app.config.get("COMPANION_NAME_AR", "دليلة")
         name_en = app.config.get("COMPANION_NAME_EN", "Dalila")
-        return {"hm": hm, "ranks": RANKS, "companion_name": name_ar if i18n.get_locale() == "ar" else name_en}
+        def fmonth(d):
+            ms = i18n.AR_MONTHS if i18n.get_locale() == "ar" else i18n.EN_MONTHS
+            return f"{ms[d.month - 1]} {d.year}"
+        from .honor import describe
+        return {"hm": hm, "ranks": RANKS, "companion_name": name_ar if i18n.get_locale() == "ar" else name_en,
+                "fmonth": fmonth, "describe": describe}
 
     from .main.routes import bp as main_bp
     from .auth.routes import bp as auth_bp

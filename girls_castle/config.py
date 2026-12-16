@@ -32,7 +32,7 @@ class Config:
     REMEMBER_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10 MB uploads
     # Static files carry ?v=ASSET_VERSION, so phones can keep them for a week; bump the version to refresh them.
-    ASSET_VERSION = "2026.12.16e"
+    ASSET_VERSION = "2026.12.16f"
     SEND_FILE_MAX_AGE_DEFAULT = 7 * 24 * 3600
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.join(BASE_DIR, "instance", "uploads")  # outside /static: served only via permission-checked routes
     # ---- course media (videos, voice notes, PDFs) kept on the platform instead of Telegram ----

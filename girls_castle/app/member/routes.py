@@ -54,7 +54,13 @@ def dashboard():
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
-                           d=journey, u=current_user)
+                           d=journey, u=current_user, honor=_honor_preview())
+
+
+def _honor_preview():
+    """The dashboard card: the latest three moments on the wall of honour."""
+    from ..honor import wall
+    return wall(limit=3, days=30) if current_user.has_full_access else []
 
 
 def _founding_card(user):
@@ -372,3 +378,68 @@ def event_ics(event_id):
     resp.headers["Content-Type"] = "text/calendar; charset=utf-8"
     resp.headers["Content-Disposition"] = f'attachment; filename="girls-castle-{ev.id}.ics"'
     return resp
+
+
+# ---------------------------------------------------------------- wall of honour & monthly ranking
+@bp.route("/honor")
+@member_access_required
+def honor():
+    from ..honor import wall, leaderboard, opted_in
+    items = wall()
+    return render_template("member/honor.html", items=items,
+                           board=leaderboard(me=current_user), last=leaderboard(offset=1, limit=3),
+                           listed=opted_in(current_user), is_member=current_user.has_role("member"),
+                           cheered={c.id for c in items if any(x.user_id == current_user.id for x in c.cheers)},
+                           confirm=ConfirmForm())
+
+
+@bp.route("/honor/<int:cid>/cheer", methods=["POST"])
+@member_access_required
+@limiter.limit("60 per minute")
+def honor_cheer(cid):
+    """Congratulate her (👏). A second press takes it back. She gets one notification per member."""
+    from ..models import Celebration, CelebrationCheer
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    c = db.get_or_404(Celebration, cid)
+    if c.is_hidden:
+        abort(404)
+    mine = CelebrationCheer.query.filter_by(celebration_id=c.id, user_id=current_user.id).first()
+    if mine:
+        db.session.delete(mine)
+    else:
+        db.session.add(CelebrationCheer(celebration_id=c.id, user_id=current_user.id))
+        if c.user_id != current_user.id:
+            notify(c.user_id, "notif.cheer", url_for("member.honor") + f"#c{c.id}",
+                   name=current_user.full_name, name_ar=current_user.full_name)
+    db.session.commit()
+    if request.headers.get("X-Requested-With") == "fetch":
+        from flask import jsonify
+        return jsonify({"cheered": not mine, "count": len(c.cheers)})
+    return redirect(url_for("member.honor") + f"#c{c.id}")
+
+
+@bp.route("/honor/<int:cid>/hide", methods=["POST"])
+@member_access_required
+def honor_hide(cid):
+    """Staff can take a moment off the wall."""
+    from ..models import Celebration
+    if not current_user.has_role("super_admin", "admin", "trainer") or not ConfirmForm().validate_on_submit():
+        abort(403)
+    c = db.get_or_404(Celebration, cid)
+    c.is_hidden = True
+    db.session.commit()
+    flash(t("flash.saved"), "success")
+    return redirect(url_for("member.honor"))
+
+
+@bp.route("/honor/visibility", methods=["POST"])
+@member_access_required
+def honor_visibility():
+    """Show or hide my name on the wall of honour and in the ranking."""
+    if not ConfirmForm().validate_on_submit() or not current_user.profile:
+        abort(400)
+    current_user.profile.show_on_honor = request.form.get("show") == "1"
+    db.session.commit()
+    flash(t("honor.shown") if current_user.profile.show_on_honor else t("honor.hidden_msg"), "success")
+    return redirect(url_for("member.honor"))

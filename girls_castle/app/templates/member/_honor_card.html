@@ -1,0 +1,7 @@
+{# Dashboard card: the latest moments on the wall of honour. Needs honor (list of Celebration). #}
+<section class="panel honor-card" aria-labelledby="honor-card-h">
+  <div class="row"><h2 id="honor-card-h" style="margin:0">{{ icon('crown') }} {{ t('honor.title') }}</h2><a href="{{ url_for('member.honor') }}">{{ t('honor.see') }}</a></div>
+  {% if honor %}
+  <ul class="honor-wall honor-wall-sm">{% for c in honor %}<li>{% include "member/_honor_item.html" %}</li>{% endfor %}</ul>
+  {% else %}<p class="muted">{{ t('honor.card_empty') }}</p>{% endif %}
+</section>
