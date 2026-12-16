@@ -713,3 +713,38 @@ html.a11y .cmp-launch-text { display: inline; }
 .cmp-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 4px; }
 .cmp-row textarea { flex: 1; resize: vertical; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; font: inherit; }
 .cmp-note { font-size: .75rem; margin: 6px 0 0; }
+
+/* ---- Botanical backgrounds (public-domain/free art, see images/botanical/CREDITS.md) ---- */
+.bloom { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(36vw, 440px); z-index: -1; pointer-events: none; overflow: hidden; }
+.bloom-art { position: absolute; inset-inline-end: -40px; top: 70px; width: 100%; height: auto; opacity: .2;
+  transform-origin: 70% 100%; animation: bloom-sway 9s ease-in-out 3 alternate; }
+.bloom-blossom .bloom-art { top: 40px; width: 130%; opacity: .26; }
+.bloom-rose .bloom-art { top: auto; bottom: -30px; opacity: .17; }
+html[dir="rtl"] .bloom-art { transform: scaleX(-1); animation-name: bloom-sway-rtl; }
+/* Soft fade on the side facing the content, so the art never ends in a hard edge. */
+.bloom { -webkit-mask-image: linear-gradient(to left, #000 55%, transparent); mask-image: linear-gradient(to left, #000 55%, transparent); }
+html[dir="rtl"] .bloom { -webkit-mask-image: linear-gradient(to right, #000 55%, transparent); mask-image: linear-gradient(to right, #000 55%, transparent); }
+@keyframes bloom-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.4deg); } }
+@keyframes bloom-sway-rtl { from { transform: scaleX(-1) rotate(-1.2deg); } to { transform: scaleX(-1) rotate(1.4deg); } }
+/* A few CSS petals drift down over the page edge, then stop (motion ends after ~30s). Below the sticky header. */
+.petals { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(36vw, 440px); z-index: 15; pointer-events: none; overflow: hidden; }
+.petal { position: absolute; top: -24px; width: 16px; height: 12px; border-radius: 80% 10% 80% 10%;
+  background: linear-gradient(135deg, #fbe0da, #e89888); box-shadow: 0 1px 2px rgba(128,0,8,.12); opacity: 0; animation: petal-fall 13s linear 2; }
+.petal-0 { inset-inline-end: 12%; animation-delay: 0s; }
+.petal-1 { inset-inline-end: 34%; animation-delay: 2.5s; width: 10px; height: 8px; }
+.petal-2 { inset-inline-end: 58%; animation-delay: 5s; }
+.petal-3 { inset-inline-end: 22%; animation-delay: 7s; width: 15px; height: 11px; }
+.petal-4 { inset-inline-end: 70%; animation-delay: 9s; width: 9px; height: 7px; }
+.petal-5 { inset-inline-end: 45%; animation-delay: 11s; }
+.petal-6 { inset-inline-end: 6%; animation-delay: 4s; width: 11px; height: 8px; }
+@keyframes petal-fall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  10% { opacity: .75; }
+  50% { transform: translate(-40px, 50vh) rotate(160deg); }
+  90% { opacity: .6; }
+  100% { transform: translate(20px, 100vh) rotate(320deg); opacity: 0; }
+}
+@media (max-width: 760px) { .bloom, .petals { width: 52vw; } .bloom-art { opacity: .12; } .bloom-blossom .bloom-art { opacity: .16; } }
+@media (prefers-reduced-motion: reduce) { .bloom-art, .petal { animation: none !important; } .petal { display: none; } }
+html.a11y .bloom, html.a11y .petals { display: none !important; }
+@media print { .bloom, .petals { display: none !important; } }
