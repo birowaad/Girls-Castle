@@ -39,6 +39,8 @@ def create_app(config_class=Config):
         return redirect(url_for("auth.login", next=request.path))
 
     app.context_processor(i18n.template_helpers)
+    from .decor import decor_for
+    app.jinja_env.globals["decor_for"] = decor_for
 
     import os
 

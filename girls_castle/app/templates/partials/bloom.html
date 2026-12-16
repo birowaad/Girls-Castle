@@ -1,6 +1,6 @@
 {# Decorative botanical background (purely visual: hidden from screen readers,
    hidden in accessibility mode and print, motion off for reduced-motion). #}
-<div class="bloom bloom-{{ deco }}{% if shell %} bloom-soft{% endif %}" aria-hidden="true" style="position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(44vw,560px);z-index:-1;pointer-events:none;overflow:hidden;opacity:.3">
+<div class="bloom bloom-{{ deco }} bloom-m-{{ motion }}{% if shell %} bloom-soft{% endif %}" aria-hidden="true" style="position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(44vw,560px);z-index:-1;pointer-events:none;overflow:hidden;opacity:.3">
   <img class="bloom-art" src="{{ url_for('static', filename='images/botanical/' ~ deco ~ '.webp') }}" alt="" decoding="async" fetchpriority="low">
 </div>
 {% if petals %}<div class="petals" aria-hidden="true" style="position:fixed;top:0;bottom:0;inset-inline-end:0;width:min(44vw,560px);z-index:15;pointer-events:none;overflow:hidden">{% for i in range(7) %}<span class="petal petal-{{ i }}"></span>{% endfor %}</div>{% endif %}

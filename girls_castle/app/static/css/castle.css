@@ -749,6 +749,15 @@ html[dir="rtl"] .bloom { -webkit-mask-image: linear-gradient(to right, #000 75%,
   100% { transform: translate(20px, 100vh) rotate(320deg); opacity: 0; }
 }
 @media (max-width: 760px) { .bloom, .petals { width: 62vw; } .bloom-art { top: 80px; width: 100%; height: auto; max-width: none; opacity: .22; } .bloom-blossom .bloom-art { opacity: .28; } .bloom-soft .bloom-art { opacity: .2; } }
+/* Motion per kind of page (see app/decor.py). */
+.bloom-m-breathe .bloom-art { animation: bloom-breathe 8s ease-in-out 4 alternate; transform-origin: 50% 40%; }
+html[dir="rtl"] .bloom-m-breathe .bloom-art { animation-name: bloom-breathe-rtl; }
+@keyframes bloom-breathe { from { transform: scale(1); } to { transform: scale(1.05); } }
+@keyframes bloom-breathe-rtl { from { transform: scaleX(-1) scale(1); } to { transform: scaleX(-1) scale(1.05); } }
+/* Focus pages (lessons, tests, live rooms, long reading): no motion, lighter art. */
+.bloom.bloom-m-still .bloom-art { animation: none; opacity: .22; }
+.bloom.bloom-m-still.bloom-blossom .bloom-art { opacity: .28; }
+.bloom.bloom-m-still.bloom-soft .bloom-art { opacity: .18; }
 @media (prefers-reduced-motion: reduce) { .bloom-art, .petal { animation: none !important; } .petal { display: none; } }
 html.a11y .bloom, html.a11y .petals { display: none !important; }
 @media print { .bloom, .petals { display: none !important; } }
