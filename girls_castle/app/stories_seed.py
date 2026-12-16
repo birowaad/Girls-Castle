@@ -1,4 +1,5 @@
-"""Starter graded stories (original texts written for Girls' Castle). Loaded once by `flask init-roles`."""
+"""Starter short reads for the Book Club (original texts written for Girls' Castle). Loaded once by `flask init-roles`,
+only on a brand-new site: an existing site got its stories copied into the club by the book-club migration."""
 
 STORIES = [
     ("A1", "Amna's New Plant",
@@ -49,9 +50,11 @@ STORIES = [
 ]
 
 
-def seed_stories(db, Story):
-    if Story.query.first():
+def seed_stories(db, Book, Story=None):
+    """Add the starter short reads when the club and the old library are both empty (never re-adds deleted ones)."""
+    if Book.query.first() or (Story is not None and Story.query.first()):
         return 0
     for i, (level, title, body, glossary, questions) in enumerate(STORIES):
-        db.session.add(Story(level=level, title=title, body=body, glossary=glossary, questions=questions, position=i))
+        db.session.add(Book(kind="short", status="finished", level=level, title=title, body=body, glossary=glossary,
+                            questions=questions, position=i, rights="own"))
     return len(STORIES)

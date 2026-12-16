@@ -1,0 +1,33 @@
+{# The book / short-read form, used to add (list page) and to edit (book page). #}
+{% set b = edit %}
+<form class="form" method="post" action="{{ url_for('admin.book_edit', book_id=b.id) if b else url_for('admin.books') }}" style="max-width:none">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+    <div class="field"><label for="b-kind">{{ t('club.f_kind') }}</label><select id="b-kind" name="kind">{% for k in kinds %}<option value="{{ k }}" {% if b and b.kind == k %}selected{% endif %}>{{ t('club.kind.' ~ k) }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="b-level">{{ t('auth.level') }}</label><select id="b-level" name="level">{% for lv in levels %}<option {% if b and b.level == lv %}selected{% elif not b and lv == 'B1' %}selected{% endif %}>{{ lv }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label for="b-title">{{ t('stories.f_title') }}</label><input id="b-title" type="text" name="title" required maxlength="200" dir="ltr" value="{{ b.title if b else '' }}"></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+    <div class="field"><label for="b-author">{{ t('club.f_author') }}</label><input id="b-author" type="text" name="author" maxlength="160" dir="ltr" value="{{ b.author or '' if b else '' }}"></div>
+    <div class="field"><label for="b-status">{{ t('club.f_status') }}</label><select id="b-status" name="status">{% for st in statuses %}<option value="{{ st }}" {% if b and b.status == st %}selected{% endif %}>{{ t('club.status.' ~ st) }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label for="b-sum-ar">{{ t('club.f_summary_ar') }}</label><textarea id="b-sum-ar" name="summary_ar" dir="rtl">{{ b.summary_ar or '' if b else '' }}</textarea></div>
+  <div class="field"><label for="b-sum-en">{{ t('club.f_summary_en') }}</label><textarea id="b-sum-en" name="summary_en" dir="ltr">{{ b.summary_en or '' if b else '' }}</textarea></div>
+  <div class="field"><label for="b-body">{{ t('club.f_body') }}</label><textarea id="b-body" name="body" dir="ltr" style="min-height:160px">{{ b.body or '' if b else '' }}</textarea></div>
+  <div class="field"><label for="b-q">{{ t('club.f_questions') }}</label><textarea id="b-q" name="questions" dir="ltr">{{ b.questions or '' if b else '' }}</textarea></div>
+  <div class="field"><label for="b-gl">{{ t('stories.f_glossary') }}</label><textarea id="b-gl" name="glossary" placeholder="market = السوق">{{ b.glossary or '' if b else '' }}</textarea></div>
+  <fieldset class="bk-rights-box">
+    <legend>{{ t('club.f_rights') }}</legend>
+    <p class="muted" style="margin:0 0 6px;font-size:.88rem">{{ t('club.rights_help') }}</p>
+    <div class="field" style="margin:0"><select id="b-rights" name="rights" aria-label="{{ t('club.f_rights') }}"><option value="">—</option>{% for r in rights_list %}<option value="{{ r }}" {% if b and b.rights == r %}selected{% endif %}>{{ t('club.rights.' ~ r) }}</option>{% endfor %}</select></div>
+    <div class="field" style="margin-top:8px"><label for="b-rn">{{ t('club.f_rights_note') }}</label><input id="b-rn" type="text" name="rights_note" maxlength="300" value="{{ b.rights_note or '' if b else '' }}" placeholder="Project Gutenberg #11 · public domain"></div>
+    <label class="check"><input type="checkbox" name="rights_ok" value="1" {% if b and b.rights %}checked{% endif %}><span>{{ t('club.rights_confirm') }}</span></label>
+  </fieldset>
+  <div class="field"><label for="b-url">{{ t('club.f_external') }}</label><input id="b-url" type="url" name="external_url" maxlength="500" dir="ltr" value="{{ b.external_url or '' if b else '' }}" placeholder="https://"></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+    <div class="field"><label for="b-pos">{{ t('admin.sort') }}</label><input id="b-pos" type="number" name="position" value="{{ b.position if b else 0 }}"></div>
+  </div>
+  <label class="check"><input type="checkbox" name="allow_download" value="1" {% if b and b.allow_download %}checked{% endif %}><span>{{ t('club.f_download') }}</span></label>
+  <label class="check"><input type="checkbox" name="is_published" value="1" {% if not b or b.is_published %}checked{% endif %}><span>{{ t('admin.published') }}</span></label>
+  <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+</form>

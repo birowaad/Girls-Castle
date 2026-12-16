@@ -751,32 +751,11 @@ def set_membership(user_id):
     return redirect(request.referrer or url_for("admin.members"))
 
 
-# ---------------- stories library ----------------
-@bp.route("/stories", methods=["GET", "POST"])
+# ---------------- stories library: now the Book Club (admin/book_routes.py) ----------------
+@bp.route("/stories")
 @role_required(*ALL_STAFF)
 def stories():
-    from ..models import Story, STORY_LEVELS
-    if request.method == "POST":
-        _confirm()
-        f = request.form
-        if f.get("action") == "delete":
-            db.session.delete(db.get_or_404(Story, f.get("story_id", type=int)))
-        else:
-            story = db.session.get(Story, f.get("story_id", type=int)) if f.get("story_id") else Story()
-            if f.get("level") not in STORY_LEVELS or not (f.get("title") or "").strip() or not (f.get("body") or "").strip():
-                flash(t("v.required"), "error")
-                return redirect(request.url)
-            story.level, story.title, story.body = f["level"], f["title"].strip()[:160], f["body"].strip()
-            story.glossary, story.questions = f.get("glossary"), f.get("questions")
-            story.position = f.get("position", type=int) or 0
-            story.is_published = bool(f.get("is_published"))
-            db.session.add(story)
-        db.session.commit()
-        flash(t("flash.saved"), "success")
-        return redirect(url_for("admin.stories"))
-    edit = db.session.get(Story, request.args.get("edit", type=int)) if request.args.get("edit") else None
-    return render_template("admin/stories.html", stories=Story.query.order_by(Story.level, Story.position).all(),
-                           levels=STORY_LEVELS, edit=edit, confirm=ConfirmForm())
+    return redirect(url_for("admin.books"), code=301)
 
 
 # ---------------- home-page topic slides (trainers + admins) ----------------
@@ -884,6 +863,7 @@ def reviews():
 
 
 from . import media_routes  # noqa: E402,F401  (registers upload, Telegram import and signature routes)
+from . import book_routes  # noqa: E402,F401  (registers the Book Club admin pages)
 
 
 # ---------------- team Telegram group ----------------

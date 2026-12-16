@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('club.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  {% if not r2 %}<p class="flash flash-info bk-r2-warn" role="note">{{ t('club.r2_warning') }}</p>{% endif %}
+  {% if not edit %}
+  <h1>{{ icon('book') }} {{ t('club.title') }}</h1>
+  <div class="split">
+    <div class="main" style="display:flex;flex-direction:column;gap:16px">
+      <section class="panel"><h2>{{ t('club.admin_books') }}</h2>
+        <ul class="list">{% for b in books %}
+          <li class="row"><span><span class="tag">{{ b.level }}</span> <strong dir="ltr">{{ b.title }}</strong>{% if b.author %} <span class="muted" dir="ltr">· {{ b.author }}</span>{% endif %}
+            <span class="chip {% if b.status == 'reading' %}chip-gold{% endif %}">{{ t('club.status.' ~ b.status) }}</span>
+            {% if b.pdf() %}<span class="chip">PDF · {{ t('media.n_pages', n=b.pdf().pages) }}</span>{% endif %}
+            {% if not b.is_published %}<span class="chip">{{ t('admin.unpublish') }}</span>{% endif %}</span>
+            <span><a href="{{ url_for('admin.book_edit', book_id=b.id) }}">{{ t('common.edit') }}</a> · <a href="{{ url_for('bookclub.book', book_id=b.id) }}">{{ t('club.view') }}</a></span></li>
+        {% else %}<li class="muted">{{ t('club.none_books') }}</li>{% endfor %}</ul>
+      </section>
+      <section class="panel"><h2>{{ t('club.shorts') }}</h2>
+        <ul class="list">{% for s in shorts %}
+          <li class="row"><span><span class="tag">{{ s.level }}</span> <strong dir="ltr">{{ s.title }}</strong>{% if not s.is_published %} <span class="chip">{{ t('admin.unpublish') }}</span>{% endif %}</span>
+            <span><a href="{{ url_for('admin.book_edit', book_id=s.id) }}">{{ t('common.edit') }}</a></span></li>
+        {% else %}<li class="muted">{{ t('stories.none') }}</li>{% endfor %}</ul>
+      </section>
+    </div>
+    <aside class="side panel" id="book-form"><h2>{{ t('club.add_book') }}</h2>
+      {% include "admin/_book_form.html" %}
+    </aside>
+  </div>
+  {% else %}
+  <a href="{{ url_for('admin.books') }}">← {{ t('club.title') }}</a>
+  <div class="row"><h1 dir="ltr" lang="en" style="text-align:start">{{ edit.title }}</h1>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('bookclub.book', book_id=edit.id) }}">{{ t('club.view') }}</a></div>
+  <div class="split">
+    <div class="main" style="display:flex;flex-direction:column;gap:16px">
+      {% if not edit.is_short %}
+      <section class="panel" id="book-pdf" data-uploader data-book="{{ edit.id }}"
+           data-init="{{ url_for('admin.media_init') }}" data-up="{{ url_for('admin.media_status', uid='UID') }}"
+           data-status="{{ url_for('admin.media_file_status', file_id=0) }}" data-max-mb="{{ max_mb }}"
+           data-msg-done="{{ t('media.done') }}" data-msg-failed="{{ t('media.failed') }}" data-msg-processing="{{ t('media.processing') }}"
+           data-msg-retry="{{ t('media.retrying') }}" data-msg-big="{{ t('media.too_big') }}">
+        <h2>{{ t('club.pdf') }}</h2>
+        <p class="muted" style="font-size:.88rem">{{ t('club.pdf_help') }}</p>
+        {% if pdf %}
+        <div class="row"><span><span class="chip">PDF</span> {{ pdf.original_name or '' }}{% if pdf.size %} <small class="muted">· {{ (pdf.size / 1048576)|round(1) }} MB</small>{% endif %}{% if pdf.pages %} <small class="muted">· {{ t('media.n_pages', n=pdf.pages) }}</small>{% endif %}
+          {% if pdf.status == 'ready' %}<span class="chip chip-gold">{{ t('media.status.ready') }}</span>{% else %}<span class="chip">{{ t('media.status.' ~ pdf.status) }}</span>{% endif %}
+          {% if pdf.error %}<small style="color:#8a1010"> {{ t(pdf.error) }}</small>{% endif %}
+          <small class="muted">· {{ t('club.stored_' ~ (pdf.storage or 'local')) }}</small></span>
+          <form class="inline" method="post" onsubmit="return confirm('{{ t('admin.confirm_delete') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_pdf"><button class="btn btn-ghost btn-sm" type="submit">{{ t('common.delete') }}</button></form></div>
+        {% endif %}
+        {% if edit.rights %}
+        <label class="btn btn-primary" style="margin-top:8px">{{ t('club.replace_pdf') if pdf else t('club.upload_pdf') }}<input type="file" hidden data-file-input accept=".pdf,application/pdf"></label>
+        <ul class="upload-list" data-progress-list></ul>
+        <script src="{{ url_for('static', filename='js/media-upload.js', v=asset_v) }}" defer></script>
+        {% else %}<p class="flash flash-info">{{ t('club.rights_first') }}</p>{% endif %}
+      </section>
+
+      <section class="panel" id="parts">
+        <h2>{{ t('club.schedule') }}</h2>
+        <ol class="bk-parts">
+          {% for p in edit.parts %}
+          <li><details><summary><strong dir="ltr">{{ p.title }}</strong> <span class="muted">{% if p.start_page %}· {{ t('club.pages', p=p.pages_label()) }}{% endif %}{% if p.read_by %} · {{ fdate(p.read_by) }}{% endif %}</span></summary>
+            {% with part=p %}{% include "admin/_book_part_form.html" %}{% endwith %}
+            <form class="inline" method="post" onsubmit="return confirm('{{ t('admin.confirm_delete') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="part_delete"><input type="hidden" name="part_id" value="{{ p.id }}"><button class="btn btn-ghost btn-sm" type="submit">{{ t('common.delete') }}</button></form>
+          </details></li>
+          {% else %}<li class="muted">{{ t('club.no_parts') }}</li>{% endfor %}
+        </ol>
+        <details class="panel" style="margin-top:10px" {% if not edit.parts %}open{% endif %}><summary><strong>{{ t('club.add_part') }}</strong></summary>
+          {% with part=None %}{% include "admin/_book_part_form.html" %}{% endwith %}</details>
+        <details class="panel" style="margin-top:10px"><summary><strong>{{ t('club.split') }}</strong></summary>
+          <p class="muted" style="font-size:.88rem">{{ t('club.split_help') }}</p>
+          <form class="form" method="post" style="max-width:none"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="split">
+            <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
+              <div class="field"><label for="sp-w">{{ t('club.split_weeks') }}</label><input id="sp-w" type="number" name="weeks" min="1" max="52" value="4"></div>
+              <div class="field"><label for="sp-d">{{ t('club.split_first') }}</label><input id="sp-d" type="date" name="first_date" required></div>
+              <div class="field"><label for="sp-p">{{ t('club.split_pages') }}</label><input id="sp-p" type="number" name="pages" min="1" value="{{ pdf.pages if pdf and pdf.pages else '' }}"></div>
+            </div>
+            <button class="btn btn-outline btn-sm" type="submit" onclick="return confirm('{{ t('club.split_confirm') }}')">{{ t('club.split_go') }}</button></form>
+        </details>
+      </section>
+      {% endif %}
+      <section class="panel">
+        <form method="post" onsubmit="return confirm('{{ t('admin.confirm_delete') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ t('club.delete_book') }}</button></form>
+      </section>
+    </div>
+    <aside class="side panel" id="book-form"><h2>{{ t('common.edit') }}</h2>
+      {% include "admin/_book_form.html" %}
+    </aside>
+  </div>
+  {% endif %}
+</div></section>
+{% endblock %}

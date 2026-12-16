@@ -15,7 +15,7 @@
   }
 
   function memoryKey(cfg, file, fileId) {
-    return ["castle-up", cfg.lesson, fileId || "", file.name, file.size, file.lastModified].join(":");
+    return ["castle-up", cfg.book ? "b" + cfg.book : cfg.lesson, fileId || "", file.name, file.size, file.lastModified].join(":");
   }
 
   // cfg: {init, up, status, lesson} ; returns a promise of the server's file record when processing ends
@@ -33,7 +33,7 @@
         });
       }
       return api(cfg.init, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lesson_id: cfg.lesson, file_id: fileId || null, filename: file.name, size: file.size }) })
+        body: JSON.stringify({ lesson_id: cfg.lesson, book_id: cfg.book || null, file_id: fileId || null, filename: file.name, size: file.size }) })
         .then(function (d) {
           if (d._status !== 200) throw new Error(d.error || "Upload refused");
           uid = d.upload_id; chunk = d.chunk || chunk; offset = 0;
@@ -100,7 +100,7 @@
   }
 
   function cfgFrom(root, lesson) {
-    return { init: root.dataset.init, up: root.dataset.up, status: root.dataset.status, lesson: lesson || root.dataset.lesson };
+    return { init: root.dataset.init, up: root.dataset.up, status: root.dataset.status, lesson: lesson || root.dataset.lesson, book: root.dataset.book };
   }
 
   function runQueue(jobs, root, done) {

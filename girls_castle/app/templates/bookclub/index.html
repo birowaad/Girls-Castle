@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, avatar, banner_photo with context %}
+{% from "bookclub/_cover.html" import cover %}
+{% block title %}{{ t('club.title') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container">
+  <div class="banner damask-soft" style="margin-bottom:22px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Book Club</p><h1>{{ t('club.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('club.intro') }}</p></div>{{ banner_photo('arch-euca') }}</div>
+
+  <ol class="bk-steps" aria-label="{{ t('club.how') }}">
+    <li><b>1</b><span>{{ t('club.step1') }}</span></li>
+    <li><b>2</b><span>{{ t('club.step2') }}</span></li>
+    <li><b>3</b><span>{{ t('club.step3') }}</span></li>
+  </ol>
+
+  <h2>{{ icon('book') }} {{ t('club.now_reading') }}</h2>
+  {% for b in shelves.reading %}
+  {% set part = b.current_part(today) %}
+  {% set nxt = next_by_book.get(b.id) %}
+  <article class="bk-feature panel">
+    {{ cover(b, 'bk-cover-lg') }}
+    <div class="bk-feature-body">
+      <p class="muted" style="margin:0"><span class="tag">{{ b.level }}</span>{% if b.id in mine %} <span class="chip">{{ t('club.you_reading') }}</span>{% endif %}</p>
+      <h3 dir="ltr" lang="en" style="text-align:start;margin:6px 0 2px"><a href="{{ url_for('bookclub.book', book_id=b.id) }}">{{ b.title }}</a></h3>
+      {% if b.author %}<p class="muted" dir="ltr" lang="en" style="margin:0;text-align:start">{{ b.author }}</p>{% endif %}
+      {% if tr(b, 'summary') %}<p dir="auto" style="margin:8px 0">{{ tr(b, 'summary')|truncate(220) }}</p>{% endif %}
+      {% if part %}<p class="bk-now"><strong>{{ t('club.this_week') }}:</strong> <span dir="ltr" lang="en">{{ part.title }}</span>{% if part.read_by %} · {{ t('club.read_by', date=fdate(part.read_by)) }}{% endif %}</p>{% endif %}
+      <div class="row" style="justify-content:flex-start;gap:8px">
+        <a class="btn btn-primary btn-sm" href="{{ url_for('bookclub.book', book_id=b.id) }}">{{ icon('book') }} {{ t('club.open_book') }}</a>
+        {% if nxt %}<a class="btn btn-outline btn-sm" href="{{ url_for('events.detail', event_id=nxt.id) }}">{{ icon('mic') }} {{ t('club.next_talk') }}: {{ fdate(nxt.starts_at, true) }}</a>{% endif %}
+      </div>
+    </div>
+  </article>
+  {% else %}
+  <div class="panel bk-empty"><p style="margin:0">{{ t('club.none_reading') }}</p>
+    {% if current_user.is_authenticated and current_user.has_role('super_admin', 'admin', 'trainer') %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.books') }}">{{ t('club.add_book') }}</a>{% endif %}</div>
+  {% endfor %}
+
+  {% if next_sessions %}
+  <h2 style="margin-top:26px">{{ icon('mic') }} {{ t('club.talks') }}</h2>
+  <div class="bk-talks">
+    {% for ev in next_sessions %}
+    <article class="event">
+      <div class="datetile"><b>{{ ev.starts_at.day }}</b><span>{{ fdate(ev.starts_at).split(' ')[1] }}</span></div>
+      <div style="flex:1;min-width:0"><a href="{{ url_for('events.detail', event_id=ev.id) }}"><strong dir="ltr" lang="en">{{ ev.book.title }}{% if ev.book_part %} · {{ ev.book_part.title }}{% endif %}</strong></a>
+        <div class="muted" style="font-size:.88rem">{{ ev.starts_at.strftime('%H:%M') }} · {{ ev.duration_minutes }} {{ t('events.min') }} · {{ t('events.going_n', n=ev.rsvps|length, cap=ev.capacity) }}</div></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% for key in ['upcoming', 'finished'] %}{% if shelves[key] %}
+  <h2 style="margin-top:26px">{{ t('club.shelf.' ~ key) }}</h2>
+  <div class="bk-shelf">
+    {% for b in shelves[key] %}
+    <a class="bk-spine-card" href="{{ url_for('bookclub.book', book_id=b.id) }}">{{ cover(b) }}<span class="sr-only">{{ b.title }}</span></a>
+    {% endfor %}
+  </div>
+  {% endif %}{% endfor %}
+
+  <h2 id="short-reads" style="margin-top:30px">{{ icon('star') }} {{ t('club.shorts') }}</h2>
+  <p class="muted" style="margin-top:-4px">{{ t('club.shorts_intro') }}</p>
+  <nav class="filters" aria-label="{{ t('auth.level') }}" style="margin-bottom:14px">
+    <a href="{{ url_for('bookclub.index', _anchor='short-reads') }}" {% if not level %}aria-current="true"{% endif %}>{{ t('common.all') }}</a>
+    {% for lv in levels %}<a href="{{ url_for('bookclub.index', level=lv, _anchor='short-reads') }}" {% if level == lv %}aria-current="true"{% endif %}>{{ lv }}</a>{% endfor %}
+  </nav>
+  <div class="course-cards">
+    {% for st in shorts %}
+    <article class="course-card">
+      <span class="tag">{{ st.level }}</span>
+      <h3 dir="ltr" lang="en" style="text-align:start">{{ st.title }}</h3>
+      <p class="muted" dir="ltr" lang="en" style="margin:0;text-align:start">{{ (st.body or tr(st, 'summary'))[:120] }}…</p>
+      <a class="btn btn-primary btn-sm" style="align-self:flex-start" href="{{ url_for('bookclub.book', book_id=st.id) }}">{{ icon('book') }} {{ t('stories.read') }}</a>
+    </article>
+    {% else %}<p class="muted">{{ t('stories.none') }}</p>{% endfor %}
+  </div>
+</div></section>
+{% endblock %}
