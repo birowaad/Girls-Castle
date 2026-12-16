@@ -1,6 +1,6 @@
 """A free four-week study plan, built after every placement test from the member's level and her results.
 
-Every step uses something free: the platform's stories and Thursday club (open to guests) and free external
+Every step uses something free: the Book Club's short reads and Thursday club (open to guests) and free external
 sites. The plan is rebuilt from the attempt each time, so a new test gives a new plan for the new level."""
 import json
 
@@ -28,7 +28,7 @@ def _task(ar, en, link=None, ext=False):
 def _weeks(level):
     s1, s2 = STORY[level]
     sp1, sp2 = SPEAKING[level]
-    stories = lambda lv: url_for("main.stories", level=lv)  # noqa: E731
+    stories = lambda lv: url_for("bookclub.index", level=lv, _anchor="short-reads")  # noqa: E731
     club = url_for("events.index")
     if level == "A1-A2":
         return [

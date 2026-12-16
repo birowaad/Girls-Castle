@@ -13,17 +13,17 @@ def test_comparison_table_on_public_page(client):
 
 def test_offline_and_installable(client):
     sw = client.get("/sw.js")
-    assert sw.status_code == 200 and "stories" in sw.get_data(as_text=True)
+    assert sw.status_code == 200 and "book-club" in sw.get_data(as_text=True)
     assert client.get("/static/manifest.json").status_code == 200
     assert client.get("/static/offline.html").status_code == 200
 
 
 def test_every_claimed_feature_has_a_working_page(app, client, data):
     login(client, "member@t.dev")
-    for url in ["/placement/", "/coach/", "/stories", "/stories/1", "/practice/", "/my-castle/members", "/events/"]:
+    for url in ["/placement/", "/coach/", "/book-club/", "/book-club/1", "/practice/", "/my-castle/members", "/events/"]:
         assert client.get(url).status_code == 200, url
     client.post("/auth/logout"); login(client, "trainer@t.dev")
-    for url in ["/admin/placements", "/admin/teach", "/admin/certificates", "/admin/featured", "/admin/stories"]:
+    for url in ["/admin/placements", "/admin/teach", "/admin/certificates", "/admin/featured", "/admin/book-club"]:
         assert client.get(url).status_code == 200, url
 
 

@@ -9,12 +9,14 @@ FILE_STATUSES = ["missing", "processing", "ready", "failed"]
 
 
 class LessonFile(TimestampMixin, db.Model):
-    """A video, voice note, PDF, picture or document attached to a lesson.
+    """A video, voice note, PDF, picture or document attached to a lesson (or a Book Club book's PDF).
     Stored on the server disk or in Cloudflare R2; members only reach it through permission-checked routes."""
     __tablename__ = "lesson_files"
     id = db.Column(db.Integer, primary_key=True)
     lesson_id = db.Column(db.Integer, db.ForeignKey("lessons.id", name="fk_lesson_files_lesson", ondelete="CASCADE"),
-                          nullable=False, index=True)
+                          nullable=True, index=True)   # NULL for a book's PDF
+    book_id = db.Column(db.Integer, db.ForeignKey("books.id", name="fk_lesson_files_book", ondelete="CASCADE"),
+                        index=True)
     kind = db.Column(db.String(10), nullable=False)                      # MEDIA_KINDS
     status = db.Column(db.String(10), nullable=False, default="missing")  # FILE_STATUSES
     storage = db.Column(db.String(8))                                     # local | r2
@@ -34,6 +36,8 @@ class LessonFile(TimestampMixin, db.Model):
     uploaded_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_lesson_files_uploader"))
     lesson = db.relationship("Lesson", backref=db.backref("files", order_by="LessonFile.position",
                                                            cascade="all, delete-orphan", passive_deletes=True))
+    book = db.relationship("Book", backref=db.backref("files", order_by="LessonFile.id",
+                                                       cascade="all, delete-orphan", passive_deletes=True))
 
     @property
     def ready(self):

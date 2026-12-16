@@ -1,0 +1,12 @@
+<form class="form" method="post" style="max-width:none;margin-top:8px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="part">
+  {% if part %}<input type="hidden" name="part_id" value="{{ part.id }}">{% endif %}
+  {% set pid = part.id if part else 'new' %}
+  <div class="field"><label for="pt-t-{{ pid }}">{{ t('club.f_part_title') }}</label><input id="pt-t-{{ pid }}" type="text" name="title" required maxlength="200" dir="ltr" value="{{ part.title if part else '' }}" placeholder="Chapters 1–3"></div>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);gap:10px">
+    <div class="field"><label for="pt-s-{{ pid }}">{{ t('club.f_start_page') }}</label><input id="pt-s-{{ pid }}" type="number" min="1" name="start_page" value="{{ part.start_page or '' if part else '' }}"></div>
+    <div class="field"><label for="pt-e-{{ pid }}">{{ t('club.f_end_page') }}</label><input id="pt-e-{{ pid }}" type="number" min="1" name="end_page" value="{{ part.end_page or '' if part else '' }}"></div>
+    <div class="field"><label for="pt-d-{{ pid }}">{{ t('club.f_read_by') }}</label><input id="pt-d-{{ pid }}" type="date" name="read_by" value="{{ part.read_by.isoformat() if part and part.read_by else '' }}"></div>
+  </div>
+  <div class="field"><label for="pt-q-{{ pid }}">{{ t('club.f_part_questions') }}</label><textarea id="pt-q-{{ pid }}" name="questions" dir="ltr">{{ part.questions or '' if part else '' }}</textarea></div>
+  <button class="btn btn-outline btn-sm" type="submit">{{ t('common.save') }}</button>
+</form>

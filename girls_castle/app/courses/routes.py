@@ -164,6 +164,8 @@ def _member_file(file_id):
     course, lesson released (staff and trainers can preview), file finished processing."""
     lf = db.get_or_404(LessonFile, file_id)
     ls = lf.lesson
+    if ls is None:
+        abort(404)   # Book Club PDFs are served by bookclub.routes
     if not can_view_course(ls.module.program):
         abort(403)
     if not ls.is_released() and not _is_teacher():

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, avatar with context %}
+{% from "partials/macros.html" import post_button with context %}
+{% from "bookclub/_cover.html" import cover %}
+{% block title %}{{ book.title }} · {{ t('club.title') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:24px"><div class="container" style="max-width:1000px">
+  <a href="{{ url_for('bookclub.index') }}">← {{ t('club.title') }}</a>
+
+  <article class="panel bk-head" style="margin-top:12px">
+    {{ cover(book, 'bk-cover-lg') }}
+    <div class="bk-head-body">
+      <p style="margin:0"><span class="tag">{{ book.level }}</span> <span class="chip {% if book.status == 'reading' %}chip-gold{% endif %}">{{ t('club.status.' ~ book.status) }}</span>
+        {% if not book.is_published %}<span class="chip">{{ t('admin.unpublish') }}</span>{% endif %}</p>
+      <h1 dir="ltr" lang="en" style="text-align:start;margin:8px 0 0">{{ book.title }}</h1>
+      {% if book.author %}<p class="muted" dir="ltr" lang="en" style="margin:0;text-align:start">{{ book.author }}</p>{% endif %}
+      {% if tr(book, 'summary') %}<p dir="auto" style="white-space:pre-line">{{ tr(book, 'summary') }}</p>{% endif %}
+      <p class="muted" style="font-size:.9rem;margin:4px 0">{{ t('club.readers_n', n=readers) }}{% if pdf %} · {{ t('media.n_pages', n=pdf.pages) }}{% endif %}</p>
+      <div class="row" style="justify-content:flex-start;gap:8px;margin-top:10px">
+        {% if pdf %}
+          {% if current_user.is_authenticated %}
+          <a class="btn btn-primary" href="{{ url_for('bookclub.read', book_id=book.id) }}">{{ icon('book') }} {{ t('club.read_here') }}{% if reader and reader.last_page and reader.last_page > 1 %} · {{ t('club.from_page', n=reader.last_page) }}{% endif %}</a>
+          {% else %}
+          <a class="btn btn-primary" href="{{ url_for('auth.login', next=request.path) }}">{{ t('club.login_to_read') }}</a>
+          {% endif %}
+          {% if current_user.is_authenticated and (book.allow_download or current_user.is_staff) %}<a class="btn btn-outline" href="{{ url_for('bookclub.download', book_id=book.id) }}">{{ t('club.download') }}</a>{% endif %}
+        {% endif %}
+        {% if book.external_url %}<a class="btn btn-outline" href="{{ book.external_url }}" target="_blank" rel="noopener nofollow">{{ t('club.external') }} ↗</a>{% endif %}
+        {% if current_user.is_authenticated %}
+          {{ post_button(url_for('bookclub.join', book_id=book.id), t('club.leave') if reader else t('club.join'), 'btn btn-ghost' if reader else 'btn btn-outline') }}
+        {% endif %}
+      </div>
+      {% if book.rights %}<p class="muted bk-rights">{{ t('club.rights.' ~ book.rights) }}{% if book.rights_note %} · <span dir="auto">{{ book.rights_note }}</span>{% endif %}</p>{% endif %}
+    </div>
+  </article>
+
+  {% if current %}
+  <div class="panel bk-now-panel" style="margin-top:16px">
+    <p class="eyebrow" style="margin:0">{{ t('club.this_week') }}</p>
+    <h2 dir="ltr" lang="en" style="text-align:start;margin:4px 0">{{ current.title }}</h2>
+    <p class="muted" style="margin:0">{% if current.start_page %}{{ t('club.pages', p=current.pages_label()) }} · {% endif %}{% if current.read_by %}{{ t('club.read_by', date=fdate(current.read_by)) }}{% endif %}</p>
+    {% if pdf and current.start_page and current_user.is_authenticated %}<a class="btn btn-primary btn-sm" style="margin-top:10px" href="{{ url_for('bookclub.read', book_id=book.id, page=current.start_page) }}">{{ t('club.open_at', n=current.start_page) }}</a>{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="split" style="margin-top:16px">
+    <div class="main" style="display:flex;flex-direction:column;gap:16px">
+      {% if book.parts %}
+      <section class="panel" id="schedule">
+        <h2>{{ icon('calendar') }} {{ t('club.schedule') }}</h2>
+        {% if reader %}<p class="muted" style="margin-top:-6px">{{ t('club.progress', done=done|length, total=book.parts|length) }}</p>{% endif %}
+        <ol class="bk-parts">
+          {% for p in book.parts %}
+          <li class="{% if p.id in done %}is-done{% endif %}{% if current and p.id == current.id %} is-now{% endif %}">
+            <div class="row" style="align-items:flex-start">
+              <div>
+                <strong dir="ltr" lang="en">{{ p.title }}</strong>
+                <div class="muted" style="font-size:.88rem">{% if p.start_page %}{{ t('club.pages', p=p.pages_label()) }}{% endif %}{% if p.start_page and p.read_by %} · {% endif %}{% if p.read_by %}{{ t('club.read_by', date=fdate(p.read_by)) }}{% endif %}</div>
+              </div>
+              <span class="chips">
+                {% if pdf and p.start_page and current_user.is_authenticated %}<a class="btn btn-ghost btn-sm" href="{{ url_for('bookclub.read', book_id=book.id, page=p.start_page) }}">{{ t('club.open') }}</a>{% endif %}
+                {% if current_user.is_authenticated %}{{ post_button(url_for('bookclub.part_done', book_id=book.id, part_id=p.id), ('✓ ' ~ t('club.done')) if p.id in done else t('club.mark_done'), 'btn btn-outline btn-sm' if p.id not in done else 'btn btn-ghost btn-sm') }}{% endif %}
+              </span>
+            </div>
+            {% if p.question_list() %}
+            <details class="bk-q"><summary>{{ t('club.part_questions', n=p.question_list()|length) }}</summary>
+              <ol dir="ltr" lang="en" style="text-align:start">{% for q in p.question_list() %}<li>{{ q }}</li>{% endfor %}</ol></details>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+      {% endif %}
+
+      {% if book.question_list() %}
+      <section class="panel"><h2>{{ t('club.questions') }}</h2>
+        <ol dir="ltr" lang="en" style="text-align:start">{% for q in book.question_list() %}<li style="margin-bottom:6px">{{ q }}</li>{% endfor %}</ol>
+        <p class="muted">{{ t('club.questions_tip') }}</p></section>
+      {% endif %}
+      {% if book.glossary_pairs() %}
+      <section class="panel"><h2>{{ t('stories.glossary') }}</h2>
+        <div class="table-wrap"><table><tbody>{% for w, m in book.glossary_pairs() %}<tr><td dir="ltr" lang="en"><strong>{{ w }}</strong></td><td>{{ m }}</td></tr>{% endfor %}</tbody></table></div></section>
+      {% endif %}
+    </div>
+
+    <aside class="side" id="sessions" style="display:flex;flex-direction:column;gap:16px">
+      <section class="panel">
+        <h2>{{ icon('mic') }} {{ t('club.talks') }}</h2>
+        {% for ev in sessions %}
+        <div class="bk-talk">
+          <div class="datetile"><b>{{ ev.starts_at.day }}</b><span>{{ fdate(ev.starts_at).split(' ')[1] }}</span></div>
+          <div style="flex:1">
+            <a href="{{ url_for('events.detail', event_id=ev.id) }}"><strong dir="ltr">{{ ev.book_part.title if ev.book_part else t('club.whole_book') }}</strong></a>
+            <div class="muted" style="font-size:.85rem">{{ ev.starts_at.strftime('%H:%M') }} · {{ ev.duration_minutes }} {{ t('events.min') }} · {{ t('events.going_n', n=ev.rsvps|length, cap=ev.capacity) }}</div>
+            {% if ev.id in live_ids and ev.id in going and ev.room_id %}<a class="btn btn-primary btn-sm" style="margin-top:6px" href="{{ url_for('practice.room', room_id=ev.room_id) }}"><span class="live-dot" aria-hidden="true"></span> {{ t('club.join_room') }}</a>
+            {% elif ev.id in going %}<span class="chip">{{ t('events.you_going') }}</span>
+            {% else %}<a class="btn btn-outline btn-sm" style="margin-top:6px" href="{{ url_for('events.detail', event_id=ev.id) }}">{{ t('club.save_seat') }}</a>{% endif %}
+          </div>
+        </div>
+        {% else %}<p class="muted">{{ t('club.no_talks') }}</p>{% endfor %}
+      </section>
+
+      <section class="panel">
+        <h2>{{ t('club.new_talk') }}</h2>
+        {% if current_user.is_authenticated and current_user.has_full_access %}
+        <p class="muted" style="margin-top:-6px">{{ t('club.new_talk_help') }}</p>
+        <form class="form" method="post" action="{{ url_for('events.new') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="book_id" value="{{ book.id }}">
+          {% if event_level %}<input type="hidden" name="level" value="{{ event_level }}">{% endif %}
+          {% if book.parts %}<div class="field"><label for="bk-part">{{ t('club.which_part') }}</label><select id="bk-part" name="book_part_id"><option value="">{{ t('club.whole_book') }}</option>{% for p in book.parts %}<option value="{{ p.id }}" {% if current and p.id == current.id %}selected{% endif %}>{{ p.title }}</option>{% endfor %}</select></div>{% endif %}
+          <div class="field"><label for="bk-start">{{ t('admin.starts_at') }}</label><input id="bk-start" type="datetime-local" name="starts_at" required></div>
+          <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+            <div class="field"><label for="bk-dur">{{ t('admin.duration_min') }}</label><input id="bk-dur" type="number" name="duration" min="15" max="180" value="45"></div>
+            <div class="field"><label for="bk-cap">{{ t('admin.capacity') }}</label><input id="bk-cap" type="number" name="capacity" min="2" max="50" value="8"></div>
+          </div>
+          <div class="field"><label for="bk-desc">{{ t('events.description') }}</label><textarea id="bk-desc" name="description" maxlength="2000" placeholder="{{ t('club.talk_desc_ph') }}"></textarea></div>
+          <button class="btn btn-primary" type="submit">{{ t('events.schedule') }}</button>
+        </form>
+        {% elif current_user.is_authenticated %}
+        <p class="flash flash-info">{{ t('membership.locked_schedule') }}</p><a class="btn btn-primary btn-sm" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
+        {% else %}<p><a href="{{ url_for('auth.login', next=request.path) }}">{{ t('nav.login') }}</a> {{ t('events.login_to_create') }}</p>{% endif %}
+      </section>
+    </aside>
+  </div>
+</div></section>
+{% endblock %}

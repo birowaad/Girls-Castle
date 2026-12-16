@@ -203,8 +203,9 @@ def pdf_text(texts, limit=200_000):
     return "\n\n".join(parts)[:limit]
 
 
-def prepare(path, filename):
-    """Check and convert an uploaded file. Returns dict(path, ext, kind, mime, duration, pages=[paths])."""
+def prepare(path, filename, max_pages=None, page_width=1240):
+    """Check and convert an uploaded file. Returns dict(path, ext, kind, mime, duration, pages=[paths]).
+    Book Club PDFs pass a higher max_pages and a smaller page_width (lighter pages for slow networks)."""
     kind, ext = kind_for(filename)
     if not sniff_ok(path, ext):
         raise MediaError("media.bad_content")
@@ -232,13 +233,14 @@ def prepare(path, filename):
         res.update(path=out, ext="webp", mime=MIME["webp"])
     elif kind == "pdf":
         texts = []
-        res["pages"] = _pdf_pages(path, current_app.config.get("MEDIA_PDF_MAX_PAGES", 200), texts=texts)
+        res["pages"] = _pdf_pages(path, max_pages or current_app.config.get("MEDIA_PDF_MAX_PAGES", 200),
+                                  width=page_width, texts=texts)
         res["text"] = pdf_text(texts)
     return res
 
 
 def store_prepared(lf, prepared, storage):
-    """Put a prepared file (and its PDF pages) into storage and fill in the LessonFile row."""
+    """Put a prepared file (and its PDF pages) into storage and fill in the LessonFile row (a lesson's or a book's)."""
     key = new_key(prepared["ext"])
     size = os.path.getsize(prepared["path"])
     lf.kind, lf.mime, lf.size = prepared["kind"], prepared["mime"], size
