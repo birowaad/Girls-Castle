@@ -1,0 +1,26 @@
+# Running Girls' Castle on a VPS (Hostinger KVM 2, Ubuntu 24.04)
+
+| File | What it does |
+|---|---|
+| `setup-server.sh` | One-time setup of a fresh server: PostgreSQL, Python, gunicorn (systemd), nginx, firewall, security updates, nightly backups. Safe to re-run. |
+| `import-from-render.sh` | Copies the whole Render database into the server's database (`pg_dump` → `pg_restore`). |
+| `deploy.sh` | Updates the site to the latest `main` (installed as `castle-deploy`; also run by `.github/workflows/deploy.yml`). |
+| `backup.sh` | Nightly database dump + weekly uploaded-files archive in `/srv/girls-castle/backups` (installed as `castle-backup`). |
+| `castle-flask` | Runs `flask …` commands for the live site as the app user. |
+| `girls-castle.service`, `nginx-girls-castle.conf` | systemd unit and nginx site. |
+
+Layout on the server: code `/srv/girls-castle/repo`, virtualenv `/srv/girls-castle/venv`,
+uploaded files `/srv/girls-castle/data/uploads`, backups `/srv/girls-castle/backups`,
+settings `/etc/girls-castle/env` (linked as `girls_castle/.env`).
+
+Everyday commands (as root):
+
+```
+systemctl status girls-castle          # is it running?
+journalctl -u girls-castle -f          # live logs
+nano /etc/girls-castle/env && systemctl restart girls-castle   # change a setting
+castle-deploy                          # update to latest main
+castle-backup --files                  # backup now (database + files)
+```
+
+HTTPS: `certbot --nginx -d girls-castle.com -d www.girls-castle.com --redirect` once DNS points at the server.
