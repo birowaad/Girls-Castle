@@ -59,12 +59,8 @@ def create_app(config_class=Config):
         from .journey import RANKS
 
         def hm(minutes):
-            minutes = int(minutes or 0)
-            h, m = divmod(minutes, 60)
-            ar = i18n.get_locale() == "ar"
-            if not h:
-                return f"{m} د" if ar else f"{m} min"
-            return (f"{h} س {m} د" if ar else f"{h} h {m} min") if m else (f"{h} س" if ar else f"{h} h")
+            from .journey import fmt_hm
+            return fmt_hm(minutes, i18n.get_locale())
         name_ar = app.config.get("COMPANION_NAME_AR", "دليلة")
         name_en = app.config.get("COMPANION_NAME_EN", "Dalila")
         def fmonth(d):

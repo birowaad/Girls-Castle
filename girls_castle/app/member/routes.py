@@ -271,10 +271,12 @@ def _profile_data(user, private):
                      .order_by(PlacementAttempt.reviewed_at.desc()).first())
         speaking = {"latest": attempt, "confirmed": confirmed}
     time = practice_time(user) if private else None
+    from ..journey import recent_practice
+    recent = recent_practice(user) if private else []
     rank = rank_for(stats) if shows_rank(user) else None
     return {"sessions": sessions, "events": events, "hosted": hosted, "posts": posts, "minutes": minutes,
             "total": len(sessions) + len(events), "badges": badges, "earned_n": len(owned),
-            "time": time, "rank": rank, "next_badge": next_badge(badges) if private else None,
+            "time": time, "recent": recent, "rank": rank, "next_badge": next_badge(badges) if private else None,
             "complete": round(100 * sum(checks) / len(checks)), "speaking": speaking,
             "missing": [k for k, ok in items.items() if not ok],
             "distinguished": any(b["code"] == "complete_profile" and b["earned"] for b in badges)}

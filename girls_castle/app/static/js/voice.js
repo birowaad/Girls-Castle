@@ -249,7 +249,10 @@
     var wasActive = active; active = false; clearTimeout(pollTimer);
     if (mode === "sfu") sfuTeardown();
     Object.keys(peers).forEach(function (id) { send(peers[id], "bye", {}); closePeer(id); });
-    if (wasActive && sid) post("/leave", { sid: sid }, true).catch(function () {});
+    if (wasActive && sid) post("/leave", { sid: sid }, true)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && d.text && timeBox && !active) { timeBox.textContent = d.text; timeBox.hidden = false; } })
+      .catch(function () {});
     stopTracks(); clearInterval(meterTimer); if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
     btnJoin.hidden = false; btnJoin.disabled = false; btnMute.hidden = true; btnLeave.hidden = true; btnSound.hidden = true;
     box.querySelector("[data-v-meter]").hidden = true;
