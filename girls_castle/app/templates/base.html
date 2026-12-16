@@ -18,13 +18,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/castle.css', v=asset_v) }}">
 </head>
 <body>
-{% set deco = {'main.home': 'blossom', 'auth.login': 'oleander', 'auth.register': 'oleander',
-               'member.dashboard': 'blossom', 'member.achievements': 'blossom',
-               'community.index': 'oleander', 'main.stories': 'rose', 'main.membership': 'rose',
-               'main.how_it_works': 'rose', 'member.founding': 'rose',
-               'programs.index': 'blossom', 'programs.detail': 'blossom',
-               'events.index': 'oleander'}.get(request.endpoint) %}
-{% if deco %}{% set petals = request.endpoint in ('main.home', 'auth.login', 'auth.register') %}{% include "partials/bloom.html" %}{% endif %}
+{% set deco, motion = decor_for(request.endpoint) %}
+{% if deco %}{% set petals = motion == 'petals' %}{% set celebrate = motion == 'celebrate' %}{% include "partials/bloom.html" %}{% endif %}
 <a class="skip" href="#main">{{ t('a11y.skip') }}</a>
 {% if request.endpoint not in ('companion.page', 'companion.ask') %}<a class="skip" href="#companion" data-companion-open>{{ t('companion.skip', name=companion_name) }}</a>{% endif %}
 {% if shell %}
