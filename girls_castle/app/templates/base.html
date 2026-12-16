@@ -1,6 +1,6 @@
 {% from "partials/macros.html" import post_button with context %}
 <!doctype html>
-<html lang="{{ lang }}" dir="{{ text_dir }}">
+<html lang="{{ lang }}" dir="{{ text_dir }}"{% if a11y %} class="a11y"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Dr. Abir Osman Elfakki">
@@ -19,6 +19,7 @@
 </head>
 <body>
 <a class="skip" href="#main">{{ t('a11y.skip') }}</a>
+{% if request.endpoint not in ('companion.page', 'companion.ask') %}<a class="skip" href="#companion" data-companion-open>{{ t('companion.skip', name=companion_name) }}</a>{% endif %}
 {% if shell %}
 <div class="app">
 {% include "partials/app_side.html" %}
@@ -56,6 +57,7 @@
         <span aria-hidden="true">|</span>
         <a href="{{ url_for('main.set_language', code='ar') }}" hreflang="ar" lang="ar" {% if lang == 'ar' %}aria-current="true"{% endif %}>العربية</a>
       </div>
+      {% include "partials/a11y_toggle.html" %}
       {% if current_user.is_authenticated %}
         <a class="btn-ghost" href="{{ url_for('auth.profile') }}">{{ current_user.first_name }}</a>
         {{ post_button(url_for('auth.logout'), t('nav.logout')) }}
@@ -76,7 +78,7 @@
 </div>
 {% endif %}
 {% with messages = get_flashed_messages(with_categories=true) %}
-{% if messages %}<ul class="flashes container" role="status">{% for cat, msg in messages %}<li class="flash flash-{{ cat }}">{{ msg }}</li>{% endfor %}</ul>{% endif %}
+{% if messages %}<div role="{{ 'alert' if messages|selectattr(0, 'equalto', 'error')|list else 'status' }}"><ul class="flashes container">{% for cat, msg in messages %}<li class="flash flash-{{ cat }}">{{ msg }}</li>{% endfor %}</ul></div>{% endif %}
 {% endwith %}
 <main id="main">{% block content %}{% endblock %}</main>
 {% if shell %}
@@ -113,13 +115,19 @@
       <p><a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ url_for('main.start') }}">{{ t('start.title') }}</a></p>
     </div>
   </div>
-  <div class="legal-bar" role="contentinfo">
+  <div class="legal-bar">
   <p>{{ t('legal.tm') }} · © {{ year }} {{ t('legal.rights') }}</p>
   <p class="dev-credit">{{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</p>
 </div>
 </footer>
 {% endif %}
 <div class="net-banner" data-net hidden role="status" data-off="{{ t('net.offline') }}" data-on="{{ t('net.back') }}"></div>
+<div class="sr-only" id="gc-live" aria-live="polite" aria-atomic="true"></div>
+<div class="sr-only" id="gc-alert" aria-live="assertive" aria-atomic="true"></div>
+{% include "partials/companion.html" %}
 <script src="{{ url_for('static', filename='js/app.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/female-voice.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/a11y.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/companion.js', v=asset_v) }}" defer></script>
 </body>
 </html>

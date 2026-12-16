@@ -28,6 +28,9 @@ class LessonFile(TimestampMixin, db.Model):
     position = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     allow_download = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     error = db.Column(db.String(200))
+    # Readable text version for screen readers: extracted from PDFs on upload, editable by trainers
+    # (they can also add a transcript of a voice note or a description of a picture or video).
+    text = deferred(db.Column(db.Text))
     uploaded_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_lesson_files_uploader"))
     lesson = db.relationship("Lesson", backref=db.backref("files", order_by="LessonFile.position",
                                                            cascade="all, delete-orphan", passive_deletes=True))

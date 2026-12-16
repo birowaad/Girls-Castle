@@ -129,6 +129,11 @@
                 <button class="btn btn-ghost btn-sm" type="submit">{% if act == 'download' %}{{ t('media.downloads_on') if f.allow_download else t('media.downloads_off') }}{% else %}{{ t('media.act.' ~ act) }}{% endif %}</button></form>
               {% endfor %}
             </span></div>
+            <details class="file-text"><summary>{{ t('media.text_version') }}{% if f.text %} ✓{% endif %}</summary>
+              <form method="post" action="{{ url_for('admin.lesson_file_text', file_id=f.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label for="ft-{{ f.id }}">{{ t('media.text_help_pdf') if f.kind == 'pdf' else t('media.text_help_other') }}</label>
+                <textarea id="ft-{{ f.id }}" name="text" rows="6" dir="auto" style="width:100%">{{ f.text or '' }}</textarea>
+                <button class="btn btn-outline btn-sm" type="submit">{{ t('common.save') }}</button></form></details>
             {% if f.status != 'ready' %}<label class="btn btn-outline btn-sm" style="margin-top:6px">{{ t('media.replace') }}<input type="file" hidden data-file-input data-file-id="{{ f.id }}"></label>{% endif %}
           </li>
         {% else %}<li class="muted">{{ t('media.no_files') }}</li>{% endfor %}</ul>

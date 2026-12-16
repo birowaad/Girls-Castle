@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/badges.html" import badge with context %}
+{% from "partials/macros.html" import meter, member_title with context %}
 {% block title %}{{ t('profile.achievements') }}{% endblock %}
 {% block content %}
 <style>
@@ -11,11 +12,14 @@
   .ach-item { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: 16px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: .9rem; text-align: center; border: 1.5px solid transparent; }
   .ach-item:hover { background: #fdf3ef; }
   .ach-item[aria-current="true"] { border-color: var(--line); box-shadow: var(--shadow); background: #fff; }
-  .ach-item small { color: #c8742a; font-weight: 700; }
+  .ach-item small { color: var(--gold-text); font-weight: 700; }
+  .ach-mini { width: 80%; height: 6px; background: #f3e4df; border-radius: 99px; overflow: hidden; }
+  .ach-mini span { display: block; height: 100%; background: var(--gold-text); }
   @media (max-width: 760px) { .ach-grid { grid-template-columns: 1fr; } }
 </style>
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:1000px">
   <h1 style="margin:0">{{ t('profile.mine') if is_self else u.full_name }}</h1>
+  {{ member_title(u, 'm-title-lg') }}
   <p><a href="{{ url_for('member.person', user_id=u.id) }}">{{ t('profile.back') }}</a></p>
   <div class="ach">
     <h2 style="margin:0">{{ t('profile.achievements') }}</h2>
@@ -26,16 +30,19 @@
         {{ badge(chosen.code, chosen.earned, 150) }}
         <h2>{{ tr(chosen.a, 'name') }}</h2>
         {% if chosen.earned %}<p class="muted" style="margin:0">{{ t('profile.achieved_on', date=fdate(chosen.earned.created_at)) }}</p>
-        {% elif chosen.need %}<p style="margin:0;color:#c8742a;font-weight:700">{{ chosen.have }}/{{ chosen.need }}</p>
+        {% elif chosen.need %}{% set prog_text = t('profile.progress_n', have=(hm(chosen.have) if chosen.metric == 'minutes' else chosen.have), need=(hm(chosen.need) if chosen.metric == 'minutes' else chosen.need)) %}
+        {% if is_self %}{{ meter(chosen.pct, tr(chosen.a, 'name'), prog_text) }}{% endif %}
         {% else %}<p class="muted" style="margin:0">{{ t('profile.not_yet') }}</p>{% endif %}
-        <p style="margin-top:14px">{{ tr(chosen.a, 'description') }}</p>
+        <h3 style="margin:14px 0 4px;font-size:1rem">{{ t('profile.how_to_earn') }}</h3>
+        <p style="margin:0">{{ tr(chosen.a, 'description') }}</p>
       </div>
       {% endif %}
       <div class="ach-list">
         {% for b in d.badges %}
         <a class="ach-item" href="{{ url_for('member.achievements', user_id=u.id, b=b.code) }}" {% if chosen and b.code == chosen.code %}aria-current="true"{% endif %}>
           {{ badge(b.code, b.earned, 56) }}<span>{{ tr(b.a, 'name') }}</span>
-          {% if not b.earned and b.need %}<small>{{ b.have }}/{{ b.need }}</small>{% endif %}
+          {% if b.earned %}<small>{{ t('profile.earned') }}</small>
+          {% elif b.need and is_self %}<span class="ach-mini" aria-hidden="true"><span style="width:{{ b.pct }}%"></span></span><small>{{ b.pct }}%</small>{% endif %}
         </a>
         {% endfor %}
       </div>

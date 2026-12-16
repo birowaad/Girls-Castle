@@ -1,0 +1,253 @@
+"""Her journey in the castle: real practice time, badges with progress, member titles (ranks) and gentle motivation.
+
+Everything here is computed on the server. A member sees her own detailed time; other members only see her
+title and her badges.
+
+To rename a title, change its text in translations/ar.json and en.json ("rank.<code>"); to move the thresholds,
+edit RANKS below. The codes are stored on each profile, so keep them stable.
+"""
+from datetime import timedelta
+
+from sqlalchemy import func
+
+from .extensions import db
+from .models.base import utcnow
+
+# ---------------------------------------------------------------- voice-room time
+BEAT_MAX_GAP = 30          # seconds; a longer silence between heartbeats (closed / frozen / sleeping tab) is not counted
+MUTED_IDLE_LIMIT = 15 * 60  # muted without a break for longer than this: an idle tab, stop counting until she unmutes
+SESSION_MAX = 4 * 3600      # one join never counts for more than 4 hours
+
+
+def voice_open(user_id, room_id, sid):
+    """She joined the voice call: start a new timing row."""
+    from .models import VoiceSession
+    now = utcnow()
+    db.session.add(VoiceSession(user_id=user_id, room_id=room_id, sid=sid, started_at=now, last_beat=now))
+
+
+def voice_beat(user_id, room_id, sid, muted, others):
+    """Heartbeat from her browser. Time counts only while someone else is in the call with her."""
+    from .models import VoiceSession
+    row = VoiceSession.query.filter_by(user_id=user_id, room_id=room_id, sid=sid).first()
+    if row is None:
+        return
+    now = utcnow()
+    gap = (now - row.last_beat).total_seconds()
+    if muted:
+        row.muted_since = row.muted_since or row.last_beat
+    else:
+        row.muted_since = None
+    idle = row.muted_since is not None and (now - row.muted_since).total_seconds() > MUTED_IDLE_LIMIT
+    if 0 < gap <= BEAT_MAX_GAP and others and not idle:
+        row.seconds = min(row.seconds + int(round(gap)), SESSION_MAX)
+    row.last_beat = now
+
+
+# ---------------------------------------------------------------- practice time
+def week_start(now=None):
+    now = now or utcnow()
+    return (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def month_start(now=None):
+    now = now or utcnow()
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def _timed_items(user_id, now):
+    """(start, minutes) for every live session and event she took part in, plus her voice-room time."""
+    from .models import Attendance, Session, Event, EventRSVP, VoiceSession
+    from .services import PRESENT
+    items = []
+    for s in (Session.query.join(Attendance, Attendance.session_id == Session.id)
+              .filter(Attendance.user_id == user_id, Attendance.status.in_(PRESENT))):
+        items.append((s.starts_at, s.duration_minutes or 60))
+    joined = (Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
+              .filter(EventRSVP.user_id == user_id, Event.starts_at <= now).all())
+    hosted = Event.query.filter(Event.created_by_id == user_id, Event.starts_at <= now).all()
+    for e in {e.id: e for e in joined + hosted}.values():
+        if e.room_id:   # held in a castle voice room: the measured voice time below already counts it
+            continue
+        items.append((e.starts_at, e.duration_minutes or 45))
+    for started, seconds in (db.session.query(VoiceSession.started_at, VoiceSession.seconds)
+                             .filter(VoiceSession.user_id == user_id, VoiceSession.seconds > 0)):
+        items.append((started, seconds / 60))
+    return items
+
+
+def practice_time(user):
+    """Minutes this week, this month and in total, and the weekly goal."""
+    now = utcnow()
+    ws, ms = week_start(now), month_start(now)
+    items = _timed_items(user.id, now)
+    week = sum(m for s, m in items if s >= ws)
+    month = sum(m for s, m in items if s >= ms)
+    total = sum(m for s, m in items)
+    goal = (user.profile.weekly_goal_minutes if user.profile else 60) or 60
+    # streak: weeks in a row with the goal reached (this week counts once it is reached)
+    by_week = {}
+    for s, m in items:
+        k = week_start(s)
+        by_week[k] = by_week.get(k, 0) + m
+    streak, k = 0, ws
+    if by_week.get(k, 0) < goal:
+        k -= timedelta(days=7)
+    while by_week.get(k, 0) >= goal:
+        streak += 1
+        k -= timedelta(days=7)
+    from .models import VoiceSession
+    voice = (db.session.query(func.coalesce(func.sum(VoiceSession.seconds), 0))
+             .filter(VoiceSession.user_id == user.id).scalar() or 0) / 60
+    return {"week": int(week), "month": int(month), "total": int(total), "voice": int(voice),
+            "goal": goal, "goal_pct": min(100, round(week / goal * 100)) if goal else 0,
+            "goal_left": max(0, int(goal - week)), "streak": streak}
+
+
+# ---------------------------------------------------------------- badges
+# code -> (metric, target). Badges without a target are given by a person (speaking_confidence: trainer feedback;
+# founding_member: the launch offer).
+BADGE_RULES = {
+    "first_session": ("attended", 1),
+    "active_participant": ("attended", 5),
+    "consistency_champion": ("attended", 10),
+    "discussion_contributor": ("talk", 5),
+    "learning_milestone": ("activities", 10),
+    "speaking_hour_1": ("minutes", 60),
+    "speaking_hours_10": ("minutes", 600),
+    "speaking_hours_50": ("minutes", 3000),
+}
+BADGE_ORDER = ["founding_member", "first_session", "speaking_hour_1", "active_participant", "speaking_hours_10",
+               "consistency_champion", "speaking_hours_50", "discussion_contributor", "learning_milestone",
+               "speaking_confidence"]
+
+
+def contribution(user):
+    """The numbers that badges and titles are based on."""
+    from .models import Attendance, Event, EventRSVP, Post, Comment, ProgressRecord
+    from .services import PRESENT
+    now = utcnow()
+    sessions = Attendance.query.filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT)).count()
+    joined = {e.id for e in Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
+              .filter(EventRSVP.user_id == user.id, Event.starts_at <= now)}
+    joined |= {e.id for e in Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now)}
+    posts = Post.query.filter_by(author_id=user.id).count()
+    comments = Comment.query.filter_by(author_id=user.id).count()
+    minutes = int(sum(m for _, m in _timed_items(user.id, now)))
+    days = max(0, (now - (user.created_at or now)).days)
+    return {"attended": sessions + len(joined), "sessions": sessions, "events": len(joined), "posts": posts,
+            "comments": comments, "talk": posts + comments, "minutes": minutes, "days": days,
+            "activities": ProgressRecord.query.filter_by(user_id=user.id).count()}
+
+
+def badge_progress(user, stats=None):
+    """Every badge with how far she is: [{code, a, earned, have, need, pct}]."""
+    from .models import Achievement, MemberAchievement
+    stats = stats or contribution(user)
+    owned = {ma.achievement.code: ma for ma in MemberAchievement.query.filter_by(user_id=user.id)}
+    all_ach = {a.code: a for a in Achievement.query.all()}
+    out = []
+    for code in BADGE_ORDER + sorted(c for c in all_ach if c not in BADGE_ORDER):
+        a = all_ach.get(code)
+        if not a:
+            continue
+        if code == "founding_member" and not owned.get(code):
+            from .founding import is_open
+            if not is_open():
+                continue      # the launch offer is over: nothing left to earn here
+        rule = BADGE_RULES.get(code)
+        have = min(stats[rule[0]], rule[1]) if rule else None
+        out.append({"code": code, "a": a, "earned": owned.get(code), "metric": rule[0] if rule else None,
+                    "have": have, "need": rule[1] if rule else None,
+                    "pct": 100 if owned.get(code) else (round(have / rule[1] * 100) if rule else 0)})
+    return out
+
+
+def next_badge(badges):
+    """The not-yet-earned badge she is closest to (for the 'almost there' message)."""
+    open_ = [b for b in badges if not b["earned"] and b["need"]]
+    return max(open_, key=lambda b: b["pct"], default=None)
+
+
+def award_badges(user, stats=None):
+    """Give every rule-based badge she has reached. Returns the new codes."""
+    from .models import Achievement, MemberAchievement
+    from .services import notify
+    stats = stats or contribution(user)
+    owned = {ma.achievement.code for ma in MemberAchievement.query.filter_by(user_id=user.id)}
+    new = []
+    for code, (metric, need) in BADGE_RULES.items():
+        if code in owned or stats[metric] < need:
+            continue
+        ach = Achievement.query.filter_by(code=code).first()
+        if ach:
+            db.session.add(MemberAchievement(user_id=user.id, achievement_id=ach.id))
+            notify(user.id, "notif.achievement", f"/my-castle/members/{user.id}/achievements?b={code}",
+                   name=ach.name_en, name_ar=ach.name_ar)
+            new.append(code)
+    return new
+
+
+# ---------------------------------------------------------------- member titles
+# (code, minimum points, minimum days since joining). Names live in the translation files as "rank.<code>".
+RANKS = [
+    ("newcomer", 0, 0),        # قادمة جديدة
+    ("resident", 20, 7),       # ساكنة القلعة
+    ("voice", 60, 21),         # صوت القلعة
+    ("knight", 150, 45),       # فارسة الكلمة
+    ("princess", 300, 90),     # أميرة القلعة
+    ("queen", 600, 180),       # ملكة القلعة
+]
+RANK_CODES = [r[0] for r in RANKS]
+
+
+def points(stats):
+    """Castle points: 5 per live session or event, 1 per 10 practice minutes, 2 per post, 1 per comment,
+    1 per learning activity, and 1 per week of membership (up to a year)."""
+    return (5 * stats["attended"] + stats["minutes"] // 10 + 2 * stats["posts"] + stats["comments"]
+            + stats["activities"] + min(stats["days"] // 7, 52))
+
+
+def rank_for(stats):
+    pts = points(stats)
+    best = RANKS[0]
+    for r in RANKS:
+        if pts >= r[1] and stats["days"] >= r[2]:
+            best = r
+    i = RANKS.index(best)
+    nxt = RANKS[i + 1] if i + 1 < len(RANKS) else None
+    return {"code": best[0], "points": pts, "next": nxt[0] if nxt else None,
+            "next_points": nxt[1] if nxt else None, "next_days": nxt[2] if nxt else None,
+            "pct": min(100, round(pts / nxt[1] * 100)) if nxt else 100}
+
+
+def shows_rank(user):
+    """Titles are for members (trainers and admins show their role instead)."""
+    return user.profile is not None and user.has_role("member")
+
+
+def update_rank(user, stats=None):
+    """Store her current title; tell her when she moves up. Titles never go down."""
+    if not shows_rank(user):
+        return None
+    from .services import notify
+    stats = stats or contribution(user)
+    r = rank_for(stats)
+    old = user.profile.rank
+    old_i = RANK_CODES.index(old) if old in RANK_CODES else -1
+    new_i = RANK_CODES.index(r["code"])
+    if new_i > old_i:
+        user.profile.rank = r["code"]
+        if old_i >= 0:   # no message for the very first title
+            from .i18n import translate
+            notify(user.id, "notif.rank_up", f"/my-castle/members/{user.id}",
+                   name=translate(f"rank.{r['code']}", "en"), name_ar=translate(f"rank.{r['code']}", "ar"))
+    return user.profile.rank
+
+
+def refresh(user):
+    """Award badges and update the title in one go (called when she opens her dashboard or profile)."""
+    stats = contribution(user)
+    award_badges(user, stats)
+    update_rank(user, stats)
+    return stats

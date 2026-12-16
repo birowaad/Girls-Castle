@@ -156,8 +156,9 @@ def _image(src):
     return out
 
 
-def _pdf_pages(src, max_pages, width=1240):
-    """Render each page to a WEBP picture. Returns the list of temporary page files."""
+def _pdf_pages(src, max_pages, width=1240, texts=None):
+    """Render each page to a WEBP picture. Returns the list of temporary page files.
+    When `texts` is a list, each page's text is appended to it (the readable version for screen readers)."""
     import pypdfium2 as pdfium
     pages = []
     pdf = pdfium.PdfDocument(src)
@@ -173,6 +174,13 @@ def _pdf_pages(src, max_pages, width=1240):
             out = f"{src}.p{i + 1}.webp"
             img.save(out, "WEBP", quality=78, method=4)
             pages.append(out)
+            if texts is not None:
+                try:
+                    tp = page.get_textpage()
+                    texts.append(tp.get_text_range().replace("\r\n", "\n").replace("\r", "\n").strip())
+                    tp.close()
+                except Exception:  # noqa: BLE001  (a page without a text layer, e.g. a scan)
+                    texts.append("")
             page.close()
     except MediaError:
         for p in pages:
@@ -185,6 +193,14 @@ def _pdf_pages(src, max_pages, width=1240):
     finally:
         pdf.close()
     return pages
+
+
+def pdf_text(texts, limit=200_000):
+    """Join the pages' text with a page heading each; empty when the PDF has no text layer (scanned pages)."""
+    if not any(texts):
+        return ""
+    parts = [f"— {n} —\n{tx}" for n, tx in enumerate(texts, start=1) if tx]
+    return "\n\n".join(parts)[:limit]
 
 
 def prepare(path, filename):
@@ -215,7 +231,9 @@ def prepare(path, filename):
         _rm(path)
         res.update(path=out, ext="webp", mime=MIME["webp"])
     elif kind == "pdf":
-        res["pages"] = _pdf_pages(path, current_app.config.get("MEDIA_PDF_MAX_PAGES", 200))
+        texts = []
+        res["pages"] = _pdf_pages(path, current_app.config.get("MEDIA_PDF_MAX_PAGES", 200), texts=texts)
+        res["text"] = pdf_text(texts)
     return res
 
 
@@ -241,5 +259,7 @@ def store_prepared(lf, prepared, storage):
         lf.storage = lf.key = None
         raise MediaError("media.store_failed")
     lf.pages = len(prepared["pages"])
+    if prepared.get("text"):
+        lf.text = prepared["text"]
     lf.status, lf.error = "ready", None
     return lf

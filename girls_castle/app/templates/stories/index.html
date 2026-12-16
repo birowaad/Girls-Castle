@@ -8,6 +8,7 @@
     <a href="{{ url_for('main.stories') }}" {% if not level %}aria-current="true"{% endif %}>{{ t('common.all') }}</a>
     {% for lv in levels %}<a href="{{ url_for('main.stories', level=lv) }}" {% if level == lv %}aria-current="true"{% endif %}>{{ lv }}</a>{% endfor %}
   </nav>
+  <h2 class="sr-only">{{ t('stories.title') }}</h2>
   <div class="course-cards">
     {% for st in stories %}
     <article class="course-card">

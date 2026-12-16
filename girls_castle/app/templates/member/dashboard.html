@@ -153,6 +153,7 @@
       <div class="panel"><div class="stat">{{ s.week_done }}/{{ s.week_goal }}</div><div>{{ t('member.weekly_goal') }}</div>{{ progress(s.week_pct, t('member.weekly_goal')) }}</div>
       <div class="panel"><div class="stat">{{ s.posts + s.comments }}</div><div>{{ t('member.community_activity') }}</div></div>
     </div>
+    {% include "member/_journey.html" %}
 
     <div>
       <div class="row"><h2 style="margin:0">{{ t('member.my_programs') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
@@ -200,7 +201,7 @@
         <h2>{{ t('member.upcoming') }}</h2>
         {% if s.upcoming %}
         <div class="table-wrap"><table class="lesson-table">
-          <thead><tr><th>{{ t('admin.session') }}</th><th>{{ t('programs.instructor') }}</th><th>{{ t('admin.starts_at') }}</th><th></th></tr></thead>
+          <thead><tr><th>{{ t('admin.session') }}</th><th>{{ t('programs.instructor') }}</th><th>{{ t('admin.starts_at') }}</th><th><span class="sr-only">{{ t('admin.actions') }}</span></th></tr></thead>
           <tbody>{% for ss in s.upcoming %}
             <tr><td><strong>{{ ss.title }}</strong><div class="muted" style="font-size:.85rem">{{ tr(ss.batch.program, 'name') }} · {{ ss.batch.name }}</div></td>
               <td><span class="who">{{ avatar(ss.batch.instructor.display_name if ss.batch.instructor else '?', 30) }}{{ ss.batch.instructor.display_name if ss.batch.instructor else '—' }}</span></td>

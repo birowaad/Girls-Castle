@@ -59,6 +59,33 @@ for _p in PLANS:
     _p["save"] = round(100 - _p["price"] / (PLANS[0]["price"] * _p["months"]) * 100)
 
 
+def a11y_on():
+    """Accessibility mode: her profile setting when signed in, otherwise a cookie on this device."""
+    if current_user.is_authenticated and current_user.profile is not None:
+        return bool(current_user.profile.a11y_mode)
+    return request.cookies.get("gc_a11y") == "1"
+
+
+@bp.route("/a11y", methods=["POST"])
+@limiter.limit("30 per minute")
+def toggle_a11y():
+    """Turn accessibility mode on or off (button in the header). Kept in her profile and on this device."""
+    from ..forms import ConfirmForm
+    from flask import abort
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    on = request.form.get("on", "1" if not a11y_on() else "0") == "1"
+    if current_user.is_authenticated and current_user.profile is not None:
+        current_user.profile.a11y_mode = on
+        db.session.commit()
+    target = request.referrer or url_for("main.home")
+    if not target.startswith(request.host_url):
+        target = url_for("main.home")
+    resp = make_response(redirect(target))
+    resp.set_cookie("gc_a11y", "1" if on else "0", max_age=60 * 60 * 24 * 365, samesite="Lax", httponly=True)
+    return resp
+
+
 @bp.app_context_processor
 def membership_helpers():
     info = None
@@ -69,6 +96,7 @@ def membership_helpers():
     ctx = {"acc": info, "telegram_channel": TELEGRAM_CHANNEL, "asset_v": current_app.config["ASSET_VERSION"],
            "avatar_presets": PRESETS, "shell": None, "year": max(2026, __import__("datetime").date.today().year),
            "tg_enabled": bool(current_app.config.get("TELEGRAM_BOT_TOKEN") and current_app.config.get("TELEGRAM_BOT_USERNAME"))}
+    ctx["a11y"] = a11y_on()
     ctx["founding_offer"] = False
     if current_user.is_authenticated and request.endpoint not in (None, "static", "main.service_worker"):
         from ..founding import is_open, eligible

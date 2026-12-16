@@ -48,6 +48,21 @@ def create_app(config_class=Config):
         return {"photo_exists": lambda name: os.path.isfile(os.path.join(folder, name)),
                 "google_signin": bool(app.config.get("GOOGLE_CLIENT_ID") and app.config.get("GOOGLE_CLIENT_SECRET"))}
 
+    @app.context_processor
+    def journey_helpers():
+        from .journey import RANKS
+
+        def hm(minutes):
+            minutes = int(minutes or 0)
+            h, m = divmod(minutes, 60)
+            ar = i18n.get_locale() == "ar"
+            if not h:
+                return f"{m} د" if ar else f"{m} min"
+            return (f"{h} س {m} د" if ar else f"{h} h {m} min") if m else (f"{h} س" if ar else f"{h} h")
+        name_ar = app.config.get("COMPANION_NAME_AR", "دليلة")
+        name_en = app.config.get("COMPANION_NAME_EN", "Dalila")
+        return {"hm": hm, "ranks": RANKS, "companion_name": name_ar if i18n.get_locale() == "ar" else name_en}
+
     from .main.routes import bp as main_bp
     from .auth.routes import bp as auth_bp
     from .programs.routes import bp as programs_bp
@@ -72,6 +87,8 @@ def create_app(config_class=Config):
     app.register_blueprint(events_bp, url_prefix="/events")
     app.register_blueprint(courses_bp, url_prefix="/courses")
     app.register_blueprint(coach_bp)
+    from .companion.routes import bp as companion_bp
+    app.register_blueprint(companion_bp)
     from .telegram.routes import bp as telegram_bp
     app.register_blueprint(telegram_bp)
 

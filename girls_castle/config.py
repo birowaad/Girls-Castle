@@ -32,7 +32,7 @@ class Config:
     REMEMBER_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10 MB uploads
     # Static files carry ?v=ASSET_VERSION, so phones can keep them for a week; bump the version to refresh them.
-    ASSET_VERSION = "2026.12.16a"
+    ASSET_VERSION = "2026.12.16b"
     SEND_FILE_MAX_AGE_DEFAULT = 7 * 24 * 3600
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.join(BASE_DIR, "instance", "uploads")  # outside /static: served only via permission-checked routes
     # ---- course media (videos, voice notes, PDFs) kept on the platform instead of Telegram ----
@@ -90,6 +90,9 @@ class Config:
     # Speaking coach bot. Without a key the coach runs in a simple built-in practice mode.
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
     COACH_MODEL = os.environ.get("COACH_MODEL", "claude-haiku-5-5")
+    # The companion who guides members on every page (built on the coach's Claude connection). Rename freely.
+    COMPANION_NAME_AR = os.environ.get("COMPANION_NAME_AR", "دليلة")
+    COMPANION_NAME_EN = os.environ.get("COMPANION_NAME_EN", "Dalila")
     COACH_DAILY_LIMIT = int(os.environ.get("COACH_DAILY_LIMIT", 40))  # member messages per day
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True

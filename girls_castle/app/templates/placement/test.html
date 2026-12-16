@@ -40,9 +40,9 @@
     </div>
     {% endif %}
     <div class="grid" style="margin-block:18px">
-      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('book') }}</span><h3 style="margin-top:10px">{{ t('placement.part1') }}</h3><p class="muted">{{ t('placement.part1.text') }}</p></div>
-      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('mic') }}</span><h3 style="margin-top:10px">{{ t('placement.part2') }}</h3><p class="muted">{{ t('placement.part2.text') }}</p></div>
-      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('crown') }}</span><h3 style="margin-top:10px">{{ t('placement.part3') }}</h3><p class="muted">{{ t('placement.part3.text') }}</p></div>
+      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('book') }}</span><h2 style="margin-top:10px;font-size:1.17rem">{{ t('placement.part1') }}</h2><p class="muted">{{ t('placement.part1.text') }}</p></div>
+      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('mic') }}</span><h2 style="margin-top:10px;font-size:1.17rem">{{ t('placement.part2') }}</h2><p class="muted">{{ t('placement.part2.text') }}</p></div>
+      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('crown') }}</span><h2 style="margin-top:10px;font-size:1.17rem">{{ t('placement.part3') }}</h2><p class="muted">{{ t('placement.part3.text') }}</p></div>
     </div>
     <p class="card" style="display:flex;gap:10px;align-items:center">{{ icon('shield') }} {{ t('placement.privacy') }}</p>
     <button class="btn btn-primary" type="button" data-start{% if wait_until %} disabled aria-disabled="true"{% endif %}>{% if last and not wait_until %}{{ t('placement.retake') }}{% else %}{{ t('placement.start') }}{% endif %}</button>
@@ -92,6 +92,5 @@
     <div class="panel" style="text-align:center"><p data-done-msg>{{ t('placement.sending') }}</p></div>
   </div>
 </div></section>
-<script src="{{ url_for('static', filename='js/female-voice.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/placement.js', v=asset_v) }}" defer></script>
 {% endblock %}

@@ -8,7 +8,7 @@ from .progress import (  # noqa
 )
 from .practice import (  # noqa
     PlacementAttempt, PlacementAudio, PracticeRoom, RoomMember, ChatMessage, VoicePeer, VoiceSignal, Event, EventRSVP,
-    CourseModule, Lesson, LessonProgress, LESSON_KINDS, DailyChallenge, CoachMessage, Story, STORY_LEVELS, FeaturedTopic, FEATURE_ART, ReminderLog,
+    CourseModule, Lesson, LessonProgress, LESSON_KINDS, DailyChallenge, CoachMessage, Story, STORY_LEVELS, FeaturedTopic, FEATURE_ART, ReminderLog, VoiceSession,
 )
 from .review import PlatformReview, REVIEW_ASPECTS, REVIEW_STATUSES  # noqa
 from .media import LessonFile, TelegramImport, MEDIA_KINDS, FILE_STATUSES  # noqa

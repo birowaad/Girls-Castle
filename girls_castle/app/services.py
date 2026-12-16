@@ -92,30 +92,11 @@ def member_stats(user):
     }
 
 
-ACHIEVEMENT_RULES = {
-    "first_session": lambda s: s["attended"] >= 1,
-    "active_participant": lambda s: s["attended"] >= 5,
-    "consistency_champion": lambda s: s["attended"] >= 10,
-    "discussion_contributor": lambda s: s["posts"] + s["comments"] >= 5,
-    "learning_milestone": lambda s: s["activities"] >= 10,
-}
-
-
 def check_achievements(user):
-    """Award rule-based achievements. 'speaking_confidence' is awarded by trainers via feedback."""
-    stats = {
-        "attended": attended_count(user.id),
-        "posts": Post.query.filter_by(author_id=user.id).count(),
-        "comments": Comment.query.filter_by(author_id=user.id).count(),
-        "activities": ProgressRecord.query.filter_by(user_id=user.id).count(),
-    }
-    owned = {ma.achievement.code for ma in MemberAchievement.query.filter_by(user_id=user.id)}
-    for code, rule in ACHIEVEMENT_RULES.items():
-        if code not in owned and rule(stats):
-            ach = Achievement.query.filter_by(code=code).first()
-            if ach:
-                db.session.add(MemberAchievement(user_id=user.id, achievement_id=ach.id))
-                notify(user.id, "notif.achievement", "/my-castle/", name=ach.name_en, name_ar=ach.name_ar)
+    """Award rule-based badges and update her member title (see journey.py for the rules).
+    'speaking_confidence' is awarded by trainers via feedback; 'founding_member' by the launch offer."""
+    from .journey import refresh
+    refresh(user)
 
 
 def award(user_id, code):
