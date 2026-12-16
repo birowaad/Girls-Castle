@@ -823,3 +823,6 @@ html.a11y .celebrate { display: none !important; }
 .early-list li.done { color: #1e5b2c; font-weight: 700; }
 .early-list .gc-meter { margin-top: 4px; }
 .early-ok { font-weight: 700; color: #1e5b2c; }
+
+/* Member area: every page starts at the same height under the top bar (some used the 56px public-page padding). */
+.app-main main > .section:first-of-type { padding-top: 28px; }
