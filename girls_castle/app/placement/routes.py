@@ -1,10 +1,12 @@
 import json
+from datetime import timedelta
 
 from flask import Blueprint, render_template, request, jsonify, abort, url_for, current_app, send_from_directory, session
 from flask_login import login_required, current_user
 
 from ..extensions import db, limiter
 from ..models import PlacementAttempt, User, Role
+from ..models.base import utcnow
 from ..services import notify
 from ..uploads import save_upload
 from .scoring import TASKS, score_speaking, level_for
@@ -21,22 +23,64 @@ def _last_attempt(user_id):
             .order_by(PlacementAttempt.created_at.desc()).first())
 
 
-def _next_allowed(last):
-    """When she may take the test again (None = now). Staff can always test, e.g. to try it out."""
+# Early retake for committed members: they may measure their progress before the 30 days are up when they hold
+# both the "Consistency champion" and "Active participant" badges AND have kept practising in the voice rooms since
+# their last test. A short minimum gap keeps the test meaningful.
+EARLY_BADGES = ("consistency_champion", "active_participant")
+EARLY_VOICE_MINUTES = 300    # voice-room practice since her last test (5 hours)
+EARLY_MIN_DAYS = 7
+
+
+def early_retake(user, last):
+    """How close she is to an early retake: {ok, badges: {code: bool}, voice, voice_need, days, days_need}."""
+    from datetime import timedelta
+    from sqlalchemy import func
+    from ..models import MemberAchievement, Achievement, VoiceSession
+    from ..models.base import utcnow
+    cfg = current_app.config
+    voice_need = int(cfg.get("PLACEMENT_EARLY_VOICE_MINUTES", EARLY_VOICE_MINUTES))
+    days_need = int(cfg.get("PLACEMENT_EARLY_MIN_DAYS", EARLY_MIN_DAYS))
+    owned = {c for (c,) in db.session.query(Achievement.code).join(MemberAchievement, MemberAchievement.achievement_id == Achievement.id)
+             .filter(MemberAchievement.user_id == user.id, Achievement.code.in_(EARLY_BADGES))}
+    badges = {c: c in owned for c in EARLY_BADGES}
+    since = last.created_at if last else utcnow() - timedelta(days=36500)
+    voice = int((db.session.query(func.coalesce(func.sum(VoiceSession.seconds), 0))
+                 .filter(VoiceSession.user_id == user.id, VoiceSession.started_at >= since).scalar() or 0) // 60)
+    days = (utcnow() - since).days if last else days_need
+    ok = all(badges.values()) and voice >= voice_need and days >= days_need
+    return {"ok": ok, "badges": badges, "voice": voice, "voice_need": voice_need, "voice_pct": min(100, round(voice / voice_need * 100)) if voice_need else 100,
+            "days": days, "days_need": days_need, "early_from": since + timedelta(days=days_need)}
+
+
+def _early_badge_names():
+    from ..models import Achievement
+    found = {a.code: a for a in Achievement.query.filter(Achievement.code.in_(EARLY_BADGES))}
+    return [(c, found.get(c)) for c in EARLY_BADGES]
+
+
+def _next_allowed(last, early=None):
+    """When she may take the test again (None = now). Staff can always test, e.g. to try it out.
+    Members who qualify for an early retake (see early_retake) may test now as well."""
     from datetime import timedelta
     from ..models.base import utcnow
     if last is None or current_user.has_role("super_admin", "admin", "trainer"):
         return None
     days = int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))
     when = last.created_at + timedelta(days=days)
-    return when if when > utcnow() else None
+    if when <= utcnow():
+        return None
+    early = early or early_retake(current_user, last)
+    return None if early["ok"] else when
 
 
 @bp.route("/")
 @login_required
 def test():
     last = _last_attempt(current_user.id)
-    wait_until = _next_allowed(last)
+    early = early_retake(current_user, last) if last and not current_user.has_role("super_admin", "admin", "trainer") else None
+    wait_until = _next_allowed(last, early)
+    # she is testing early only because of her practice (the 30 days are not over yet)
+    early_now = bool(early and early["ok"] and last.created_at + timedelta(days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))) > utcnow())
     current_level = current_user.profile.english_level if current_user.profile else None
     # A fresh mix of questions and speaking tasks every time; she avoids the ones from her last test.
     prev = json.loads(last.details or "{}") if last else {}
@@ -45,7 +89,8 @@ def test():
     session["pl_form"] = {"q": served, "t": task_ids}   # the server remembers what it served (signed cookie)
     tasks = [TASK_BY_ID[i] for i in task_ids]
     return render_template("placement/test.html", questions=client_questions(served), tasks=tasks, last=last,
-                           wait_until=wait_until, current_level=current_level,
+                           wait_until=wait_until, current_level=current_level, early=early, early_now=early_now,
+                           early_badges=_early_badge_names(),
                            retake_days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS)))
 
 

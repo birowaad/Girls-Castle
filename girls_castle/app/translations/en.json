@@ -1568,5 +1568,15 @@
   "programs.next_batch_full": "{batch}: full",
   "programs.contact_trainer": "Message the trainer on Telegram",
   "programs.questions": "Questions?",
-  "programs.contact_help": "To ask about the course content, how to pay or to confirm your payment, message the trainer directly."
+  "programs.contact_help": "To ask about the course content, how to pay or to confirm your payment, message the trainer directly.",
+  "placement.early.title": "A shortcut for committed members 🌟",
+  "placement.early.intro": "If you practise regularly you don't have to wait 30 days. You can retake the test early to measure your progress once you hold the Consistency champion and Active participant badges, have practised {voice} in the voice rooms since your last test, and at least {days} days have passed.",
+  "placement.early.badge": "The “{name}” badge",
+  "placement.early.done": "done",
+  "placement.early.not_yet": "not yet",
+  "placement.early.how": "How do I earn it?",
+  "placement.early.voice": "Voice-room practice since your last test: {have} of {need}",
+  "placement.early.voice_label": "Voice practice since your last test",
+  "placement.early.days": "{n} days since your last test (from {date})",
+  "placement.early.ok": "🎉 Well done! Because you hold the Consistency champion and Active participant badges and have practised {voice} in the voice rooms since your last test, you can retake the test now, before the 30 days are up, to measure your progress. A trainer reviews it, and your level is updated if it has gone up."
 }

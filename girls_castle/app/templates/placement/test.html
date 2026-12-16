@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, illus with context %}
+{% from "partials/macros.html" import meter with context %}
 {% block title %}{{ t('placement.title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:900px" id="placement"
@@ -30,6 +31,21 @@
       {% else %}
         You can retake the test to move up a level {{ retake_days }} days after your last test, from {{ fdate(wait_until) }}. Keep practising until then.
       {% endif %}</p>
+      {% if early %}
+      <section class="early-retake" aria-labelledby="early-h">
+        <h2 id="early-h">{{ t('placement.early.title') }}</h2>
+        <p>{{ t('placement.early.intro', voice=hm(early.voice_need), days=early.days_need) }}</p>
+        <ul class="early-list">
+          {% for code, a in early_badges %}<li class="{{ 'done' if early.badges[code] else '' }}"><span aria-hidden="true">{{ '✅' if early.badges[code] else '⬜' }}</span> {{ t('placement.early.badge', name=tr(a, 'name') if a else code) }}<span class="sr-only"> · {{ t('placement.early.done') if early.badges[code] else t('placement.early.not_yet') }}</span>{% if not early.badges[code] %} · <a href="{{ url_for('member.achievements', user_id=current_user.id, b=code) }}">{{ t('placement.early.how') }}</a>{% endif %}</li>{% endfor %}
+          <li class="{{ 'done' if early.voice >= early.voice_need else '' }}"><span aria-hidden="true">{{ '✅' if early.voice >= early.voice_need else '⬜' }}</span> {{ t('placement.early.voice', have=hm(early.voice), need=hm(early.voice_need)) }}
+            {{ meter(early.voice_pct, t('placement.early.voice_label')) }}</li>
+          <li class="{{ 'done' if early.days >= early.days_need else '' }}"><span aria-hidden="true">{{ '✅' if early.days >= early.days_need else '⬜' }}</span> {{ t('placement.early.days', n=early.days_need, date=fdate(early.early_from)) }}</li>
+        </ul>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('practice.index') }}">{{ t('honor.go_practise') }}</a>
+      </section>
+      {% endif %}
+      {% elif early_now %}
+      <p class="early-ok" style="margin:6px 0 0">{{ t('placement.early.ok', voice=hm(early.voice)) }}</p>
       {% else %}
       <p style="margin:6px 0 0">{% if lang == 'ar' %}
         مرّ وقت كافٍ على اختباركِ الأخير. إن شعرتِ أنكِ تحسّنتِ، أعيدي الاختبار؛ ستراجعه المدرّبة، وإذا ارتفع مستواكِ يُحدَّث في حسابكِ.
