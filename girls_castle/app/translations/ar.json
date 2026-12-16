@@ -9,6 +9,8 @@
   "admin.active": "نشط",
   "admin.approve": "تأكيد المقعد",
   "admin.attendance": "الحضور",
+  "admin.backup_download": "تنزيل نسخة احتياطية كاملة",
+  "admin.backup_hint": "كل الجداول، ومعها الصور والتسجيلات، في ملف واحد. يحتوي بيانات شخصية: احتفظي به في مكان خاص.",
   "admin.batch": "دفعة",
   "admin.batch_name": "اسم الدفعة",
   "admin.batches": "الدفعات والجلسات",

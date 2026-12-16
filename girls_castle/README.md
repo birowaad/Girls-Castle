@@ -108,7 +108,14 @@ no user enumeration on reset, members only see their own records and certificate
 | Sleeps after 15 minutes without visitors (first visit then takes ~1 minute, Telegram reminders stop) | `.github/workflows/keepalive.yml` pings `/healthz` every 5 minutes. A failed ping fails the run and GitHub emails you, so it is also an uptime alert. Set the repository variable `SITE_URL` (GitHub → Settings → Secrets and variables → Actions → Variables) to the site address. One always-on free service uses ~744 of the 750 free hours a month. |
 | 512 MB memory | One gunicorn worker with 8 threads. |
 | No disk: files saved on the server are wiped on every restart or deploy | Profile pictures and placement recordings are stored in the database. Set the four `R2_*` values so course media is kept in Cloudflare R2 (10 GB free). Lesson materials and Learning Hub files uploaded without R2 can disappear after a restart. |
-| Free PostgreSQL expires 30 days after it was created | Check the expiry date in the Render dashboard. Before then, upgrade the database or move `DATABASE_URL` to a host with a lasting free tier, and keep a backup. |
+| Free PostgreSQL expires 30 days after it was created | Check the expiry date in the Render dashboard. Before then, upgrade the database or move `DATABASE_URL` to a host with a lasting free tier. Keep a recent backup (below). |
+
+### Backups
+Super admins can download every table (pictures and recordings stored in the database included) from
+**Admin → Dashboard → Download full backup**. From a terminal: `flask export-data [file.jsonl.gz]`.
+To restore into a new database: point `DATABASE_URL` at it, run `flask db upgrade` on the same code version, then
+`flask import-data file.jsonl.gz` (add `--wipe` if `init-roles` already filled it). The file holds personal data and
+password hashes, so keep it private. Files on the server disk (lesson materials without R2) are not in the backup.
 
 `/healthz` answers `{"status": "ok"}` (or 503 when the database is unreachable); Render uses it as the health check.
 

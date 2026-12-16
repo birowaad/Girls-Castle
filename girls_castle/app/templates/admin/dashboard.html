@@ -22,6 +22,13 @@
         <li><a href="{{ url_for('admin.export', kind='enrollments') }}">{{ t('admin.export_enrollments') }}</a></li>
         <li><a href="{{ url_for('admin.export', kind='attendance') }}">{{ t('admin.export_attendance') }}</a></li>
       </ul>
+      {% if current_user.has_role('super_admin') %}
+      <form method="post" action="{{ url_for('admin.backup') }}" class="backup-form">
+        {{ confirm.hidden_tag() }}
+        <button type="submit" class="btn btn-sm">{{ t('admin.backup_download') }}</button>
+        <p class="muted small">{{ t('admin.backup_hint') }}</p>
+      </form>
+      {% endif %}
       {% if reports %}<p><a href="{{ url_for('admin.community') }}">{{ t('admin.pending_reports', n=reports) }}</a></p>{% endif %}
     </aside>
     {% endif %}
