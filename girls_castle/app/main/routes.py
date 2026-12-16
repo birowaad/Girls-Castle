@@ -203,46 +203,16 @@ def start():
 
 @bp.route("/stories")
 def stories():
-    from ..models import Story, STORY_LEVELS
+    """The story library became the Book Club; its stories are the club's short reads."""
     level = request.args.get("level")
-    q = Story.query.filter_by(is_published=True)
-    if level in STORY_LEVELS:
-        q = q.filter_by(level=level)
-    else:
-        level = None
-    return render_template("stories/index.html", stories=q.order_by(Story.level, Story.position, Story.id).all(),
-                           levels=STORY_LEVELS, level=level)
+    return redirect(url_for("bookclub.index", level=level, _anchor="short-reads"), code=301)
 
 
 @bp.route("/stories/<int:story_id>")
 def story(story_id):
-    from ..models import Story
-    st = db.get_or_404(Story, story_id)
-    if not st.is_published:
-        from flask import abort
-        abort(404)
-    same = Story.query.filter(Story.level == st.level, Story.is_published.is_(True), Story.id != st.id).limit(4).all()
-    return render_template("stories/story.html", st=st, more=same)
-
-
-@bp.route("/stories/<int:story_id>/read", methods=["POST"])
-def story_read(story_id):
-    from flask import abort, flash
-    from flask_login import login_required  # noqa: F401
-    from ..forms import ConfirmForm
-    from ..models import Story, ProgressRecord
-    from ..i18n import translate
-    if not current_user.is_authenticated:
-        return redirect(url_for("auth.login", next=url_for("main.story", story_id=story_id)))
-    if not ConfirmForm().validate_on_submit():
-        abort(400)
-    st = db.get_or_404(Story, story_id)
-    note = f"Story read: {st.title}"[:300]
-    if not ProgressRecord.query.filter_by(user_id=current_user.id, note=note).first():
-        db.session.add(ProgressRecord(user_id=current_user.id, kind="activity", note=note))
-        db.session.commit()
-    flash(translate("stories.marked"), "success")
-    return redirect(url_for("main.story", story_id=st.id))
+    from ..models import Book
+    book = Book.query.filter_by(legacy_story_id=story_id).first_or_404()
+    return redirect(url_for("bookclub.book", book_id=book.id), code=301)
 
 
 @bp.route("/sw.js")
@@ -256,14 +226,16 @@ def service_worker():
 
 @bp.route("/search")
 def search():
-    """Search members (members only), community topics, stories and upcoming events."""
+    """Search members (members only), community topics, the Book Club and upcoming events."""
     from flask_login import login_required  # noqa: F401
-    from ..models import User, MemberProfile, DiscussionTopic, Story, Event
+    from ..models import User, MemberProfile, DiscussionTopic, Book, Event
     from ..models.base import utcnow
     if not current_user.is_authenticated:
         return redirect(url_for("auth.login", next=request.full_path))
     q = (request.args.get("q") or "").strip()[:60]
-    scope = request.args.get("in") if request.args.get("in") in ("members", "topics", "stories", "events") else "members"
+    scope = request.args.get("in")
+    scope = "books" if scope == "stories" else scope   # old links
+    scope = scope if scope in ("members", "topics", "books", "events") else "members"
     results, locked = [], False
     if q:
         like = f"%{q}%"
@@ -278,9 +250,11 @@ def search():
                                                     (DiscussionTopic.title_en.ilike(like)) | (DiscussionTopic.title_ar.ilike(like))
                                                     | (DiscussionTopic.prompt_en.ilike(like)) | (DiscussionTopic.prompt_ar.ilike(like)))
                        .limit(40).all())
-        elif scope == "stories":
-            results = (Story.query.filter(Story.is_published.is_(True), (Story.title.ilike(like)) | (Story.body.ilike(like)))
-                       .order_by(Story.position).limit(40).all())
+        elif scope == "books":
+            results = (Book.query.filter(Book.is_published.is_(True),
+                                         Book.title.ilike(like) | Book.author.ilike(like) | Book.body.ilike(like)
+                                         | Book.summary_en.ilike(like) | Book.summary_ar.ilike(like))
+                       .order_by(Book.kind, Book.position).limit(40).all())
         else:
             q2 = Event.query.filter(Event.is_published.is_(True), Event.starts_at >= utcnow(), Event.title.ilike(like))
             if not current_user.has_full_access:

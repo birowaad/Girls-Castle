@@ -4,9 +4,9 @@
 {% block title %}{{ st.title }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:860px">
-  <a href="{{ url_for('main.stories', level=st.level) }}">← {{ t('stories.title') }} · {{ st.level }}</a>
+  <a href="{{ url_for('bookclub.index', level=st.level, _anchor='short-reads') }}">← {{ t('club.title') }} · {{ t('club.shorts') }} · {{ st.level }}</a>
   <article class="panel" style="margin-top:12px">
-    <div class="row"><span class="tag">{{ st.level }}</span>
+    <div class="row"><span><span class="tag">{{ st.level }}</span> <span class="chip">{{ t('club.short_read') }}</span></span>
       <button class="btn btn-outline btn-sm" type="button" data-listen data-stop="{{ t('stories.stop') }}" data-label="{{ t('stories.listen') }}">{{ icon('mic') }} <span>{{ t('stories.listen') }}</span></button></div>
     <label class="voice-pick" data-voice-wrap hidden>{{ t('tts.voice') }}
       <select data-voice-pick data-auto="{{ t('tts.auto') }}" data-test="Hello! Let's read this story together."></select></label>
@@ -23,8 +23,8 @@
     <p class="muted">{{ t('stories.questions_tip') }}</p></div>
   {% endif %}
   <div class="row" style="margin-top:16px">
-    {{ post_button(url_for('main.story_read', story_id=st.id), t('stories.mark_read'), 'btn btn-primary') }}
-    {% if more %}<span class="muted">{{ t('stories.more') }}: {% for m in more %}<a href="{{ url_for('main.story', story_id=m.id) }}" dir="ltr">{{ m.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}
+    {{ post_button(url_for('bookclub.short_read', book_id=st.id), t('stories.mark_read'), 'btn btn-primary') }}
+    {% if more %}<span class="muted">{{ t('stories.more') }}: {% for m in more %}<a href="{{ url_for('bookclub.book', book_id=m.id) }}" dir="ltr">{{ m.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}
   </div>
 </div></section>
 <script>

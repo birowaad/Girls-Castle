@@ -30,6 +30,16 @@ def index():
                            categories=TOPIC_CATEGORIES, levels=LEVELS, confirm=ConfirmForm())
 
 
+def _book_for_event(form):
+    """A Book Club discussion: the (published, full) book and optional part named in the form, or (None, None)."""
+    from ..models import Book, BookPart
+    book = db.session.get(Book, form.get("book_id", type=int)) if form.get("book_id") else None
+    if not book or not book.is_published or book.is_short:
+        return None, None
+    part = db.session.get(BookPart, form.get("book_part_id", type=int)) if form.get("book_part_id") else None
+    return book, (part if part and part.book_id == book.id else None)
+
+
 @bp.route("/new", methods=["POST"])
 @member_access_required
 @limiter.limit("6 per hour")
@@ -42,9 +52,13 @@ def new():
         starts = datetime.strptime(f.get("starts_at", ""), "%Y-%m-%dT%H:%M")
     except ValueError:
         starts = None
+    book, part = _book_for_event(f)
+    back = url_for("bookclub.book", book_id=book.id) + "#sessions" if book else url_for("events.index")
+    if book and len(title) < 3:
+        title = (f"Book Club: {book.title}" + (f" · {part.title}" if part else ""))[:160]
     if len(title) < 3 or not starts or starts < utcnow() - timedelta(minutes=5):
         flash(t("events.invalid"), "error")
-        return redirect(url_for("events.index"))
+        return redirect(back)
     kind = "official" if f.get("kind") == "official" and current_user.is_staff else "practice"
     is_public = bool(f.get("is_public")) and current_user.is_staff
     level = f.get("level") if f.get("level") in LEVELS else None
@@ -55,7 +69,8 @@ def new():
     ev = Event(kind=kind, title=title, description=(f.get("description") or "").strip()[:2000],
                category=f.get("category") if f.get("category") in TOPIC_CATEGORIES else None, level=level,
                starts_at=starts, duration_minutes=min(max(f.get("duration", type=int) or 45, 15), 180),
-               capacity=capacity, created_by_id=current_user.id, room_id=room.id, is_public=is_public)
+               capacity=capacity, created_by_id=current_user.id, room_id=room.id, is_public=is_public,
+               book_id=book.id if book else None, book_part_id=part.id if part else None)
     db.session.add(ev)
     db.session.flush()
     db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))

@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from app.extensions import db
-from app.models import User, Event, EventRSVP, PracticeRoom, Story, CourseModule, Lesson, Enrollment, Program
+from app.models import User, Event, EventRSVP, PracticeRoom, Book, CourseModule, Lesson, Enrollment, Program
 from app.models.base import utcnow
 from app.cli import ensure_reference_data
 from tests.conftest import login
@@ -30,9 +30,9 @@ def test_new_account_gets_trial_then_locks(app, client, data):
 def test_guest_keeps_stories_and_public_event(app, client, data):
     _expire(data["member"])
     login(client, "member@t.dev")
-    assert client.get("/stories").status_code == 200
-    s = Story.query.first()
-    assert client.get(f"/stories/{s.id}").status_code == 200
+    assert client.get("/book-club/").status_code == 200
+    s = Book.query.filter_by(kind="short").first()
+    assert client.get(f"/book-club/{s.id}").status_code == 200
     room = PracticeRoom(title="Thursday", host_id=data["admin"], capacity=40)
     db.session.add(room); db.session.flush()
     pub = Event(kind="official", is_public=True, title="English Club", starts_at=utcnow() + timedelta(minutes=5),
@@ -82,10 +82,11 @@ def test_scheduled_lesson_hidden_until_release(app, client, data):
     assert client.get("/admin/teach").status_code == 200
 
 
-def test_trainer_manages_stories(app, client, data):
+def test_trainer_manages_short_reads(app, client, data):
     login(client, "trainer@t.dev")
-    client.post("/admin/stories", data={"level": "A1", "title": "My Cat", "body": "I have a cat.", "is_published": "1"})
-    assert Story.query.filter_by(title="My Cat").first()
+    client.post("/admin/book-club", data={"kind": "short", "level": "A1", "title": "My Cat", "body": "I have a cat.",
+                                          "is_published": "1"})
+    assert Book.query.filter_by(title="My Cat", kind="short").first()
 
 
 def test_membership_page_public(app, client, data):

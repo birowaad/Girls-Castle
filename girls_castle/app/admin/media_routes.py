@@ -13,7 +13,8 @@ from ..decorators import role_required
 from ..extensions import db
 from ..i18n import translate as t
 from ..media import MediaError, kind_for, prepare, store_prepared, split_name
-from ..models import Lesson, LessonFile, CourseModule, Program, Instructor, TelegramImport, SUPER_ADMIN, ADMIN, TRAINER
+from ..models import (Lesson, LessonFile, CourseModule, Program, Instructor, TelegramImport, Book,
+                      SUPER_ADMIN, ADMIN, TRAINER)
 from ..models.base import utcnow
 from ..storage import get_storage, collect_keys, delete_keys, LocalStorage
 from .routes import bp, _can_manage_program, _confirm
@@ -107,19 +108,29 @@ def _file_json(lf):
 @bp.route("/media/init", methods=["POST"])
 @role_required(*ALL_STAFF)
 def media_init():
-    """Start (or resume) an upload. Body: {lesson_id, filename, size, file_id?}."""
+    """Start (or resume) an upload. Body: {lesson_id or book_id, filename, size, file_id?}."""
     data = request.get_json(silent=True) or {}
-    ls = _lesson_for_staff(int(data.get("lesson_id") or 0))
+    book = None
+    if data.get("book_id"):
+        book = db.get_or_404(Book, int(data["book_id"]))   # every staff member and trainer may manage books
+        owner = {"book_id": book.id}
+    else:
+        ls = _lesson_for_staff(int(data.get("lesson_id") or 0))
+        owner = {"lesson_id": ls.id}
     file_id = data.get("file_id")
     if file_id:
         lf = db.get_or_404(LessonFile, int(file_id))
-        if lf.lesson_id != ls.id:
+        if (lf.book_id != book.id) if book else (lf.lesson_id != ls.id):
             abort(403)
     name, _ = split_name(data.get("filename"))
     try:
         kind, ext = kind_for(name)
     except MediaError as e:
         return _err(str(e))
+    if book and kind != "pdf":
+        return _err("club.pdf_only")
+    if book and not book.rights:
+        return _err("club.rights_first")
     try:
         size = int(data.get("size") or 0)
     except (TypeError, ValueError):
@@ -134,8 +145,8 @@ def media_init():
             return _err("media.no_space", 507)
     _clean_stale()
     uid = os.urandom(16).hex()
-    meta = {"user_id": current_user.id, "lesson_id": ls.id, "file_id": int(file_id) if file_id else None,
-            "filename": name, "size": size, "kind": kind, "created": time.time()}
+    meta = dict(owner, user_id=current_user.id, file_id=int(file_id) if file_id else None,
+                filename=name, size=size, kind=kind, created=time.time())
     with open(_meta_path(uid), "w", encoding="utf-8") as fh:
         json.dump(meta, fh)
     open(_part_path(uid), "wb").close()
@@ -187,7 +198,10 @@ def _process(app, file_id, part, filename, replaced):
             if not lf:
                 return
             try:
-                prepared = prepare(part, filename)
+                if lf.book_id:
+                    prepared = prepare(part, filename, max_pages=app.config.get("BOOK_PDF_MAX_PAGES", 600), page_width=1000)
+                else:
+                    prepared = prepare(part, filename)
                 store_prepared(lf, prepared, get_storage())
             except MediaError as e:
                 lf.status, lf.error = "failed", str(e)
@@ -198,6 +212,12 @@ def _process(app, file_id, part, filename, replaced):
             except Exception:  # noqa: BLE001
                 app.logger.exception("media processing failed for file %s", file_id)
                 lf.status, lf.error = "failed", "media.store_failed"
+            if lf.status == "ready" and lf.book_id:
+                # a book keeps one PDF: the earlier one goes once the new one is ready
+                old = LessonFile.query.filter(LessonFile.book_id == lf.book_id, LessonFile.id != lf.id).all()
+                replaced = list(replaced) + collect_keys(old)
+                for f in old:
+                    db.session.delete(f)
             db.session.commit()
             if lf.status == "ready" and replaced:
                 delete_keys(replaced)
@@ -209,15 +229,26 @@ def media_complete(uid):
     meta = _load_meta(uid)
     if _part_size(uid) != meta["size"]:
         return _err("media.size_mismatch")
-    ls = _lesson_for_staff(meta["lesson_id"])
-    if meta.get("file_id"):
-        lf = db.get_or_404(LessonFile, meta["file_id"])
-        if lf.lesson_id != ls.id:
-            abort(403)
-        replaced = collect_keys([lf]) if lf.status == "ready" else []
+    if meta.get("book_id"):
+        book = db.get_or_404(Book, meta["book_id"])
+        if meta.get("file_id"):
+            lf = db.get_or_404(LessonFile, meta["file_id"])
+            if lf.book_id != book.id:
+                abort(403)
+            replaced = collect_keys([lf]) if lf.status == "ready" else []
+        else:
+            lf = LessonFile(book_id=book.id)   # takes the old PDF's place once it is ready (see _process)
+            replaced = []
     else:
-        lf = LessonFile(lesson_id=ls.id, position=max([f.position for f in ls.files] or [0]) + 1)
-        replaced = []
+        ls = _lesson_for_staff(meta["lesson_id"])
+        if meta.get("file_id"):
+            lf = db.get_or_404(LessonFile, meta["file_id"])
+            if lf.lesson_id != ls.id:
+                abort(403)
+            replaced = collect_keys([lf]) if lf.status == "ready" else []
+        else:
+            lf = LessonFile(lesson_id=ls.id, position=max([f.position for f in ls.files] or [0]) + 1)
+            replaced = []
     lf.kind, lf.original_name, lf.size = meta["kind"], meta["filename"], meta["size"]
     lf.status, lf.error, lf.uploaded_by_id = "processing", None, current_user.id
     db.session.add(lf)
@@ -242,7 +273,8 @@ def media_complete(uid):
 @role_required(*ALL_STAFF)
 def media_file_status(file_id):
     lf = db.get_or_404(LessonFile, file_id)
-    _lesson_for_staff(lf.lesson_id)
+    if not lf.book_id:
+        _lesson_for_staff(lf.lesson_id)
     return jsonify({"file": _file_json(_expire_stale(lf))})
 
 
@@ -252,6 +284,8 @@ def media_file_status(file_id):
 def lesson_file_action(file_id, action):
     _confirm()
     lf = db.get_or_404(LessonFile, file_id)
+    if not lf.lesson_id:
+        abort(404)   # a book's PDF is managed on the book's admin page
     ls = _lesson_for_staff(lf.lesson_id)
     program = ls.module.program
     if action == "delete":
@@ -284,6 +318,8 @@ def lesson_file_text(file_id):
     or a description of a picture. Members (and screen readers) see it on the lesson page."""
     _confirm()
     lf = db.get_or_404(LessonFile, file_id)
+    if not lf.lesson_id:
+        abort(404)
     ls = _lesson_for_staff(lf.lesson_id)
     lf.text = (request.form.get("text") or "").strip()[:200_000] or None
     db.session.commit()

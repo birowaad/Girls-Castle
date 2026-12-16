@@ -32,7 +32,7 @@ class Config:
     REMEMBER_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10 MB uploads
     # Static files carry ?v=ASSET_VERSION, so phones can keep them for a week; bump the version to refresh them.
-    ASSET_VERSION = "2026.12.16l"
+    ASSET_VERSION = "2026.12.16m"
     SEND_FILE_MAX_AGE_DEFAULT = 7 * 24 * 3600
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.join(BASE_DIR, "instance", "uploads")  # outside /static: served only via permission-checked routes
     # ---- course media (videos, voice notes, PDFs) kept on the platform instead of Telegram ----
@@ -42,6 +42,7 @@ class Config:
     MEDIA_CHUNK_MB = 4                                                     # small pieces survive weak connections; below MAX_CONTENT_LENGTH
     MEDIA_TMP = os.environ.get("MEDIA_TMP")                                # default: UPLOAD_FOLDER/_parts
     MEDIA_PDF_MAX_PAGES = int(os.environ.get("MEDIA_PDF_MAX_PAGES", "200"))
+    BOOK_PDF_MAX_PAGES = int(os.environ.get("BOOK_PDF_MAX_PAGES", "600"))  # Book Club books are longer than lesson PDFs
     MEDIA_LINK_MINUTES = 180                                               # life of an R2 viewing link
     R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID")
     R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID")

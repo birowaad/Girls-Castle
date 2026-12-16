@@ -15,7 +15,7 @@ def test_admin_sees_every_group(client, data):
     assert html.count('<details class="admin-menu') == 4
     for href in ("/admin/members", "/admin/programs", "/admin/instructors", "/admin/community",
                  "/admin/placements", "/admin/certificates", "/admin/signatures", "/admin/featured",
-                 "/admin/stories", "/admin/resources", "/admin/reviews", "/admin/batches", "/admin/teach"):
+                 "/admin/book-club", "/admin/resources", "/admin/reviews", "/admin/batches", "/admin/teach"):
         assert f'href="{href}"' in html, href
     # the overview link is the current page
     assert 'href="/admin/" aria-current="page"' in html
@@ -47,7 +47,7 @@ def test_menu_lists_only_existing_pages(app):
     simple = {r.endpoint for r in app.url_map.iter_rules()
               if r.endpoint.startswith("admin.") and "GET" in r.methods and not r.arguments}
     # every parameter-free admin page is reachable from the menu
-    missing = simple - set(names) - {"admin.batch_form", "admin.program_form"}
+    missing = simple - set(names) - {"admin.batch_form", "admin.program_form", "admin.stories"}  # stories: old address, redirects
     assert not missing, missing
 
 

@@ -9,7 +9,7 @@
     <input id="app-q" name="q" type="search" placeholder="{{ t('shell.search') }}" value="{{ request.args.get('q', '') if request.endpoint == 'main.search' else '' }}" autocomplete="off">
     <label for="app-scope" class="skip">{{ t('shell.search_in') }}</label>
     <select id="app-scope" name="in">
-      {% for k in ['members', 'topics', 'stories', 'events'] %}<option value="{{ k }}" {% if request.args.get('in') == k %}selected{% endif %}>{{ t('search.' ~ k) }}</option>{% endfor %}
+      {% for k in ['members', 'topics', 'books', 'events'] %}<option value="{{ k }}" {% if request.args.get('in') == k %}selected{% endif %}>{{ t('search.' ~ k) }}</option>{% endfor %}
     </select>
   </form>
   <div class="app-tools">
