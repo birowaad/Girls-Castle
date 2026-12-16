@@ -117,6 +117,8 @@ def report():
     if form.validate_on_submit():
         db.session.add(Report(reporter_id=current_user.id, post_id=post_id, comment_id=comment_id, reason=form.reason.data.strip()))
         db.session.commit()
+        from ..telegram import team
+        team.alert("moderation", "🛡️ بلاغ جديد من المجتمع على المنصة. راجعيه من لوحة الإدارة ← المجتمع.")
         flash(t("flash.reported"), "success")
     return redirect(url_for("community.topic", topic_id=target.topic_id))
 

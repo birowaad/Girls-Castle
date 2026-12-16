@@ -57,6 +57,9 @@ def enroll(batch_id):
         notify(current_user.id, "notif.enrolled", url_for("member.dashboard"),
                program=batch.program.name_en, program_ar=batch.program.name_ar, batch=batch.name)
         db.session.commit()
+        from ..telegram import team
+        team.alert("courses", f"📚 طلب تسجيل جديد: {current_user.first_name} في {batch.program.name_ar} · {batch.name}\n"
+                              f"المقاعد المتبقية: {batch.seats_left()}\nللتأكيد: لوحة الإدارة ← الدفعات")
         flash(t("flash.enrolled", batch=batch.name), "success")
     return redirect(url_for("programs.detail", slug=batch.program.slug))
 

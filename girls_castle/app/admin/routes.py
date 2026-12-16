@@ -864,3 +864,43 @@ def reviews():
 
 from . import media_routes  # noqa: E402,F401  (registers upload, Telegram import and signature routes)
 from . import book_routes  # noqa: E402,F401  (registers the Book Club admin pages)
+
+
+# ---------------- team Telegram group ----------------
+@bp.route("/team-group", methods=["GET", "POST"])
+@role_required(*STAFF)
+def team_group():
+    """Staff connect the team's Telegram group: pick the group the bot has seen, create the topics with their
+    pinned messages in one press, and switch the automatic alerts on or off."""
+    from ..models import TeamGroup, TeamTopic
+    from ..telegram import bot, team
+    from ..telegram.team_topics import TOPICS
+    if request.method == "POST":
+        _confirm()
+        action = request.form.get("action")
+        g = team.selected_group()
+        if action == "select":
+            g = team.select_group(request.form.get("group_id", type=int))
+            flash(t("team.selected", name=g.title) if g else t("team.no_group"), "success" if g else "error")
+        elif action == "create" and g and bot.enabled():
+            created, skipped, error = team.create_topics(g)
+            if error:
+                flash(t("team.create_error", n=created, error=error), "error")
+            else:
+                flash(t("team.created", n=created, skipped=skipped), "success")
+        elif action == "notify" and g:
+            g.notify = not g.notify
+            db.session.commit()
+            flash(t("flash.saved"), "success")
+        elif action == "test" and g:
+            ok = team.alert("welcome", "✅ تجربة: التنبيهات التلقائية من المنصة تعمل.")
+            flash(t("team.test_sent") if ok else t("team.test_failed"), "success" if ok else "error")
+        else:
+            abort(400)
+        return redirect(url_for("admin.team_group"))
+    g = team.selected_group()
+    made = {tp.key: tp for tp in TeamTopic.query.filter_by(chat_id=g.chat_id)} if g else {}
+    return render_template("admin/team_group.html", bot_on=bot.enabled(),
+                           bot_username=current_app.config.get("TELEGRAM_BOT_USERNAME"),
+                           groups=TeamGroup.query.order_by(TeamGroup.last_seen.desc()).all(), group=g,
+                           topics=TOPICS, made=made)
