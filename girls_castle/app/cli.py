@@ -43,9 +43,6 @@ def ensure_reference_data():
     for name in ROLE_NAMES:
         if not Role.query.filter_by(name=name).first():
             db.session.add(Role(name=name))
-    from .models import Book, Story
-    from .stories_seed import seed_stories
-    seed_stories(db, Book, Story)
     for code, en, ar, den, dar in ACHIEVEMENTS:
         a = Achievement.query.filter_by(code=code).first()
         if not a:
@@ -193,6 +190,9 @@ def register_cli(app):
     def seed():
         """Load DEVELOPMENT sample data (accounts use @example.dev). Never run in production."""
         ensure_reference_data()
+        from .book_catalog import seed_catalog
+        from .models import Book
+        seed_catalog(db, Book)
         if Program.query.first():
             _seed_extras()
             click.echo("Programs already present; added any missing course content / events.")
@@ -349,7 +349,7 @@ def _seed_book_club(host):
     """A sample club book (public domain, no PDF: admins upload one) with a 4-week schedule and a discussion."""
     from datetime import timedelta as _td
     from .models import Book, BookPart, Event, EventRSVP, PracticeRoom
-    if Book.query.filter_by(kind="book").first():
+    if Book.query.filter_by(kind="book", title="Alice's Adventures in Wonderland").first():
         return
     book = Book(kind="book", title="Alice's Adventures in Wonderland", author="Lewis Carroll", level="B1", status="reading",
                 summary_en="A curious girl follows a white rabbit into a strange world where nothing makes sense.",

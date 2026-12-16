@@ -19,6 +19,11 @@ def test_offline_and_installable(client):
 
 
 def test_every_claimed_feature_has_a_working_page(app, client, data):
+    from app.book_catalog import seed_catalog
+    from app.extensions import db
+    from app.models import Book
+    seed_catalog(db, Book)
+    db.session.commit()
     login(client, "member@t.dev")
     for url in ["/placement/", "/coach/", "/book-club/", "/book-club/1", "/practice/", "/my-castle/members", "/events/"]:
         assert client.get(url).status_code == 200, url
