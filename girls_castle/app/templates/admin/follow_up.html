@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ t('fu.title') }}{% endblock %}
+{% block content %}
+{% set colors = {'ok': ('#e6f4ea', '#1d5a2e'), 'watch': ('#fbf1d6', '#7a5a00'), 'worry': ('#fde3cf', '#8a3b06'), 'alert': ('#f9dede', '#8c1d2c')} %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <div class="row"><h1>{{ t('fu.title') }}</h1></div>
+  <p class="muted">{{ t('fu.intro') }}</p>
+  {% if not bot_on %}<div class="alert alert-info">{{ t('fu.bot_off') }}</div>{% endif %}
+
+  <div class="chips" style="margin:10px 0 14px" aria-label="{{ t('fu.legend') }}">
+    {% for lv in ('ok', 'watch', 'worry', 'alert') %}
+      <span class="chip" style="background:{{ colors[lv][0] }};color:{{ colors[lv][1] }}">{{ t('fu.level.' ~ lv) }}: {{ counts[lv] }}</span>
+    {% endfor %}
+    {% if unlinked %}<span class="chip chip-gold">✋ {{ t('fu.unlinked_n', n=unlinked) }}</span>{% endif %}
+  </div>
+
+  {% if batches|length > 1 %}
+  <form method="get" class="row" style="gap:8px;justify-content:flex-start;margin-bottom:10px">
+    <label for="fu-batch">{{ t('fu.batch') }}</label>
+    <select id="fu-batch" name="batch" onchange="this.form.submit()">
+      <option value="">{{ t('fu.all_batches') }}</option>
+      {% for b in batches %}<option value="{{ b.id }}" {{ 'selected' if b.id == batch_id }}>{{ tr(b.program, 'name') }} · {{ b.name }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-outline btn-sm">{{ t('fu.show') }}</button></noscript>
+  </form>
+  {% endif %}
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ t('fu.student') }}</th><th>{{ t('fu.batch') }}</th><th>{{ t('fu.away') }}</th><th>{{ t('fu.telegram') }}</th><th>{{ t('fu.last_msg') }}</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('admin.member_detail', user_id=r.user.id) if current_user.is_staff else url_for('member.person', user_id=r.user.id) }}">{{ r.user.full_name }}</a></td>
+        <td>{% for b in r.batches %}{{ tr(b.program, 'name') }} · {{ b.name }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+        <td><span class="chip" style="background:{{ colors[r.level][0] }};color:{{ colors[r.level][1] }}">{% if r.days is none or r.days < 1 %}{{ t('fu.today') }}{% else %}{{ t('fu.days', n=r.days) }}{% endif %}</span></td>
+        <td>
+          {% if r.handle %}{% if r.handle.startswith('+') %}<span dir="ltr">{{ r.handle }}</span>{% else %}<a href="https://t.me/{{ r.handle }}" target="_blank" rel="noopener" dir="ltr">@{{ r.handle }}</a>{% endif %}{% else %}<span class="muted">{{ t('fu.no_handle') }}</span>{% endif %}
+          <div class="muted" style="font-size:.85rem">{{ t('fu.bot_linked') if r.linked else t('fu.bot_not_linked') }}</div>
+        </td>
+        <td>{% if r.last %}
+            {% if r.last.step == 0 %}{{ t('fu.replied') }}{% else %}{{ t('fu.step', n=r.last.step) }}{% if not r.last.telegram_ok %} <span class="muted">({{ t('fu.not_delivered') }})</span>{% endif %}{% endif %}
+            <div class="muted" style="font-size:.85rem">{{ fdate(r.last.sent_at) }}</div>
+          {% else %}<span class="muted">—</span>{% endif %}</td>
+      </tr>
+    {% else %}<tr><td colspan="5" class="muted">{{ t('fu.empty') }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="muted" style="margin-top:12px">{{ t('fu.ladder', steps=steps|join('، ' if lang == 'ar' else ', ')) }}</p>
+</div></section>
+{% endblock %}

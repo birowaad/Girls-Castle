@@ -33,6 +33,16 @@ def create_app(config_class=Config):
         app.logger.exception("STARTUP: linking the database models failed")
         raise
 
+    @app.before_request
+    def remember_seen():
+        # absence follow-up: a member who opens any page is "present" today (written at most every 30 min)
+        from flask_login import current_user
+        if request.endpoint in (None, "static") or request.path.startswith(("/static", "/healthz", "/telegram/webhook")):
+            return
+        if current_user.is_authenticated:
+            from .telegram.absence import touch
+            touch(current_user._get_current_object())
+
     @login_manager.unauthorized_handler
     def unauthorized():
         flash(i18n.translate("flash.login_required"), "info")

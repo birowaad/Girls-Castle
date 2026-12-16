@@ -27,6 +27,7 @@ class User(UserMixin, TimestampMixin, db.Model):
     is_active_account = db.Column(db.Boolean, default=True, nullable=False)
     preferred_language = db.Column(db.String(2), default="en", nullable=False)
     last_login_at = db.Column(db.DateTime)
+    last_seen_at = db.Column(db.DateTime, index=True)   # last page she opened (updated at most every 30 min)
     # Membership: new accounts get a 7-day trial; admins activate paid plans (payment is handled outside the app for now).
     membership_status = db.Column(db.String(12), default="trial", nullable=False, server_default="trial")  # trial | active | expired
     membership_plan = db.Column(db.String(20))

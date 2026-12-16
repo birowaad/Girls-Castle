@@ -146,6 +146,15 @@ def register_cli(app):
         with app.test_request_context(base_url=bot.site_url() or "http://localhost"):
             click.echo(f"Reminders sent: {run_due_reminders()}")
 
+    @app.cli.command("absence-nudges")
+    @click.option("--force", is_flag=True, help="Send now, outside the evening window.")
+    def absence_nudges(force):
+        """Send today's warm absence messages to course students (also run by the background loop)."""
+        from .telegram.absence import run_absence_nudges, welcome_back
+        from .telegram import bot
+        with app.test_request_context(base_url=bot.site_url() or "http://localhost"):
+            click.echo(f"Absence messages: {run_absence_nudges(force=force)}, welcome-backs: {welcome_back()}")
+
     @app.cli.command("events-generate")
     @click.option("--days", default=7, show_default=True)
     def events_generate(days):

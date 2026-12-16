@@ -20,6 +20,27 @@ def strong_password(form, field):
         raise ValidationError("v.password_strength")
 
 
+def clean_telegram(value):
+    """'@name', 'name', 't.me/name' or a phone number ('+249…') -> 'name' / '+249…'. None if it is none of them."""
+    import re
+    v = (value or "").strip()
+    v = re.sub(r"^(https?://)?(www\.)?(t|telegram)\.me/", "", v, flags=re.I).strip("/ ").lstrip("@")
+    phone = re.sub(r"[\s\-()]", "", v)
+    if re.fullmatch(r"(\+|00)\d{8,15}", phone):
+        return "+" + phone.lstrip("+").removeprefix("00") if phone.startswith("00") else phone
+    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{4,31}", v):
+        return v
+    return None
+
+
+def telegram_handle(form, field):
+    if (field.data or "").strip():
+        clean = clean_telegram(field.data)
+        if not clean:
+            raise ValidationError("v.telegram")
+        field.data = clean
+
+
 class RegisterForm(FlaskForm):
     full_name = StringField("auth.full_name", validators=[REQ, Length(2, 120, message="v.length")])
     email = StringField("auth.email", validators=[REQ, Email(message="v.email"), Length(max=255)])
@@ -70,7 +91,8 @@ class ProfileForm(FlaskForm):
     full_name = StringField("auth.full_name", validators=[REQ, Length(2, 120, message="v.length")])
     country = SelectField("auth.country", choices=[(c, f"country.{c}") for c in COUNTRIES])
     preferred_language = SelectField("auth.pref_lang", choices=[("en", "English"), ("ar", "العربية")])
-    telegram_username = StringField("auth.telegram", validators=[Optional(), Length(max=64)])
+    # required for members (the course team follows up with her there); see auth.profile
+    telegram_username = StringField("auth.telegram", validators=[Length(max=64), telegram_handle])
     goals = SelectMultipleField("auth.goals", choices=[(g, f"goal.{g}") for g in GOALS], validators=[Optional()])
     weekly_goal_sessions = IntegerField("member.weekly_goal", validators=[Optional(), NumberRange(1, 14, message="v.range")])
     bio = TextAreaField("auth.bio", validators=[Optional(), Length(max=600, message="v.length")])

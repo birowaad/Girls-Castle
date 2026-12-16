@@ -38,6 +38,6 @@ def test_other_members_cannot_see_speaking_scores(app, client, data):
 def test_profile_fields_saved(app, client, data):
     login(client, "member@t.dev")
     client.post("/auth/profile", data={"full_name": "Sara Member", "country": "sudan", "preferred_language": "en",
-                                       "occupation": "Teacher", "city": "Port Sudan", "weekly_goal_sessions": 2})
+                                       "occupation": "Teacher", "city": "Port Sudan", "weekly_goal_sessions": 2, "telegram_username": "@sara_member"})
     p = db.session.get(User, data["member"]).profile
     assert p.occupation == "Teacher" and p.city == "Port Sudan" and p.open_to_partners is False

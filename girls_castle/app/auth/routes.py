@@ -7,12 +7,15 @@ from flask_login import login_user, logout_user, login_required, current_user
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 from ..extensions import db, limiter
+from wtforms.validators import DataRequired
 from ..forms import RegisterForm, GoogleCompleteForm, LoginForm, ResetRequestForm, ResetPasswordForm, ProfileForm, ConfirmForm
 from ..i18n import translate as t, get_locale
-from ..models import User, Role, MemberProfile, Program, MEMBER, UserAvatar
+from ..models import User, Role, MemberProfile, Program, MEMBER, UserAvatar, SUPER_ADMIN, ADMIN, TRAINER
 from ..models.base import utcnow
 from ..services import send_mail, notify
 from .. import human_check
+
+REQ_TG = DataRequired(message="v.telegram_required")
 
 bp = Blueprint("auth", __name__)
 
@@ -290,6 +293,10 @@ def profile():
     if user.profile is None:
         user.profile = MemberProfile(accepted_guidelines=True)
     form = ProfileForm(obj=user)
+    tg_required = not user.has_role(SUPER_ADMIN, ADMIN, TRAINER)   # students: the course team follows up there
+    if tg_required:
+        form.telegram_username.validators = [REQ_TG] + list(form.telegram_username.validators)
+        form.telegram_username.flags.required = True
     if request.method == "GET":
         form.country.data = user.profile.country
         form.telegram_username.data = user.profile.telegram_username
@@ -324,7 +331,7 @@ def profile():
         session["lang"] = user.preferred_language
         flash(t("flash.saved"), "success")
         return redirect(url_for("auth.profile"))
-    return render_template("auth/profile.html", form=form)
+    return render_template("auth/profile.html", form=form, tg_required=tg_required)
 
 
 @bp.route("/profile/avatar", methods=["POST"])

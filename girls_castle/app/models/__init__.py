@@ -17,3 +17,4 @@ from .media import LessonFile, TelegramImport, MEDIA_KINDS, FILE_STATUSES  # noq
 from .bookclub import Book, BookPart, BookReader, BookVote, BOOK_LEVELS, BOOK_KINDS, BOOK_STATUSES, BOOK_RIGHTS, VOTE_MAX  # noqa
 from .honor import Celebration, CelebrationCheer  # noqa
 from .team import TeamGroup, TeamTopic  # noqa
+from .followup import AbsenceNudge  # noqa
