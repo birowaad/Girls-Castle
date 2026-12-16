@@ -1,7 +1,7 @@
 """timed live rooms: room length and end time, and when each member last had the room open
 
 Revision ID: c2d5e8f1a4b7
-Revises: b1c4d7e9f2a3
+Revises: d4a7c1e5b9f2
 Create Date: 2026-12-16 13:00:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'c2d5e8f1a4b7'
-down_revision = 'b1c4d7e9f2a3'
+down_revision = 'd4a7c1e5b9f2'
 branch_labels = None
 depends_on = None
 
