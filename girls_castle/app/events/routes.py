@@ -1,33 +1,136 @@
-from datetime import datetime, timedelta
+import secrets
+from collections import OrderedDict
+from datetime import datetime, timedelta, date
+from urllib.parse import quote
 
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
+from sqlalchemy.orm import selectinload
 
-from ..decorators import member_access_required
+from ..decorators import member_access_required, role_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
-from ..i18n import translate as t
-from ..models import Event, EventRSVP, PracticeRoom, RoomMember, Session, TOPIC_CATEGORIES, LEVELS
+from ..i18n import translate as t, get_locale
+from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom, RoomMember, Session, TOPIC_CATEGORIES, LEVELS, EVENT_TYPES,
+                      SUPER_ADMIN, ADMIN)
 from ..models.base import utcnow
 from ..services import notify
+from .timing import (member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
+                     TIMES_OF_DAY)
 
 bp = Blueprint("events", __name__)
+
+# Category chips on the events page. Speaking events are split by length, like "15-30 min" and "45+ min".
+CHIPS = ["new_member", "speak_short", "listening", "book_club", "study", "speak_long", "coach", "club"]
+# A light picture per type (all a few KB, so cards stay fast on slow networks).
+TYPE_PHOTO = {"speaking": "photo-speak", "study": "arch-desk", "new_member": "arch-flowers", "coach": "arch-vase",
+              "book_club": "arch-ivy", "club": "photo-connect", "listening": "arch-euca"}
+DAYS_AHEAD = 90
+STRIP_DAYS = 14
+
+
+def chip_match(ev, chip):
+    if chip == "speak_short":
+        return ev.event_type == "speaking" and (ev.duration_minutes or 45) <= 30
+    if chip == "speak_long":
+        return ev.event_type == "speaking" and (ev.duration_minutes or 45) >= 45
+    return ev.event_type == chip
+
+
+def ftime(local_dt, lang=None):
+    """12-hour clock: 6:30 PM / 6:30 م."""
+    lang = lang or get_locale()
+    h = local_dt.hour % 12 or 12
+    pm = local_dt.hour >= 12
+    suffix = ("م" if pm else "ص") if lang == "ar" else ("PM" if pm else "AM")
+    return f"{h}:{local_dt.minute:02d} {suffix}"
+
+
+def fday(d):
+    """Wednesday, 16 Dec 2026 (or the Arabic equivalent)."""
+    from ..i18n import format_date
+    return f"{t('day.' + str(d.weekday()))}، {format_date(d)}" if get_locale() == "ar" else f"{t('day.' + str(d.weekday()))}, {format_date(d)}"
+
+
+def helpers(off):
+    return dict(off=off, tz_label=offset_label(off), local=lambda dt: to_local(dt, off), ftime=ftime, fday=fday,
+                type_photo=lambda ev: TYPE_PHOTO.get(ev.event_type, "photo-speak"))
+
+
+def _safe_next(default):
+    nxt = request.form.get("next") or request.args.get("next")
+    return nxt if nxt and nxt.startswith("/") and not nxt.startswith("//") else default
 
 
 @bp.route("/")
 def index():
+    off = member_offset()
     now = utcnow()
-    kind = request.args.get("kind")
-    q = Event.query.filter(Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=2))
-    if kind in ("practice", "official"):
-        q = q.filter_by(kind=kind)
-    events = q.order_by(Event.starts_at).all()
-    sessions = Session.query.filter(Session.starts_at > now).order_by(Session.starts_at).limit(5).all()
-    mine = set()
+    tab = request.args.get("tab") if request.args.get("tab") in ("mine", "featured") else "all"
+    chip = request.args.get("type") if request.args.get("type") in CHIPS else None
+    level = request.args.get("level") if request.args.get("level") in LEVELS else None
+    topic = request.args.get("topic") if request.args.get("topic") in TOPIC_CATEGORIES else None
+    tods = [x for x in request.args.getlist("tod") if x in TIMES_OF_DAY]
+    try:
+        day = date.fromisoformat(request.args.get("day", ""))
+    except ValueError:
+        day = None
+
+    events = (Event.query.options(selectinload(Event.rsvps).selectinload(EventRSVP.user), selectinload(Event.creator))
+              .filter(Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=4),
+                      Event.starts_at <= now + timedelta(days=DAYS_AHEAD))
+              .order_by(Event.starts_at).all())
+    events = [e for e in events if e.ends_at >= now]
+
+    going, saved = set(), set()
     if current_user.is_authenticated:
-        mine = {r.event_id for r in EventRSVP.query.filter_by(user_id=current_user.id)}
-    return render_template("events/index.html", events=events, sessions=sessions, kind=kind, mine=mine,
-                           categories=TOPIC_CATEGORIES, levels=LEVELS, confirm=ConfirmForm())
+        going = {r.event_id for r in EventRSVP.query.filter_by(user_id=current_user.id)}
+        saved = {s.event_id for s in SavedEvent.query.filter_by(user_id=current_user.id)}
+    if tab == "mine":
+        uid = current_user.id if current_user.is_authenticated else None
+        events = [e for e in events if e.id in going or e.id in saved or e.created_by_id == uid]
+    elif tab == "featured":
+        events = [e for e in events if e.is_featured or e.kind == "official"]
+    if chip:
+        events = [e for e in events if chip_match(e, chip)]
+    if level:
+        events = [e for e in events if not e.level or e.level == level]
+    if topic:
+        events = [e for e in events if e.category == topic]
+    if tods:
+        events = [e for e in events if time_of_day(to_local(e.starts_at, off)) in tods]
+
+    today = to_local(now, off).date()
+    counts = {}
+    for e in events:
+        d = to_local(e.starts_at, off).date()
+        counts[d] = counts.get(d, 0) + 1
+    strip = [(today + timedelta(days=i), counts.get(today + timedelta(days=i), 0)) for i in range(STRIP_DAYS)]
+    if day:
+        events = [e for e in events if to_local(e.starts_at, off).date() == day]
+    groups = OrderedDict()
+    for e in events:
+        groups.setdefault(to_local(e.starts_at, off).date(), []).append(e)
+
+    state = {"tab": None if tab == "all" else tab, "type": chip, "level": level, "topic": topic, "tod": tods,
+             "day": day.isoformat() if day else None}
+
+    def link(**over):
+        args = dict(state)
+        args.update(over)
+        return url_for("events.index", **{k: v for k, v in args.items() if v})
+
+    def tod_link(x):
+        return link(tod=[y for y in tods if y != x] if x in tods else tods + [x])
+
+    sessions = []
+    if tab == "all" and not chip:
+        sessions = Session.query.filter(Session.starts_at > now).order_by(Session.starts_at).limit(5).all()
+    return render_template("events/index.html", groups=groups, sessions=sessions, tab=tab, chip=chip, chips=CHIPS,
+                           level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
+                           going=going, saved=saved, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
+                           categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
+                           confirm=ConfirmForm(), **helpers(off))
 
 
 @bp.route("/new", methods=["POST"])
@@ -37,31 +140,58 @@ def new():
     if not ConfirmForm().validate_on_submit():
         abort(400)
     f = request.form
+    off = parse_offset(f.get("tzo"))
+    off = member_offset() if off is None else off
     title = (f.get("title") or "").strip()[:160]
     try:
-        starts = datetime.strptime(f.get("starts_at", ""), "%Y-%m-%dT%H:%M")
+        local_start = datetime.strptime(f.get("starts_at", ""), "%Y-%m-%dT%H:%M")
     except ValueError:
-        starts = None
+        local_start = None
+    starts = to_utc(local_start, off) if local_start else None
     if len(title) < 3 or not starts or starts < utcnow() - timedelta(minutes=5):
         flash(t("events.invalid"), "error")
         return redirect(url_for("events.index"))
     kind = "official" if f.get("kind") == "official" and current_user.is_staff else "practice"
     is_public = bool(f.get("is_public")) and current_user.is_staff
+    featured = bool(f.get("is_featured")) and current_user.is_staff
+    etype = f.get("event_type") if f.get("event_type") in EVENT_TYPES else "speaking"
+    if etype in ("coach", "club") and not current_user.is_staff:
+        etype = "speaking"
     level = f.get("level") if f.get("level") in LEVELS else None
     capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
-    room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id)
-    db.session.add(room)
-    db.session.flush()
-    ev = Event(kind=kind, title=title, description=(f.get("description") or "").strip()[:2000],
-               category=f.get("category") if f.get("category") in TOPIC_CATEGORIES else None, level=level,
-               starts_at=starts, duration_minutes=min(max(f.get("duration", type=int) or 45, 15), 180),
-               capacity=capacity, created_by_id=current_user.id, room_id=room.id, is_public=is_public)
-    db.session.add(ev)
-    db.session.flush()
-    db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))
+    duration = min(max(f.get("duration", type=int) or 45, 15), 180)
+    category = f.get("category") if f.get("category") in TOPIC_CATEGORIES else None
+    description = (f.get("description") or "").strip()[:2000]
+
+    days = sorted({int(d) for d in f.getlist("repeat_days") if d.isdigit() and 0 <= int(d) <= 6})
+    try:
+        until = date.fromisoformat(f.get("repeat_until", ""))
+    except ValueError:
+        until = None
+    starts_local = [local_start]
+    series = None
+    if days and until and until > local_start.date():
+        until = min(until, local_start.date() + timedelta(weeks=12))
+        starts_local = weekly_dates(local_start, days, until)
+        series = secrets.token_hex(6) if len(starts_local) > 1 else None
+
+    first = None
+    for ls in starts_local:
+        room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id)
+        db.session.add(room)
+        db.session.flush()
+        ev = Event(kind=kind, title=title, description=description, category=category, level=level,
+                   starts_at=to_utc(ls, off), duration_minutes=duration, capacity=capacity,
+                   created_by_id=current_user.id, room_id=room.id, is_public=is_public, event_type=etype,
+                   is_featured=featured or kind == "official", series_id=series,
+                   repeat_days=",".join(map(str, days)) if series else None, repeat_until=until if series else None)
+        db.session.add(ev)
+        db.session.flush()
+        db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))
+        first = first or ev
     db.session.commit()
     flash(t("events.created"), "success")
-    return redirect(url_for("events.detail", event_id=ev.id))
+    return redirect(url_for("events.detail", event_id=first.id))
 
 
 @bp.route("/<int:event_id>")
@@ -69,12 +199,32 @@ def detail(event_id):
     ev = db.get_or_404(Event, event_id)
     if not ev.is_published and not (current_user.is_authenticated and (current_user.is_staff or ev.created_by_id == current_user.id)):
         abort(404)
+    off = member_offset()
     now = utcnow()
     going = current_user.is_authenticated and any(r.user_id == current_user.id for r in ev.rsvps)
+    saved = current_user.is_authenticated and any(s.user_id == current_user.id for s in ev.saves)
     room_open = ev.starts_at - timedelta(minutes=15) <= now <= ev.starts_at + timedelta(minutes=ev.duration_minutes + 30)
     is_owner = current_user.is_authenticated and (ev.created_by_id == current_user.id or current_user.is_staff)
-    return render_template("events/detail.html", ev=ev, going=going, room_open=room_open or is_owner,
-                           is_owner=is_owner, confirm=ConfirmForm())
+    link = url_for("events.detail", event_id=ev.id, _external=True)
+    fmt = "%Y%m%dT%H%M%SZ"
+    title = f"{ev.title} · Girls' Castle"
+    cal = {
+        "google": ("https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + quote(title)
+                   + f"&dates={ev.starts_at.strftime(fmt)}/{ev.ends_at.strftime(fmt)}&details=" + quote(link)),
+        "outlook": ("https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject="
+                    + quote(title) + "&startdt=" + quote(ev.starts_at.strftime("%Y-%m-%dT%H:%M:%SZ"))
+                    + "&enddt=" + quote(ev.ends_at.strftime("%Y-%m-%dT%H:%M:%SZ")) + "&body=" + quote(link)),
+        "ics": url_for("member.event_ics", event_id=ev.id),
+    }
+    series_left = 0
+    if ev.series_id:
+        series_left = Event.query.filter(Event.series_id == ev.series_id, Event.starts_at >= ev.starts_at).count()
+    attendees = [r.user for r in ev.rsvps]
+    host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
+    return render_template("events/detail.html", ev=ev, going=going, saved=saved, room_open=room_open or is_owner,
+                           is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
+                           series_left=series_left, show_calendar=going and request.args.get("added") == "1",
+                           ended=ev.ends_at < now, **helpers(off))
 
 
 @bp.route("/<int:event_id>/rsvp", methods=["POST"])
@@ -83,14 +233,20 @@ def rsvp(event_id):
     ev = db.get_or_404(Event, event_id)
     if not ConfirmForm().validate_on_submit():
         abort(400)
+    action = request.form.get("action")  # join | cancel; empty keeps the old toggle behaviour
     existing = EventRSVP.query.filter_by(event_id=ev.id, user_id=current_user.id).first()
     if not existing and not ev.is_public and not current_user.has_full_access:
         flash(t("membership.locked_event"), "info")
         return redirect(url_for("main.membership"))
-    if existing:
+    added = False
+    if existing and action != "join":
         db.session.delete(existing)
         RoomMember.query.filter_by(room_id=ev.room_id, user_id=current_user.id).delete()
         flash(t("events.cancelled"), "info")
+    elif existing or action == "cancel":
+        pass
+    elif ev.ends_at < utcnow():
+        flash(t("events.ended"), "info")
     elif ev.seats_left() <= 0:
         flash(t("events.full"), "error")
     else:
@@ -99,6 +255,37 @@ def rsvp(event_id):
             notify(ev.created_by_id, "notif.rsvp", url_for("events.detail", event_id=ev.id),
                    name=current_user.full_name, name_ar=current_user.full_name, title=ev.title, title_ar=ev.title)
         flash(t("events.joined"), "success")
+        added = True
+    db.session.commit()
+    if added:
+        return redirect(url_for("events.detail", event_id=ev.id, added=1) + "#add-calendar")
+    return redirect(url_for("events.detail", event_id=ev.id))
+
+
+@bp.route("/<int:event_id>/save", methods=["POST"])
+@login_required
+def save(event_id):
+    ev = db.get_or_404(Event, event_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    existing = SavedEvent.query.filter_by(event_id=ev.id, user_id=current_user.id).first()
+    if existing:
+        db.session.delete(existing)
+        flash(t("events.unsaved"), "info")
+    else:
+        db.session.add(SavedEvent(event_id=ev.id, user_id=current_user.id))
+        flash(t("events.saved"), "success")
+    db.session.commit()
+    return redirect(_safe_next(url_for("events.detail", event_id=ev.id)))
+
+
+@bp.route("/<int:event_id>/feature", methods=["POST"])
+@login_required
+def feature(event_id):
+    ev = db.get_or_404(Event, event_id)
+    if not current_user.is_staff or not ConfirmForm().validate_on_submit():
+        abort(403)
+    ev.is_featured = not ev.is_featured
     db.session.commit()
     return redirect(url_for("events.detail", event_id=ev.id))
 
@@ -109,12 +296,72 @@ def delete(event_id):
     ev = db.get_or_404(Event, event_id)
     if not (ev.created_by_id == current_user.id or current_user.is_staff) or not ConfirmForm().validate_on_submit():
         abort(403)
-    for r in ev.rsvps:
-        if r.user_id != current_user.id:
-            notify(r.user_id, "notif.event_cancelled", url_for("events.index"), title=ev.title, title_ar=ev.title)
-    if ev.room:
-        ev.room.is_open = False
-    db.session.delete(ev)
+    targets = [ev]
+    if request.form.get("scope") == "series" and ev.series_id:
+        targets = Event.query.filter(Event.series_id == ev.series_id, Event.starts_at >= ev.starts_at).all()
+    for e in targets:
+        for r in e.rsvps:
+            if r.user_id != current_user.id:
+                notify(r.user_id, "notif.event_cancelled", url_for("events.index"), title=e.title, title_ar=e.title)
+        if e.room:
+            e.room.is_open = False
+        db.session.delete(e)
     db.session.commit()
     flash(t("flash.deleted"), "info")
     return redirect(url_for("events.index"))
+
+
+# ---------------------------------------------------------------- staff: daily short-event templates
+@bp.route("/templates", methods=["GET", "POST"])
+@role_required(SUPER_ADMIN, ADMIN)
+def templates():
+    from .generate import generate, load_starters
+    if request.method == "POST":
+        if not ConfirmForm().validate_on_submit():
+            abort(400)
+        f = request.form
+        action = f.get("action")
+        tpl = db.session.get(EventTemplate, f.get("tpl_id", type=int)) if f.get("tpl_id") else None
+        if action == "generate":
+            flash(t("evtpl.generated", n=generate(min(max(f.get("days", type=int) or 7, 1), 14))), "success")
+        elif action == "starters":
+            flash(t("evtpl.starters_added", n=load_starters(current_user.id)), "success")
+        elif action == "toggle" and tpl:
+            tpl.is_active = not tpl.is_active
+            db.session.commit()
+        elif action == "delete" and tpl:
+            db.session.delete(tpl)
+            db.session.commit()
+            flash(t("flash.deleted"), "info")
+        elif action == "save":
+            title = (f.get("title") or "").strip()[:160]
+            hhmm = f.get("local_time") or ""
+            days = sorted({int(d) for d in f.getlist("weekdays") if d.isdigit() and 0 <= int(d) <= 6})
+            try:
+                datetime.strptime(hhmm, "%H:%M")
+            except ValueError:
+                hhmm = None
+            if len(title) < 3 or not hhmm or not days:
+                flash(t("evtpl.invalid"), "error")
+                return redirect(url_for("events.templates"))
+            tpl = tpl or EventTemplate(host_id=current_user.id)
+            tpl.title = title
+            tpl.description = (f.get("description") or "").strip()[:2000]
+            tpl.event_type = f.get("event_type") if f.get("event_type") in EVENT_TYPES else "speaking"
+            tpl.category = f.get("category") if f.get("category") in TOPIC_CATEGORIES else None
+            tpl.level = f.get("level") if f.get("level") in LEVELS else None
+            tpl.local_time = hhmm
+            tpl.weekdays = ",".join(map(str, days))
+            tpl.duration_minutes = min(max(f.get("duration", type=int) or 20, 10), 120)
+            tpl.capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
+            tpl.is_active = bool(f.get("is_active"))
+            db.session.add(tpl)
+            db.session.commit()
+            flash(t("evtpl.saved"), "success")
+        return redirect(url_for("events.templates"))
+    edit = db.session.get(EventTemplate, request.args.get("edit", type=int)) if request.args.get("edit") else None
+    items = EventTemplate.query.order_by(EventTemplate.is_active.desc(), EventTemplate.local_time).all()
+    upcoming = {tid: n for tid, n in db.session.query(Event.template_id, db.func.count(Event.id))
+                .filter(Event.template_id.isnot(None), Event.starts_at >= utcnow()).group_by(Event.template_id)}
+    return render_template("events/templates.html", items=items, edit=edit, upcoming=upcoming, event_types=EVENT_TYPES,
+                           categories=TOPIC_CATEGORIES, levels=LEVELS, confirm=ConfirmForm())

@@ -34,6 +34,7 @@ GROUPS = [
     ]),
     ("adminnav.community", [
         ("admin.community", "admin.community", True, ()),
+        ("events.templates", "evtpl.title", True, ()),
         ("admin.team_group", "team.title", True, ()),
     ]),
 ]

@@ -100,6 +100,7 @@ class ChatMessage(db.Model):
 class Event(TimestampMixin, db.Model):
     """A scheduled practice discussion (opened by any member) or an official community event (staff)."""
     __tablename__ = "events"
+    __table_args__ = (db.UniqueConstraint("template_id", "starts_at", name="uq_event_template_start"),)
     id = db.Column(db.Integer, primary_key=True)
     kind = db.Column(db.String(12), default="practice", nullable=False)  # practice | official
     title = db.Column(db.String(160), nullable=False)
@@ -113,6 +114,14 @@ class Event(TimestampMixin, db.Model):
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id"))
     is_published = db.Column(db.Boolean, default=True, nullable=False)
     is_public = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())  # open to guests (e.g. the Thursday English Club)
+    # What kind of event this is (see EVENT_TYPES); drives the category chips and the card picture.
+    event_type = db.Column(db.String(20), default="speaking", nullable=False, server_default="speaking")
+    is_featured = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
+    # Weekly repeats are stored as one Event per date sharing a series_id, so each date keeps its own seats and room.
+    series_id = db.Column(db.String(16), index=True)
+    repeat_days = db.Column(db.String(20))  # local weekdays, Monday=0, e.g. "0,2,4"
+    repeat_until = db.Column(db.Date)
+    template_id = db.Column(db.Integer, db.ForeignKey("event_templates.id", name="fk_events_template", ondelete="SET NULL"), index=True)
 
     creator = db.relationship("User")
     room = db.relationship("PracticeRoom")
@@ -120,6 +129,51 @@ class Event(TimestampMixin, db.Model):
 
     def seats_left(self):
         return max(self.capacity - len(self.rsvps), 0)
+
+    @property
+    def ends_at(self):
+        from datetime import timedelta
+        return self.starts_at + timedelta(minutes=self.duration_minutes or 45)
+
+    def repeat_day_list(self):
+        return [int(d) for d in (self.repeat_days or "").split(",") if d.strip().isdigit()]
+
+
+# Event types shown as category chips. speaking = casual conversation, listening = listen and say it aloud,
+# book_club = read together and pick out vocabulary (also used by the Book Club sessions).
+EVENT_TYPES = ["speaking", "listening", "study", "book_club", "new_member", "coach", "club"]
+
+
+class EventTemplate(TimestampMixin, db.Model):
+    """A short recurring format (e.g. "Casual conversation, 20 min, every day 8 pm") that staff turn into
+    real events a week at a time. Times are in platform time (Riyadh, UTC+3)."""
+    __tablename__ = "event_templates"
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(160), nullable=False)
+    description = db.Column(db.Text)
+    event_type = db.Column(db.String(20), default="speaking", nullable=False)
+    category = db.Column(db.String(40))
+    level = db.Column(db.String(8))
+    local_time = db.Column(db.String(5), nullable=False)  # "20:00", platform time
+    weekdays = db.Column(db.String(20), nullable=False, default="0,1,2,3,4,5,6")  # Monday=0
+    duration_minutes = db.Column(db.Integer, default=20, nullable=False)
+    capacity = db.Column(db.Integer, default=8, nullable=False)
+    host_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_event_templates_host"), nullable=False)
+    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    host = db.relationship("User")
+
+    def weekday_list(self):
+        return [int(d) for d in (self.weekdays or "").split(",") if d.strip().isdigit()]
+
+
+class SavedEvent(TimestampMixin, db.Model):
+    """A member's bookmark ("save to my events")."""
+    __tablename__ = "event_saves"
+    __table_args__ = (db.UniqueConstraint("event_id", "user_id", name="uq_event_save"),)
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id", name="fk_event_saves_event", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_event_saves_user", ondelete="CASCADE"), nullable=False, index=True)
+    event = db.relationship("Event", backref=db.backref("saves", cascade="all, delete-orphan"))
 
 
 class EventRSVP(TimestampMixin, db.Model):

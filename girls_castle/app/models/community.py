@@ -4,6 +4,7 @@ from .base import TimestampMixin, BilingualMixin
 TOPIC_CATEGORIES = [
     "personal_development", "relationships", "modern_motherhood", "self_awareness",
     "emotional_intelligence", "social_intelligence", "lifestyle", "culture_society", "speaking_practice",
+    "psychology", "career",
 ]
 REACTIONS = ["heart", "clap", "idea"]
 
