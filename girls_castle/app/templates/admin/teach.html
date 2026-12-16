@@ -3,8 +3,8 @@
 {% block title %}{{ t('teach.title') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
-  <h1>{{ t('teach.title') }}</h1>
   {% include "admin/_nav.html" %}
+  <h1>{{ t('teach.title') }}</h1>
   <p class="lead">{{ t('teach.intro') }}</p>
   <div class="course-cards" style="margin-bottom:22px">
     {% for p in programs %}

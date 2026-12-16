@@ -1,0 +1,60 @@
+"""The admin navigation: a couple of direct links plus a few labelled drop-down groups.
+
+One list, used by templates/admin/_nav.html, so a new admin page is added in one place
+and lands in the right group. An item only shows if the user may open it and the page
+exists in this build (so optional pages such as the team group appear once they ship).
+"""
+from flask import current_app
+
+# (endpoint, label key, staff only, other endpoints that count as "this page")
+DIRECT = [
+    ("admin.dashboard", "admin.overview", False, ()),
+    ("admin.teach", "teach.title", False, ()),
+]
+
+GROUPS = [
+    ("adminnav.courses", [
+        ("admin.batches", "admin.batches", False,
+         ("admin.batch_form", "admin.batch_detail", "admin.session_form", "admin.attendance")),
+        ("admin.programs", "admin.programs", True,
+         ("admin.program_form", "admin.content", "admin.course_report", "admin.telegram_preview", "admin.telegram_media")),
+        ("admin.instructors", "admin.instructors", True, ()),
+    ]),
+    ("adminnav.content", [
+        ("admin.featured", "featured.title", False, ()),
+        ("admin.stories", "stories.title", False, ()),
+        ("admin.resources", "admin.resources", False, ()),
+    ]),
+    ("adminnav.members", [
+        ("admin.members", "admin.members", True, ("admin.member_detail",)),
+        ("admin.placements", "admin.placements", False, ()),
+        ("admin.reviews", "review.admin_title", True, ()),
+        ("admin.certificates", "cert.admin_title", False, ()),
+        ("admin.signatures", "sig.title", False, ()),
+    ]),
+    ("adminnav.community", [
+        ("admin.community", "admin.community", True, ()),
+        ("admin.team_group", "team.title", True, ()),
+    ]),
+]
+
+
+def _items(entries, user, endpoint):
+    views = current_app.view_functions
+    out = []
+    for ep, label, staff_only, also in entries:
+        if ep not in views or (staff_only and not user.is_staff):
+            continue
+        out.append({"endpoint": ep, "label": label, "current": endpoint == ep or endpoint in also})
+    return out
+
+
+def admin_menu(user, endpoint):
+    """Direct links and non-empty groups for this user, with the current page marked."""
+    endpoint = endpoint or ""
+    groups = []
+    for label, entries in GROUPS:
+        items = _items(entries, user, endpoint)
+        if items:
+            groups.append({"label": label, "links": items, "current": any(i["current"] for i in items)})
+    return {"direct": _items(DIRECT, user, endpoint), "groups": groups}

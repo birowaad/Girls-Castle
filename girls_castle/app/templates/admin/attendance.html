@@ -2,6 +2,7 @@
 {% block title %}{{ t('admin.attendance') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
   <a href="{{ url_for('admin.batch_detail', batch_id=batch.id) }}">← {{ batch.name }}</a>
   <h1 style="margin-top:10px">{{ t('admin.attendance') }} · {{ sess.title }}</h1>
   <p class="muted">{{ fdate(sess.starts_at, True) }}</p>

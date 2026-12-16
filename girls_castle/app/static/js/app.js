@@ -77,3 +77,21 @@ if ("serviceWorker" in navigator) {
     tick(); setInterval(tick, 30000);
   }
 })();
+
+// Admin drop-down menus: one open at a time, Escape closes and returns focus, a click elsewhere closes.
+(function () {
+  var menus = document.querySelectorAll("details.admin-menu");
+  if (!menus.length) return;
+  menus.forEach(function (d) {
+    d.addEventListener("toggle", function () {
+      if (d.open) menus.forEach(function (o) { if (o !== d) o.removeAttribute("open"); });
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    menus.forEach(function (d) { if (d.open) { d.removeAttribute("open"); d.querySelector("summary").focus(); } });
+  });
+  document.addEventListener("click", function (e) {
+    menus.forEach(function (d) { if (d.open && !d.contains(e.target)) d.removeAttribute("open"); });
+  });
+})();
