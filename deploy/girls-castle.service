@@ -1,0 +1,21 @@
+# systemd service for the website. Installed by setup-server.sh to /etc/systemd/system/girls-castle.service.
+# Settings (secrets) are read by the app from /etc/girls-castle/env through the girls_castle/.env link.
+[Unit]
+Description=Girls' Castle website (gunicorn)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=castle
+Group=castle
+WorkingDirectory=/srv/girls-castle/repo/girls_castle
+Environment=PYTHONUNBUFFERED=1
+# Same worker setup as on Render; 3 workers fit the 2 vCPU / 8 GB KVM 2 plan.
+ExecStart=/srv/girls-castle/venv/bin/gunicorn -w 3 -k gthread --threads 8 --timeout 120 \
+    --bind 127.0.0.1:8000 --access-logfile - --error-logfile - run:app
+Restart=always
+RestartSec=3
+# Logs: journalctl -u girls-castle -f
+
+[Install]
+WantedBy=multi-user.target
