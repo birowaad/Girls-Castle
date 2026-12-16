@@ -5,7 +5,8 @@ from datetime import timedelta
 import pytest
 
 from app.extensions import db
-from app.models import Book, BookPart, BookReader, Event, LessonFile, ProgressRecord, Story
+from app.book_catalog import CATALOG, seed_catalog
+from app.models import Book, BookPart, BookReader, BookVote, Event, LessonFile, ProgressRecord, Story
 from app.models.base import utcnow
 from tests.conftest import login
 from tests.test_course_media import _pdf_bytes
@@ -26,6 +27,13 @@ def _book(**kw):
     return b
 
 
+def _short(level="A1", title="Amna's New Plant", body="Amna buys a small plant. She waters it every day."):
+    b = Book(kind="short", level=level, title=title, body=body, rights="own")
+    db.session.add(b)
+    db.session.commit()
+    return b
+
+
 def _upload_book_pdf(client, book_id, raw):
     r = client.post("/admin/media/init", json={"book_id": book_id, "filename": "alice.pdf", "size": len(raw)})
     assert r.status_code == 200, r.get_json()
@@ -36,19 +44,74 @@ def _upload_book_pdf(client, book_id, raw):
     return r.get_json()["file"]
 
 
-def test_starter_short_reads_and_shelves(app, client, data):
-    shorts = Book.query.filter_by(kind="short").all()
-    assert shorts and all(b.rights == "own" for b in shorts)
-    assert Story.query.count() == 0                       # new sites no longer fill the old table
+def test_short_reads_and_shelves(app, client, data):
+    assert Book.query.filter_by(kind="short").count() == 0     # no AI-written starter stories any more
+    assert Story.query.count() == 0
     _book()
     html = client.get("/book-club/").get_data(as_text=True)
-    assert "Alice&#39;s Adventures in Wonderland" in html and 'id="short-reads"' in html
-    assert shorts[0].title.replace("'", "&#39;") in html
+    assert "Alice&#39;s Adventures in Wonderland" in html and 'id="short-reads"' not in html
+    short = _short()
+    _short(level="B1", title="The Interview", body="Sara has a job interview.")
+    html = client.get("/book-club/").get_data(as_text=True)
+    assert 'id="short-reads"' in html and "Amna&#39;s New Plant" in html
     a1 = client.get("/book-club/?level=A1").get_data(as_text=True)
     assert "Amna&#39;s New Plant" in a1 and "The Interview" not in a1
     # guests read short reads (with read-aloud), like the old library
-    page = client.get(f"/book-club/{shorts[0].id}").get_data(as_text=True)
-    assert "data-listen" in page and shorts[0].body.split(".")[0].replace("'", "&#39;") in page
+    page = client.get(f"/book-club/{short.id}").get_data(as_text=True)
+    assert "data-listen" in page and "Amna buys a small plant" in page
+
+
+def test_catalog_is_family_friendly_list_with_legal_sources(app):
+    titles = [b["title"] for b in CATALOG]
+    assert len(titles) == len(set(titles)) >= 8
+    assert "The 7 Habits of Highly Effective People" in titles and "12 Rules for Life: An Antidote to Chaos" in titles
+    assert sum(b["status"] == "vote" for b in CATALOG) == 2
+    hosts = set()
+    for b in CATALOG:
+        assert b["external_url"].startswith("https://") and b["summary_ar"] and b["questions"]
+        host = b["external_url"].split("/")[2]
+        hosts.add(host)
+        free = host.endswith(("gutenberg.org", "standardebooks.org"))
+        # only public-domain books may ever get a PDF here; modern books are link-only
+        assert (b["rights"] == "public_domain") == free, b["title"]
+    assert len(hosts) >= 5                                     # varied sources
+    with app.app_context():
+        assert seed_catalog(db, Book) == len(CATALOG)
+        db.session.commit()
+        assert seed_catalog(db, Book) == 0                     # safe to re-run
+
+
+def test_weekly_vote_between_two_books(app, client, data):
+    seed_catalog(db, Book)
+    db.session.commit()
+    a, b = Book.query.filter_by(status="vote").order_by(Book.position).all()
+    html = client.get("/book-club/").get_data(as_text=True)
+    assert 'id="vote"' in html and a.title in html and "Atomic Habits" not in html   # only the two candidates
+    assert client.post(f"/book-club/{a.id}/vote").status_code == 302 and BookVote.query.count() == 0   # guests sign in
+    login(client, "member@t.dev")
+    client.post(f"/book-club/{a.id}/vote")
+    assert [v.book_id for v in BookVote.query] == [a.id]
+    client.post(f"/book-club/{b.id}/vote")                    # changing your mind moves the one vote
+    assert [v.book_id for v in BookVote.query] == [b.id]
+    client.post(f"/book-club/{b.id}/vote")                    # tapping it again takes it back
+    assert BookVote.query.count() == 0
+    up = Book.query.filter_by(title="Atomic Habits").one()
+    client.post(f"/book-club/{up.id}/vote")                   # not a candidate
+    assert BookVote.query.count() == 0
+    client.post(f"/book-club/{a.id}/vote")
+    # a third book cannot join the vote
+    client.post("/auth/logout")
+    login(client, "admin@t.dev")
+    client.post(f"/admin/book-club/{up.id}", data={"action": "save", "kind": "book", "level": up.level, "title": up.title,
+                                                   "status": "vote", "rights_ok": "1", "is_published": "1"})
+    assert db.session.get(Book, up.id).status == "upcoming"
+    admin_html = client.get("/admin/book-club").get_data(as_text=True)
+    assert 'value="start"' in admin_html
+    # the admin starts the winner: votes reset, the other candidate goes back to the list
+    old = _book()
+    client.post(f"/admin/book-club/{a.id}", data={"action": "start"})
+    assert db.session.get(Book, a.id).status == "reading" and db.session.get(Book, b.id).status == "upcoming"
+    assert db.session.get(Book, old.id).status == "finished" and BookVote.query.count() == 0
 
 
 def test_old_story_links_redirect(app, client, data):
@@ -68,7 +131,7 @@ def test_old_story_links_redirect(app, client, data):
 
 
 def test_short_read_counts_as_progress(app, client, data):
-    s = Book.query.filter_by(kind="short").first()
+    s = _short()
     assert client.post(f"/book-club/{s.id}/read-short").status_code == 302      # guests are sent to sign in
     login(client, "member@t.dev")
     client.post(f"/book-club/{s.id}/read-short")
@@ -201,7 +264,7 @@ def test_discussion_room_for_a_book(app, client, data):
     assert f"/events/{ev.id}" in html and "Open a discussion room" in html
     assert f"/events/{ev.id}" in client.get("/book-club/").get_data(as_text=True)
     # a short read cannot get a discussion attached
-    s = Book.query.filter_by(kind="short").first()
+    s = _short()
     client.post("/events/new", data={"book_id": s.id, "title": "Chat", "starts_at": start})
     assert Event.query.filter_by(title="Chat").one().book_id is None
 

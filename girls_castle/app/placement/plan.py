@@ -1,6 +1,6 @@
 """A free four-week study plan, built after every placement test from the member's level and her results.
 
-Every step uses something free: the Book Club's short reads and Thursday club (open to guests) and free external
+Every step uses something free: British Council graded reading texts, the Thursday club (open to guests) and free external
 sites. The plan is rebuilt from the attempt each time, so a new test gives a new plan for the new level."""
 import json
 
@@ -28,21 +28,21 @@ def _task(ar, en, link=None, ext=False):
 def _weeks(level):
     s1, s2 = STORY[level]
     sp1, sp2 = SPEAKING[level]
-    stories = lambda lv: url_for("bookclub.index", level=lv, _anchor="short-reads")  # noqa: E731
+    stories = lambda lv: f"{BC}/reading/{lv.lower()}"  # noqa: E731  (graded texts with exercises, British Council)
     club = url_for("events.index")
     if level == "A1-A2":
         return [
             ("أصوات الإنجليزية والتعارف", "Sounds and introductions", [
                 _task("10 دقائق يوميًا: شاهدي صوتين من «أصوات الإنجليزية» وكرّريهما بصوت عالٍ.", "10 min a day: watch two videos from The Sounds of English and repeat aloud.", BBC_PRON, True),
                 _task("3 دروس من Let's Learn English (المستوى 1)، مع جزء التدرّب على النطق.", "3 lessons of Let's Learn English (Level 1), including the pronunciation part.", VOA1, True),
-                _task(f"اقرئي قصة {s1} واحدة بصوت عالٍ 3 مرات خلال الأسبوع.", f"Read one {s1} story aloud 3 times this week.", stories(s1)),
+                _task(f"اقرئي نصًا واحدًا من نصوص القراءة لمستوى {s1} بصوت عالٍ 3 مرات خلال الأسبوع.", f"Read one {s1} reading text aloud 3 times this week.", stories(s1), True),
                 _task("احضري نادي الخميس، ويكفي أن تستمعي وتقولي جملة تعريف واحدة.", "Join the Thursday club: listen, and say one sentence about yourself.", club),
             ]),
             ("عبارات الحياة اليومية", "Everyday phrases", [
                 _task("درسان من دروس المحادثة البريطانية لمستوى A1.", "Two British Council A1 speaking lessons.", sp1, True),
                 _task("3 دروس جديدة من Let's Learn English.", "3 more lessons of Let's Learn English.", VOA1, True),
                 _task("سجّلي تعريفًا بنفسكِ مدته دقيقة واحدة واحتفظي به.", "Record a one-minute self-introduction and keep it.", None),
-                _task(f"قصة {s1} جديدة: اقرئيها ثم لخّصيها في 3 جمل.", f"A new {s1} story: read it, then sum it up in 3 sentences.", stories(s1)),
+                _task(f"نص قراءة جديد لمستوى {s1}: اقرئيه ثم لخّصيه في 3 جمل.", f"A new {s1} reading text: read it, then sum it up in 3 sentences.", stories(s1), True),
             ]),
             ("الشادوينق للحوارات القصيرة", "Shadowing short dialogues", [
                 _task("10 دقائق يوميًا: كرّري حوار درس VOA مع المتحدثين في نفس الوقت.", "10 min a day: speak along with a VOA lesson dialogue.", VOA1, True),
@@ -52,7 +52,7 @@ def _weeks(level):
             ]),
             ("مراجعة وقياس التقدّم", "Review and measure your progress", [
                 _task("سجّلي تعريفكِ بنفسكِ مرة أخرى وقارنيه بتسجيل الأسبوع الثاني.", "Record your introduction again and compare it with week 2.", None),
-                _task(f"قصتان من مستوى {s2}.", f"Two {s2} stories.", stories(s2)),
+                _task(f"نصّا قراءة من مستوى {s2}.", f"Two {s2} reading texts.", stories(s2), True),
                 _task("احضري نادي الخميس وشاركي برأي قصير.", "Join the Thursday club and share a short opinion.", club),
             ]),
         ]
@@ -60,7 +60,7 @@ def _weeks(level):
         return [
             ("الاستماع للمواضيع اليومية", "Listening to everyday topics", [
                 _task("3 حلقات من 6 Minute English: استمعي مرة، ثم مع النص، ثم كرّري دقيقة منها.", "3 episodes of 6 Minute English: listen, then with the transcript, then shadow one minute.", BBC_6MIN, True),
-                _task(f"قصة {s1}: اقرئيها بصوت عالٍ وسجّلي 5 عبارات جديدة.", f"A {s1} story: read it aloud and note 5 new phrases.", stories(s1)),
+                _task(f"نص قراءة لمستوى {s1}: اقرئيه بصوت عالٍ وسجّلي 5 عبارات جديدة.", f"A {s1} reading text: read it aloud and note 5 new phrases.", stories(s1), True),
                 _task("احضري نادي الخميس واطرحي سؤالًا واحدًا على الأقل.", "Join the Thursday club and ask at least one question.", club),
             ]),
             ("الكلام الطبيعي والربط", "Natural speech and linking", [
@@ -75,7 +75,7 @@ def _weeks(level):
             ]),
             ("مراجعة وقياس التقدّم", "Review and measure your progress", [
                 _task("سجّلي الموضوع نفسه مرة أخرى وقارني الطلاقة والنطق.", "Record the same topic again and compare fluency and pronunciation.", None),
-                _task(f"قصتان من مستوى {s2}.", f"Two {s2} stories.", stories(s2)),
+                _task(f"نصّا قراءة من مستوى {s2}.", f"Two {s2} reading texts.", stories(s2), True),
                 _task("درس محادثة بريطاني لمستوى B2.", "A British Council B2 speaking lesson.", sp2, True),
             ]),
         ]
@@ -83,7 +83,7 @@ def _weeks(level):
         ("الطلاقة في المحاضرات والأخبار", "Fluency with talks and news", [
             _task("محاضرة TED قصيرة (5–8 دقائق): شغّلي الترجمة الإنجليزية وقلّدي جملة جملة.", "A short TED talk (5–8 min): turn on English subtitles and shadow it sentence by sentence.", TED, True),
             _task("برنامجان من BBC Learning English عن الأخبار أو العمل.", "Two BBC Learning English programmes on news or work.", BBC, True),
-            _task(f"قصة {s1}: لخّصيها شفهيًا في دقيقة.", f"A {s1} story: summarise it aloud in one minute.", stories(s1)),
+            _task(f"نص قراءة لمستوى {s1}: لخّصيه شفهيًا في دقيقة.", f"A {s1} reading text: summarise it aloud in one minute.", stories(s1), True),
         ]),
         ("التعبير عن الرأي بدقة", "Expressing opinions precisely", [
             _task("درسان من دروس المحادثة البريطانية لمستوى B2.", "Two British Council B2 speaking lessons.", sp1, True),

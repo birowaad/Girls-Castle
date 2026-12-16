@@ -1,7 +1,7 @@
 """events redesign: event type, featured, weekly repeats, saved events, daily templates
 
 Revision ID: b7e3f1a9c2d4
-Revises: b1c4d7e9f2a3
+Revises: d4a7c1e5b9f2
 Create Date: 2026-12-16 12:00:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'b7e3f1a9c2d4'
-down_revision = 'b1c4d7e9f2a3'
+down_revision = 'd4a7c1e5b9f2'
 branch_labels = None
 depends_on = None
 
