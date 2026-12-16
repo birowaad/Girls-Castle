@@ -193,7 +193,9 @@ def new():
 
     first = None
     for ls in starts_local:
-        room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id)
+        # the event's room closes by itself 30 minutes after the planned end
+        room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id,
+                            duration_minutes=duration, ends_at=to_utc(ls, off) + timedelta(minutes=duration + 30))
         db.session.add(room)
         db.session.flush()
         ev = Event(kind=kind, title=title, description=description, category=category, level=level,
