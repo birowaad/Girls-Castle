@@ -1,0 +1,6 @@
+{# Decorative botanical background (purely visual: hidden from screen readers,
+   hidden in accessibility mode and print, motion off for reduced-motion). #}
+<div class="bloom bloom-{{ deco }}" aria-hidden="true">
+  <img class="bloom-art" src="{{ url_for('static', filename='images/botanical/' ~ deco ~ '.webp') }}" alt="" decoding="async" fetchpriority="low">
+</div>
+{% if petals %}<div class="petals" aria-hidden="true">{% for i in range(7) %}<span class="petal petal-{{ i }}"></span>{% endfor %}</div>{% endif %}
