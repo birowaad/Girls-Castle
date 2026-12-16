@@ -906,3 +906,8 @@ html[dir="rtl"] .admin-crumb a::after { content: " ‹"; }
   .bk-pager .muted { font-size: .82rem; text-align: center; }
 }
 html.a11y .bk-cover { box-shadow: 0 0 0 3px var(--gold); }
+.bk-vote-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.bk-vote-card { display: flex; flex-direction: column; gap: 12px; }
+.bk-vote-card.is-mine { border: 2px solid var(--gold); box-shadow: 0 0 0 3px #f3d7a6; }
+.bk-vote-card .bk-cover { width: 96px; }
+.bk-vote-meter { margin-top: auto; }

@@ -25,12 +25,14 @@
           {% endif %}
           {% if current_user.is_authenticated and (book.allow_download or current_user.is_staff) %}<a class="btn btn-outline" href="{{ url_for('bookclub.download', book_id=book.id) }}">{{ t('club.download') }}</a>{% endif %}
         {% endif %}
-        {% if book.external_url %}<a class="btn btn-outline" href="{{ book.external_url }}" target="_blank" rel="noopener nofollow">{{ t('club.external') }} ↗</a>{% endif %}
+        {% if book.external_url %}<a class="btn btn-outline" href="{{ book.external_url }}" target="_blank" rel="noopener nofollow">{{ t('club.external_free') if book.rights == 'public_domain' else t('club.external_get') }} ↗</a>{% endif %}
+        {% if book.status == 'vote' %}<a class="btn btn-primary" href="{{ url_for('bookclub.index', _anchor='vote') }}">{{ t('club.in_vote') }}</a>{% endif %}
         {% if current_user.is_authenticated %}
           {{ post_button(url_for('bookclub.join', book_id=book.id), t('club.leave') if reader else t('club.join'), 'btn btn-ghost' if reader else 'btn btn-outline') }}
         {% endif %}
       </div>
-      {% if book.rights %}<p class="muted bk-rights">{{ t('club.rights.' ~ book.rights) }}{% if book.rights_note %} · <span dir="auto">{{ book.rights_note }}</span>{% endif %}</p>{% endif %}
+      {% if book.rights %}<p class="muted bk-rights">{{ t('club.rights.' ~ book.rights) }}{% if book.rights_note %} · <span dir="ltr">{{ book.rights_note }}</span>{% endif %}</p>
+      {% elif book.external_url %}<p class="muted bk-rights">{{ t('club.copyright_note') }}{% if book.rights_note %} · <span dir="ltr">{{ book.rights_note }}</span>{% endif %}</p>{% endif %}
     </div>
   </article>
 

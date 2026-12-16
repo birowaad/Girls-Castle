@@ -12,7 +12,8 @@ from ..decorators import role_required
 from ..extensions import db
 from ..forms import ConfirmForm
 from ..i18n import translate as t
-from ..models import Book, BookPart, BOOK_LEVELS, BOOK_KINDS, BOOK_STATUSES, BOOK_RIGHTS, SUPER_ADMIN, ADMIN, TRAINER
+from ..models import (Book, BookPart, BookVote, BOOK_LEVELS, BOOK_KINDS, BOOK_STATUSES, BOOK_RIGHTS, VOTE_MAX,
+                      SUPER_ADMIN, ADMIN, TRAINER)
 from ..storage import collect_keys, delete_keys, r2_configured
 from .routes import bp, _confirm
 
@@ -77,7 +78,13 @@ def _save_book(book):
         return None
     book.kind, book.title, book.level = kind, title, f["level"]
     book.author = (f.get("author") or "").strip()[:160] or None
-    book.status = f.get("status") if f.get("status") in BOOK_STATUSES else "upcoming"
+    status = f.get("status") if f.get("status") in BOOK_STATUSES else "upcoming"
+    if status == "vote" and book.status != "vote" and kind == "book":
+        others = Book.query.filter(Book.kind == "book", Book.status == "vote", Book.id != (book.id or 0)).count()
+        if others >= VOTE_MAX:
+            flash(t("club.vote_full"), "error")
+            return None
+    book.status = status
     book.summary_en = (f.get("summary_en") or "").strip()[:4000] or None
     book.summary_ar = (f.get("summary_ar") or "").strip()[:4000] or None
     book.body = body or None
@@ -118,6 +125,8 @@ def book_edit(book_id):
             db.session.commit()
             delete_keys(keys)
             flash(t("flash.deleted"), "info")
+        elif action == "start" and book.kind == "book":
+            _start(book)
         elif action in ("part", "part_delete"):
             _save_part(book, action)
         elif action == "split":
@@ -180,3 +189,14 @@ def _split(book):
                                 start_page=start, end_page=end, read_by=first + timedelta(weeks=i)))
     db.session.commit()
     flash(t("flash.saved"), "success")
+
+
+def _start(book):
+    """The vote is decided: this book becomes the club's book. The one being read moves to "finished",
+    the other candidate goes back to the list, and the votes are cleared for the next round."""
+    for b in Book.query.filter(Book.kind == "book", Book.id != book.id, Book.status.in_(("reading", "vote"))):
+        b.status = "finished" if b.status == "reading" else "upcoming"
+    book.status, book.is_published = "reading", True
+    BookVote.query.delete()
+    db.session.commit()
+    flash(t("club.started"), "success")

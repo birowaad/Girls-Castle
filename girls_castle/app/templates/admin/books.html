@@ -12,10 +12,10 @@
       <section class="panel"><h2>{{ t('club.admin_books') }}</h2>
         <ul class="list">{% for b in books %}
           <li class="row"><span><span class="tag">{{ b.level }}</span> <strong dir="ltr">{{ b.title }}</strong>{% if b.author %} <span class="muted" dir="ltr">· {{ b.author }}</span>{% endif %}
-            <span class="chip {% if b.status == 'reading' %}chip-gold{% endif %}">{{ t('club.status.' ~ b.status) }}</span>
+            <span class="chip {% if b.status in ('reading', 'vote') %}chip-gold{% endif %}">{{ t('club.status.' ~ b.status) }}{% if b.status == 'vote' %} · {{ t('club.votes_admin', n=b.votes|length) }}{% endif %}</span>
             {% if b.pdf() %}<span class="chip">PDF · {{ t('media.n_pages', n=b.pdf().pages) }}</span>{% endif %}
             {% if not b.is_published %}<span class="chip">{{ t('admin.unpublish') }}</span>{% endif %}</span>
-            <span><a href="{{ url_for('admin.book_edit', book_id=b.id) }}">{{ t('common.edit') }}</a> · <a href="{{ url_for('bookclub.book', book_id=b.id) }}">{{ t('club.view') }}</a></span></li>
+            <span>{% if b.kind == 'book' and b.status != 'reading' %}<form class="inline" method="post" action="{{ url_for('admin.book_edit', book_id=b.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="start"><button class="btn btn-ghost btn-sm" type="submit">{{ t('club.start_book') }}</button></form> · {% endif %}<a href="{{ url_for('admin.book_edit', book_id=b.id) }}">{{ t('common.edit') }}</a> · <a href="{{ url_for('bookclub.book', book_id=b.id) }}">{{ t('club.view') }}</a></span></li>
         {% else %}<li class="muted">{{ t('club.none_books') }}</li>{% endfor %}</ul>
       </section>
       <section class="panel"><h2>{{ t('club.shorts') }}</h2>

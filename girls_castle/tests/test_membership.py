@@ -31,7 +31,8 @@ def test_guest_keeps_stories_and_public_event(app, client, data):
     _expire(data["member"])
     login(client, "member@t.dev")
     assert client.get("/book-club/").status_code == 200
-    s = Book.query.filter_by(kind="short").first()
+    s = Book(kind="short", level="A1", title="My Cat", body="I have a cat.", rights="own")
+    db.session.add(s); db.session.commit()
     assert client.get(f"/book-club/{s.id}").status_code == 200
     room = PracticeRoom(title="Thursday", host_id=data["admin"], capacity=40)
     db.session.add(room); db.session.flush()
