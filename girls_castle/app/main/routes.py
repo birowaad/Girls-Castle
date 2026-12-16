@@ -24,6 +24,23 @@ def home():
     return render_template("home.html", programs=programs, events=events, challenge=challenge, voices=voices, rating=rating)
 
 
+@bp.route("/healthz")
+@limiter.exempt
+def healthz():
+    """Uptime check for Render and the keep-awake workflow: cheap, no session cookie, checks the database."""
+    from sqlalchemy import text
+    try:
+        db.session.execute(text("SELECT 1"))
+        ok = True
+    except Exception as exc:  # report, don't crash: the monitor needs an answer either way
+        db.session.rollback()
+        current_app.logger.warning("Health check: database unreachable: %s", type(exc).__name__)
+        ok = False
+    resp = make_response({"status": "ok" if ok else "db_error"}, 200 if ok else 503)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @bp.route("/lang/<code>", methods=["POST", "GET"])
 def set_language(code):
     if code not in current_app.config["LANGUAGES"]:
