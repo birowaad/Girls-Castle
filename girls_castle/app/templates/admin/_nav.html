@@ -15,5 +15,6 @@
   <a href="{{ url_for('admin.stories') }}" {% if ep == 'admin.stories' %}aria-current="true"{% endif %}>{{ t('stories.title') }}</a>
   <a href="{{ url_for('admin.resources') }}" {% if ep == 'admin.resources' %}aria-current="true"{% endif %}>{{ t('admin.resources') }}</a>
   {% if current_user.is_staff %}<a href="{{ url_for('admin.reviews') }}" {% if ep == 'admin.reviews' %}aria-current="true"{% endif %}>{{ t('review.admin_title') }}</a>{% endif %}
+  {% if current_user.is_staff %}<a href="{{ url_for('admin.team_group') }}" {% if ep == 'admin.team_group' %}aria-current="true"{% endif %}>{{ t('team.title') }}</a>{% endif %}
   {% if current_user.is_staff %}<a href="{{ url_for('admin.community') }}" {% if ep == 'admin.community' %}aria-current="true"{% endif %}>{{ t('admin.community') }}</a>{% endif %}
 </nav>

@@ -28,6 +28,15 @@ def _safe_next(target):
     return None
 
 
+def _team_signup_alert(user, google=False):
+    """Tell the team's marketing topic (Telegram) that someone joined. Name and country only, never the email."""
+    from ..telegram import team
+    pr = user.profile
+    team.alert("marketing", f"🌸 عضوة جديدة سجّلت: {user.first_name}"
+                            f"{' · ' + pr.country if pr and pr.country else ''}"
+                            f"{' · عبر Google' if google else ''}\nالعدد الكلي الآن: {User.query.count()}")
+
+
 @bp.route("/register", methods=["GET", "POST"])
 @limiter.limit("5 per minute", methods=["POST"])
 def register():
@@ -64,6 +73,7 @@ def register():
             db.session.flush()
             notify(user.id, "notif.trial_started", "/membership")
             db.session.commit()
+            _team_signup_alert(user)
             session["lang"] = user.preferred_language
             login_user(user)
             flash(t("flash.welcome", name=user.first_name), "success")
@@ -212,6 +222,7 @@ def google_complete():
         notify(user.id, "notif.trial_started", "/membership")
         session.pop("g_pending", None)
         _finish_login(user)
+        _team_signup_alert(user, google=True)
         flash(t("flash.welcome", name=user.first_name), "success")
         return redirect(_after_signup())
     return render_template("auth/google_complete.html", form=form, email=pending["email"])

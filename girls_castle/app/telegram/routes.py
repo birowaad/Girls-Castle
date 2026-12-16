@@ -9,7 +9,7 @@ from ..extensions import csrf, db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t
 from ..models import MemberProfile
-from . import bot
+from . import bot, team
 
 bp = Blueprint("telegram", __name__)
 
@@ -70,6 +70,9 @@ def webhook():
     msg = (request.get_json(silent=True) or {}).get("message") or {}
     chat = msg.get("chat") or {}
     text = (msg.get("text") or "").strip()
+    if chat.get("type") in ("group", "supergroup"):
+        team.remember_group(chat)   # lets staff pick the team group in Admin -> Team group
+        return jsonify(ok=True)
     if chat.get("type") != "private" or not text:
         return jsonify(ok=True)
     chat_id = str(chat.get("id"))
