@@ -290,6 +290,7 @@ def profile():
         form.open_to_partners.data = user.profile.open_to_partners
         form.weekly_goal_minutes.data = user.profile.weekly_goal_minutes or 60
         form.a11y_mode.data = user.profile.a11y_mode
+        form.show_on_honor.data = user.profile.show_on_honor
     if form.validate_on_submit():
         user.full_name = form.full_name.data.strip()
         user.preferred_language = form.preferred_language.data
@@ -304,6 +305,7 @@ def profile():
         p.open_to_partners = bool(form.open_to_partners.data)
         p.weekly_goal_minutes = form.weekly_goal_minutes.data or 60
         p.a11y_mode = bool(form.a11y_mode.data)
+        p.show_on_honor = bool(form.show_on_honor.data)
         db.session.flush()
         from ..services import check_achievements
         check_achievements(user)        # e.g. the "distinguished profile" badge once everything is filled in

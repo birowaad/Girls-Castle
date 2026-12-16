@@ -117,6 +117,8 @@ class MemberProfile(TimestampMixin, db.Model):
     # Weekly practice goal in minutes (voice rooms, live sessions and events) and her current member title.
     weekly_goal_minutes = db.Column(db.Integer, default=60, nullable=False, server_default="60")
     rank = db.Column(db.String(20))
+    # her name may appear on the wall of honour and the monthly ranking (she can turn this off)
+    show_on_honor = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())
 
     user = db.relationship("User", back_populates="profile")
 

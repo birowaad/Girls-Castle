@@ -687,7 +687,8 @@ html.a11y .gc-meter-bar { height: 20px; border: 2px solid #1a0508; }
 .cmp-launch:hover { background: var(--ruby); color: #fff; }
 .app .cmp-launch { bottom: 82px; }
 @media (min-width: 900px) { .app .cmp-launch { bottom: 18px; } }
-@media (max-width: 560px) { .cmp-launch-text { display: none; } .cmp-launch { padding: 14px; } }
+@media (max-width: 560px) { .cmp-launch-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .cmp-launch { padding: 14px; } }
+html.a11y .cmp-launch-text { position: static; width: auto; height: auto; clip: auto; }
 html.a11y .cmp-launch { padding: 16px 22px; font-size: 1.1rem; }
 html.a11y .cmp-launch-text { display: inline; }
 .cmp-pop { position: fixed; inset-inline-end: 18px; bottom: 84px; z-index: 61; width: min(400px, calc(100vw - 24px)); max-height: min(640px, calc(100vh - 110px)); display: flex; }
@@ -761,3 +762,27 @@ html.a11y .bloom, html.a11y .petals { display: none !important; }
 .pf-missing { text-align: start; font-size: .88rem; margin-top: 6px; }
 .pf-missing p { margin: 0 0 4px; color: var(--muted); }
 .pf-missing ul { margin: 0; padding-inline-start: 18px; }
+/* Wall of honour & monthly ranking (member/honor.html, dashboard card). */
+.honor-head h1 { display: flex; align-items: center; gap: 10px; color: var(--burgundy); }
+.honor-head h1 svg { width: 34px; height: 34px; color: var(--gold-text); }
+.honor-me { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border: 2px solid var(--gold); background: linear-gradient(180deg, #fffaf0, #fff); }
+.honor-me p { margin: 0; flex: 1 1 320px; }
+.honor-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; margin-top: 18px; align-items: start; }
+@media (max-width: 900px) { .honor-grid { grid-template-columns: 1fr; } }
+.honor-board { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.honor-board li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.honor-board li.honor-top { background: linear-gradient(135deg, #fff8e6, #fff); border-color: var(--gold); }
+.honor-board li.honor-mine { box-shadow: 0 0 0 3px var(--peach); }
+.honor-board .who { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; text-decoration: none; color: var(--ink); }
+.honor-place { min-width: 2.2em; text-align: center; font-weight: 800; font-size: 1.25rem; color: var(--burgundy); }
+.honor-min { font-weight: 800; color: var(--burgundy); white-space: nowrap; }
+.honor-stars { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.honor-wall { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.honor-wall li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.honor-ic { flex: 0 0 auto; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #fdf3ef; color: var(--burgundy); }
+.honor-ic > svg { width: 26px; height: 26px; }
+.honor-txt { flex: 1 1 220px; }
+.honor-txt small { display: block; }
+.honor-note { display: block; font-style: normal; color: var(--muted); }
+.honor-act { display: flex; gap: 6px; flex-wrap: wrap; }
+.honor-wall-sm li { padding: 8px 10px; }

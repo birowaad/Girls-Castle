@@ -1,0 +1,11 @@
+{# One moment on the wall of honour. Needs c (Celebration). #}
+{% set key, p = describe(c) %}
+{% set who = c.user.first_name %}
+<span class="honor-ic" aria-hidden="true">{% if c.kind == 'badge' %}{{ badge(c.code, True, 44) }}{% elif c.kind == 'streak' %}{{ icon('flame') }}{% elif c.kind == 'rank' %}{{ icon('crown') }}{% else %}{{ icon('medal') }}{% endif %}</span>
+<span class="honor-txt"><a href="{{ url_for('member.person', user_id=c.user.id) }}"><strong>{{ c.user.full_name }}</strong></a>
+  {% if c.kind == 'badge' %}{{ t(key, name=who, badge=tr(p.badge, 'name') if p.badge else c.code) }}
+  {% elif c.kind == 'streak' %}{{ t(key, name=who, n=p.n) }}
+  {% elif c.kind == 'rank' %}{{ t(key, name=who, rank=t('rank.' ~ p.rank)) }}
+  {% else %}{{ t(key, name=who) }}{% endif %}
+  {% if c.note %}<em class="honor-note" dir="auto">«{{ c.note }}»</em>{% endif %}
+  <small class="muted">{{ fdate(c.created_at) }}</small></span>

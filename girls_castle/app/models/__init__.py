@@ -12,3 +12,4 @@ from .practice import (  # noqa
 )
 from .review import PlatformReview, REVIEW_ASPECTS, REVIEW_STATUSES  # noqa
 from .media import LessonFile, TelegramImport, MEDIA_KINDS, FILE_STATUSES  # noqa
+from .honor import Celebration, CelebrationCheer  # noqa

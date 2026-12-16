@@ -154,6 +154,7 @@
       <div class="panel"><div class="stat">{{ s.posts + s.comments }}</div><div>{{ t('member.community_activity') }}</div></div>
     </div>
     {% include "member/_journey.html" %}
+    {% include "member/_honor_card.html" %}
 
     <div>
       <div class="row"><h2 style="margin:0">{{ t('member.my_programs') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>

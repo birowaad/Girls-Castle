@@ -203,6 +203,9 @@ def award_badges(user, stats=None):
             notify(user.id, "notif.achievement", f"/my-castle/members/{user.id}/achievements?b={code}",
                    name=ach.name_en, name_ar=ach.name_ar)
             new.append(code)
+            from .honor import celebrate, CELEBRATED_BADGES
+            if code in CELEBRATED_BADGES:
+                celebrate(user, "badge", code)
     return new
 
 
@@ -260,6 +263,9 @@ def update_rank(user, stats=None):
             from .i18n import translate
             notify(user.id, "notif.rank_up", f"/my-castle/members/{user.id}",
                    name=translate(f"rank.{r['code']}", "en"), name_ar=translate(f"rank.{r['code']}", "ar"))
+            from .honor import celebrate, CELEBRATED_RANKS
+            if r["code"] in CELEBRATED_RANKS:
+                celebrate(user, "rank", r["code"])
     return user.profile.rank
 
 
@@ -268,4 +274,7 @@ def refresh(user):
     stats = contribution(user)
     award_badges(user, stats)
     update_rank(user, stats)
+    if shows_rank(user):
+        from .honor import check_streak
+        check_streak(user, practice_time(user)["streak"])
     return stats
