@@ -786,3 +786,10 @@ html.a11y .bloom, html.a11y .petals { display: none !important; }
 .honor-note { display: block; font-style: normal; color: var(--muted); }
 .honor-act { display: flex; gap: 6px; flex-wrap: wrap; }
 .honor-wall-sm li { padding: 8px 10px; }
+/* Placement: early retake for committed members. */
+.early-retake { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--gold); }
+.early-retake h2 { font-size: 1.15rem; margin: 0 0 6px; color: var(--burgundy); }
+.early-list { list-style: none; padding: 0; margin: 8px 0 12px; display: grid; gap: 8px; }
+.early-list li.done { color: #1e5b2c; font-weight: 700; }
+.early-list .gc-meter { margin-top: 4px; }
+.early-ok { font-weight: 700; color: #1e5b2c; }
