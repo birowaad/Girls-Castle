@@ -254,10 +254,9 @@ def _profile_data(user, private):
     minutes = stats["minutes"]   # live sessions, events and real voice-room time
     badges = badge_progress(user, stats)
     owned = [b for b in badges if b["earned"]]
-    pr = user.profile
-    checks = [bool(pr.avatar), bool(pr.bio), bool(pr.country), bool(pr.city), bool(pr.occupation),
-              bool(pr.learning_goals), bool(pr.telegram_username or pr.telegram_chat_id),
-              PlacementAttempt.query.filter_by(user_id=user.id).first() is not None]
+    from ..journey import profile_items
+    items = profile_items(user)
+    checks = list(items.values())
     speaking = None
     if private:
         attempt = (PlacementAttempt.query.filter_by(user_id=user.id)
@@ -270,7 +269,9 @@ def _profile_data(user, private):
     return {"sessions": sessions, "events": events, "hosted": hosted, "posts": posts, "minutes": minutes,
             "total": len(sessions) + len(events), "badges": badges, "earned_n": len(owned),
             "time": time, "rank": rank, "next_badge": next_badge(badges) if private else None,
-            "complete": round(100 * sum(checks) / len(checks)), "speaking": speaking}
+            "complete": round(100 * sum(checks) / len(checks)), "speaking": speaking,
+            "missing": [k for k, ok in items.items() if not ok],
+            "distinguished": any(b["code"] == "complete_profile" and b["earned"] for b in badges)}
 
 
 @bp.route("/members/<int:user_id>")

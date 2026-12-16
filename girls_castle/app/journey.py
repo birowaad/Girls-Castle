@@ -15,7 +15,7 @@ from .models.base import utcnow
 
 # ---------------------------------------------------------------- voice-room time
 BEAT_MAX_GAP = 30          # seconds; a longer silence between heartbeats (closed / frozen / sleeping tab) is not counted
-MUTED_IDLE_LIMIT = 15 * 60  # muted without a break for longer than this: an idle tab, stop counting until she unmutes
+MUTED_IDLE_LIMIT = 30 * 60  # muted without a break for longer than this: an idle tab, stop counting until she unmutes
 SESSION_MAX = 4 * 3600      # one join never counts for more than 4 hours
 
 
@@ -27,11 +27,12 @@ def voice_open(user_id, room_id, sid):
 
 
 def voice_beat(user_id, room_id, sid, muted, others):
-    """Heartbeat from her browser. Time counts only while someone else is in the call with her."""
+    """Heartbeat from her browser. Time counts only while someone else is in the call with her.
+    Returns the seconds counted for this call so far (shown live in the room)."""
     from .models import VoiceSession
     row = VoiceSession.query.filter_by(user_id=user_id, room_id=room_id, sid=sid).first()
     if row is None:
-        return
+        return 0
     now = utcnow()
     gap = (now - row.last_beat).total_seconds()
     if muted:
@@ -42,6 +43,7 @@ def voice_beat(user_id, room_id, sid, muted, others):
     if 0 < gap <= BEAT_MAX_GAP and others and not idle:
         row.seconds = min(row.seconds + int(round(gap)), SESSION_MAX)
     row.last_beat = now
+    return row.seconds
 
 
 # ---------------------------------------------------------------- practice time
@@ -116,10 +118,26 @@ BADGE_RULES = {
     "speaking_hour_1": ("minutes", 60),
     "speaking_hours_10": ("minutes", 600),
     "speaking_hours_50": ("minutes", 3000),
+    "complete_profile": ("profile", 8),        # every item in PROFILE_ITEMS
 }
-BADGE_ORDER = ["founding_member", "first_session", "speaking_hour_1", "active_participant", "speaking_hours_10",
+BADGE_ORDER = ["founding_member", "complete_profile", "first_session", "speaking_hour_1", "active_participant", "speaking_hours_10",
                "consistency_champion", "speaking_hours_50", "discussion_contributor", "learning_milestone",
                "speaking_confidence"]
+
+
+PROFILE_ITEMS = ("avatar", "bio", "country", "city", "occupation", "goals", "telegram", "placement")
+
+
+def profile_items(user):
+    """Which parts of her profile are filled in: {item: bool}. All of them earn the "distinguished profile" badge."""
+    from .models import PlacementAttempt
+    pr = user.profile
+    if pr is None:
+        return {k: False for k in PROFILE_ITEMS}
+    return {"avatar": bool(pr.avatar), "bio": bool((pr.bio or "").strip()), "country": bool(pr.country),
+            "city": bool(pr.city), "occupation": bool(pr.occupation), "goals": bool(pr.learning_goals),
+            "telegram": bool(pr.telegram_username or pr.telegram_chat_id),
+            "placement": PlacementAttempt.query.filter_by(user_id=user.id).first() is not None}
 
 
 def contribution(user):
@@ -135,7 +153,7 @@ def contribution(user):
     comments = Comment.query.filter_by(author_id=user.id).count()
     minutes = int(sum(m for _, m in _timed_items(user.id, now)))
     days = max(0, (now - (user.created_at or now)).days)
-    return {"attended": sessions + len(joined), "sessions": sessions, "events": len(joined), "posts": posts,
+    return {"profile": sum(profile_items(user).values()), "attended": sessions + len(joined), "sessions": sessions, "events": len(joined), "posts": posts,
             "comments": comments, "talk": posts + comments, "minutes": minutes, "days": days,
             "activities": ProgressRecord.query.filter_by(user_id=user.id).count()}
 

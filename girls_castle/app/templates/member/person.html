@@ -56,7 +56,7 @@
   <h1 style="margin:0 0 16px">{{ t('profile.mine') if state == 'self' else u.full_name }}</h1>
   <div class="pf">
     {# ---------------- left: identity card ---------------- #}
-    <aside class="pf-card pf-side">
+    <aside class="pf-card pf-side{{ ' pf-distinguished' if d.distinguished else '' }}">
       <div class="pf-tools">
         <button type="button" data-copy="{{ url_for('member.person', user_id=u.id, _external=True) }}" title="{{ t('profile.copy_link') }}" aria-label="{{ t('profile.copy_link') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
         {% if state == 'self' %}<a href="{{ url_for('auth.profile') }}" title="{{ t('friends.edit_mine') }}" aria-label="{{ t('friends.edit_mine') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></a>{% endif %}
@@ -64,10 +64,15 @@
       {{ avatar(u.full_name, 116, u) }}
       <h1>{{ u.full_name }}</h1>
       {{ member_title(u, 'm-title-lg') }}
+      {% if d.distinguished %}<p class="pf-ribbon"><a href="{{ url_for('member.achievements', user_id=u.id, b='complete_profile') }}">✦ {{ t('profile.distinguished') }}</a></p>{% endif %}
       <p class="pf-tag">{% if u.has_role('trainer') %}{{ t('friends.trainer') }}{% else %}{{ t('profile.member_since', date=fdate(u.created_at)) }}{% endif %}</p>
       {% if state == 'self' %}
       <div class="pf-meter" role="img" aria-label="{{ t('profile.complete') }} {{ d.complete }}%"><span style="width:{{ d.complete }}%"></span><b>{{ d.complete }}%</b></div>
-      {% if d.complete < 100 %}<a href="{{ url_for('auth.profile') }}" style="font-size:.85rem">{{ t('profile.complete_hint') }}</a>{% endif %}
+      {% if d.complete < 100 %}
+      <div class="pf-missing">
+        <p>{{ t('profile.missing_intro', n=d.missing|length) }}</p>
+        <ul>{% for k in d.missing %}<li><a href="{{ url_for('placement.test') if k == 'placement' else (url_for('auth.profile') ~ ('#photo' if k == 'avatar' else '')) }}">{{ t('profile.item.' ~ k) }}</a></li>{% endfor %}</ul>
+      </div>{% endif %}
       {% else %}
       <div style="margin-top:6px">{% with uid=u.id, state=state, back=url_for('member.person', user_id=u.id) %}{% include "member/_friend_button.html" %}{% endwith %}</div>
       {% endif %}

@@ -1506,5 +1506,17 @@
   "human.new": "New code",
   "human.error": "That code wasn't right. Please try the new code in the picture.",
   "human.tick_error": "Please complete the “not a robot” check, then send again.",
-  "auth.why_join_img": "Watercolour of a woman in hijab wearing headphones, talking with her friends on a video call by an arched window"
+  "auth.why_join_img": "Watercolour of a woman in hijab wearing headphones, talking with her friends on a video call by an arched window",
+  "voice.talk_time": "⏱ Your practice time in this call: {time} — added to your profile",
+  "voice.talk_wait": "⏱ Your practice time starts counting when another member joins you",
+  "profile.distinguished": "Distinguished profile",
+  "profile.missing_intro": "Complete {n} more to earn the “Distinguished profile” badge ✦:",
+  "profile.item.avatar": "A photo or avatar",
+  "profile.item.bio": "A few words about you",
+  "profile.item.country": "Your country",
+  "profile.item.city": "Your city",
+  "profile.item.occupation": "Work or studies",
+  "profile.item.goals": "Your interests and goals",
+  "profile.item.telegram": "Telegram link",
+  "profile.item.placement": "The placement test"
 }

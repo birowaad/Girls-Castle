@@ -257,7 +257,7 @@ def voice_poll(room_id):
     me.last_seen = utcnow()
     me.muted = request.args.get("muted") == "1"
     peers = [p for p in _active_peers(room.id) if p.user_id != current_user.id]
-    voice_beat(current_user.id, room.id, me.sid, me.muted, bool(peers))
+    talk = voice_beat(current_user.id, room.id, me.sid, me.muted, bool(peers))
     after = request.args.get("after", 0, type=int)
     signals = (VoiceSignal.query.filter(VoiceSignal.room_id == room.id, VoiceSignal.to_user_id == current_user.id,
                                         VoiceSignal.to_sid == me.sid, VoiceSignal.id > after)
@@ -268,6 +268,7 @@ def voice_poll(room_id):
     db.session.commit()
     return jsonify({
         "peers": [_peer_json(p) for p in peers],
+        "talk_seconds": talk,
         "signals": [{"id": s.id, "from": s.from_user_id, "sid": s.from_sid, "kind": s.kind, "payload": s.payload}
                     for s in signals],
     })
