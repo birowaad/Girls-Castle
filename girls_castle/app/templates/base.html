@@ -85,7 +85,7 @@
 <footer class="app-foot">
   <span class="signature" lang="en" dir="ltr"><svg width="26" height="18" viewBox="0 0 46 30" aria-hidden="true"><path d="M4 26 L8 6 L17 16 L23 3 L29 16 L38 6 L42 26 Z" fill="none" stroke="#C89858" stroke-width="2.6" stroke-linejoin="round"/></svg><span class="hand">Miss.Ibtihal</span></span>
   <span class="app-legal">{{ t('legal.tm') }} · © {{ year }} · {{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</span>
-  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
+  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a> · <a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
 </footer>
 </div>
 {% include "partials/app_tabs.html" %}
@@ -106,11 +106,13 @@
         <li><a href="{{ url_for('programs.index') }}">{{ t('nav.programs') }}</a></li>
         <li><a href="{{ url_for('community.index') }}">{{ t('nav.community') }}</a></li>
         <li><a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a></li>
+        <li><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></li>
+        <li><a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a></li>
       </ul>
     </div>
     <div>
       <h2>{{ t('footer.contact') }}</h2>
-      <p>{{ t('footer.email') }}: <a href="mailto:hello@girlscastle.example">hello@girlscastle.example</a></p>
+      {% if contact_email %}<p>{{ t('footer.email') }}: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>{% endif %}
       <p>{{ t('footer.telegram') }}: <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></p>
       <p><a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ url_for('main.start') }}">{{ t('start.title') }}</a></p>
     </div>
