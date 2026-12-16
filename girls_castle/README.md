@@ -100,15 +100,15 @@ no user enumeration on reset, members only see their own records and certificate
 4. Fonts load from Google Fonts. To self-host, download Inter, Playfair Display and Tajawal into `static/fonts/`
    and replace the `<link>` in `templates/base.html` with `@font-face` rules.
 
-## 8b. Running on Render's free plan
-`render.yaml` is set up for the free plan. What that plan does, and how the platform copes:
-
-| Free-plan limit | What we do |
-|---|---|
-| Sleeps after 15 minutes without visitors (first visit then takes ~1 minute, Telegram reminders stop) | `.github/workflows/keepalive.yml` pings `/healthz` every 5 minutes. A failed ping fails the run and GitHub emails you, so it is also an uptime alert. Set the repository variable `SITE_URL` (GitHub → Settings → Secrets and variables → Actions → Variables) to the site address. One always-on free service uses ~744 of the 750 free hours a month. |
-| 512 MB memory | One gunicorn worker with 8 threads. |
-| No disk: files saved on the server are wiped on every restart or deploy | Profile pictures and placement recordings are stored in the database. Set the four `R2_*` values so course media is kept in Cloudflare R2 (10 GB free). Lesson materials and Learning Hub files uploaded without R2 can disappear after a restart. |
-| Free PostgreSQL expires 30 days after it was created | Check the expiry date in the Render dashboard. Before then, upgrade the database or move `DATABASE_URL` to a host with a lasting free tier. Keep a recent backup (below). |
+## 8b. Uptime, health check and free-plan notes
+- `/healthz` answers `{"status": "ok"}` (or 503 when the database is unreachable). `render.yaml` uses it as Render's
+  health check, so Render restarts the service when it stops answering.
+- `.github/workflows/uptime.yml` pings `/healthz` every 10 minutes. A failed ping fails the run and GitHub emails you.
+  The address comes from the repository variable `SITE_URL` (GitHub → Settings → Secrets and variables → Actions →
+  Variables), default `https://girls-castle.com`.
+- `render.yaml` uses paid plans (always-on `starter` web service with a disk, `basic-256mb` database). On Render's free
+  plan instead: the site sleeps after 15 idle minutes (the uptime ping keeps it awake), there is no disk (files on the
+  server are lost on restart: use R2), and the free PostgreSQL expires 30 days after creation, so keep a backup.
 
 ### Backups
 Super admins can download every table (pictures and recordings stored in the database included) from
@@ -116,18 +116,6 @@ Super admins can download every table (pictures and recordings stored in the dat
 To restore into a new database: point `DATABASE_URL` at it, run `flask db upgrade` on the same code version, then
 `flask import-data file.jsonl.gz` (add `--wipe` if `init-roles` already filled it). The file holds personal data and
 password hashes, so keep it private. Files on the server disk (lesson materials without R2) are not in the backup.
-
-`/healthz` answers `{"status": "ok"}` (or 503 when the database is unreachable); Render uses it as the health check.
-
-When the paid plan is active: in `render.yaml` change the web service to `plan: starter`, add
-```yaml
-    disk:
-      name: castle-files
-      mountPath: /var/data
-      sizeGB: 2
-```
-and an `UPLOAD_FOLDER=/var/data/uploads` environment variable, change the database to `plan: basic-256mb`, and
-raise gunicorn to `-w 2`. The keep-awake workflow can then be disabled (GitHub → Actions → Keep site awake → Disable).
 
 ## 9. New: placement test, practice rooms, events, course content
 - **Placement test (`/placement/`)** — microphone only (`getUserMedia({audio: true, video: false})`, the camera is never
@@ -197,7 +185,8 @@ raise gunicorn to `-w 2`. The keep-awake workflow can then be disabled (GitHub �
   quiz 30% + automatic speaking estimate 20% + trainer 50% (when the browser produced no transcript:
   quiz 40% + trainer 60%). The level follows the final score (≥72 B2–C1, ≥40 B1–B2) unless the trainer chooses
   another. The member sees the final score, the rubric and the note on her result page.
-- **Render** — see section 8b for the free plan and how to switch `render.yaml` to paid plans.
+- **Render** — `render.yaml` uses paid plans (`starter` web service: no sleeping; `basic-256mb` database: not
+  deleted after 30 days) and threaded gunicorn workers. See section 8b for the health check and free-plan notes.
 
 ## 9d. Member app, friends and profile pictures
 - **Signed-in layout** — after login every page uses an app layout: sidebar (Home, Events, Members, Topics, Stories,

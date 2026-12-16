@@ -1,18 +1,17 @@
 # Render Blueprint: New > Blueprint, then pick this repository.
-# Set up for Render's FREE plan (512 MB memory, no disk, sleeps after 15 idle minutes).
-# The "Keep site awake" GitHub workflow pings /healthz every few minutes so it does not sleep.
-# When the paid plan is active: change "plan: free" to "plan: starter" below, add the disk block
-# (see README section 8b), set UPLOAD_FOLDER=/var/data/uploads, and change the database plan to basic-256mb.
 services:
   - type: web
     name: girls-castle
     runtime: python
-    plan: free
-    healthCheckPath: /healthz
+    plan: starter  # paid: always on (no 15-minute sleep), so the first visit is fast
+    healthCheckPath: /healthz  # Render restarts the service if this stops answering
     buildCommand: pip install -r requirements.txt
-    # One worker fits in the free plan's 512 MB; threads keep polling requests and streaming from blocking.
     # create-admin must not stop the site from starting if ADMIN_EMAIL / ADMIN_PASSWORD are missing.
-    startCommand: flask db upgrade && flask init-roles && (flask create-admin || echo "create-admin skipped") && gunicorn -w 1 -k gthread --threads 8 --timeout 120 -b 0.0.0.0:$PORT run:app
+    startCommand: flask db upgrade && flask init-roles && (flask create-admin || echo "create-admin skipped") && gunicorn -w 2 -k gthread --threads 8 --timeout 120 -b 0.0.0.0:$PORT run:app
+    disk:                      # course files kept on the platform (lesson PDFs, voice notes, pictures)
+      name: castle-files
+      mountPath: /var/data
+      sizeGB: 2
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.7
@@ -56,6 +55,8 @@ services:
         sync: false
       - key: SFU_APP_SECRET
         sync: false
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
       # Founding-member launch offer: last day (YYYY-MM-DD) or "off"
       - key: FOUNDING_UNTIL
         value: "2027-01-29"
@@ -74,4 +75,4 @@ services:
           property: connectionString
 databases:
   - name: girls-castle-db
-    plan: free  # the free database expires 30 days after it was created: move to basic-256mb or another host before then
+    plan: basic-256mb  # paid: the free database is deleted after 30 days

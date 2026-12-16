@@ -86,8 +86,8 @@ def announce_released_lessons(now=None):
 
 
 def start_background_loop(app, every=60):
-    """Runs inside each web worker. Reminders only go out while the service is awake: on the free plan the
-    "Keep site awake" GitHub workflow pings /healthz so it does not sleep."""
+    """Runs inside each web worker. Reminders only go out while the service is awake (always on the paid
+    plan; on the free plan the "Uptime check" GitHub workflow keeps it awake)."""
     def loop():
         hooked = False
         time.sleep(20)   # let the worker finish starting before the first round
