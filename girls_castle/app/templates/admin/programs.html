@@ -2,8 +2,8 @@
 {% block title %}{{ t('admin.programs') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
-  <div class="row"><h1>{{ t('admin.programs') }}</h1><a class="btn btn-primary" href="{{ url_for('admin.program_form') }}">{{ t('admin.new_program') }}</a></div>
   {% include "admin/_nav.html" %}
+  <div class="row"><h1>{{ t('admin.programs') }}</h1><a class="btn btn-primary" href="{{ url_for('admin.program_form') }}">{{ t('admin.new_program') }}</a></div>
   <div class="table-wrap"><table>
     <thead><tr><th>{{ t('admin.program') }}</th><th>{{ t('admin.levels') }}</th><th>{{ t('programs.batches') }}</th><th>{{ t('admin.published') }}</th><th>{{ t('admin.actions') }}</th></tr></thead>
     <tbody>{% for p in programs %}

@@ -2,8 +2,8 @@
 {% block title %}{{ t('review.admin_title') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
-  <h1>{{ t('review.admin_title') }}</h1>
   {% include "admin/_nav.html" %}
+  <h1>{{ t('review.admin_title') }}</h1>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:20px">
     <div class="card"><p class="muted" style="margin:0">{{ t('review.overall') }}</p><p class="stat" style="margin:4px 0">{{ summary.overall or '—' }} <span style="color:var(--gold)">★</span></p><small class="muted">{{ t('review.count', n=summary.n) }}</small></div>
     {% for a in aspects %}<div class="card"><p class="muted" style="margin:0">{{ t('review.a.' ~ a) }}</p><p class="stat" style="margin:4px 0">{{ summary.aspects[a] or '—' }} <span style="color:var(--gold)">★</span></p></div>{% endfor %}

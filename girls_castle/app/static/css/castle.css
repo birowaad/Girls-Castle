@@ -824,5 +824,42 @@ html.a11y .celebrate { display: none !important; }
 .early-list .gc-meter { margin-top: 4px; }
 .early-ok { font-weight: 700; color: #1e5b2c; }
 
+/* Admin navigation: two direct links + labelled drop-down groups (templates/admin/_nav.html). */
+.admin-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 22px; padding: 8px 12px; background: #fff;
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); position: relative; z-index: 30; }
+.admin-nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; }
+.admin-nav-list > li { position: relative; }
+.admin-nav-link, .admin-menu > summary { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font-weight: 700;
+  color: var(--burgundy); text-decoration: none; border: 1.5px solid transparent; cursor: pointer; white-space: nowrap; min-height: 42px; }
+.admin-nav-link:hover, .admin-menu > summary:hover { background: #fdf0ec; color: var(--burgundy); }
+.admin-menu > summary { list-style: none; border-color: var(--coral); background: #fff; }
+.admin-menu > summary::-webkit-details-marker { display: none; }
+.admin-menu > summary::after { content: "▾"; font-size: .85em; color: var(--gold-text); transition: transform .15s; }
+.admin-menu[open] > summary { background: #fdf0ec; }
+.admin-menu[open] > summary::after { transform: rotate(180deg); }
+.admin-nav-link[aria-current="page"], .admin-menu.is-current > summary { background: var(--burgundy); border-color: var(--burgundy); color: #fff; }
+.admin-menu.is-current > summary::after { color: #fff; }
+.admin-menu-body { list-style: none; margin: 0; padding: 6px; position: absolute; top: calc(100% + 6px); inset-inline-start: 0; min-width: 240px;
+  background: #fff; border: 1px solid #f0d9d2; border-radius: 16px; box-shadow: 0 18px 40px rgba(60,0,6,.18); z-index: 50; }
+.admin-menu-body a { display: block; padding: 10px 14px; border-radius: 12px; color: var(--ink); text-decoration: none; font-weight: 600;
+  border-inline-start: 4px solid transparent; }
+.admin-menu-body a:hover, .admin-menu-body a:focus-visible { background: #fdf0ec; color: var(--burgundy); }
+.admin-menu-body a[aria-current="page"] { background: #fdf0ec; color: var(--burgundy); font-weight: 800; border-inline-start-color: var(--burgundy); }
+.admin-crumb { margin: 0 0 2px; font-size: .92rem; }
+.admin-crumb a { color: var(--gold-text); text-decoration: none; font-weight: 700; }
+.admin-crumb a::after { content: " ›"; }
+html[dir="rtl"] .admin-crumb a::after { content: " ‹"; }
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 18px; padding: 10px 14px;
+  background: #fdf0ec; border: 1px dashed var(--coral); border-radius: 14px; }
+.page-actions-label { font-weight: 800; color: var(--gold-text); font-size: .9rem; margin-inline-end: 4px; }
+@media (max-width: 640px) {
+  .admin-nav { padding: 10px; }
+  .admin-nav-list { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .admin-nav-link, .admin-menu > summary { width: 100%; justify-content: space-between; white-space: normal; }
+  .admin-nav-list > li:has(> details) { grid-column: 1 / -1; }
+  .admin-menu-body { position: static; min-width: 0; margin-top: 6px; box-shadow: none; }
+  .page-actions .btn { flex: 1 1 auto; text-align: center; }
+}
+
 /* Member area: every page starts at the same height under the top bar (some used the 56px public-page padding). */
 .app-main main > .section:first-of-type { padding-top: 28px; }

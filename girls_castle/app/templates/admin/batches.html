@@ -2,8 +2,8 @@
 {% block title %}{{ t('admin.batches') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
-  <div class="row"><h1>{{ t('admin.batches') }}</h1>{% if current_user.is_staff %}<a class="btn btn-primary" href="{{ url_for('admin.batch_form') }}">{{ t('admin.new_batch') }}</a>{% endif %}</div>
   {% include "admin/_nav.html" %}
+  <div class="row"><h1>{{ t('admin.batches') }}</h1>{% if current_user.is_staff %}<a class="btn btn-primary" href="{{ url_for('admin.batch_form') }}">{{ t('admin.new_batch') }}</a>{% endif %}</div>
   <div class="table-wrap"><table>
     <thead><tr><th>{{ t('admin.program') }}</th><th>{{ t('admin.batch_name') }}</th><th>{{ t('admin.start_date') }}</th><th>{{ t('admin.instructor') }}</th><th>{{ t('programs.seats') }}</th><th>{{ t('admin.status') }}</th></tr></thead>
     <tbody>{% for b in batches %}

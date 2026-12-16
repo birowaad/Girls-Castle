@@ -3,8 +3,8 @@
 {% block title %}{{ t('admin.members') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
-  <h1>{{ t('admin.members') }}</h1>
   {% include "admin/_nav.html" %}
+  <h1>{{ t('admin.members') }}</h1>
   <form method="get" class="row" style="justify-content:flex-start;margin-bottom:16px" role="search">
     <label for="q" class="muted">{{ t('admin.search') }}</label>
     <input id="q" name="q" value="{{ q }}" style="padding:10px;border:1.5px solid var(--coral);border-radius:12px">

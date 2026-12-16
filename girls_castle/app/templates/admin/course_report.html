@@ -2,6 +2,7 @@
 {% block title %}{{ t('course.report') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
   <a href="{{ url_for('admin.content', program_id=program.id) }}">← {{ t('course.content') }}</a>
   <h1 style="margin-top:10px">{{ t('course.report') }} · {{ tr(program, 'name') }}</h1>
   <div class="table-wrap"><table>
