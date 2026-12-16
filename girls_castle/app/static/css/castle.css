@@ -715,10 +715,13 @@ html.a11y .cmp-launch-text { display: inline; }
 .cmp-note { font-size: .75rem; margin: 6px 0 0; }
 
 /* ---- Botanical backgrounds (public-domain/free art, see images/botanical/CREDITS.md) ---- */
-.bloom { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(36vw, 440px); z-index: -1; pointer-events: none; overflow: hidden; }
+.bloom { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(44vw, 560px); z-index: -1; pointer-events: none; overflow: hidden; }
+.bloom { opacity: 1 !important; } /* the inline opacity is only a fallback for a stale cached stylesheet */
 .bloom-art { position: absolute; inset-inline-end: -40px; top: 70px; width: 100%; height: auto; opacity: .2;
   transform-origin: 70% 100%; animation: bloom-sway 9s ease-in-out 3 alternate; }
-.bloom-blossom .bloom-art { top: 40px; width: 130%; opacity: .26; }
+.bloom-blossom .bloom-art { top: 40px; width: 130%; opacity: .24; }
+/* Inside the member area (busy, text-heavy pages) the art stays lighter. */
+.bloom-soft .bloom-art, .bloom-soft.bloom-blossom .bloom-art { opacity: .14; }
 .bloom-rose .bloom-art { top: auto; bottom: -30px; opacity: .17; }
 html[dir="rtl"] .bloom-art { transform: scaleX(-1); animation-name: bloom-sway-rtl; }
 /* Soft fade on the side facing the content, so the art never ends in a hard edge. */
@@ -727,7 +730,7 @@ html[dir="rtl"] .bloom { -webkit-mask-image: linear-gradient(to right, #000 55%,
 @keyframes bloom-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.4deg); } }
 @keyframes bloom-sway-rtl { from { transform: scaleX(-1) rotate(-1.2deg); } to { transform: scaleX(-1) rotate(1.4deg); } }
 /* A few CSS petals drift down over the page edge, then stop (motion ends after ~30s). Below the sticky header. */
-.petals { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(36vw, 440px); z-index: 15; pointer-events: none; overflow: hidden; }
+.petals { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(44vw, 560px); z-index: 15; pointer-events: none; overflow: hidden; }
 .petal { position: absolute; top: -24px; width: 16px; height: 12px; border-radius: 80% 10% 80% 10%;
   background: linear-gradient(135deg, #fbe0da, #e89888); box-shadow: 0 1px 2px rgba(128,0,8,.12); opacity: 0; animation: petal-fall 13s linear 2; }
 .petal-0 { inset-inline-end: 12%; animation-delay: 0s; }
