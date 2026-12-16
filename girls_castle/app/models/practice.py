@@ -1,5 +1,6 @@
 """Placement test, practice rooms (with breakouts), member events and course content."""
 import secrets
+from datetime import timedelta
 
 from ..extensions import db
 from .base import TimestampMixin, BilingualMixin, utcnow
@@ -54,6 +55,14 @@ class PlacementAudio(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
 
+ROOM_MINUTES = [15, 20, 25, 30]   # lengths a member can pick for a live room
+ROOM_DEFAULT_MINUTES = 20
+ROOM_SEATS = [2, 3, 4, 5, 6, 8, 10, 12]
+PRESENT_SECONDS = 90             # a member whose page stopped checking in for this long has left (frees her seat)
+ROOM_EXTEND_MINUTES = 5
+ROOM_MAX_MINUTES = 60
+
+
 class PracticeRoom(TimestampMixin, db.Model):
     """A speaking-practice room with text chat and an audio-only voice room. Breakouts have a parent."""
     __tablename__ = "practice_rooms"
@@ -65,6 +74,10 @@ class PracticeRoom(TimestampMixin, db.Model):
     voice_name = db.Column(db.String(64), unique=True, nullable=False, default=lambda: "GirlsCastle-" + secrets.token_hex(6))
     capacity = db.Column(db.Integer, default=12, nullable=False)
     is_open = db.Column(db.Boolean, default=True, nullable=False, index=True)
+    # Timed live rooms: the creator picks the length (ROOM_MINUTES); the room closes by itself at ends_at.
+    # NULL = no timer (older rooms).
+    duration_minutes = db.Column(db.Integer)
+    ends_at = db.Column(db.DateTime, index=True)
 
     host = db.relationship("User")
     parent = db.relationship("PracticeRoom", remote_side=[id], backref=db.backref("breakouts", order_by="PracticeRoom.id"))
@@ -74,6 +87,19 @@ class PracticeRoom(TimestampMixin, db.Model):
     def member_ids(self):
         return [m.user_id for m in self.members]
 
+    def seconds_left(self, now=None):
+        if not self.ends_at:
+            return None
+        return max(int((self.ends_at - (now or utcnow())).total_seconds()), 0)
+
+    def present(self, now=None):
+        """Members who had the room open in the last PRESENT_SECONDS (the chat polls keep this fresh)."""
+        cutoff = (now or utcnow()) - timedelta(seconds=PRESENT_SECONDS)
+        return [m for m in self.members if (m.last_seen or m.created_at) >= cutoff]
+
+    def is_full(self, now=None):
+        return len(self.present(now)) >= self.capacity
+
 
 class RoomMember(TimestampMixin, db.Model):
     __tablename__ = "room_members"
@@ -81,6 +107,7 @@ class RoomMember(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id"), nullable=False, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    last_seen = db.Column(db.DateTime, default=utcnow)   # last time her room page checked in
     room = db.relationship("PracticeRoom", back_populates="members")
     user = db.relationship("User")
 

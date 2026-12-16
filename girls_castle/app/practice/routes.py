@@ -8,7 +8,8 @@ from ..i18n import translate as t
 import secrets
 from datetime import timedelta
 
-from ..models import PracticeRoom, RoomMember, ChatMessage, VoicePeer, VoiceSignal, LEVELS
+from ..models import (PracticeRoom, RoomMember, ChatMessage, VoicePeer, VoiceSignal, LEVELS, ROOM_MINUTES,
+                      ROOM_DEFAULT_MINUTES, ROOM_SEATS, ROOM_EXTEND_MINUTES, ROOM_MAX_MINUTES)
 from ..models.base import utcnow
 from ..voice.ice import ice_servers
 from ..voice import sfu
@@ -32,23 +33,74 @@ def _can_manage(room):
     return current_user.is_staff or current_user.has_role("trainer") or root.host_id == current_user.id
 
 
+def close_expired():
+    """Close every timed room whose time is up (checked on each room request: no background job needed)."""
+    n = (PracticeRoom.query.filter(PracticeRoom.is_open.is_(True), PracticeRoom.ends_at.isnot(None),
+                                   PracticeRoom.ends_at <= utcnow())
+         .update({"is_open": False}, synchronize_session="fetch"))
+    if n:
+        db.session.commit()
+    return n
+
+
 def _join(room):
+    """Take a seat. Only members still present count towards the capacity, so a seat frees itself
+    when someone closes the page without pressing Leave."""
     if not room.is_open:
         return False
-    if current_user.id in room.member_ids():
-        return True
-    if len(room.members) >= room.capacity and not _can_manage(room):
+    now = utcnow()
+    mine = next((m for m in room.members if m.user_id == current_user.id), None)
+    others = [m for m in room.present(now) if m.user_id != current_user.id]
+    if len(others) >= room.capacity and not _can_manage(room):
         return False
-    db.session.add(RoomMember(room_id=room.id, user_id=current_user.id))
+    if mine:
+        mine.last_seen = now
+    else:
+        db.session.add(RoomMember(room_id=room.id, user_id=current_user.id, last_seen=now))
     return True
+
+
+def _seen(room):
+    m = RoomMember.query.filter_by(room_id=room.id, user_id=current_user.id).first()
+    if m:
+        m.last_seen = utcnow()
+
+
+def _event_rooms(rooms, now):
+    """Rooms that belong to a scheduled event: shown only while the event is on (from 15 minutes before)."""
+    from ..models import Event
+    ids = [r.id for r in rooms]
+    out = {}
+    if ids:
+        for ev in Event.query.filter(Event.room_id.in_(ids), Event.is_published.is_(True)):
+            out[ev.room_id] = ev
+    return out
 
 
 @bp.route("/")
 @member_access_required
 def index():
+    close_expired()
+    now = utcnow()
     rooms = (PracticeRoom.query.filter_by(is_open=True, parent_id=None)
              .order_by(PracticeRoom.created_at.desc()).all())
-    return render_template("practice/index.html", rooms=rooms, levels=LEVELS, confirm=ConfirmForm())
+    events = _event_rooms(rooms, now)
+    shown = []
+    for r in rooms:
+        ev = events.get(r.id)
+        if ev and not (ev.starts_at - timedelta(minutes=15) <= now <= ev.starts_at + timedelta(minutes=ev.duration_minutes + 30)):
+            continue   # a scheduled discussion's room appears when the event starts
+        if not ev and not r.ends_at and not r.present(now) and r.created_at < now - timedelta(days=1):
+            continue   # an old room from before timers, left empty
+        shown.append(r)
+    cutoff = now - timedelta(seconds=PEER_TIMEOUT)
+    talking = {(p.room_id, p.user_id) for p in VoicePeer.query.filter(VoicePeer.last_seen >= cutoff,
+                                                                     VoicePeer.room_id.in_([r.id for r in shown] or [0]))}
+    # live rooms first (someone is in), the ones ending soonest first
+    shown.sort(key=lambda r: (not r.present(now), r.ends_at or ((r.created_at or now) + timedelta(days=1))))
+    return render_template("practice/index.html", rooms=shown, events=events, talking=talking, now=now,
+                           levels=LEVELS, minutes=ROOM_MINUTES, default_minutes=ROOM_DEFAULT_MINUTES, seats=ROOM_SEATS,
+                           confirm=ConfirmForm())
 
 
 @bp.route("/new", methods=["POST"])
@@ -59,14 +111,17 @@ def new():
         abort(400)
     title = (request.form.get("title") or "").strip()[:160]
     level = request.form.get("level") if request.form.get("level") in LEVELS else None
-    capacity = min(max(request.form.get("capacity", type=int) or 8, 2), 30)
+    capacity = min(max(request.form.get("capacity", type=int) or 4, 2), 30)
+    minutes = request.form.get("minutes", type=int)
+    minutes = minutes if minutes in ROOM_MINUTES else ROOM_DEFAULT_MINUTES
     if len(title) < 3:
         flash(t("v.required"), "error")
         return redirect(url_for("practice.index"))
-    room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id)
+    room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id,
+                        duration_minutes=minutes, ends_at=utcnow() + timedelta(minutes=minutes))
     db.session.add(room)
     db.session.flush()
-    db.session.add(RoomMember(room_id=room.id, user_id=current_user.id))
+    db.session.add(RoomMember(room_id=room.id, user_id=current_user.id, last_seen=utcnow()))
     db.session.commit()
     return redirect(url_for("practice.room", room_id=room.id))
 
@@ -74,6 +129,7 @@ def new():
 @bp.route("/room/<int:room_id>")
 @login_required
 def room(room_id):
+    close_expired()
     room = db.get_or_404(PracticeRoom, room_id)
     if not _room_allowed(room):
         flash(t("membership.locked"), "info")
@@ -87,7 +143,9 @@ def room(room_id):
         flash(t("practice.full"), "error")
         return redirect(url_for("practice.index"))
     root = room.parent or room
-    return render_template("practice/room.html", room=room, root=root, can_manage=_can_manage(room),
+    left = room.seconds_left() if room.is_open else None
+    return render_template("practice/room.html", room=room, root=root, can_manage=_can_manage(room), seconds_left=left,
+                           can_extend=_can_extend(room),
                            voice_provider=current_app.config["VOICE_PROVIDER"],
                            jitsi=current_app.config["JITSI_DOMAIN"], voice_max=current_app.config["VOICE_MAX_PEERS"],
                            confirm=ConfirmForm())
@@ -102,11 +160,16 @@ def messages(room_id):
     after = request.args.get("after", 0, type=int)
     rows = (ChatMessage.query.filter(ChatMessage.room_id == room.id, ChatMessage.id > after, ChatMessage.is_hidden.is_(False))
             .order_by(ChatMessage.id).limit(100).all())
+    if room.ends_at and room.is_open and room.ends_at <= utcnow():
+        close_expired()
+    _seen(room)
+    db.session.commit()
     return jsonify({
         "messages": [{"id": m.id, "user": m.user.full_name, "mine": m.user_id == current_user.id, "body": m.body,
                       "time": m.created_at.strftime("%H:%M")} for m in rows],
-        "members": [rm.user.full_name for rm in room.members],
+        "members": [rm.user.full_name for rm in room.present()],
         "open": room.is_open,
+        "left": room.seconds_left() if room.is_open else 0,
     })
 
 
@@ -150,13 +213,14 @@ def split(room_id):
     rooms = []
     for k in range(count):
         b = PracticeRoom(title=f"{room.title} · {k + 1}", level=room.level, capacity=room.capacity,
-                         host_id=room.host_id, parent_id=room.id)
+                         host_id=room.host_id, parent_id=room.id, ends_at=room.ends_at,
+                         duration_minutes=room.duration_minutes)
         db.session.add(b)
         rooms.append(b)
     db.session.flush()
     for i, uid in enumerate(members):
         target = rooms[i % count]
-        db.session.add(RoomMember(room_id=target.id, user_id=uid))
+        db.session.add(RoomMember(room_id=target.id, user_id=uid, last_seen=utcnow()))
         notify(uid, "notif.breakout", url_for("practice.room", room_id=target.id), room=target.title, room_ar=target.title)
     db.session.commit()
     flash(t("practice.split_done", n=count), "success")
@@ -175,6 +239,30 @@ def close(room_id):
     db.session.commit()
     flash(t("practice.closed"), "info")
     return redirect(url_for("practice.index") if not room.parent_id else url_for("practice.room", room_id=room.parent_id))
+
+
+def _can_extend(room):
+    """The host (or staff) may add a few minutes while the room is open, up to ROOM_MAX_MINUTES in all."""
+    root = room.parent or room
+    return bool(room.is_open and root.ends_at and _can_manage(room)
+                and (root.duration_minutes or 0) + ROOM_EXTEND_MINUTES <= ROOM_MAX_MINUTES)
+
+
+@bp.route("/room/<int:room_id>/extend", methods=["POST"])
+@login_required
+def extend(room_id):
+    room = db.get_or_404(PracticeRoom, room_id)
+    if not ConfirmForm().validate_on_submit() or not _can_extend(room):
+        abort(403)
+    root = room.parent or room
+    root.duration_minutes = (root.duration_minutes or 0) + ROOM_EXTEND_MINUTES
+    root.ends_at = root.ends_at + timedelta(minutes=ROOM_EXTEND_MINUTES)
+    for b in root.breakouts:
+        if b.is_open:
+            b.ends_at = root.ends_at
+    db.session.commit()
+    flash(t("practice.extended", n=ROOM_EXTEND_MINUTES), "success")
+    return redirect(url_for("practice.room", room_id=room.id))
 
 
 @bp.route("/message/<int:msg_id>/hide", methods=["POST"])
@@ -197,6 +285,8 @@ SIGNAL_KINDS = {"offer", "answer", "ice", "bye"}
 
 def _voice_room(room_id):
     room = db.get_or_404(PracticeRoom, room_id)
+    if room.is_open and room.ends_at and room.ends_at <= utcnow():
+        close_expired()   # time is up: the voice call ends (the browser shows "room closed")
     if (not _room_allowed(room) or not room.is_open
             or (current_user.id not in room.member_ids() and not _can_manage(room))):
         abort(403)
@@ -258,6 +348,7 @@ def voice_poll(room_id):
     me.muted = request.args.get("muted") == "1"
     peers = [p for p in _active_peers(room.id) if p.user_id != current_user.id]
     talk = voice_beat(current_user.id, room.id, me.sid, me.muted, bool(peers))
+    _seen(room)
     after = request.args.get("after", 0, type=int)
     signals = (VoiceSignal.query.filter(VoiceSignal.room_id == room.id, VoiceSignal.to_user_id == current_user.id,
                                         VoiceSignal.to_sid == me.sid, VoiceSignal.id > after)

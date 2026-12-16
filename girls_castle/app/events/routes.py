@@ -63,12 +63,15 @@ def new():
     is_public = bool(f.get("is_public")) and current_user.is_staff
     level = f.get("level") if f.get("level") in LEVELS else None
     capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
-    room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id)
+    duration = min(max(f.get("duration", type=int) or 45, 15), 180)
+    # the event's room closes by itself 30 minutes after the planned end
+    room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id,
+                        duration_minutes=duration, ends_at=starts + timedelta(minutes=duration + 30))
     db.session.add(room)
     db.session.flush()
     ev = Event(kind=kind, title=title, description=(f.get("description") or "").strip()[:2000],
                category=f.get("category") if f.get("category") in TOPIC_CATEGORIES else None, level=level,
-               starts_at=starts, duration_minutes=min(max(f.get("duration", type=int) or 45, 15), 180),
+               starts_at=starts, duration_minutes=duration,
                capacity=capacity, created_by_id=current_user.id, room_id=room.id, is_public=is_public,
                book_id=book.id if book else None, book_part_id=part.id if part else None)
     db.session.add(ev)
