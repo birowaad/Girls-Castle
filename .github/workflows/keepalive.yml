@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Ping the site
         env:
-          SITE_URL: ${{ vars.SITE_URL || 'https://girls-castle.onrender.com' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://girls-castle.com' }}
         run: |
           url="${SITE_URL%/}/healthz"
           # A sleeping free instance can take up to a minute to start, so allow retries before calling it down.
