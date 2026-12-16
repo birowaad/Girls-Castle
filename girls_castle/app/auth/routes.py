@@ -12,6 +12,7 @@ from ..i18n import translate as t, get_locale
 from ..models import User, Role, MemberProfile, Program, MEMBER, UserAvatar
 from ..models.base import utcnow
 from ..services import send_mail, notify
+from .. import human_check
 
 bp = Blueprint("auth", __name__)
 
@@ -38,7 +39,13 @@ def register():
         form.program_interest.data = request.args.get("program", type=int)
     if request.method == "GET" and request.cookies.get("gc_a11y") == "1":
         form.a11y_mode.data = True
-    if form.validate_on_submit():
+    human_error = False
+    if request.method == "POST":
+        human_ok = human_check.verify(request.form, request.remote_addr)
+        human_error = not human_ok
+    else:
+        human_check.new_challenge()
+    if form.validate_on_submit() and not human_error:
         email = form.email.data.strip().lower()
         if User.query.filter_by(email=email).first():
             flash(t("flash.email_taken"), "error")
@@ -61,7 +68,19 @@ def register():
             login_user(user)
             flash(t("flash.welcome", name=user.first_name), "success")
             return redirect(_after_signup())
-    return render_template("auth/register.html", form=form)
+    return render_template("auth/register.html", form=form, human_error=human_error,
+                           turnstile_key=human_check.turnstile_site_key() if human_check.enabled() else None,
+                           human_check_on=human_check.enabled(), human_question=human_check.question(get_locale()))
+
+
+@bp.route("/human-code.svg")
+def human_code():
+    """The picture of the sign-up code (see app/human_check.py). Never cached: each visit has its own code."""
+    if request.args.get("new"):
+        human_check.new_code()
+    resp = current_app.response_class(human_check.code_svg(), mimetype="image/svg+xml")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @bp.route("/login", methods=["GET", "POST"])

@@ -1,105 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import field, google_button with context %}
-{% from "partials/icons.html" import illus with context %}
-{% block title %}{{ t('auth.register_title') }}<style>
-  .pw-wrap { position: relative; display: block; }
-  .pw-wrap input { width: 100%; padding-inline-end: 48px; }
-  .pw-eye { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--burgundy); display: grid; place-items: center; cursor: pointer; }
-  .pw-eye:hover { background: #fbe9e4; }
-  .pw-eye svg { width: 22px; height: 22px; }
-  .pw-tools { margin: -6px 0 16px; }
-  .pw-meter { height: 8px; border-radius: 99px; background: #f1e2dd; overflow: hidden; }
-  .pw-meter span { display: block; height: 100%; width: 0; border-radius: inherit; transition: width .3s ease, background .3s ease; }
-  .pw-meter[data-level="weak"] span { width: 33%; background: #b3261e; }
-  .pw-meter[data-level="medium"] span { width: 66%; background: #c8892a; }
-  .pw-meter[data-level="strong"] span { width: 100%; background: #2e7d4f; }
-  .pw-status { margin: 6px 0 8px; font-size: .92rem; }
-  .pw-status b[data-level="weak"] { color: #b3261e; } .pw-status b[data-level="medium"] { color: #8a5a10; } .pw-status b[data-level="strong"] { color: #2e7d4f; }
-  .pw-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .pw-note { margin: 6px 0 0; font-size: .9rem; }
-</style>
-<script>
-(function () {
-  var tools = document.getElementById("pw-tools");
-  var pw = document.getElementById("password"), confirm = document.getElementById("confirm");
-  if (!tools || !pw || !confirm) return;
-  tools.hidden = false;
-  var d = tools.dataset;
-  var eyeOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var eyeShut = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.5 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.9 9.9 0 0 0 4.6-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
-
-  // eye button inside each password box: show / hide what she typed
-  function addEye(input) {
-    var wrap = document.createElement("span");
-    wrap.className = "pw-wrap";
-    input.parentNode.insertBefore(wrap, input);
-    wrap.appendChild(input);
-    var btn = document.createElement("button");
-    btn.type = "button"; btn.className = "pw-eye";
-    btn.setAttribute("aria-controls", input.id);
-    function set(show) {
-      input.type = show ? "text" : "password";
-      btn.innerHTML = show ? eyeShut : eyeOpen;
-      btn.setAttribute("aria-label", show ? d.hide : d.show);
-      btn.setAttribute("aria-pressed", show ? "true" : "false");
-    }
-    btn.addEventListener("click", function () { set(input.type === "password"); input.focus(); });
-    wrap.appendChild(btn);
-    set(false);
-    return set;
-  }
-  var showPw = addEye(pw), showConfirm = addEye(confirm);
-
-  // strength: weak = does not meet the site rule (10+ characters, a capital letter, a number)
-  var meter = tools.querySelector(".pw-meter"), label = tools.querySelector("[data-strength-label]"), tip = tools.querySelector("[data-strength-tip]");
-  function level(p) {
-    var ok = p.length >= 10 && /[A-Z]/.test(p) && /[0-9]/.test(p);
-    if (!ok) return "weak";
-    var kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(function (r) { return r.test(p); }).length;
-    return (p.length >= 12 && kinds === 4) || p.length >= 16 ? "strong" : "medium";
-  }
-  function update() {
-    var p = pw.value;
-    if (!p) { meter.removeAttribute("data-level"); label.textContent = ""; tip.textContent = ""; return; }
-    var lv = level(p);
-    meter.setAttribute("data-level", lv);
-    label.setAttribute("data-level", lv);
-    label.textContent = d.label + " " + d[lv];
-    tip.textContent = d["tip" + lv.charAt(0).toUpperCase() + lv.slice(1)];
-  }
-  pw.addEventListener("input", update);
-
-  // suggest a random strong password (made on her device; never sent anywhere until she submits the form)
-  var copyBtn = tools.querySelector("[data-copy-pw]"), note = tools.querySelector("[data-suggest-note]");
-  function pick(set) {
-    var a = new Uint32Array(1); crypto.getRandomValues(a); return set.charAt(a[0] % set.length);
-  }
-  function suggest() {
-    var lower = "abcdefghjkmnpqrstuvwxyz", upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", digits = "23456789", sym = "!#$%*?@";
-    var chars = [pick(upper), pick(upper), pick(digits), pick(digits), pick(sym)];
-    while (chars.length < 14) chars.push(pick(lower + upper + digits));
-    for (var i = chars.length - 1; i > 0; i--) { var r = new Uint32Array(1); crypto.getRandomValues(r); var j = r[0] % (i + 1); var t = chars[i]; chars[i] = chars[j]; chars[j] = t; }
-    return chars.join("");
-  }
-  tools.querySelector("[data-suggest]").addEventListener("click", function () {
-    var p = suggest();
-    pw.value = p; confirm.value = p;
-    showPw(true); showConfirm(true);
-    update();
-    note.textContent = d.suggested;
-    copyBtn.hidden = false;
-  });
-  copyBtn.addEventListener("click", function () {
-    var label0 = copyBtn.textContent;
-    function done() { copyBtn.textContent = d.copied; setTimeout(function () { copyBtn.textContent = label0; }, 2000); }
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(pw.value).then(done, function () {});
-    else { pw.select(); document.execCommand("copy"); done(); }
-  });
-  // passwords are hidden again before sending, so the browser can offer to save them
-  pw.form.addEventListener("submit", function () { showPw(false); showConfirm(false); });
-})();
-</script>
-{% endblock %}
+{% from "partials/icons.html" import photo with context %}
+{% block title %}{{ t('auth.register_title') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container split">
   <div class="main">
@@ -142,12 +44,34 @@
       {{ field(form.guidelines) }}
       {{ field(form.a11y_mode) }}<p class="muted" style="margin-top:-6px">{{ t('a11y.mode_help') }}</p>
       <p class="muted"><a href="{{ url_for('main.guidelines') }}" target="_blank" rel="noopener">{{ t('nav.guidelines') }}</a></p>
+      {% if human_check_on %}
+      {# Left empty by people; many bots fill every box. Hidden from eyes and screen readers. #}
+      <div class="hc-trap" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <fieldset class="field human-check">
+        <legend>{{ t('human.title') }}</legend>
+        {% if turnstile_key %}
+        <div class="cf-turnstile" data-sitekey="{{ turnstile_key }}" data-language="{{ lang }}" data-theme="light"></div>
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+        {% if human_error %}<ul class="errors" role="alert"><li>{{ t('human.tick_error') }}</li></ul>{% endif %}
+        {% else %}
+        <div class="hc-row">
+          <img class="hc-img" id="hc-img" src="{{ url_for('auth.human_code') }}?v={{ range(100000)|random }}" width="160" height="56" alt="{{ t('human.img_alt') }}">
+          <button class="btn btn-ghost btn-sm" type="button" id="hc-new" hidden>{{ t('human.new') }}</button>
+        </div>
+        <label for="human_code">{{ t('human.label') }}</label>
+        <input id="human_code" name="human_code" type="text" inputmode="numeric" autocomplete="off" maxlength="6" required
+               aria-describedby="hc-alt{% if human_error %} hc-err{% endif %}" {% if human_error %}aria-invalid="true"{% endif %}>
+        <small class="muted" id="hc-alt">{{ t('human.alt') }} <b>{{ human_question }}</b></small>
+        {% if human_error %}<ul class="errors" id="hc-err" role="alert"><li>{{ t('human.error') }}</li></ul>{% endif %}
+        {% endif %}
+      </fieldset>
+      {% endif %}
       <button class="btn btn-primary" type="submit">{{ t('auth.create_account') }}</button>
       <p>{{ t('auth.have_account') }} <a href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a></p>
     </form>
   </div>
   <aside class="side card card-gold" style="align-self:flex-start">
-    {{ illus('connect', t('auth.why_join')) }}
+    <figure class="illus" style="margin:0">{{ photo('register-voice', t('auth.why_join_img'), 'card-photo') }}</figure>
     <h2 style="margin-top:16px">{{ t('auth.why_join') }}</h2>
     <ul>{% for i in [1,2,3,4] %}<li>{{ t('auth.why' ~ i) }}</li>{% endfor %}</ul>
   </aside>
@@ -168,7 +92,24 @@
   .pw-status b[data-level="weak"] { color: #b3261e; } .pw-status b[data-level="medium"] { color: #8a5a10; } .pw-status b[data-level="strong"] { color: #2e7d4f; }
   .pw-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .pw-note { margin: 6px 0 0; font-size: .9rem; }
+  .hc-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  .human-check .hc-row { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
+  .human-check .hc-img { border-radius: 10px; border: 1px solid #ead3cb; background: #fbf3ef; }
+  .human-check input { max-width: 200px; letter-spacing: .2em; }
+  .human-check small { display: block; margin-top: 6px; }
 </style>
+<script>
+(function () {
+  // "New code": swap the picture for a fresh one without reloading the page
+  var btn = document.getElementById("hc-new"), img = document.getElementById("hc-img");
+  if (!btn || !img) return;
+  btn.hidden = false;
+  btn.addEventListener("click", function () {
+    img.src = img.src.split("?")[0] + "?new=1&v=" + Date.now();
+    var box = document.getElementById("human_code"); box.value = ""; box.focus();
+  });
+})();
+</script>
 <script>
 (function () {
   var tools = document.getElementById("pw-tools");

@@ -1496,5 +1496,13 @@
   "companion.q.join": "How do I join a session?",
   "companion.q.founding": "What is the founding-member link?",
   "companion.q.courses": "Where are the courses?",
-  "a11y.feature": "Feature"
+  "a11y.feature": "Feature",
+  "human.title": "Confirm you're not a robot",
+  "human.label": "Type the numbers in the picture",
+  "human.alt": "Can't see the picture? Type the answer to this question in digits instead:",
+  "human.img_alt": "Picture of a four-digit code",
+  "human.new": "New code",
+  "human.error": "That code wasn't right. Please try the new code in the picture.",
+  "human.tick_error": "Please complete the “not a robot” check, then send again.",
+  "auth.why_join_img": "Watercolour of a woman in hijab wearing headphones, talking with her friends on a video call by an arched window"
 }
