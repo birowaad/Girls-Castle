@@ -5,7 +5,7 @@
 <section class="section"><div class="container" style="max-width:860px">
   <h1>{{ t('search.title') }}{% if q %}: <span dir="auto">“{{ q }}”</span>{% endif %}</h1>
   <nav class="filters" aria-label="{{ t('shell.search_in') }}">
-    {% for k in ['members', 'topics', 'stories', 'events'] %}<a href="{{ url_for('main.search', q=q, **{'in': k}) }}" {% if scope == k %}aria-current="true"{% endif %}>{{ t('search.' ~ k) }}</a>{% endfor %}
+    {% for k in ['members', 'topics', 'books', 'events'] %}<a href="{{ url_for('main.search', q=q, **{'in': k}) }}" {% if scope == k %}aria-current="true"{% endif %}>{{ t('search.' ~ k) }}</a>{% endfor %}
   </nav>
   {% if not q %}<p class="muted">{{ t('search.empty') }}</p>
   {% elif locked %}<div class="flash flash-info">{{ t('membership.locked') }} <a href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a></div>
@@ -15,7 +15,7 @@
     {% for r in results %}<li>
       {% if scope == 'members' %}<a class="who" href="{{ url_for('member.person', user_id=r.id) }}">{{ avatar(r.full_name, 40, r) }}<span><strong>{{ r.full_name }}</strong><br><small class="muted">{{ t('level.' ~ (r.profile.english_level or 'A1-A2')) }}{% if r.profile.country %} · {{ t('country.' ~ r.profile.country) }}{% endif %}</small></span></a>
       {% elif scope == 'topics' %}<a href="{{ url_for('community.topic', topic_id=r.id) }}"><strong>{{ tr(r, 'title') }}</strong></a>
-      {% elif scope == 'stories' %}<a href="{{ url_for('main.story', story_id=r.id) }}" dir="ltr"><span class="tag">{{ r.level }}</span> <strong>{{ r.title }}</strong></a>
+      {% elif scope == 'books' %}<a href="{{ url_for('bookclub.book', book_id=r.id) }}" dir="ltr"><span class="tag">{{ r.level }}</span> <strong>{{ r.title }}</strong>{% if r.author %} <span class="muted">· {{ r.author }}</span>{% endif %}</a>
       {% else %}<a href="{{ url_for('events.detail', event_id=r.id) }}"><strong dir="auto">{{ r.title }}</strong></a> <small class="muted">· {{ fdate(ev_local(r.starts_at), True) }}</small>{% endif %}
     </li>{% endfor %}
   </ul>{% endif %}

@@ -43,9 +43,9 @@ def ensure_reference_data():
     for name in ROLE_NAMES:
         if not Role.query.filter_by(name=name).first():
             db.session.add(Role(name=name))
-    from .models import Story
+    from .models import Book, Story
     from .stories_seed import seed_stories
-    seed_stories(db, Story)
+    seed_stories(db, Book, Story)
     for code, en, ar, den, dar in ACHIEVEMENTS:
         a = Achievement.query.filter_by(code=code).first()
         if not a:
@@ -302,7 +302,7 @@ def _seed_extras():
             FeaturedTopic(eyebrow_en="December conversation topic", eyebrow_ar="موضوع محادثة ديسمبر", title_en="Book & Film Club!",
                           title_ar="نادي الكتب والأفلام!", text_en="Tell us about a story that stayed with you.",
                           text_ar="حدّثينا عن قصة بقيت في ذاكرتك.", button_en="Explore the topic", button_ar="استكشفي الموضوع",
-                          link="/community/", art="film", position=1),
+                          link="/book-club/", art="film", position=1),
             FeaturedTopic(eyebrow_en="Weekly challenge", eyebrow_ar="تحدّي الأسبوع", title_en="Coffee chat: my morning routine",
                           title_ar="جلسة قهوة: روتيني الصباحي", text_en="Practise daily-life vocabulary with the coach.",
                           text_ar="تدرّبي على مفردات الحياة اليومية مع المدرّبة.", button_en="Start", button_ar="ابدئي",
@@ -348,4 +348,40 @@ def _seed_extras():
         db.session.add(ev)
         db.session.flush()
         db.session.add(EventRSVP(event_id=ev.id, user_id=host.id))
+    _seed_book_club(host)
     db.session.commit()
+
+
+def _seed_book_club(host):
+    """A sample club book (public domain, no PDF: admins upload one) with a 4-week schedule and a discussion."""
+    from datetime import timedelta as _td
+    from .models import Book, BookPart, Event, EventRSVP, PracticeRoom
+    if Book.query.filter_by(kind="book").first():
+        return
+    book = Book(kind="book", title="Alice's Adventures in Wonderland", author="Lewis Carroll", level="B1", status="reading",
+                summary_en="A curious girl follows a white rabbit into a strange world where nothing makes sense.",
+                summary_ar="فتاة فضولية تتبع أرنبًا أبيض إلى عالم غريب لا شيء فيه منطقي.",
+                questions="Which character would you like to meet, and why?\nWhat does Wonderland teach Alice about growing up?",
+                rights="public_domain", rights_note="Project Gutenberg #11 · public domain",
+                external_url="https://www.gutenberg.org/ebooks/11")
+    db.session.add(book)
+    db.session.flush()
+    today = utcnow().date()
+    parts = []
+    for i, (title, a, b) in enumerate([("Chapters 1–3", 1, 30), ("Chapters 4–6", 31, 62), ("Chapters 7–9", 63, 94),
+                                       ("Chapters 10–12", 95, 124)]):
+        parts.append(BookPart(book_id=book.id, position=i + 1, title=title, start_page=a, end_page=b,
+                              read_by=today + _td(days=3 + 7 * i),
+                              questions="What surprised you most in these chapters?\nFind three new words and use them in a sentence."))
+    db.session.add_all(parts)
+    db.session.flush()
+    if host:
+        room = PracticeRoom(title="Book Club: Alice · Chapters 1–3", level="B1-B2", host_id=host.id, capacity=8)
+        db.session.add(room)
+        db.session.flush()
+        ev = Event(kind="practice", title="Book Club: Alice's Adventures in Wonderland · Chapters 1–3", level="B1-B2",
+                   starts_at=utcnow() + _td(days=3, hours=1), capacity=8, created_by_id=host.id, room_id=room.id,
+                   book_id=book.id, book_part_id=parts[0].id)
+        db.session.add(ev)
+        db.session.flush()
+        db.session.add(EventRSVP(event_id=ev.id, user_id=host.id))

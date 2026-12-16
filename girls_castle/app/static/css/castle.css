@@ -1011,3 +1011,49 @@ html.a11y .ev-card, html.a11y .ev-side, html.a11y .ev-dialog { border: 2px solid
   .ev-page .banner { padding: 18px 20px; }
   .ev-page .banner .banner-photo, .ev-page .banner > div > p:not(.eyebrow):not(.ev-hero-meta):not(.ev-hero-chips) { display: none; }
 }
+
+/* ---------------- Book Club ---------------- */
+.bk-steps { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.bk-steps li { display: flex; gap: 10px; align-items: center; background: #fff; border: 1.5px solid var(--line); border-radius: 16px; padding: 10px 14px; }
+.bk-steps b { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--burgundy); color: #fff; box-shadow: 0 0 0 2px var(--gold); }
+.bk-cover { position: relative; flex: none; width: 112px; aspect-ratio: 2 / 3; border-radius: 4px 10px 10px 4px; padding: 12px 10px 10px 16px; display: flex; flex-direction: column; gap: 6px;
+  color: #fff8ef; background: var(--burgundy); box-shadow: inset 6px 0 0 rgba(0,0,0,.18), 0 0 0 2px var(--gold), 0 8px 18px rgba(92,0,6,.18); overflow: hidden; text-align: start; }
+.bk-cover::after { content: ""; position: absolute; inset: 8px 8px 8px 14px; border: 1px solid rgba(243,215,166,.55); border-radius: 3px 6px 6px 3px; pointer-events: none; }
+.bk-c1 { background: #5c0006; } .bk-c2 { background: #7f5a1e; } .bk-c3 { background: #a00018; }
+.bk-cover-t { font-family: var(--serif); font-weight: 700; font-size: .92rem; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
+.bk-cover-a { font-size: .72rem; opacity: .85; }
+.bk-cover-l { margin-top: auto; align-self: flex-start; font-size: .7rem; font-weight: 800; background: #f3d7a6; color: var(--burgundy-dark); border-radius: 999px; padding: 1px 8px; }
+.bk-cover-lg { width: 150px; }
+.bk-cover-lg .bk-cover-t { font-size: 1.12rem; }
+.bk-feature, .bk-head { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+.bk-feature-body, .bk-head-body { flex: 1 1 320px; min-width: 0; }
+.bk-now { background: #f6e8d3; border-radius: 12px; padding: 8px 12px; margin: 10px 0; }
+.bk-now-panel { border-inline-start: 6px solid var(--gold); }
+.bk-empty { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.bk-talks { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.bk-shelf { display: flex; gap: 16px; flex-wrap: wrap; padding: 14px 14px 18px; border-radius: 16px; background: linear-gradient(#fff 0 86%, #ecd2b0 86% 100%); border: 1.5px solid var(--line); }
+.bk-spine-card { text-decoration: none; transition: transform .15s ease; }
+.bk-spine-card:hover, .bk-spine-card:focus-visible { transform: translateY(-4px); }
+.bk-rights { font-size: .84rem; margin: 10px 0 0; }
+.bk-parts { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.bk-parts > li { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; }
+.bk-parts > li.is-now { border-color: var(--gold); box-shadow: 0 0 0 2px #f3d7a6; }
+.bk-parts > li.is-done { background: #f7f1ea; }
+.bk-parts > li.is-done strong { text-decoration: line-through; text-decoration-color: var(--gold); }
+.bk-q summary { cursor: pointer; color: var(--burgundy); font-weight: 700; font-size: .9rem; margin-top: 6px; }
+.bk-talk { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bk-talk:last-of-type { border-bottom: 0; }
+.bk-read-top { align-items: center; }
+.bk-jump { display: flex; gap: 6px; align-items: center; }
+.bk-jump select, .bk-jump input { font: inherit; padding: 6px 8px; border-radius: 10px; border: 1.5px solid var(--line); max-width: 260px; }
+.bk-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0; }
+.bk-pages img { height: auto; }
+.bk-rights-box { border: 1.5px dashed var(--gold); border-radius: 14px; padding: 10px 12px; margin: 6px 0 12px; }
+.bk-rights-box legend { font-weight: 700; padding: 0 6px; }
+.bk-r2-warn { margin-bottom: 14px; }
+@media (max-width: 560px) {
+  .bk-cover-lg { width: 112px; }
+  .bk-feature, .bk-head { gap: 14px; }
+  .bk-pager .muted { font-size: .82rem; text-align: center; }
+}
+html.a11y .bk-cover { box-shadow: 0 0 0 3px var(--gold); }

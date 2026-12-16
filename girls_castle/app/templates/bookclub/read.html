@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% from "partials/macros.html" import read_aloud with context %}
+{% block title %}{{ book.title }} · {{ t('media.page_n', n=first) }}{% endblock %}
+{% macro pager(pos) %}
+<nav class="bk-pager" aria-label="{{ t('club.pages_nav') }} ({{ pos }})">
+  {% if first > 1 %}<a class="btn btn-outline btn-sm" href="{{ url_for('bookclub.read', book_id=book.id, page=[first - step, 1]|max) }}" rel="prev">{{ t('club.prev_pages') }}</a>{% else %}<span></span>{% endif %}
+  <span class="muted">{{ t('club.pages_of', a=first, b=last, n=pdf.pages) }}</span>
+  {% if last < pdf.pages %}<a class="btn btn-primary btn-sm" href="{{ url_for('bookclub.read', book_id=book.id, page=last + 1) }}" rel="next">{{ t('club.next_pages') }}</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endmacro %}
+{% block content %}
+<section class="section" style="padding-top:20px"><div class="container" style="max-width:860px">
+  <a href="{{ url_for('bookclub.book', book_id=book.id) }}">← <span dir="ltr" lang="en">{{ book.title }}</span></a>
+  <div class="row bk-read-top">
+    <h1 dir="ltr" lang="en" style="font-size:1.35rem;margin:8px 0;text-align:start">{{ book.title }}</h1>
+    <form method="get" action="{{ url_for('bookclub.read', book_id=book.id) }}" class="bk-jump">
+      {% if book.parts %}
+      <label for="bk-go" class="sr-only">{{ t('club.go_to_part') }}</label>
+      <select id="bk-go" name="page" onchange="this.form.submit()">
+        <option value="{{ first }}">{{ t('club.go_to_part') }}</option>
+        {% for p in book.parts if p.start_page %}<option value="{{ p.start_page }}">{{ p.title }} ({{ p.pages_label() }})</option>{% endfor %}
+      </select>
+      {% else %}
+      <label for="bk-go">{{ t('club.go_to_page') }}</label>
+      <input id="bk-go" type="number" name="page" min="1" max="{{ pdf.pages }}" value="{{ first }}" style="width:5.5em">
+      {% endif %}
+      <button class="btn btn-ghost btn-sm" type="submit">{{ t('club.go') }}</button>
+    </form>
+  </div>
+  {{ pager('top') }}
+  {% if texts %}
+  <details class="panel text-version" {% if a11y %}open{% endif %}>
+    <summary><h2 class="text-version-h">{{ t('club.text_version') }}</h2></summary>
+    {{ read_aloud('#bk-text') }}
+    <div id="bk-text" dir="ltr" lang="en" class="text-version-body" style="text-align:start">{% for n, tx in texts %}<p class="muted" style="margin:10px 0 2px">— {{ n }} —</p><div style="white-space:pre-line">{{ tx }}</div>{% endfor %}</div>
+  </details>
+  {% endif %}
+  <div class="media-frame pdf-pages bk-pages">
+    {% for n in range(first, last + 1) %}<img src="{{ url_for('bookclub.page', book_id=book.id, n=n) }}" alt="{{ t('media.page_n', n=n) }}" loading="{{ 'eager' if loop.first else 'lazy' }}" decoding="async" width="1240" height="1754">{% endfor %}
+  </div>
+  {{ pager('bottom') }}
+  <p class="muted" style="font-size:.85rem;margin-top:10px">{{ t('club.reader_note') }}</p>
+</div></section>
+{% endblock %}

@@ -133,6 +133,16 @@ def index():
                            confirm=ConfirmForm(), **helpers(off))
 
 
+def _book_for_event(form):
+    """A Book Club discussion: the (published, full) book and optional part named in the form, or (None, None)."""
+    from ..models import Book, BookPart
+    book = db.session.get(Book, form.get("book_id", type=int)) if form.get("book_id") else None
+    if not book or not book.is_published or book.is_short:
+        return None, None
+    part = db.session.get(BookPart, form.get("book_part_id", type=int)) if form.get("book_part_id") else None
+    return book, (part if part and part.book_id == book.id else None)
+
+
 @bp.route("/new", methods=["POST"])
 @member_access_required
 @limiter.limit("6 per hour")
@@ -148,15 +158,21 @@ def new():
     except ValueError:
         local_start = None
     starts = to_utc(local_start, off) if local_start else None
+    book, part = _book_for_event(f)
+    back = url_for("bookclub.book", book_id=book.id) + "#sessions" if book else url_for("events.index")
+    if book and len(title) < 3:
+        title = (f"Book Club: {book.title}" + (f" · {part.title}" if part else ""))[:160]
     if len(title) < 3 or not starts or starts < utcnow() - timedelta(minutes=5):
         flash(t("events.invalid"), "error")
-        return redirect(url_for("events.index"))
+        return redirect(back)
     kind = "official" if f.get("kind") == "official" and current_user.is_staff else "practice"
     is_public = bool(f.get("is_public")) and current_user.is_staff
     featured = bool(f.get("is_featured")) and current_user.is_staff
     etype = f.get("event_type") if f.get("event_type") in EVENT_TYPES else "speaking"
     if etype in ("coach", "club") and not current_user.is_staff:
         etype = "speaking"
+    if book:
+        etype = "book_club"
     level = f.get("level") if f.get("level") in LEVELS else None
     capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
     duration = min(max(f.get("duration", type=int) or 45, 15), 180)
@@ -183,6 +199,7 @@ def new():
         ev = Event(kind=kind, title=title, description=description, category=category, level=level,
                    starts_at=to_utc(ls, off), duration_minutes=duration, capacity=capacity,
                    created_by_id=current_user.id, room_id=room.id, is_public=is_public, event_type=etype,
+                   book_id=book.id if book else None, book_part_id=part.id if part else None,
                    is_featured=featured or kind == "official", series_id=series,
                    repeat_days=",".join(map(str, days)) if series else None, repeat_until=until if series else None)
         db.session.add(ev)

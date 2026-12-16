@@ -122,9 +122,14 @@ class Event(TimestampMixin, db.Model):
     repeat_days = db.Column(db.String(20))  # local weekdays, Monday=0, e.g. "0,2,4"
     repeat_until = db.Column(db.Date)
     template_id = db.Column(db.Integer, db.ForeignKey("event_templates.id", name="fk_events_template", ondelete="SET NULL"), index=True)
+    # Book Club discussion: the book (and optionally the part of the reading schedule) it is about
+    book_id = db.Column(db.Integer, db.ForeignKey("books.id", name="fk_events_book", ondelete="SET NULL"), index=True)
+    book_part_id = db.Column(db.Integer, db.ForeignKey("book_parts.id", name="fk_events_book_part", ondelete="SET NULL"))
 
     creator = db.relationship("User")
     room = db.relationship("PracticeRoom")
+    book = db.relationship("Book", backref=db.backref("events", order_by="Event.starts_at"))
+    book_part = db.relationship("BookPart")
     rsvps = db.relationship("EventRSVP", back_populates="event", cascade="all, delete-orphan")
 
     def seats_left(self):
@@ -279,7 +284,8 @@ STORY_LEVELS = ["A1", "A2", "B1", "B2"]
 
 
 class Story(TimestampMixin, db.Model):
-    """Short graded reader, open to everyone (guests included). Managed by admins and trainers."""
+    """ARCHIVE: the old graded story library. Every story was copied into the Book Club as a "short read"
+    (models/bookclub.py, Book.legacy_story_id); the table is kept so nothing is lost and backups still match."""
     __tablename__ = "stories"
     id = db.Column(db.Integer, primary_key=True)
     level = db.Column(db.String(4), nullable=False, index=True)

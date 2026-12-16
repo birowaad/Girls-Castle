@@ -33,7 +33,8 @@ PAGES = {
     "courses.media_page": ("rose", "still"),
     "placement.test": ("blossom", "still"),
     # reading
-    "main.story": ("rose", "still"),
+    "bookclub.book": ("rose", "still"),
+    "bookclub.read": ("rose", "still"),
     "main.guidelines": ("rose", "still"),
     "main.privacy": ("rose", "still"),
     "main.terms": ("rose", "still"),
@@ -42,7 +43,7 @@ PAGES = {
     "member.review": ("rose", "still"),
     "main.search": ("blossom", "still"),
     # browsing
-    "main.stories": ("rose", "sway"),
+    "bookclub.index": ("rose", "sway"),
     "main.membership": ("rose", "sway"),
     "main.how_it_works": ("rose", "sway"),
     "main.start": ("blossom", "sway"),

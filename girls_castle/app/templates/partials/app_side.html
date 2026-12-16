@@ -14,7 +14,7 @@
         ('member.directory', 'user', t('nav.members'), ep in ('member.directory', 'member.person'), shell.requests),
         ('member.honor', 'medal', t('honor.nav'), ep.startswith('member.honor'), 0),
         ('community.index', 'chat', t('nav.topics'), ep.startswith('community.'), 0),
-        ('main.stories', 'book', t('nav.stories'), ep in ('main.stories', 'main.story'), 0),
+        ('bookclub.index', 'book', t('nav.bookclub'), ep.startswith('bookclub.'), 0),
         ('learning.index', 'star', t('nav.learning'), ep.startswith('learning.') or ep.startswith('courses.'), 0),
         ('coach.page', 'heart', t('nav.coach'), ep.startswith('coach.'), 0),
         ('practice.index', 'mic', t('nav.practice'), ep.startswith('practice.'), 1 if shell.live else 0),

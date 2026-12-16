@@ -84,6 +84,7 @@ def create_app(config_class=Config):
     from .placement.routes import bp as placement_bp
     from .practice.routes import bp as practice_bp
     from .events.routes import bp as events_bp
+    from .bookclub.routes import bp as bookclub_bp
     from .courses.routes import bp as courses_bp
     from .coach.routes import bp as coach_bp
     app.register_blueprint(main_bp)
@@ -96,6 +97,7 @@ def create_app(config_class=Config):
     app.register_blueprint(placement_bp, url_prefix="/placement")
     app.register_blueprint(practice_bp, url_prefix="/practice")
     app.register_blueprint(events_bp, url_prefix="/events")
+    app.register_blueprint(bookclub_bp, url_prefix="/book-club")
     app.register_blueprint(courses_bp, url_prefix="/courses")
     app.register_blueprint(coach_bp)
     from .companion.routes import bp as companion_bp

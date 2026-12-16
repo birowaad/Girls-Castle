@@ -11,7 +11,7 @@ PAGES = {
     "/practice/": ("غرف المحادثة الصوتية", "Voice practice rooms"),
     "/programs/": ("الدورات", "Courses"),
     "/coach/": ("مدرّبة المحادثة", "Speaking coach"),
-    "/stories": ("مكتبة القصص", "Story library"),
+    "/book-club": ("نادي الكتاب", "Book Club"),
     "/community/": ("المجتمع", "Community"),
     "/my-castle/": ("قلعتي", "My Castle"),
     "/my-castle/founding": ("رابط العضوية المؤسِّسة", "Founding-member link"),
@@ -33,7 +33,7 @@ Pages (use these exact paths in "links"):
 - /practice/ : voice practice rooms: audio only, no camera. Open a room or enter one, press "Join voice", allow the microphone; mute/unmute button; text chat beside it. Time spent talking with others counts towards her practice time and badges.
 - /programs/ : courses. Each course has lessons (videos, voice notes, PDFs with a readable text version) and live sessions; finishing a course gives a certificate.
 - /coach/ : the speaking coach: a daily speaking challenge, she writes or speaks, the coach answers with one tip. Builds a daily streak.
-- /stories : graded short stories (A1-B2) with a read-aloud button and glossary.
+- /book-club : the Book Club. Members read an English book together on a schedule (chapters with read-by dates), follow the PDF on the platform, mark parts as read and join voice-room discussions about each part. Also short graded reads (A1-B2) with read-aloud, glossary and questions, free for guests.
 - /community/ : discussion topics; she can post, comment and react.
 - /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.
 - /my-castle/members : find other members and add friends / speaking partners.

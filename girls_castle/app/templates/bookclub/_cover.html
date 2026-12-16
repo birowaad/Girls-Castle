@@ -1,0 +1,2 @@
+{# A drawn book cover (no picture to download: light on slow networks). #}
+{% macro cover(b, size='') %}<div class="bk-cover bk-c{{ b.id % 4 }} {{ size }}" aria-hidden="true"><span class="bk-cover-t" dir="ltr" lang="en">{{ b.title }}</span>{% if b.author %}<span class="bk-cover-a" dir="ltr" lang="en">{{ b.author }}</span>{% endif %}<span class="bk-cover-l">{{ b.level }}</span></div>{% endmacro %}

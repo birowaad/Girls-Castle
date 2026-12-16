@@ -18,7 +18,7 @@
       ('pron', 'Let\'s Learn English — Level 1 (VOA)', 'دروس فيديو قصيرة للمبتدئات مع تدريب على النطق والمحادثة.', 'Short video lessons for beginners, with speaking and pronunciation practice.', 'https://learningenglish.voanews.com/p/5644.html'),
       ('sounds', 'The Sounds of English (BBC)', 'كل أصوات الإنجليزية بالفيديو: شاهدي واسمعي وكرّري.', 'Every English sound on video: watch, listen and repeat.', 'https://www.bbc.co.uk/learningenglish/english/features/pronunciation'),
       ('speak', 'LearnEnglish — Speaking (British Council)', 'مواقف يومية وعبارات مفيدة؛ اختاري مستوى A1 أو A2.', 'Everyday situations and useful phrases; choose A1 or A2.', 'https://learnenglish.britishcouncil.org/skills/speaking'),
-      ('story', 'قصص القلعة A1–A2' if ar else 'Castle stories A1–A2', 'اقرئي واستمعي ثم أعيدي القراءة بصوتكِ.', 'Read, listen, then read aloud yourself.', url_for('main.stories')),
+      ('story', 'نادي الكتاب' if ar else 'Book Club', 'اقرئي كتاب الشهر مع العضوات وناقشنه في غرفة صوتية، أو ابدئي بقراءة قصيرة.', 'Read the month\'s book with other members and discuss it in a voice room, or start with a short read.', url_for('bookclub.index')),
     ]),
     ('B1-B2', [
       ('listen', '6 Minute English (BBC)', 'نقاشات قصيرة عن مواضيع يومية مع النص الكامل والمفردات.', 'Short talks on everyday topics with full transcript and vocabulary.', 'https://www.bbc.co.uk/learningenglish/english/features/6-minute-english'),

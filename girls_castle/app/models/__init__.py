@@ -12,4 +12,5 @@ from .practice import (  # noqa
 )
 from .review import PlatformReview, REVIEW_ASPECTS, REVIEW_STATUSES  # noqa
 from .media import LessonFile, TelegramImport, MEDIA_KINDS, FILE_STATUSES  # noqa
+from .bookclub import Book, BookPart, BookReader, BOOK_LEVELS, BOOK_KINDS, BOOK_STATUSES, BOOK_RIGHTS  # noqa
 from .honor import Celebration, CelebrationCheer  # noqa
