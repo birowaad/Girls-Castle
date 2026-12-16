@@ -45,6 +45,20 @@ def guidelines():
     return render_template("guidelines.html")
 
 
+LEGAL_UPDATED = "2026-12-16"  # change when the privacy policy or terms change
+
+
+@bp.route("/privacy")
+def privacy():
+    """Public privacy policy (also the URL given to Google for Sign in with Google)."""
+    return render_template("legal/privacy.html", updated=LEGAL_UPDATED)
+
+
+@bp.route("/terms")
+def terms():
+    return render_template("legal/terms.html", updated=LEGAL_UPDATED)
+
+
 TELEGRAM_CHANNEL = "https://t.me/+dRCjMq1wELA4YmNk"
 # One membership with every feature; the only difference is how long you pay for.
 PLAN_FEATURES = ["plan.f.sessions", "plan.f.coach", "plan.f.resources", "plan.f.events", "plan.f.community",
@@ -94,6 +108,7 @@ def membership_helpers():
         info = {"kind": kind, "left": left}
     from ..avatars import PRESETS
     ctx = {"acc": info, "telegram_channel": TELEGRAM_CHANNEL, "asset_v": current_app.config["ASSET_VERSION"],
+           "contact_email": current_app.config.get("CONTACT_EMAIL"),
            "avatar_presets": PRESETS, "shell": None, "year": max(2026, __import__("datetime").date.today().year),
            "tg_enabled": bool(current_app.config.get("TELEGRAM_BOT_TOKEN") and current_app.config.get("TELEGRAM_BOT_USERNAME"))}
     ctx["a11y"] = a11y_on()

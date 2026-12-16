@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}{% endblock %}
+{% block content %}
+{% set contact %}{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}<a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a>{% endif %}{% endset %}
+<section class="section"><div class="container legal-page" style="max-width:760px">
+{% if lang == 'ar' %}
+  <h1>شروط الاستخدام</h1>
+  <p class="muted">آخر تحديث: {{ updated }}</p>
+  <ol>
+    <li><b>العضوية:</b> المنصة للنساء فقط، بعمر 18 سنة فأكثر. بتسجيلكِ تؤكدين ذلك، ونحتفظ بحق إيقاف أي حساب يخالفه.</li>
+    <li><b>حسابكِ:</b> حافظي على سرية كلمة المرور، فأنتِ مسؤولة عمّا يتم من حسابكِ. حساب واحد لكل عضوة.</li>
+    <li><b>السلوك:</b> الالتزام بـ<a href="{{ url_for('main.guidelines') }}">قواعد المجتمع</a>: الاحترام، وعدم مشاركة صور أو بيانات العضوات الأخريات أو تسجيل الجلسات دون إذن.</li>
+    <li><b>المحتوى:</b> مواد الدورات لاستخدامكِ الشخصي في التعلّم، ولا يجوز نشرها أو بيعها. وما تنشرينه يبقى لكِ، وتسمحين لنا بعرضه داخل المنصة.</li>
+    <li><b>الاشتراكات:</b> تُفعَّل الخطط المدفوعة بعد تأكيد الدفع، وتوضّح صفحة <a href="{{ url_for('main.membership') }}">العضوية</a> الأسعار والمدد.</li>
+    <li><b>المدرّبة الذكية:</b> ردودها مساعدة للتدريب وقد تخطئ أحيانًا، ولا تُغني عن المدرّبات.</li>
+    <li><b>التعديلات:</b> قد نحدّث هذه الشروط، وننشر التاريخ الجديد في هذه الصفحة.</li>
+  </ol>
+  <p>للتواصل: {{ contact }}</p>
+{% else %}
+  <h1>Terms of use</h1>
+  <p class="muted">Last updated: {{ updated }}</p>
+  <ol>
+    <li><b>Membership:</b> the platform is for women aged 18 or over only. By signing up you confirm this; accounts that break it may be closed.</li>
+    <li><b>Your account:</b> keep your password private; you are responsible for activity on your account. One account per member.</li>
+    <li><b>Conduct:</b> follow the <a href="{{ url_for('main.guidelines') }}">community guidelines</a>: be respectful, and don't share other members' photos or details or record sessions without permission.</li>
+    <li><b>Content:</b> course materials are for your personal learning and may not be republished or sold. What you post stays yours, and you allow us to show it inside the platform.</li>
+    <li><b>Plans:</b> paid plans are activated once payment is confirmed; prices and durations are on the <a href="{{ url_for('main.membership') }}">membership</a> page.</li>
+    <li><b>AI coach:</b> its replies support your practice, may sometimes be wrong, and don't replace the trainers.</li>
+    <li><b>Changes:</b> we may update these terms and will show the new date on this page.</li>
+  </ol>
+  <p>Contact: {{ contact }}</p>
+{% endif %}
+  <p><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></p>
+</div></section>
+{% endblock %}

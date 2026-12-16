@@ -60,7 +60,7 @@
       <ol>{% for i in [1,2,3] %}<li style="margin-bottom:6px">{{ t('membership.how' ~ i) }}</li>{% endfor %}</ol>
       <p class="muted">{{ t('membership.payment_soon') }}</p>
       <p><a class="btn btn-outline" href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ icon('chat') }} {{ t('membership.channel') }}</a></p>
-      <p>{{ t('footer.email') }}: <a href="mailto:hello@girlscastle.example">hello@girlscastle.example</a></p>
+      {% if contact_email %}<p>{{ t('footer.email') }}: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>{% endif %}
     </div>
     <div class="panel">
       <h2>{{ t('membership.compare') }}</h2>

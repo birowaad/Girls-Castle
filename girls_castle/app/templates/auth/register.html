@@ -43,7 +43,7 @@
       {{ field(form.woman) }}
       {{ field(form.guidelines) }}
       {{ field(form.a11y_mode) }}<p class="muted" style="margin-top:-6px">{{ t('a11y.mode_help') }}</p>
-      <p class="muted"><a href="{{ url_for('main.guidelines') }}" target="_blank" rel="noopener">{{ t('nav.guidelines') }}</a></p>
+      <p class="muted"><a href="{{ url_for('main.guidelines') }}" target="_blank" rel="noopener">{{ t('nav.guidelines') }}</a> · <a href="{{ url_for('main.privacy') }}" target="_blank" rel="noopener">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a> · <a href="{{ url_for('main.terms') }}" target="_blank" rel="noopener">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a></p>
       {% if human_check_on %}
       {# Left empty by people; many bots fill every box. Hidden from eyes and screen readers. #}
       <div class="hc-trap" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>

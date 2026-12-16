@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}{% endblock %}
+{% block content %}
+{% set contact %}{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}<a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a>{% endif %}{% endset %}
+<section class="section"><div class="container legal-page" style="max-width:760px">
+{% if lang == 'ar' %}
+  <h1>سياسة الخصوصية</h1>
+  <p class="muted">آخر تحديث: {{ updated }}</p>
+  <p class="lead">قلعة البنات منصة نسائية لتعلّم الإنجليزية والتحدث بها. نجمع أقل قدر ممكن من البيانات، ونستخدمه فقط لتشغيل المنصة لكِ، ولا نبيعه ولا نعرض إعلانات.</p>
+  <h2>ما البيانات التي نجمعها</h2>
+  <ul>
+    <li><b>بيانات الحساب:</b> الاسم والبريد الإلكتروني وكلمة المرور (تُحفظ مشفّرة ولا يراها أحد).</li>
+    <li><b>بيانات الملف التعليمي:</b> الدولة ومستوى الإنجليزية وأهدافكِ والبرنامج الذي يهمكِ، وتأكيدكِ أنكِ امرأة وعمركِ 18 سنة أو أكثر.</li>
+    <li><b>التسجيل بحساب Google:</b> إن اخترتِه نستلم من Google اسمكِ وبريدكِ الإلكتروني ومعرّف الحساب فقط، لتسجيل دخولكِ. لا نصل إلى جهات اتصالكِ أو ملفاتكِ أو أي بيانات أخرى في حسابكِ.</li>
+    <li><b>نشاطكِ في المنصة:</b> الحضور والتقدّم والشارات ووقت التدريب، وما تكتبينه في المجتمع والمحادثات.</li>
+    <li><b>التسجيلات الصوتية:</b> تسجيلات اختبار تحديد المستوى وملفات التدريب التي ترفعينها، ليسمعها فريق التدريب ويقيّم مستواكِ. أما غرف المحادثة الصوتية المباشرة فلا تُسجَّل.</li>
+    <li><b>ملفات تعريف الارتباط (الكوكيز):</b> نستخدم فقط ما يلزم لإبقائكِ مسجّلة الدخول وتذكّر لغتكِ ووضع إمكانية الوصول. لا نستخدم كوكيز إعلانية أو أدوات تتبّع.</li>
+  </ul>
+  <h2>كيف نستخدمها</h2>
+  <p>لإنشاء حسابكِ وتسجيل دخولكِ، وتنظيم الدورات والجلسات، ومتابعة تقدّمكِ، وإرسال التذكيرات والإشعارات التي تطلبينها، وحماية المجتمع والتحقق من التزام القواعد.</p>
+  <h2>من يقدّم لنا الخدمات</h2>
+  <p>نعتمد على مزوّدي خدمات يعالجون البيانات نيابة عنا فقط: استضافة الموقع وقاعدة البيانات (Render)، وتخزين الملفات وتشغيل الصوت والتحقق من أنكِ لستِ روبوتًا (Cloudflare)، والتسجيل بحساب Google (Google)، ومدرّبة المحادثة الذكية (Anthropic، تُرسل إليها رسائلكِ للمدرّبة فقط لتوليد الرد)، وتذكيرات Telegram إن ربطتِ حسابكِ بالبوت. الدفع يتم يدويًا ولا نحفظ بيانات بطاقات.</p>
+  <h2>من يرى بياناتكِ</h2>
+  <p>المشرفات والمدرّبات في المنصة فقط، بقدر ما يحتجن لتدريبكِ وإدارة المجتمع. ما تكتبينه في المجتمع تراه العضوات الأخريات.</p>
+  <h2>حقوقكِ</h2>
+  <p>يمكنكِ تعديل بياناتكِ من صفحة ملفكِ الشخصي، وطلب نسخة منها أو حذف حسابكِ وبياناتكِ في أي وقت بالتواصل معنا. ونحتفظ بالبيانات ما دام حسابكِ قائمًا.</p>
+  <h2>التواصل</h2>
+  <p>لأي سؤال عن خصوصيتكِ: {{ contact }}</p>
+{% else %}
+  <h1>Privacy policy</h1>
+  <p class="muted">Last updated: {{ updated }}</p>
+  <p class="lead">Girls' Castle is a women-only platform for learning and speaking English. We collect as little data as we can, use it only to run the platform for you, never sell it and show no ads.</p>
+  <h2>What we collect</h2>
+  <ul>
+    <li><b>Account:</b> your name, email and password (stored hashed; nobody can read it).</li>
+    <li><b>Learning profile:</b> country, English level, goals, the programme you're interested in, and your confirmation that you are a woman aged 18 or over.</li>
+    <li><b>Sign in with Google:</b> if you choose it, Google gives us only your name, email address and account ID, to sign you in. We get no access to your contacts, files or anything else in your Google account.</li>
+    <li><b>Activity:</b> attendance, progress, badges, practice time, and what you write in the community and chats.</li>
+    <li><b>Voice recordings:</b> placement-test recordings and practice audio you upload, so trainers can listen and assess your level. Live voice rooms are not recorded.</li>
+    <li><b>Cookies:</b> only what keeps you signed in and remembers your language and accessibility setting. No advertising cookies or trackers.</li>
+  </ul>
+  <h2>How we use it</h2>
+  <p>To create your account and sign you in, run courses and sessions, track your progress, send the reminders and notifications you ask for, and keep the community safe.</p>
+  <h2>Service providers</h2>
+  <p>Providers that process data only on our behalf: website and database hosting (Render); file storage, voice calls and the "not a robot" check (Cloudflare); Sign in with Google (Google); the AI speaking coach (Anthropic, which receives your messages to the coach only to write a reply); and Telegram reminders if you link the bot. Payments are handled manually and we store no card details.</p>
+  <h2>Who sees your data</h2>
+  <p>Only the platform's admins and trainers, as far as they need to teach you and run the community. What you post in the community is visible to other members.</p>
+  <h2>Your rights</h2>
+  <p>You can edit your details on your profile page, and ask for a copy of your data or for your account and data to be deleted at any time by contacting us. We keep data while your account exists.</p>
+  <h2>Contact</h2>
+  <p>Questions about your privacy: {{ contact }}</p>
+{% endif %}
+  <p><a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a> · <a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a></p>
+</div></section>
+{% endblock %}
