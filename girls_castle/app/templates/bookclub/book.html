@@ -90,10 +90,10 @@
         <h2>{{ icon('mic') }} {{ t('club.talks') }}</h2>
         {% for ev in sessions %}
         <div class="bk-talk">
-          <div class="datetile"><b>{{ ev.starts_at.day }}</b><span>{{ fdate(ev.starts_at).split(' ')[1] }}</span></div>
+          <div class="datetile"><b>{{ ev_local(ev.starts_at).day }}</b><span>{{ fdate(ev_local(ev.starts_at)).split(' ')[1] }}</span></div>
           <div style="flex:1">
             <a href="{{ url_for('events.detail', event_id=ev.id) }}"><strong dir="ltr">{{ ev.book_part.title if ev.book_part else t('club.whole_book') }}</strong></a>
-            <div class="muted" style="font-size:.85rem">{{ ev.starts_at.strftime('%H:%M') }} · {{ ev.duration_minutes }} {{ t('events.min') }} · {{ t('events.going_n', n=ev.rsvps|length, cap=ev.capacity) }}</div>
+            <div class="muted" style="font-size:.85rem">{{ ev_local(ev.starts_at).strftime('%H:%M') }} · {{ ev.duration_minutes }} {{ t('events.min') }} · {{ t('events.going_n', n=ev.rsvps|length, cap=ev.capacity) }}</div>
             {% if ev.id in live_ids and ev.id in going and ev.room_id %}<a class="btn btn-primary btn-sm" style="margin-top:6px" href="{{ url_for('practice.room', room_id=ev.room_id) }}"><span class="live-dot" aria-hidden="true"></span> {{ t('club.join_room') }}</a>
             {% elif ev.id in going %}<span class="chip">{{ t('events.you_going') }}</span>
             {% else %}<a class="btn btn-outline btn-sm" style="margin-top:6px" href="{{ url_for('events.detail', event_id=ev.id) }}">{{ t('club.save_seat') }}</a>{% endif %}
@@ -111,7 +111,7 @@
           <input type="hidden" name="book_id" value="{{ book.id }}">
           {% if event_level %}<input type="hidden" name="level" value="{{ event_level }}">{% endif %}
           {% if book.parts %}<div class="field"><label for="bk-part">{{ t('club.which_part') }}</label><select id="bk-part" name="book_part_id"><option value="">{{ t('club.whole_book') }}</option>{% for p in book.parts %}<option value="{{ p.id }}" {% if current and p.id == current.id %}selected{% endif %}>{{ p.title }}</option>{% endfor %}</select></div>{% endif %}
-          <div class="field"><label for="bk-start">{{ t('admin.starts_at') }}</label><input id="bk-start" type="datetime-local" name="starts_at" required></div>
+          <div class="field"><label for="bk-start">{{ t('admin.starts_at') }}</label><input id="bk-start" type="datetime-local" name="starts_at" required><input type="hidden" name="tzo" value="180" data-tzo-field></div>
           <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
             <div class="field"><label for="bk-dur">{{ t('admin.duration_min') }}</label><input id="bk-dur" type="number" name="duration" min="15" max="180" value="45"></div>
             <div class="field"><label for="bk-cap">{{ t('admin.capacity') }}</label><input id="bk-cap" type="number" name="capacity" min="2" max="50" value="8"></div>

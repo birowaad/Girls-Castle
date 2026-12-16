@@ -38,7 +38,7 @@
     {% elif shell.next_public %}
       <p><strong>{{ t('shell.next_club') }}</strong></p>
       <p class="app-live-title" dir="auto">{{ shell.next_public.title }}</p>
-      <p class="app-live-time">{{ fdate(shell.next_public.starts_at, True) }}</p>
+      <p class="app-live-time">{{ fdate(ev_local(shell.next_public.starts_at), True) }}</p>
       <a class="btn btn-outline btn-sm" href="{{ url_for('events.detail', event_id=shell.next_public.id) }}">{{ t('shell.view') }}</a>
     {% else %}
       <p><strong>{{ t('shell.no_live') }}</strong></p>

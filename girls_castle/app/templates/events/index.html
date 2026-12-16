@@ -1,58 +1,128 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon, avatar, banner_photo with context %}
+{% from "partials/icons.html" import icon, avatar, banner_photo, photo with context %}
+{% from "events/_parts.html" import type_icon, tod_icon, save_button, people with context %}
 {% block title %}{{ t('nav.events') }}{% endblock %}
 {% block content %}
-<section class="section" style="padding-top:28px"><div class="container">
-  <div class="banner damask-soft" style="margin-bottom:22px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Events</p><h1>{{ t('events.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('events.intro') }}</p></div>{{ banner_photo('arch-calendar') }}</div>
-  <div class="split">
-    <div class="main" style="display:flex;flex-direction:column;gap:12px">
-      <nav class="filters" aria-label="{{ t('nav.events') }}">
-        <a href="{{ url_for('events.index') }}" {% if not kind %}aria-current="true"{% endif %}>{{ t('common.all') }}</a>
-        <a href="{{ url_for('events.index', kind='practice') }}" {% if kind == 'practice' %}aria-current="true"{% endif %}>{{ t('events.kind.practice') }}</a>
-        <a href="{{ url_for('events.index', kind='official') }}" {% if kind == 'official' %}aria-current="true"{% endif %}>{{ t('events.kind.official') }}</a>
-      </nav>
-      <h2 class="sr-only">{{ t('events.title') }}</h2>
-      {% for ev in events %}
-      <article class="event">
-        <div class="datetile"><b>{{ ev.starts_at.day }}</b><span>{{ fdate(ev.starts_at).split(' ')[1] }}</span></div>
-        <div style="flex:1;min-width:220px">
-          <div class="muted" style="font-size:.88rem">{{ ev.starts_at.strftime('%H:%M') }} · {{ ev.duration_minutes }} {{ t('events.min') }}{% if ev.category %} · {{ t('cat.' ~ ev.category) }}{% endif %}{% if ev.level %} · {{ t('level.' ~ ev.level) }}{% endif %}</div>
-          <h3 style="margin:4px 0"><a href="{{ url_for('events.detail', event_id=ev.id) }}">{{ ev.title }}</a></h3>
-          <div class="who muted" style="font-size:.88rem">{{ avatar(ev.creator.full_name, 26, ev.creator) }} {{ ev.creator.full_name }} · {{ t('events.going_n', n=ev.rsvps|length, cap=ev.capacity) }}</div>
-        </div>
-        <span class="chip {% if ev.kind == 'official' %}chip-gold{% endif %}">{{ t('events.kind.' ~ ev.kind) }}</span>
-        {% if ev.is_public %}<span class="chip chip-gold">{{ t('events.public') }}</span>{% endif %}
-        {% if ev.id in mine %}<span class="chip">{{ t('events.you_going') }}</span>{% endif %}
-      </article>
-      {% else %}<p class="muted">{{ t('events.none') }}</p>{% endfor %}
-      {% if sessions %}
-      <h2 style="margin-top:14px">{{ t('community.sessions') }}</h2>
-      {% for s in sessions %}<div class="event"><div class="datetile"><b>{{ s.starts_at.day }}</b><span>{{ fdate(s.starts_at).split(' ')[1] }}</span></div><div><strong>{{ s.title }}</strong><div class="muted">{{ tr(s.batch.program, 'name') }} · {{ s.batch.name }} · {{ s.starts_at.strftime('%H:%M') }}</div></div></div>{% endfor %}
-      {% endif %}
+<section class="section ev-page" style="padding-top:28px" data-tzo="{{ off }}"><div class="container">
+  <div class="banner damask-soft" style="margin-bottom:18px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Events</p><h1>{{ t('events.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('events.intro') }}</p></div>{{ banner_photo('arch-calendar') }}</div>
+
+  <nav class="ev-tabs" aria-label="{{ t('events.tabs') }}">
+    {% for k in ['mine', 'featured', 'all'] %}
+    <a href="{{ link(tab=None if k == 'all' else k, day=None) }}" {% if tab == k %}aria-current="page"{% endif %}>{{ t('events.tab.' ~ k) }}</a>
+    {% endfor %}
+  </nav>
+
+  <nav class="ev-chips" aria-label="{{ t('events.types') }}">
+    <a href="{{ link(type=None) }}" {% if not chip %}aria-current="true"{% endif %}><span class="ev-chip-ico">{{ icon('crown') }}</span><span>{{ t('events.chip.all') }}</span></a>
+    {% for c in chips %}
+    <a href="{{ link(type=c) }}" {% if chip == c %}aria-current="true"{% endif %}><span class="ev-chip-ico">{{ type_icon(c) }}</span><span>{{ t('events.chip.' ~ c) }}</span></a>
+    {% endfor %}
+  </nav>
+
+  <div class="ev-toolbar">
+    <nav class="ev-days" aria-label="{{ t('events.days') }}">
+      <a href="{{ link(day=None) }}" class="ev-day ev-day-all" {% if not day %}aria-current="true"{% endif %}><b>{{ t('events.upcoming') }}</b></a>
+      {% for d, n in strip %}
+      <a href="{{ link(day=d.isoformat()) }}" class="ev-day{% if not n %} is-empty{% endif %}" {% if day == d %}aria-current="true"{% endif %}
+         aria-label="{{ fday(d) }} · {{ t('events.n_events', n=n) }}">
+        <small>{{ t('events.today') if d == today else t('day.short.' ~ d.weekday()) }}</small><b>{{ d.day }}</b>{% if n %}<i aria-hidden="true"></i>{% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="ev-tod" role="group" aria-label="{{ t('events.time_of_day') }}">
+      {% for x in times_of_day %}
+      <a href="{{ tod_link(x) }}" aria-pressed="{{ 'true' if x in tods else 'false' }}" title="{{ t('events.tod.' ~ x) }}">{{ tod_icon(x) }}<span>{{ t('events.tod.' ~ x) }}</span></a>
+      {% endfor %}
     </div>
-    <aside class="side panel" style="align-self:flex-start">
-      <h2>{{ t('events.new') }}</h2>
-      {% if current_user.is_authenticated and not current_user.has_full_access %}
-      <p class="flash flash-info">{{ t('membership.locked_schedule') }}</p><a class="btn btn-primary btn-sm" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
-      {% elif current_user.is_authenticated %}
-      <p class="muted">{{ t('events.new_help') }}</p>
-      <form class="form" method="post" action="{{ url_for('events.new') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="field"><label for="ev-title">{{ t('events.topic') }}</label><input id="ev-title" type="text" name="title" required minlength="3" maxlength="160" placeholder="{{ t('events.topic_ph') }}"></div>
-        <div class="field"><label for="ev-desc">{{ t('events.description') }}</label><textarea id="ev-desc" name="description" maxlength="2000" placeholder="{{ t('events.description_ph') }}"></textarea></div>
-        <div class="field"><label for="ev-cat">{{ t('community.category') }}</label><select id="ev-cat" name="category">{% for c in categories %}<option value="{{ c }}">{{ t('cat.' ~ c) }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="ev-level">{{ t('auth.level') }}</label><select id="ev-level" name="level"><option value="">{{ t('programs.all_levels') }}</option>{% for lv in levels %}<option value="{{ lv }}">{{ t('level.' ~ lv) }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="ev-start">{{ t('admin.starts_at') }}</label><input id="ev-start" type="datetime-local" name="starts_at" required></div>
-        <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
-          <div class="field"><label for="ev-dur">{{ t('admin.duration_min') }}</label><input id="ev-dur" type="number" name="duration" min="15" max="180" value="45"></div>
-          <div class="field"><label for="ev-cap">{{ t('admin.capacity') }}</label><input id="ev-cap" type="number" name="capacity" min="2" max="50" value="8"></div>
-        </div>
-        {% if current_user.is_staff %}<label class="check"><input type="checkbox" name="kind" value="official"><span>{{ t('events.official_box') }}</span></label>
-        <label class="check"><input type="checkbox" name="is_public" value="1"><span>{{ t('events.public_box') }}</span></label>{% endif %}
-        <button class="btn btn-primary" type="submit">{{ t('events.schedule') }}</button>
-      </form>
-      {% else %}<p><a href="{{ url_for('auth.login', next=request.path) }}">{{ t('nav.login') }}</a> {{ t('events.login_to_create') }}</p>{% endif %}
-    </aside>
   </div>
+
+  <details class="ev-filters" {% if level or topic %}open{% endif %}>
+    <summary>{{ t('events.more_filters') }}</summary>
+    <form method="get" action="{{ url_for('events.index') }}" class="ev-filter-form">
+      {% if tab != 'all' %}<input type="hidden" name="tab" value="{{ tab }}">{% endif %}
+      {% if chip %}<input type="hidden" name="type" value="{{ chip }}">{% endif %}
+      {% if day %}<input type="hidden" name="day" value="{{ day.isoformat() }}">{% endif %}
+      {% for x in tods %}<input type="hidden" name="tod" value="{{ x }}">{% endfor %}
+      <div class="field"><label for="f-level">{{ t('auth.level') }}</label><select id="f-level" name="level"><option value="">{{ t('programs.all_levels') }}</option>{% for lv in levels %}<option value="{{ lv }}" {% if lv == level %}selected{% endif %}>{{ t('level.' ~ lv) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-topic">{{ t('events.interest') }}</label><select id="f-topic" name="topic"><option value="">{{ t('common.all') }}</option>{% for c in categories %}<option value="{{ c }}" {% if c == topic %}selected{% endif %}>{{ t('cat.' ~ c) }}</option>{% endfor %}</select></div>
+      <button class="btn btn-outline btn-sm" type="submit">{{ t('events.apply') }}</button>
+      {% if filtered %}<a class="btn btn-ghost btn-sm" href="{{ url_for('events.index', tab=None if tab == 'all' else tab) }}">{{ t('events.clear') }}</a>{% endif %}
+    </form>
+  </details>
+
+  <p class="muted ev-tznote">{{ icon('calendar') }} {{ t('events.your_time', tz=tz_label) }}</p>
+
+  <h2 class="sr-only">{{ t('events.tab.' ~ tab) }}</h2>
+  {% for d, evs in groups.items() %}
+  <h3 class="ev-dayhead">{{ t('events.today') ~ ' · ' if d == today else '' }}{{ fday(d) }}</h3>
+  <ul class="ev-list">
+    {% for ev in evs %}{% set ls = local(ev.starts_at) %}{% set le = local(ev.ends_at) %}
+    <li class="ev-card">
+      <div class="ev-card-pic">{{ photo(type_photo(ev), '', '') }}</div>
+      <div class="ev-card-body">
+        <p class="ev-meta"><span class="ev-type-ico">{{ type_icon(ev.event_type) }}</span>{{ t('events.type.' ~ ev.event_type) }} · <span class="ev-level">{{ t('level.' ~ ev.level) if ev.level else t('events.any_level') }}</span>{% if ev.category %} · {{ t('cat.' ~ ev.category) }}{% endif %}</p>
+        <h4 class="ev-title"><a href="{{ url_for('events.detail', event_id=ev.id) }}" dir="auto">{{ ev.title }}</a></h4>
+        <p class="ev-time-row">
+          <span class="ev-time">{{ ftime(ls) }} – {{ ftime(le) }}</span>
+          {% if ev.series_id %}<span class="ev-badge">{{ icon('flame') }} {{ t('events.recurring') }}</span>{% endif %}
+          {% if ev.is_featured or ev.kind == 'official' %}<span class="ev-badge ev-badge-gold">{{ icon('star') }} {{ t('events.featured') }}</span>{% endif %}
+          {% if ev.is_public %}<span class="ev-badge ev-badge-gold">{{ t('events.public') }}</span>{% endif %}
+          {% if ev.id in going %}<span class="ev-badge ev-badge-ok">✓ {{ t('events.you_going') }}</span>{% elif ev.seats_left() <= 0 %}<span class="ev-badge">{{ t('events.is_full') }}</span>{% endif %}
+        </p>
+      </div>
+      <div class="ev-card-host">
+        <p class="who">{{ avatar(ev.creator.full_name, 34, ev.creator) }}<span><b dir="auto">{{ ev.creator.full_name }}</b><small class="muted">{{ t('events.host') }}</small></span></p>
+        {{ people(ev.rsvps|map(attribute='user')|list, 4) }}
+      </div>
+      <div class="ev-card-actions">
+        {% if current_user.is_authenticated %}{{ save_button(ev, ev.id in saved, request.full_path) }}{% endif %}
+        <a class="ev-details" href="{{ url_for('events.detail', event_id=ev.id) }}">{{ t('events.details') }} <span aria-hidden="true">{{ '‹' if text_dir == 'rtl' else '›' }}</span></a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="ev-empty panel">
+    <p>{% if tab == 'mine' %}{{ t('events.none_mine_long') }}{% elif filtered %}{{ t('events.none_filtered') }}{% else %}{{ t('events.none') }}{% endif %}</p>
+    {% if filtered %}<a class="btn btn-outline btn-sm" href="{{ url_for('events.index', tab=None if tab == 'all' else tab) }}">{{ t('events.clear') }}</a>{% endif %}
+  </div>
+  {% endfor %}
+
+  {% if sessions %}
+  <h2 style="margin-top:28px">{{ t('community.sessions') }}</h2>
+  <div style="display:flex;flex-direction:column;gap:10px">
+  {% for s in sessions %}<div class="event"><div class="datetile"><b>{{ s.starts_at.day }}</b><span>{{ fdate(s.starts_at).split(' ')[1] }}</span></div><div><strong>{{ s.title }}</strong><div class="muted">{{ tr(s.batch.program, 'name') }} · {{ s.batch.name }} · {{ s.starts_at.strftime('%H:%M') }}</div></div></div>{% endfor %}
+  </div>
+  {% endif %}
+
+  <details class="panel ev-create" id="new-event" style="margin-top:28px">
+    <summary><span class="h2like">{{ icon('calendar') }} {{ t('events.new') }}</span></summary>
+    {% if current_user.is_authenticated and not current_user.has_full_access %}
+    <p class="flash flash-info">{{ t('membership.locked_schedule') }}</p><a class="btn btn-primary btn-sm" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
+    {% elif current_user.is_authenticated %}
+    <p class="muted">{{ t('events.new_help') }}</p>
+    <form class="form ev-create-form" method="post" action="{{ url_for('events.new') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="tzo" value="{{ off }}" data-tzo-field>
+      <div class="field ev-wide"><label for="ev-title">{{ t('events.topic') }}</label><input id="ev-title" type="text" name="title" required minlength="3" maxlength="160" placeholder="{{ t('events.topic_ph') }}"></div>
+      <div class="field ev-wide"><label for="ev-desc">{{ t('events.description') }}</label><textarea id="ev-desc" name="description" maxlength="2000" placeholder="{{ t('events.description_ph') }}"></textarea></div>
+      <div class="field"><label for="ev-type">{{ t('events.type_label') }}</label><select id="ev-type" name="event_type">{% for et in event_types if current_user.is_staff or et not in ('coach', 'club') %}<option value="{{ et }}">{{ t('events.type.' ~ et) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="ev-cat">{{ t('events.interest') }}</label><select id="ev-cat" name="category">{% for c in categories %}<option value="{{ c }}">{{ t('cat.' ~ c) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="ev-level">{{ t('auth.level') }}</label><select id="ev-level" name="level"><option value="">{{ t('programs.all_levels') }}</option>{% for lv in levels %}<option value="{{ lv }}">{{ t('level.' ~ lv) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="ev-start">{{ t('events.starts_local', tz=tz_label) }}</label><input id="ev-start" type="datetime-local" name="starts_at" required></div>
+      <div class="field"><label for="ev-dur">{{ t('admin.duration_min') }}</label><select id="ev-dur" name="duration">{% for m in [15, 20, 25, 30, 45, 60, 90] %}<option value="{{ m }}" {% if m == 20 %}selected{% endif %}>{{ m }} {{ t('events.min') }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="ev-cap">{{ t('admin.capacity') }}</label><input id="ev-cap" type="number" name="capacity" min="2" max="50" value="8"></div>
+      <fieldset class="field ev-wide ev-repeat"><legend>{{ t('events.repeat_on') }} <small class="muted">({{ t('events.optional') }})</small></legend>
+        <div class="ev-weekdays">{% for i in [5, 6, 0, 1, 2, 3, 4] %}<label class="check"><input type="checkbox" name="repeat_days" value="{{ i }}"><span>{{ t('day.short.' ~ i) }}</span></label>{% endfor %}</div>
+        <label for="ev-until">{{ t('events.repeat_until') }}</label><input id="ev-until" type="date" name="repeat_until">
+        <small class="muted">{{ t('events.repeat_help') }}</small>
+      </fieldset>
+      {% if current_user.is_staff %}<div class="ev-wide"><label class="check"><input type="checkbox" name="kind" value="official"><span>{{ t('events.official_box') }}</span></label>
+      <label class="check"><input type="checkbox" name="is_featured" value="1"><span>{{ t('events.featured_box') }}</span></label>
+      <label class="check"><input type="checkbox" name="is_public" value="1"><span>{{ t('events.public_box') }}</span></label></div>{% endif %}
+      <div class="ev-wide"><button class="btn btn-primary" type="submit">{{ t('events.schedule') }}</button></div>
+    </form>
+    {% else %}<p><a href="{{ url_for('auth.login', next=request.path) }}">{{ t('nav.login') }}</a> {{ t('events.login_to_create') }}</p>{% endif %}
+  </details>
 </div></section>
 {% endblock %}

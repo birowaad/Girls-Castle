@@ -95,3 +95,58 @@ if ("serviceWorker" in navigator) {
     menus.forEach(function (d) { if (d.open && !d.contains(e.target)) d.removeAttribute("open"); });
   });
 })();
+
+// Events: member's time zone, "Are you sure?" and calendar dialogs, share, confirm-before-cancel.
+(function () {
+  // The server shows event times in the zone from the `tzo` cookie (minutes east of UTC).
+  var tzo = -new Date().getTimezoneOffset();
+  if (document.cookie.indexOf("tzo=" + tzo) === -1) {
+    document.cookie = "tzo=" + tzo + ";path=/;max-age=31536000;samesite=lax";
+  }
+  var page = document.querySelector("[data-tzo]");
+  document.querySelectorAll("[data-tzo-field]").forEach(function (f) { f.value = tzo; });
+  if (page && +page.dataset.tzo !== tzo && !sessionStorage.getItem("tzo-reloaded")) {
+    sessionStorage.setItem("tzo-reloaded", "1");
+    location.reload();
+    return;
+  }
+  var supportsDialog = typeof HTMLDialogElement === "function";
+  var open = function (id) {
+    var d = document.getElementById(id);
+    if (d && supportsDialog) { d.showModal(); return true; }
+    return false;
+  };
+  document.querySelectorAll("[data-confirm]").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      if (open(btn.dataset.confirm)) e.preventDefault();
+    });
+  });
+  document.querySelectorAll("[data-open]").forEach(function (btn) {
+    if (!supportsDialog) return;
+    btn.hidden = false;
+    btn.addEventListener("click", function () { open(btn.dataset.open); });
+  });
+  document.querySelectorAll("dialog[data-autoopen]").forEach(function (d) {
+    if (supportsDialog) d.showModal();
+    if (history.replaceState) history.replaceState(null, "", location.pathname);
+  });
+  document.querySelectorAll("dialog.ev-dialog").forEach(function (d) {
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });  // click on the backdrop closes
+  });
+  document.querySelectorAll("form[data-confirm-cancel]").forEach(function (f) {
+    f.addEventListener("submit", function (e) { if (!window.confirm(f.dataset.confirmCancel)) e.preventDefault(); });
+  });
+  document.querySelectorAll("[data-share]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      var url = a.href;
+      if (navigator.share) { navigator.share({ title: a.dataset.title, url: url }).catch(function () {}); return; }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function () {
+          var old = a.textContent; a.textContent = a.dataset.copied;
+          setTimeout(function () { a.textContent = old; }, 2200);
+        });
+      } else { window.prompt("", url); }
+    });
+  });
+})();
