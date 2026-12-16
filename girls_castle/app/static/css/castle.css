@@ -717,16 +717,16 @@ html.a11y .cmp-launch-text { display: inline; }
 /* ---- Botanical backgrounds (public-domain/free art, see images/botanical/CREDITS.md) ---- */
 .bloom { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(44vw, 560px); z-index: -1; pointer-events: none; overflow: hidden; }
 .bloom { opacity: 1 !important; } /* the inline opacity is only a fallback for a stale cached stylesheet */
-.bloom-art { position: absolute; inset-inline-end: -40px; top: 70px; width: 100%; height: auto; opacity: .2;
+.bloom-art { position: absolute; inset-inline-end: 0; top: 130px; width: auto; max-width: 100%; height: calc(100vh - 150px); opacity: .32;
   transform-origin: 70% 100%; animation: bloom-sway 9s ease-in-out 3 alternate; }
-.bloom-blossom .bloom-art { top: 40px; width: 130%; opacity: .24; }
+.bloom-blossom .bloom-art { top: 110px; width: 100%; max-width: none; height: auto; opacity: .4; }
 /* Inside the member area (busy, text-heavy pages) the art stays lighter. */
-.bloom-soft .bloom-art, .bloom-soft.bloom-blossom .bloom-art { opacity: .14; }
-.bloom-rose .bloom-art { top: auto; bottom: -30px; opacity: .17; }
+.bloom-soft .bloom-art, .bloom-soft.bloom-blossom .bloom-art { top: 90px; opacity: .26; }
+.bloom-rose .bloom-art { top: auto; bottom: 0; opacity: .3; }
 html[dir="rtl"] .bloom-art { transform: scaleX(-1); animation-name: bloom-sway-rtl; }
 /* Soft fade on the side facing the content, so the art never ends in a hard edge. */
-.bloom { -webkit-mask-image: linear-gradient(to left, #000 55%, transparent); mask-image: linear-gradient(to left, #000 55%, transparent); }
-html[dir="rtl"] .bloom { -webkit-mask-image: linear-gradient(to right, #000 55%, transparent); mask-image: linear-gradient(to right, #000 55%, transparent); }
+.bloom { -webkit-mask-image: linear-gradient(to left, #000 75%, transparent); mask-image: linear-gradient(to left, #000 75%, transparent); }
+html[dir="rtl"] .bloom { -webkit-mask-image: linear-gradient(to right, #000 75%, transparent); mask-image: linear-gradient(to right, #000 75%, transparent); }
 @keyframes bloom-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.4deg); } }
 @keyframes bloom-sway-rtl { from { transform: scaleX(-1) rotate(-1.2deg); } to { transform: scaleX(-1) rotate(1.4deg); } }
 /* A few CSS petals drift down over the page edge, then stop (motion ends after ~30s). Below the sticky header. */
@@ -747,7 +747,7 @@ html[dir="rtl"] .bloom { -webkit-mask-image: linear-gradient(to right, #000 55%,
   90% { opacity: .6; }
   100% { transform: translate(20px, 100vh) rotate(320deg); opacity: 0; }
 }
-@media (max-width: 760px) { .bloom, .petals { width: 52vw; } .bloom-art { opacity: .12; } .bloom-blossom .bloom-art { opacity: .16; } }
+@media (max-width: 760px) { .bloom, .petals { width: 62vw; } .bloom-art { top: 80px; width: 100%; height: auto; max-width: none; opacity: .22; } .bloom-blossom .bloom-art { opacity: .28; } .bloom-soft .bloom-art { opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .bloom-art, .petal { animation: none !important; } .petal { display: none; } }
 html.a11y .bloom, html.a11y .petals { display: none !important; }
 @media print { .bloom, .petals { display: none !important; } }
