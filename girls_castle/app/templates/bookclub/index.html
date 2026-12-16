@@ -27,7 +27,7 @@
       {% if part %}<p class="bk-now"><strong>{{ t('club.this_week') }}:</strong> <span dir="ltr" lang="en">{{ part.title }}</span>{% if part.read_by %} · {{ t('club.read_by', date=fdate(part.read_by)) }}{% endif %}</p>{% endif %}
       <div class="row" style="justify-content:flex-start;gap:8px">
         <a class="btn btn-primary btn-sm" href="{{ url_for('bookclub.book', book_id=b.id) }}">{{ icon('book') }} {{ t('club.open_book') }}</a>
-        {% if nxt %}<a class="btn btn-outline btn-sm" href="{{ url_for('events.detail', event_id=nxt.id) }}">{{ icon('mic') }} {{ t('club.next_talk') }}: {{ fdate(nxt.starts_at, true) }}</a>{% endif %}
+        {% if nxt %}<a class="btn btn-outline btn-sm" href="{{ url_for('events.detail', event_id=nxt.id) }}">{{ icon('mic') }} {{ t('club.next_talk') }}: {{ fdate(ev_local(nxt.starts_at), true) }}</a>{% endif %}
       </div>
     </div>
   </article>
@@ -69,9 +69,9 @@
   <div class="bk-talks">
     {% for ev in next_sessions %}
     <article class="event">
-      <div class="datetile"><b>{{ ev.starts_at.day }}</b><span>{{ fdate(ev.starts_at).split(' ')[1] }}</span></div>
+      <div class="datetile"><b>{{ ev_local(ev.starts_at).day }}</b><span>{{ fdate(ev_local(ev.starts_at)).split(' ')[1] }}</span></div>
       <div style="flex:1;min-width:0"><a href="{{ url_for('events.detail', event_id=ev.id) }}"><strong dir="ltr" lang="en">{{ ev.book.title }}{% if ev.book_part %} · {{ ev.book_part.title }}{% endif %}</strong></a>
-        <div class="muted" style="font-size:.88rem">{{ ev.starts_at.strftime('%H:%M') }} · {{ ev.duration_minutes }} {{ t('events.min') }} · {{ t('events.going_n', n=ev.rsvps|length, cap=ev.capacity) }}</div></div>
+        <div class="muted" style="font-size:.88rem">{{ ev_local(ev.starts_at).strftime('%H:%M') }} · {{ ev.duration_minutes }} {{ t('events.min') }} · {{ t('events.going_n', n=ev.rsvps|length, cap=ev.capacity) }}</div></div>
     </article>
     {% endfor %}
   </div>

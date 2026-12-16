@@ -90,6 +90,7 @@ def start_background_loop(app, every=60):
     plan; on the free plan the "Uptime check" GitHub workflow keeps it awake)."""
     def loop():
         hooked = False
+        rounds = 0
         time.sleep(20)   # let the worker finish starting before the first round
         while True:
             try:
@@ -98,6 +99,14 @@ def start_background_loop(app, every=60):
                 with app.test_request_context(base_url=site):
                     if not hooked and bot.enabled():
                         hooked = bot.set_webhook()
+                    rounds += 1
+                    if rounds % 60 == 1:  # about hourly: keep a week of daily template events ahead
+                        try:
+                            from ..events.generate import generate
+                            generate(7)
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Event templates error: %s", str(exc)[:300])
                     run_due_reminders()
                     announce_released_lessons()
             except Exception as exc:  # keep the loop alive whatever happens

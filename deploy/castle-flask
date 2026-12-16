@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run a Flask command for the live site as the app user, e.g.:
+#   castle-flask export-data /srv/girls-castle/backups/manual.jsonl.gz
+#   castle-flask telegram-webhook
+#   castle-flask create-admin
+set -euo pipefail
+cd /srv/girls-castle/repo/girls_castle
+exec sudo -u castle env FLASK_APP=run.py REMINDERS_ENABLED=0 /srv/girls-castle/venv/bin/flask "$@"
