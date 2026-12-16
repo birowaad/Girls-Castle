@@ -30,6 +30,7 @@
       <p class="muted">{{ tr(p, 'summary') }}</p>
       {% set ob = p.open_batches() %}
       <p><strong>{{ t('programs.availability') }}:</strong> {% if ob %}{{ t('programs.open_batches', n=ob|length) }}{% else %}{{ t('programs.no_batches') }}{% endif %}</p>
+      {% if ob %}{% set nb = ob[0] %}<p class="muted" style="margin-top:-6px">{% if nb.is_full() %}{{ t('programs.next_batch_full', batch=nb.name) }}{% else %}{{ t('programs.next_batch_seats', batch=nb.name, n=nb.seats_left(), cap=nb.capacity) }}{% if nb.few_seats_left() %} <span class="chip chip-gold">{{ t('programs.few_left') }}</span>{% endif %}{% endif %}</p>{% endif %}
       <a class="btn btn-outline btn-sm" href="{{ url_for('programs.detail', slug=p.slug) }}">{{ t('programs.details') }}</a>
     </article>
     {% else %}<p class="muted">{{ t('programs.none_level') }}</p>{% endfor %}

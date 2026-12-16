@@ -632,7 +632,7 @@
   "programs.objectives": "أهداف التعلّم",
   "programs.open_batches": "{n} دفعة متاحة",
   "programs.seats": "المقاعد",
-  "programs.seats_left": "متبقٍ {n} من {cap}",
+  "programs.seats_left": "متبقٍ {n} من أصل {cap}",
   "programs.title": "البرامج والمسارات",
   "programs.weeks": "{n} أسابيع",
   "programs.withdraw": "انسحاب",
@@ -1555,5 +1555,18 @@
   "honor.show_help": "عند إنجاز مميز يظهر اسمك لزميلاتك ليهنئنك. وقت تدريبك التفصيلي يبقى خاصاً بك.",
   "honor.shown": "اسمك ظاهر الآن في لوحة الشرف.",
   "honor.hidden_msg": "تم إخفاء اسمك من لوحة الشرف والترتيب.",
-  "notif.cheer": "{name} هنّأتك على إنجازك 👏"
+  "notif.cheer": "{name} هنّأتك على إنجازك 👏",
+  "admin.remaining_seats": "المقاعد المتبقية الآن",
+  "admin.remaining_seats_help": "اكتبي كم مقعدا ما زال متاحا الآن (مثلا السعة 14 والمتبقي 5). الفرق يُحفظ كمقاعد محجوزة خارج المنصة، والعدد ينقص تلقائيا مع كل تسجيل عبر المنصة. اتركيه فارغا إذا لا توجد حجوزات خارجية.",
+  "admin.seats_taken": "{taken}/{cap} محجوز",
+  "admin.seats_offline": "منها {n} خارج المنصة",
+  "admin.contact_url": "رابط التواصل مع المدربة",
+  "admin.contact_url_help": "رابط تيليجرام أو واتساب للاستفسار عن المحتوى والدفع وتأكيده. إذا تُرك فارغا يُستخدم الرابط الافتراضي t.me/Ibtihaaalll.",
+  "v.remaining_too_many": "المقاعد المتبقية لا يمكن أن تتجاوز السعة ناقص المسجلات عبر المنصة.",
+  "programs.few_left": "آخر المقاعد! سارعي بالتسجيل",
+  "programs.next_batch_seats": "{batch}: المقاعد المتبقية {n} من أصل {cap}",
+  "programs.next_batch_full": "{batch}: الدفعة مكتملة",
+  "programs.contact_trainer": "تواصلي مع المدربة على تيليجرام",
+  "programs.questions": "عندك استفسار؟",
+  "programs.contact_help": "للسؤال عن محتوى الكورس وطريقة الدفع وتأكيد الدفع، راسلي المدربة مباشرة."
 }

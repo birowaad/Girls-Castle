@@ -8,7 +8,7 @@
     <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=batch.program_id) }}">{{ t('course.content') }}</a>
     <a class="btn btn-primary btn-sm" href="{{ url_for('admin.session_form', batch_id=batch.id) }}">{{ t('admin.new_session') }}</a></div></div>
   {% include "admin/_nav.html" %}
-  <p class="muted">{{ fdate(batch.start_date) }} → {{ fdate(batch.end_date) }} · {{ t('status.' ~ batch.status) }} · {{ batch.active_count() }}/{{ batch.capacity }} · {{ batch.instructor.display_name if batch.instructor else '—' }}{% if batch.meeting_url %} · <a href="{{ batch.meeting_url }}" target="_blank" rel="noopener">Google Meet</a>{% endif %}</p>
+  <p class="muted">{{ fdate(batch.start_date) }} → {{ fdate(batch.end_date) }} · {{ t('status.' ~ batch.status) }} · {{ t('admin.seats_taken', taken=batch.taken_count(), cap=batch.capacity) }}{% if batch.reserved_seats %} ({{ t('admin.seats_offline', n=batch.reserved_seats) }}){% endif %} · {{ t('programs.seats_left', n=batch.seats_left(), cap=batch.capacity) }} · {{ batch.instructor.display_name if batch.instructor else '—' }}{% if batch.meeting_url %} · <a href="{{ batch.meeting_url }}" target="_blank" rel="noopener">Google Meet</a>{% endif %}</p>
   <div class="grid-2">
     <div class="card">
       <h2>{{ t('admin.sessions') }}</h2>

@@ -43,8 +43,17 @@ class Program(TimestampMixin, BilingualMixin, db.Model):
     # the trainer who signs certificates earned by finishing the course online
     lead_instructor_id = db.Column(db.Integer, db.ForeignKey("instructors.id", name="fk_programs_lead_instructor"))
     lead_instructor = db.relationship("Instructor", foreign_keys=[lead_instructor_id])
+    # where members ask the trainer about content / payment (Telegram, WhatsApp...); empty = TRAINER_CONTACT_URL
+    contact_url = db.Column(db.String(500))
 
     batches = db.relationship("Batch", back_populates="program", cascade="all, delete-orphan", order_by="Batch.start_date")
+
+    def contact_link(self):
+        from flask import current_app
+        url = (self.contact_url or current_app.config.get("TRAINER_CONTACT_URL") or "").strip()
+        if url and not url.startswith(("http://", "https://")):
+            url = "https://" + url.lstrip("/")
+        return url or None
 
     def level_list(self):
         return [x.strip() for x in (self.levels or "").split(",") if x.strip()]
@@ -66,6 +75,8 @@ class Batch(TimestampMixin, db.Model):
     end_date = db.Column(db.Date, nullable=False)
     instructor_id = db.Column(db.Integer, db.ForeignKey("instructors.id"), index=True)
     capacity = db.Column(db.Integer, default=12, nullable=False)
+    # seats already booked outside the platform (WhatsApp, bank transfer, earlier lists...)
+    reserved_seats = db.Column(db.Integer, default=0, server_default="0", nullable=False)
     schedule_note = db.Column(db.String(200))
     meeting_url = db.Column(db.String(500))
     status = db.Column(db.String(20), default="upcoming", nullable=False, index=True)
@@ -78,11 +89,31 @@ class Batch(TimestampMixin, db.Model):
     def active_count(self):
         return sum(1 for e in self.enrollments if e.status in ("pending", "active"))
 
+    def taken_count(self):
+        """Seats taken: platform enrolments (pending/active) plus seats reserved outside the platform."""
+        return self.active_count() + (self.reserved_seats or 0)
+
     def seats_left(self):
-        return max(self.capacity - self.active_count(), 0)
+        return max((self.capacity or 0) - self.taken_count(), 0)
 
     def is_full(self):
         return self.seats_left() == 0
+
+    def few_seats_left(self, threshold=3):
+        return 0 < self.seats_left() <= threshold
+
+    @property
+    def remaining_seats(self):
+        """What the admin types in the batch form ("seats left right now"); stored as reserved_seats."""
+        if self.capacity is None:
+            return None
+        return self.seats_left()
+
+    @remaining_seats.setter
+    def remaining_seats(self, value):
+        if value is None or self.capacity is None:
+            return
+        self.reserved_seats = max(self.capacity - self.active_count() - value, 0)
 
 
 class Enrollment(TimestampMixin, db.Model):

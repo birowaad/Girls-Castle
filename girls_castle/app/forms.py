@@ -113,6 +113,8 @@ class ProgramForm(FlaskForm):
     duration_weeks = IntegerField("admin.duration", validators=[Optional(), NumberRange(1, 52)])
     sort_order = IntegerField("admin.sort", validators=[Optional()])
     is_published = BooleanField("admin.published", default=True)
+    contact_url = StringField("admin.contact_url", validators=[Optional(), Length(max=500)],
+                              description="admin.contact_url_help")
 
 
 class BatchForm(FlaskForm):
@@ -122,6 +124,8 @@ class BatchForm(FlaskForm):
     end_date = DateField("admin.end_date", validators=[REQ])
     instructor_id = SelectField("admin.instructor", coerce=int)
     capacity = IntegerField("admin.capacity", validators=[REQ, NumberRange(1, 500, message="v.range")])
+    remaining_seats = IntegerField("admin.remaining_seats", validators=[Optional(), NumberRange(0, 500, message="v.range")],
+                                   description="admin.remaining_seats_help")
     schedule_note = StringField("admin.schedule", validators=[Optional(), Length(max=200)])
     meeting_url = StringField("admin.meeting_url", validators=[Optional(), URL(message="v.url")])
     status = SelectField("admin.status", choices=[(s, f"status.{s}") for s in BATCH_STATUSES])
@@ -129,6 +133,13 @@ class BatchForm(FlaskForm):
     def validate_end_date(self, field):
         if self.start_date.data and field.data and field.data < self.start_date.data:
             raise ValidationError("v.end_after_start")
+
+    def validate_remaining_seats(self, field):
+        # the batch being edited sets self._enrolled so the remaining count can't exceed free seats
+        if field.data is None or self.capacity.data is None:
+            return
+        if field.data > self.capacity.data - getattr(self, "_enrolled", 0):
+            raise ValidationError("v.remaining_too_many")
 
 
 class SessionForm(FlaskForm):
