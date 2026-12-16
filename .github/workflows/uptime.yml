@@ -1,0 +1,30 @@
+name: Uptime check
+
+# Pings /healthz (which also checks the database). If the site does not answer, this run fails and GitHub
+# emails you, so it works as an uptime alert. On Render's free plan it also keeps the site from sleeping.
+# The address comes from the repository variable SITE_URL (Settings > Secrets and variables > Actions > Variables).
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ping the site
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://girls-castle.com' }}
+        run: |
+          url="${SITE_URL%/}/healthz"
+          # Allow a few retries (a restart or a sleeping free instance can take up to a minute) before calling it down.
+          curl --fail --silent --show-error --max-time 90 --retry 4 --retry-delay 15 --retry-all-errors "$url"
+          echo

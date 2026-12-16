@@ -9,6 +9,8 @@
   "admin.active": "Active",
   "admin.approve": "Confirm seat",
   "admin.attendance": "Attendance",
+  "admin.backup_download": "Download full backup",
+  "admin.backup_hint": "Every table, pictures and recordings included, in one file. It holds personal data: keep it private.",
   "admin.batch": "Batch",
   "admin.batch_name": "Batch name",
   "admin.batches": "Batches & sessions",

@@ -41,7 +41,7 @@ a weekly challenge, an announcement and resources.
 ```bash
 python -m pytest -q
 ```
-66 tests cover registration, validation, login/deactivation, language switching and RTL, the level filter,
+The test suite (100+ tests, run automatically on GitHub for every change) covers registration, validation, login/deactivation, language switching and RTL, the level filter,
 enrollment capacity and duplicates, role permissions (member / trainer / super admin), attendance → achievements,
 dashboard figures from the database, community posts, comments, reactions, reports and moderation,
 resource visibility, certificate privacy, the password-reset flow, CSRF enforcement, server-side placement scoring and privacy, practice-room chat
@@ -99,6 +99,23 @@ no user enumeration on reset, members only see their own records and certificate
 3. Run `gunicorn -w 3 -b 0.0.0.0:8000 run:app` behind Nginx (HTTPS), and back up the database and uploads.
 4. Fonts load from Google Fonts. To self-host, download Inter, Playfair Display and Tajawal into `static/fonts/`
    and replace the `<link>` in `templates/base.html` with `@font-face` rules.
+
+## 8b. Uptime, health check and free-plan notes
+- `/healthz` answers `{"status": "ok"}` (or 503 when the database is unreachable). `render.yaml` uses it as Render's
+  health check, so Render restarts the service when it stops answering.
+- `.github/workflows/uptime.yml` pings `/healthz` every 10 minutes. A failed ping fails the run and GitHub emails you.
+  The address comes from the repository variable `SITE_URL` (GitHub → Settings → Secrets and variables → Actions →
+  Variables), default `https://girls-castle.com`.
+- `render.yaml` uses paid plans (always-on `starter` web service with a disk, `basic-256mb` database). On Render's free
+  plan instead: the site sleeps after 15 idle minutes (the uptime ping keeps it awake), there is no disk (files on the
+  server are lost on restart: use R2), and the free PostgreSQL expires 30 days after creation, so keep a backup.
+
+### Backups
+Super admins can download every table (pictures and recordings stored in the database included) from
+**Admin → Dashboard → Download full backup**. From a terminal: `flask export-data [file.jsonl.gz]`.
+To restore into a new database: point `DATABASE_URL` at it, run `flask db upgrade` on the same code version, then
+`flask import-data file.jsonl.gz` (add `--wipe` if `init-roles` already filled it). The file holds personal data and
+password hashes, so keep it private. Files on the server disk (lesson materials without R2) are not in the backup.
 
 ## 9. New: placement test, practice rooms, events, course content
 - **Placement test (`/placement/`)** — microphone only (`getUserMedia({audio: true, video: false})`, the camera is never
@@ -168,8 +185,8 @@ no user enumeration on reset, members only see their own records and certificate
   quiz 30% + automatic speaking estimate 20% + trainer 50% (when the browser produced no transcript:
   quiz 40% + trainer 60%). The level follows the final score (≥72 B2–C1, ≥40 B1–B2) unless the trainer chooses
   another. The member sees the final score, the rubric and the note on her result page.
-- **Render** — `render.yaml` now uses paid plans (`starter` web service: no sleeping; `basic-256mb` database: not
-  deleted after 30 days) and threaded gunicorn workers for the polling requests.
+- **Render** — `render.yaml` uses paid plans (`starter` web service: no sleeping; `basic-256mb` database: not
+  deleted after 30 days) and threaded gunicorn workers. See section 8b for the health check and free-plan notes.
 
 ## 9d. Member app, friends and profile pictures
 - **Signed-in layout** — after login every page uses an app layout: sidebar (Home, Events, Members, Topics, Stories,
@@ -282,10 +299,9 @@ only a salted hash of the visitor's address is stored. Admins can also grant or 
 - **Assignments** table exists but has no screens yet.
 - **Placement speaking score** is an automatic estimate only; live transcription needs Chrome or Edge. In other browsers
   the recordings are kept for the trainer and the level comes from the questions.
-- **Voice rooms** use Jitsi in an iframe; chat updates every 3 seconds (no WebSocket server needed).
+- **Practice-room chat** updates by polling every few seconds (no WebSocket server needed).
 - **Videos** from sites other than YouTube or direct .mp4/.webm files open in a new tab and are tracked as “started” only.
 - No Google Meet API integration — links are stored as URLs.
 - Testimonials on the home page are placeholders until real, consented quotes are available.
 - No in-app editing of the translation files; edit the JSON files.
-- The Telegram channel is linked in the footer and on the membership page; there is no Telegram bot integration.
 - Membership payments are activated manually by an admin until online payment is added.

@@ -114,6 +114,30 @@ TOPICS = [
 
 
 def register_cli(app):
+    @app.cli.command("export-data")
+    @click.argument("path", default=lambda: f"girls-castle-backup-{date.today().isoformat()}.jsonl.gz")
+    def export_data_cmd(path):
+        """Write a full backup of every table (pictures and recordings included) to a gzip file."""
+        from .backup import export_data
+        with open(path, "wb") as fh:
+            counts = export_data(fh)
+        click.echo(f"Saved {sum(counts.values())} rows from {len(counts)} tables to {path}. Keep this file private.")
+
+    @app.cli.command("import-data")
+    @click.argument("path")
+    @click.option("--wipe", is_flag=True, help="Delete every row in this database first.")
+    def import_data_cmd(path, wipe):
+        """Restore a backup made by export-data into this database (run `flask db upgrade` first)."""
+        from .backup import import_data, existing_rows
+        if wipe and existing_rows():
+            click.confirm(f"Delete everything in {db.engine.url.render_as_string(hide_password=True)} and restore {path}?",
+                          abort=True)
+        try:
+            counts = import_data(path, wipe=wipe)
+        except ValueError as exc:
+            raise click.ClickException(str(exc))
+        click.echo(f"Restored {sum(counts.values())} rows into {len(counts)} tables.")
+
     @app.cli.command("send-reminders")
     def send_reminders():
         """Send due session reminders once (for a Render Cron Job, if you prefer that to the background loop)."""

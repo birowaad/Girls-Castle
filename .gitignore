@@ -1,4 +1,21 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local settings and secrets: never commit these
 .env
-*.db
+*.env.local
+
+# Local data
+girls_castle/instance/
+girls_castle/*.db
+*.sqlite3
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

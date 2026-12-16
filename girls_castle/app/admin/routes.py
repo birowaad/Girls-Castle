@@ -5,7 +5,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import current_user
 
 from ..decorators import role_required
-from ..extensions import db
+from ..extensions import db, limiter
 from ..forms import (ProgramForm, BatchForm, SessionForm, ResourceForm, TopicForm, FeedbackForm,
                      RoleForm, InstructorForm, ConfirmForm)
 from ..i18n import translate as t, get_locale
@@ -51,7 +51,7 @@ def _confirm():
 @role_required(*ALL_STAFF)
 def dashboard():
     return render_template("admin/dashboard.html", stats=platform_stats(), batches=_visible_batches()[:8],
-                           reports=Report.query.filter_by(resolved=False).count())
+                           reports=Report.query.filter_by(resolved=False).count(), confirm=ConfirmForm())
 
 
 # ---------------- members ----------------
@@ -393,6 +393,29 @@ def toggle_topic(topic_id):
     topic.is_published = not topic.is_published
     db.session.commit()
     return redirect(url_for("admin.community"))
+
+
+# ---------------- full backup ----------------
+@bp.route("/backup", methods=["POST"])
+@role_required(SUPER_ADMIN)
+@limiter.limit("6 per hour")
+def backup():
+    """Super admins download every table as one file, so the data can move to a new database."""
+    import tempfile
+    from flask import send_file
+    from ..backup import export_data
+    from ..models.base import utcnow
+    form = ConfirmForm()
+    if not form.validate_on_submit():
+        abort(400)
+    tmp = tempfile.TemporaryFile()
+    counts = export_data(tmp)
+    tmp.seek(0)
+    current_app.logger.info("BACKUP: user %s downloaded a full backup (%s rows)", current_user.id, sum(counts.values()))
+    name = f"girls-castle-backup-{utcnow().strftime('%Y-%m-%d-%H%M')}.jsonl.gz"
+    resp = send_file(tmp, mimetype="application/gzip", as_attachment=True, download_name=name, max_age=0)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 # ---------------- reports (CSV) ----------------

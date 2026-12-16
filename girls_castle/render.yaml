@@ -4,8 +4,10 @@ services:
     name: girls-castle
     runtime: python
     plan: starter  # paid: always on (no 15-minute sleep), so the first visit is fast
+    healthCheckPath: /healthz  # Render restarts the service if this stops answering
     buildCommand: pip install -r requirements.txt
-    startCommand: flask db upgrade && flask init-roles && flask create-admin && gunicorn -w 2 -k gthread --threads 8 --timeout 120 -b 0.0.0.0:$PORT run:app
+    # create-admin must not stop the site from starting if ADMIN_EMAIL / ADMIN_PASSWORD are missing.
+    startCommand: flask db upgrade && flask init-roles && (flask create-admin || echo "create-admin skipped") && gunicorn -w 2 -k gthread --threads 8 --timeout 120 -b 0.0.0.0:$PORT run:app
     disk:                      # course files kept on the platform (lesson PDFs, voice notes, pictures)
       name: castle-files
       mountPath: /var/data
