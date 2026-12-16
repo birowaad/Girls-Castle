@@ -1101,3 +1101,7 @@ html.a11y .bk-cover { box-shadow: 0 0 0 3px var(--gold); }
 .bk-vote-card.is-mine { border: 2px solid var(--gold); box-shadow: 0 0 0 3px #f3d7a6; }
 .bk-vote-card .bk-cover { width: 96px; }
 .bk-vote-meter { margin-top: auto; }
+
+
+/* Member area: every page starts at the same height under the top bar (some used the 56px public-page padding). */
+.app-main main > .section:first-of-type { padding-top: 28px; }

@@ -63,9 +63,11 @@ PAGES = {
     "auth.google_complete": ("oleander", "sway"),
 }
 
-# Pages that stay plain: admin tools and printable certificates.
-_PLAIN_PREFIXES = ("admin.",)
+# Pages that stay plain: printable certificates.
 _PLAIN = {"member.certificate", "courses.certificate"}
+
+# Admin tools share the member theme: calm sway, the art rotating between pages.
+_ADMIN_ART = ("rose", "oleander", "blossom")
 
 # Any other member-facing page still gets a calm background.
 _DEFAULT = ("blossom", "sway")
@@ -73,6 +75,10 @@ _DEFAULT = ("blossom", "sway")
 
 def decor_for(endpoint):
     """Return (art, motion) for a page, or (None, None) for no decoration."""
-    if not endpoint or endpoint in _PLAIN or endpoint.startswith(_PLAIN_PREFIXES):
+    if not endpoint or endpoint in _PLAIN:
         return None, None
+    if endpoint.startswith("admin."):
+        if endpoint == "admin.dashboard":
+            return "blossom", "sway"
+        return _ADMIN_ART[sum(map(ord, endpoint)) % len(_ADMIN_ART)], "sway"
     return PAGES.get(endpoint, _DEFAULT)
