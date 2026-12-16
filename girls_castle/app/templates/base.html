@@ -23,8 +23,8 @@
                'community.index': 'oleander', 'main.stories': 'rose', 'main.membership': 'rose',
                'main.how_it_works': 'rose', 'member.founding': 'rose',
                'programs.index': 'blossom', 'programs.detail': 'blossom',
-               'events.index': 'oleander'}.get(request.endpoint) %}
-{% if deco %}{% set petals = request.endpoint in ('main.home', 'auth.login', 'auth.register') %}{% include "partials/bloom.html" %}{% endif %}
+               'events.index': 'oleander', 'member.honor': 'rose'}.get(request.endpoint) %}
+{% if deco %}{% set petals = request.endpoint in ('main.home', 'auth.login', 'auth.register') %}{% set celebrate = request.endpoint == 'member.honor' %}{% include "partials/bloom.html" %}{% endif %}
 <a class="skip" href="#main">{{ t('a11y.skip') }}</a>
 {% if request.endpoint not in ('companion.page', 'companion.ask') %}<a class="skip" href="#companion" data-companion-open>{{ t('companion.skip', name=companion_name) }}</a>{% endif %}
 {% if shell %}
