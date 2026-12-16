@@ -2,8 +2,8 @@
 {% block title %}{{ t('sig.title') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
-  <h1>{{ t('sig.title') }}</h1>
   {% include "admin/_nav.html" %}
+  <h1>{{ t('sig.title') }}</h1>
   <p class="muted">{{ t('sig.intro') }}</p>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
     {% for ins in instructors %}

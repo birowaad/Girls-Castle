@@ -2,8 +2,8 @@
 {% block title %}{{ t('stories.title') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
-  <h1>{{ t('stories.title') }}</h1>
   {% include "admin/_nav.html" %}
+  <h1>{{ t('stories.title') }}</h1>
   <div class="split">
     <div class="main panel">
       <ul class="list">{% for s in stories %}
