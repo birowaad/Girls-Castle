@@ -109,6 +109,14 @@ def start_background_loop(app, every=60):
                             app.logger.warning("Event templates error: %s", str(exc)[:300])
                     run_due_reminders()
                     announce_released_lessons()
+                    if rounds % 10 == 1:  # every ~10 minutes: absence follow-up (ladder only in the evening)
+                        try:
+                            from .absence import run_absence_nudges, welcome_back
+                            run_absence_nudges()
+                            welcome_back()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Absence follow-up error: %s", str(exc)[:300])
             except Exception as exc:  # keep the loop alive whatever happens
                 app.logger.warning("Reminder loop error: %s: %s", type(exc).__name__, str(exc)[:300])
                 try:

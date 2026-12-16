@@ -14,8 +14,10 @@ from . import bot, team
 bp = Blueprint("telegram", __name__)
 
 REPLIES = {
-    "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في القلعة قبلها بيوم وقبلها بنصف ساعة.\n"
-              "✅ Linked! You'll get reminders here 1 day and 30 minutes before your sessions.\n\n"
+    "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في القلعة قبلها بيوم وقبلها بنصف ساعة، "
+              "ورسائل متابعة لطيفة من فريق دورتك لو غبتي كم يوم 🤍\n"
+              "✅ Linked! You'll get reminders here 1 day and 30 minutes before your sessions, and a friendly "
+              "check-in from your course team if you're away for a few days.\n\n"
               "لإيقاف التذكيرات أرسلي /stop",
     "unknown": "أهلًا بكِ في بوت تذكيرات القلعة 🌸\nلربط حسابك افتحي المنصة ← قلعتي ← «تذكيرات تلغرام».\n\n"
                "Welcome to the Girls' Castle reminder bot. To link your account, open the platform → My Castle → "
@@ -93,5 +95,10 @@ def webhook():
         db.session.commit()
         bot.send(chat_id, REPLIES["stopped"])
     else:
-        bot.send(chat_id, REPLIES["unknown"])
+        pr = MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()
+        if pr:   # a linked member writing back (often answering an absence message): pass it to the course team
+            from .absence import note_reply
+            bot.send(chat_id, note_reply(pr, text))
+        else:
+            bot.send(chat_id, REPLIES["unknown"])
     return jsonify(ok=True)

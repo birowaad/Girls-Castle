@@ -67,6 +67,8 @@ class Config:
     TELEGRAM_BOT_USERNAME = (os.environ.get("TELEGRAM_BOT_USERNAME") or "").lstrip("@")
     SITE_URL = os.environ.get("SITE_URL")  # e.g. https://girls-castle.onrender.com (Render sets RENDER_EXTERNAL_URL)
     REMINDERS_ENABLED = os.environ.get("REMINDERS_ENABLED", "1") == "1"
+    # warm Telegram messages to course students after 2, 3, 7 and 14 days away (see app/telegram/absence.py)
+    ABSENCE_NUDGES = os.environ.get("ABSENCE_NUDGES", "1") == "1"
     VOICE_PROVIDER = os.environ.get("VOICE_PROVIDER", "builtin")
     VOICE_MAX_PEERS = int(os.environ.get("VOICE_MAX_PEERS", 8))  # direct (peer-to-peer) mode
     # Media server (Cloudflare Realtime SFU). When set, every room uses it: each member sends her voice once,

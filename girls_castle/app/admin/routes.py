@@ -179,6 +179,21 @@ def batches():
     return render_template("admin/batches.html", batches=_visible_batches())
 
 
+@bp.route("/follow-up")
+@role_required(*ALL_STAFF)
+def follow_up():
+    """Absence follow-up: every student of a running batch, coloured by days away, with her Telegram."""
+    from ..telegram import absence, bot
+    batch_id = request.args.get("batch", type=int)
+    batches = [b for b in _visible_batches() if b.status in ("open", "running")]
+    shown = [b for b in batches if b.id == batch_id] if batch_id else batches
+    rows = absence.follow_up_rows(shown)
+    counts = {lv: sum(1 for r in rows if r["level"] == lv) for lv in ("ok", "watch", "worry", "alert")}
+    return render_template("admin/follow_up.html", rows=rows, batches=batches, batch_id=batch_id, counts=counts,
+                           unlinked=sum(1 for r in rows if not r["linked"]), bot_on=bot.enabled(),
+                           steps=absence.STEPS)
+
+
 @bp.route("/batches/new", methods=["GET", "POST"])
 @bp.route("/batches/<int:batch_id>/edit", methods=["GET", "POST"])
 @role_required(*STAFF)
