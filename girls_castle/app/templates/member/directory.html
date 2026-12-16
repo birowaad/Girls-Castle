@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import member_title with context %}
 {% from "partials/icons.html" import avatar, icon with context %}
 {% block title %}{{ t('nav.members') }}{% endblock %}
 {% block content %}
@@ -36,6 +37,7 @@
     <article class="person-card">
       <a class="person-top" href="{{ url_for('member.person', user_id=p.id) }}">{{ avatar(p.full_name, 72, p) }}
         <strong>{{ p.full_name }}</strong>
+        {{ member_title(p) }}
         <span class="muted">{{ t('level.' ~ (p.profile.english_level or 'A1-A2')) }}{% if p.profile.country %} · {{ t('country.' ~ p.profile.country) }}{% endif %}</span>
         {% if p.has_role('trainer') %}<span class="chip chip-gold">{{ t('friends.trainer') }}</span>{% endif %}
       </a>

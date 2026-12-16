@@ -19,6 +19,7 @@
     {{ field(form.adult) }}
     {{ field(form.woman) }}
     {{ field(form.guidelines) }}
+      {{ field(form.a11y_mode) }}<p class="muted" style="margin-top:-6px">{{ t('a11y.mode_help') }}</p>
     <p class="muted"><a href="{{ url_for('main.guidelines') }}" target="_blank" rel="noopener">{{ t('nav.guidelines') }}</a></p>
     <button class="btn btn-primary" type="submit">{{ t('auth.create_account') }}</button>
   </form>

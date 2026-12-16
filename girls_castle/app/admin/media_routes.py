@@ -277,6 +277,20 @@ def lesson_file_action(file_id, action):
     return redirect(url_for("admin.content", program_id=program.id, edit=ls.id) + "#lesson-files")
 
 
+@bp.route("/lesson-files/<int:file_id>/text", methods=["POST"])
+@role_required(*ALL_STAFF)
+def lesson_file_text(file_id):
+    """Trainers edit the readable text of a file: the PDF's text, a transcript of a voice note or video,
+    or a description of a picture. Members (and screen readers) see it on the lesson page."""
+    _confirm()
+    lf = db.get_or_404(LessonFile, file_id)
+    ls = _lesson_for_staff(lf.lesson_id)
+    lf.text = (request.form.get("text") or "").strip()[:200_000] or None
+    db.session.commit()
+    flash(t("flash.saved"), "success")
+    return redirect(url_for("admin.content", program_id=ls.module.program.id, edit=ls.id) + "#lesson-files")
+
+
 # ---------------------------------------------------------------- Telegram importer
 @bp.route("/programs/<int:program_id>/telegram", methods=["POST"])
 @role_required(*ALL_STAFF)

@@ -65,6 +65,19 @@ def _fallback(challenge_q, history, text):
     return reply, (tips[0] if tips else "")
 
 
+def call_claude(system, messages, key, max_tokens=1024):
+    """One Messages API call; returns the reply text. Shared by the speaking coach and the companion.
+    Haiku 5.5 thinks before answering and that thinking counts towards max_tokens, so leave room for it;
+    effort "low" keeps these short chat replies quick and cheap."""
+    body = json.dumps({"model": current_app.config["COACH_MODEL"], "max_tokens": max_tokens,
+                       "output_config": {"effort": "low"}, "system": system, "messages": messages}).encode()
+    req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST", headers={
+        "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        data = json.loads(resp.read().decode())
+    return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
+
+
 def reply(level, challenge_en, challenge_q, history, text):
     """Return (reply, tip, used_ai)."""
     key = current_app.config.get("ANTHROPIC_API_KEY")
@@ -84,14 +97,8 @@ def reply(level, challenge_en, challenge_q, history, text):
         msgs.append({"role": "user", "content": text})
     if msgs[0]["role"] != "user":
         msgs.insert(0, {"role": "user", "content": "(starting the challenge)"})
-    body = json.dumps({"model": current_app.config["COACH_MODEL"], "max_tokens": 300,
-                       "system": SYSTEM.format(level=level, challenge=challenge_en), "messages": msgs}).encode()
-    req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST", headers={
-        "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            data = json.loads(resp.read().decode())
-        raw = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
+        raw = call_claude(SYSTEM.format(level=level, challenge=challenge_en), msgs, key)
         m = re.search(r"\{.*\}", raw, re.S)
         parsed = json.loads(m.group(0)) if m else {"reply": raw, "tip": ""}
         return str(parsed.get("reply", ""))[:800] or "Could you tell me more?", str(parsed.get("tip", ""))[:300], True

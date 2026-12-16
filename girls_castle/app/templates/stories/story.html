@@ -27,7 +27,6 @@
     {% if more %}<span class="muted">{{ t('stories.more') }}: {% for m in more %}<a href="{{ url_for('main.story', story_id=m.id) }}" dir="ltr">{{ m.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}
   </div>
 </div></section>
-<script src="{{ url_for('static', filename='js/female-voice.js', v=asset_v) }}"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var b = document.querySelector("[data-listen]"); if (!b || !window.speechSynthesis) { if (b) b.hidden = true; return; }
