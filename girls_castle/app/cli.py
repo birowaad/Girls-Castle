@@ -146,6 +146,13 @@ def register_cli(app):
         with app.test_request_context(base_url=bot.site_url() or "http://localhost"):
             click.echo(f"Reminders sent: {run_due_reminders()}")
 
+    @app.cli.command("events-generate")
+    @click.option("--days", default=7, show_default=True)
+    def events_generate(days):
+        """Create the coming days' events from the active event templates (safe to re-run)."""
+        from .events.generate import generate
+        click.echo(f"Created {generate(days)} events.")
+
     @app.cli.command("telegram-webhook")
     def telegram_webhook():
         """Register the bot webhook with Telegram (also done automatically by the web workers)."""

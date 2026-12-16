@@ -62,7 +62,7 @@
         <div class="ne-info">
           <p class="ne-meta">{{ t('events.kind.' ~ ev.kind) }} · {{ t('level.' ~ ev.level) if ev.level else t('home2.any_level') }}</p>
           <h3 dir="auto"><a href="{{ url_for('events.detail', event_id=ev.id) }}">{{ ev.title }}</a></h3>
-          <p class="ne-date">{{ fdate(ev.starts_at, True) }} · {{ ev.duration_minutes }} {{ t('home2.minutes') }}</p>
+          <p class="ne-date">{{ fdate(ev_local(ev.starts_at), True) }} · {{ ev.duration_minutes }} {{ t('home2.minutes') }}</p>
         </div>
         <div class="ne-actions">
           <p class="ne-count" data-countdown="{{ ev.starts_at.isoformat() }}Z" data-dur="{{ ev.duration_minutes or 45 }}"
@@ -193,7 +193,7 @@
           <a class="btn btn-primary" href="{{ url_for('placement.test') }}">{{ icon('mic') }} {{ t('placement.start') }}</a>
         {% endif %}
         <h2 style="margin-top:18px">{{ t('events.my_events') }}</h2>
-        <ul class="list">{% for ev in my_events %}<li class="row"><a href="{{ url_for('events.detail', event_id=ev.id) }}">{{ ev.title }}</a><span class="chip chip-gold">{{ fdate(ev.starts_at, True) }}</span></li>{% else %}<li class="muted">{{ t('events.none_mine') }} <a href="{{ url_for('events.index') }}">{{ t('nav.events') }}</a></li>{% endfor %}</ul>
+        <ul class="list">{% for ev in my_events %}<li class="row"><a href="{{ url_for('events.detail', event_id=ev.id) }}">{{ ev.title }}</a><span class="chip chip-gold">{{ fdate(ev_local(ev.starts_at), True) }}</span></li>{% else %}<li class="muted">{{ t('events.none_mine') }} <a href="{{ url_for('events.index') }}">{{ t('nav.events') }}</a></li>{% endfor %}</ul>
       </div>
     </div>
 

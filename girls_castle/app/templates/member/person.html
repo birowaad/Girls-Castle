@@ -169,7 +169,7 @@
         {% if mutual %}<ul class="people-mini" style="margin-top:10px">{% for m in mutual %}<li><a class="who" href="{{ url_for('member.person', user_id=m.id) }}">{{ avatar(m.full_name, 36, m) }} {{ m.full_name }}</a></li>{% endfor %}</ul>
         {% else %}<p class="muted">{{ t('friends.no_mutual') }}</p>{% endif %}
         {% if together %}<h3 style="margin-top:16px">{{ t('friends.her_events') }}</h3>
-        <ul class="list">{% for ev in together %}<li><a href="{{ url_for('events.detail', event_id=ev.id) }}" dir="auto">{{ ev.title }}</a> <small class="muted">· {{ fdate(ev.starts_at, True) }}</small></li>{% endfor %}</ul>{% endif %}
+        <ul class="list">{% for ev in together %}<li><a href="{{ url_for('events.detail', event_id=ev.id) }}" dir="auto">{{ ev.title }}</a> <small class="muted">· {{ fdate(ev_local(ev.starts_at), True) }}</small></li>{% endfor %}</ul>{% endif %}
       </section>
       {% endif %}
     </div>
