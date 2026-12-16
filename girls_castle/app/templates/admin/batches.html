@@ -8,7 +8,7 @@
     <thead><tr><th>{{ t('admin.program') }}</th><th>{{ t('admin.batch_name') }}</th><th>{{ t('admin.start_date') }}</th><th>{{ t('admin.instructor') }}</th><th>{{ t('programs.seats') }}</th><th>{{ t('admin.status') }}</th></tr></thead>
     <tbody>{% for b in batches %}
       <tr><td>{{ tr(b.program, 'name') }}</td><td><a href="{{ url_for('admin.batch_detail', batch_id=b.id) }}">{{ b.name }}</a></td><td>{{ fdate(b.start_date) }}</td>
-      <td>{{ b.instructor.display_name if b.instructor else '—' }}</td><td>{{ b.active_count() }}/{{ b.capacity }}</td><td>{{ t('status.' ~ b.status) }}</td></tr>
+      <td>{{ b.instructor.display_name if b.instructor else '—' }}</td><td>{{ t('admin.seats_taken', taken=b.taken_count(), cap=b.capacity) }}{% if b.reserved_seats %}<div class="muted" style="font-size:.85rem">{{ t('admin.seats_offline', n=b.reserved_seats) }}</div>{% endif %}</td><td>{{ t('status.' ~ b.status) }}</td></tr>
     {% else %}<tr><td colspan="6" class="muted">{{ t('admin.no_batches') }}</td></tr>{% endfor %}</tbody></table></div>
 </div></section>
 {% endblock %}

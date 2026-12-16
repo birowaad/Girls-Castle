@@ -632,7 +632,7 @@
   "programs.objectives": "Learning objectives",
   "programs.open_batches": "{n} batch(es) open",
   "programs.seats": "Seats",
-  "programs.seats_left": "{n} of {cap} left",
+  "programs.seats_left": "{n} of {cap} seats left",
   "programs.title": "Programs & learning paths",
   "programs.weeks": "{n} weeks",
   "programs.withdraw": "Withdraw",
@@ -1555,5 +1555,18 @@
   "honor.show_help": "When you achieve something special, your name shows to other members so they can congratulate you. Your detailed practice time stays private.",
   "honor.shown": "Your name now shows on the wall of honour.",
   "honor.hidden_msg": "Your name is hidden from the wall of honour and the ranking.",
-  "notif.cheer": "{name} congratulated you on your achievement 👏"
+  "notif.cheer": "{name} congratulated you on your achievement 👏",
+  "admin.remaining_seats": "Seats left right now",
+  "admin.remaining_seats_help": "Type how many seats are still free now (e.g. capacity 14, 5 left). The difference is saved as seats reserved outside the platform, and the count drops automatically with every enrolment on the platform. Leave empty if there are no outside bookings.",
+  "admin.seats_taken": "{taken}/{cap} taken",
+  "admin.seats_offline": "{n} booked outside the platform",
+  "admin.contact_url": "Trainer contact link",
+  "admin.contact_url_help": "Telegram or WhatsApp link for questions about content, payment and payment confirmation. Empty = the default link t.me/Ibtihaaalll.",
+  "v.remaining_too_many": "Seats left can't be more than capacity minus members enrolled on the platform.",
+  "programs.few_left": "Last seats! Enrol soon",
+  "programs.next_batch_seats": "{batch}: {n} of {cap} seats left",
+  "programs.next_batch_full": "{batch}: full",
+  "programs.contact_trainer": "Message the trainer on Telegram",
+  "programs.questions": "Questions?",
+  "programs.contact_help": "To ask about the course content, how to pay or to confirm your payment, message the trainer directly."
 }

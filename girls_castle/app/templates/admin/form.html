@@ -10,9 +10,9 @@
     {% for f in form if f.type not in ('CSRFTokenField', 'HiddenField', 'SubmitField') %}
       {% if f.type == 'DateField' %}{{ field(f, type='date') }}
       {% elif f.type == 'DateTimeLocalField' %}{{ field(f, type='datetime-local') }}
-      {% elif f.type == 'IntegerField' %}{{ field(f, type='number') }}
+      {% elif f.type == 'IntegerField' %}{{ field(f, type='number', help=t(f.description) if f.description else None) }}
       {% elif f.type == 'FileField' %}{{ field(f, type='file') }}
-      {% else %}{{ field(f) }}{% endif %}
+      {% else %}{{ field(f, help=t(f.description) if f.description else None) }}{% endif %}
     {% endfor %}
     <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
   </form>

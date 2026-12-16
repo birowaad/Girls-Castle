@@ -101,6 +101,8 @@ class Config:
     COACH_DAILY_LIMIT = int(os.environ.get("COACH_DAILY_LIMIT", 40))  # member messages per day
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
+    # default "contact the trainer" link on course pages (questions about content, payment, payment confirmation)
+    TRAINER_CONTACT_URL = os.environ.get("TRAINER_CONTACT_URL", "https://t.me/Ibtihaaalll")
     CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL")  # shown in the footer, privacy policy and terms
     MAIL_SERVER = os.environ.get("MAIL_SERVER")
     MAIL_PORT = int(os.environ.get("MAIL_PORT", 587))

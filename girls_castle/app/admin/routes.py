@@ -185,6 +185,7 @@ def batches():
 def batch_form(batch_id=None):
     batch = db.get_or_404(Batch, batch_id) if batch_id else Batch()
     form = BatchForm(obj=batch)
+    form._enrolled = batch.active_count() if batch_id else 0
     _batch_choices(form)
     if request.method == "GET" and request.args.get("program"):
         form.program_id.data = request.args.get("program", type=int)
