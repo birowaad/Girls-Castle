@@ -118,4 +118,4 @@ def test_next_event_card_and_calendar(app, data):
 def test_search(app, data):
     a = Fresh(app.test_client()); login(a, "member@t.dev")
     assert "Mona Member" in a.get("/search?q=Mona&in=members").get_data(as_text=True)
-    assert a.get("/search?q=plant&in=stories").status_code == 200
+    assert a.get("/search?q=plant&in=books").status_code == 200

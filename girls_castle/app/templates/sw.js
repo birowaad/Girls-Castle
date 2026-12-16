@@ -1,13 +1,13 @@
 // Girls' Castle service worker — keeps the site light on slow or unstable connections.
 // Static files: served from the phone's cache. Pages: always fetched fresh when online;
-// stories, the guide and a few public pages are also saved so they open without internet.
+// the Book Club (short reads included), the guide and a few public pages are also saved so they open without internet.
 const V = "gc-{{ v }}";
 const STATIC = V + "-static", PAGES = V + "-pages";
 const PRECACHE = ["/static/offline.html", "/static/css/fonts.css", "/static/css/fonts.css?v={{ v }}",
   "/static/css/castle.css?v={{ v }}", "/static/js/app.js?v={{ v }}", "/static/icons/icon-192.png",
   "/static/fonts/tajawal-arabic-400-normal.woff2", "/static/fonts/tajawal-arabic-700-normal.woff2",
   "/static/fonts/tajawal-latin-400-normal.woff2"];
-const SAVE_PAGES = [/^\/$/, /^\/how-it-works$/, /^\/stories$/, /^\/stories\/\d+$/, /^\/start$/, /^\/membership$/];
+const SAVE_PAGES = [/^\/$/, /^\/how-it-works$/, /^\/book-club\/$/, /^\/book-club\/\d+$/, /^\/start$/, /^\/membership$/];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

@@ -44,7 +44,7 @@
           <li><a href="{{ url_for('programs.index') }}" {% if ep.startswith('programs.') %}aria-current="page"{% endif %}>{{ t('nav.programs') }}</a></li>
           <li><a href="{{ url_for('community.index') }}" {% if ep.startswith('community.') %}aria-current="page"{% endif %}>{{ t('nav.community') }}</a></li>
           <li><a href="{{ url_for('events.index') }}" {% if ep.startswith('events.') %}aria-current="page"{% endif %}>{{ t('nav.events') }}</a></li>
-          <li><a href="{{ url_for('main.stories') }}" {% if ep in ('main.stories', 'main.story') %}aria-current="page"{% endif %}>{{ t('nav.stories') }}</a></li>
+          <li><a href="{{ url_for('bookclub.index') }}" {% if ep.startswith('bookclub.') %}aria-current="page"{% endif %}>{{ t('nav.bookclub') }}</a></li>
           {% if current_user.is_authenticated %}
           <li><a href="{{ url_for('member.dashboard') }}" {% if ep.startswith('member.') %}aria-current="page"{% endif %}>{{ t('nav.my_castle') }}</a></li>
           <li><a href="{{ url_for('coach.page') }}" {% if ep.startswith('coach.') %}aria-current="page"{% endif %}>{{ t('nav.coach') }}</a></li>
