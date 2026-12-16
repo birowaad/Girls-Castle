@@ -304,6 +304,9 @@ def profile():
         p.open_to_partners = bool(form.open_to_partners.data)
         p.weekly_goal_minutes = form.weekly_goal_minutes.data or 60
         p.a11y_mode = bool(form.a11y_mode.data)
+        db.session.flush()
+        from ..services import check_achievements
+        check_achievements(user)        # e.g. the "distinguished profile" badge once everything is filled in
         db.session.commit()
         session["lang"] = user.preferred_language
         flash(t("flash.saved"), "success")

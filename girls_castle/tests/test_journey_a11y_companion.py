@@ -30,8 +30,8 @@ def test_voice_time_counts_only_with_others_and_short_gaps(app, data):
     # with a second member: the 10 seconds since the last heartbeat count
     b.post(f"/practice/room/{room.id}/voice/join")
     row = db.session.get(VoiceSession, row.id); row.last_beat = utcnow() - timedelta(seconds=10); db.session.commit()
-    a.get(f"/practice/room/{room.id}/voice/poll?sid={ja['sid']}")
-    assert 9 <= db.session.get(VoiceSession, row.id).seconds <= 11
+    talk = a.get(f"/practice/room/{room.id}/voice/poll?sid={ja['sid']}").get_json()["talk_seconds"]
+    assert 9 <= db.session.get(VoiceSession, row.id).seconds <= 11 and talk == db.session.get(VoiceSession, row.id).seconds
     # a long silence (closed or sleeping tab) does not count
     row = db.session.get(VoiceSession, row.id); before = row.seconds
     row.last_beat = utcnow() - timedelta(minutes=10); db.session.commit()
@@ -46,7 +46,7 @@ def test_long_muted_idle_tab_stops_counting(app, data):
     ja = a.post(f"/practice/room/{room.id}/voice/join").get_json()
     b.post(f"/practice/room/{room.id}/voice/join")
     row = VoiceSession.query.filter_by(sid=ja["sid"]).one()
-    row.muted_since = utcnow() - timedelta(minutes=20); row.last_beat = utcnow() - timedelta(seconds=10); db.session.commit()
+    row.muted_since = utcnow() - timedelta(minutes=40); row.last_beat = utcnow() - timedelta(seconds=10); db.session.commit()
     a.get(f"/practice/room/{room.id}/voice/poll?sid={ja['sid']}&muted=1")
     assert db.session.get(VoiceSession, row.id).seconds == 0
     # unmuting counts again
@@ -206,3 +206,22 @@ def test_companion_page_and_form_work_without_js(app, client, data):
     r = client.post("/companion/ask", data={"text": "where are the courses"})
     assert r.status_code == 200 and "/programs/" in r.get_data(as_text=True)
     assert "cmp-launch" in client.get("/").get_data(as_text=True)
+
+
+def test_complete_profile_badge_and_distinguished_look(app, client, data):
+    from app.models import PlacementAttempt
+    login(client, "member@t.dev")
+    html = client.get(f"/my-castle/members/{data['member']}?lang=en").get_data(as_text=True)
+    assert "pf-missing" in html and "pf-distinguished" not in html
+    u = db.session.get(User, data["member"])
+    u.profile.avatar, u.profile.telegram_username = "preset:1", "sara_c"
+    db.session.add(PlacementAttempt(user_id=u.id, suggested_level="B1-B2", details="{}", audio_files=""))
+    db.session.commit()
+    client.post("/auth/profile", data={"full_name": "Sara Member", "country": "sudan", "preferred_language": "en",
+                                       "occupation": "Nurse", "city": "Khartoum", "bio": "I love reading.",
+                                       "goals": ["career"], "telegram_username": "sara_c", "weekly_goal_minutes": 60})
+    assert "complete_profile" in _codes(u.id)
+    client.post("/auth/logout")
+    login(client, "member2@t.dev")
+    other = client.get(f"/my-castle/members/{u.id}").get_data(as_text=True)
+    assert "pf-distinguished" in other and "pf-missing" not in other

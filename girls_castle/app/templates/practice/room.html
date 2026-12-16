@@ -28,7 +28,8 @@
           'replaced': t('voice.replaced'), 'closed': t('voice.closed'), 'unsupported': t('voice.unsupported'), 'mic_ask': t('voice.mic_ask'),
           'joining': t('voice.joining'), 'full': t('voice.full', n=voice_max), 'error': t('voice.error'), 'mic_denied': t('voice.mic_denied'),
           'no_mic': t('voice.no_mic'), 'left': t('voice.left'), 'mute': t('voice.mute'), 'unmute': t('voice.unmute'),
-          'peer_joined': t('voice.peer_joined'), 'peer_left': t('voice.peer_left'), 'you_muted': t('voice.you_muted'), 'you_unmuted': t('voice.you_unmuted') } %}
+          'peer_joined': t('voice.peer_joined'), 'peer_left': t('voice.peer_left'), 'you_muted': t('voice.you_muted'), 'you_unmuted': t('voice.you_unmuted'),
+          'talk_time': t('voice.talk_time'), 'talk_wait': t('voice.talk_wait') } %}
         <div data-voicebox data-base="{{ url_for('practice.room', room_id=room.id) }}/voice" data-labels='{{ vl|tojson }}'>
           <div class="row"><h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2>
             <div class="chips">
@@ -37,6 +38,7 @@
               <button class="btn btn-ruby btn-sm" type="button" data-v-leave hidden>{{ t('voice.leave') }}</button>
             </div></div>
           <p class="muted" data-v-status role="status" style="margin:8px 0 0">{{ t('voice.note') }}</p>
+          <p class="v-talk" data-v-time hidden></p>
           <div class="v-meter" data-v-meter hidden aria-hidden="true"><span></span></div>
           <button class="btn btn-outline btn-sm" type="button" data-v-sound hidden style="margin-top:8px">{{ t('voice.tap_sound') }}</button>
           <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>

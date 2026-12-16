@@ -10,7 +10,7 @@
   var btnJoin = box.querySelector("[data-v-join]"), btnMute = box.querySelector("[data-v-mute]"),
       btnLeave = box.querySelector("[data-v-leave]"), btnSound = box.querySelector("[data-v-sound]"),
       status = box.querySelector("[data-v-status]"), list = box.querySelector("[data-v-list]"),
-      meter = box.querySelector("[data-v-meter] span");
+      meter = box.querySelector("[data-v-meter] span"), timeBox = box.querySelector("[data-v-time]");
 
   var me = null, sid = null, ice = [], bitrate = 24000, stream = null, muted = false, active = false;
   var peers = {};           // user id -> {pc, sid, name, muted, audio, polite, queue, candOut, timer, state}
@@ -174,6 +174,7 @@
       .then(function (d) {
         if (!d) return;
         if (failures) { failures = 0; }
+        showTalk(d.talk_seconds || 0, d.peers.length);
         if (mode === "sfu") { sfuSync(d.peers); render(); return; }
         var seen = {};
         d.peers.forEach(function (info) {
@@ -188,6 +189,15 @@
       })
       .catch(function () { failures++; say(L.reconnecting, true); })
       .then(schedule);
+  }
+
+  // Her practice time in this call (counted on the server while someone else is here; added to her profile).
+  function showTalk(sec, others) {
+    if (!timeBox) return;
+    var m = Math.floor(sec / 60), h = Math.floor(m / 60);
+    var txt = (h ? h + ":" + ("0" + (m % 60)).slice(-2) : m + ":" + ("0" + (sec % 60)).slice(-2));
+    timeBox.textContent = others ? L.talk_time.replace("{time}", txt) : L.talk_wait;
+    timeBox.hidden = false;
   }
 
   function startMeter() {
@@ -243,6 +253,7 @@
     stopTracks(); clearInterval(meterTimer); if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
     btnJoin.hidden = false; btnJoin.disabled = false; btnMute.hidden = true; btnLeave.hidden = true; btnSound.hidden = true;
     box.querySelector("[data-v-meter]").hidden = true;
+    if (timeBox) timeBox.hidden = true;
     muted = false; btnMute.textContent = L.mute; list.innerHTML = ""; sid = null;
     say(message || L.left);
   }
