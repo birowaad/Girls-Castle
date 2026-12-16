@@ -62,6 +62,20 @@ def guidelines():
     return render_template("guidelines.html")
 
 
+LEGAL_UPDATED = "2026-12-16"  # change when the privacy policy or terms change
+
+
+@bp.route("/privacy")
+def privacy():
+    """Public privacy policy (also the URL given to Google for Sign in with Google)."""
+    return render_template("legal/privacy.html", updated=LEGAL_UPDATED)
+
+
+@bp.route("/terms")
+def terms():
+    return render_template("legal/terms.html", updated=LEGAL_UPDATED)
+
+
 TELEGRAM_CHANNEL = "https://t.me/+dRCjMq1wELA4YmNk"
 # One membership with every feature; the only difference is how long you pay for.
 PLAN_FEATURES = ["plan.f.sessions", "plan.f.coach", "plan.f.resources", "plan.f.events", "plan.f.community",
@@ -76,6 +90,33 @@ for _p in PLANS:
     _p["save"] = round(100 - _p["price"] / (PLANS[0]["price"] * _p["months"]) * 100)
 
 
+def a11y_on():
+    """Accessibility mode: her profile setting when signed in, otherwise a cookie on this device."""
+    if current_user.is_authenticated and current_user.profile is not None:
+        return bool(current_user.profile.a11y_mode)
+    return request.cookies.get("gc_a11y") == "1"
+
+
+@bp.route("/a11y", methods=["POST"])
+@limiter.limit("30 per minute")
+def toggle_a11y():
+    """Turn accessibility mode on or off (button in the header). Kept in her profile and on this device."""
+    from ..forms import ConfirmForm
+    from flask import abort
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    on = request.form.get("on", "1" if not a11y_on() else "0") == "1"
+    if current_user.is_authenticated and current_user.profile is not None:
+        current_user.profile.a11y_mode = on
+        db.session.commit()
+    target = request.referrer or url_for("main.home")
+    if not target.startswith(request.host_url):
+        target = url_for("main.home")
+    resp = make_response(redirect(target))
+    resp.set_cookie("gc_a11y", "1" if on else "0", max_age=60 * 60 * 24 * 365, samesite="Lax", httponly=True)
+    return resp
+
+
 @bp.app_context_processor
 def membership_helpers():
     info = None
@@ -84,8 +125,10 @@ def membership_helpers():
         info = {"kind": kind, "left": left}
     from ..avatars import PRESETS
     ctx = {"acc": info, "telegram_channel": TELEGRAM_CHANNEL, "asset_v": current_app.config["ASSET_VERSION"],
+           "contact_email": current_app.config.get("CONTACT_EMAIL"),
            "avatar_presets": PRESETS, "shell": None, "year": max(2026, __import__("datetime").date.today().year),
            "tg_enabled": bool(current_app.config.get("TELEGRAM_BOT_TOKEN") and current_app.config.get("TELEGRAM_BOT_USERNAME"))}
+    ctx["a11y"] = a11y_on()
     ctx["founding_offer"] = False
     if current_user.is_authenticated and request.endpoint not in (None, "static", "main.service_worker"):
         from ..founding import is_open, eligible

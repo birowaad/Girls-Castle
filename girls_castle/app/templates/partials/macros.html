@@ -74,3 +74,12 @@
 </script>
 {% endif %}
 {% endmacro %}
+
+{# Member title shown under her name: the gold «Founder» honour (kept for good) next to her rank, e.g. «مؤسِّسة · صوت القلعة». #}
+{% macro member_title(u, cls='') %}{% set is_m = u.profile and u.has_role('member') %}{% if is_m or u.is_founding %}<span class="m-title {{ cls }}">{% if u.is_founding %}<span class="m-founder">{{ t('rank.founder') }}</span>{% if is_m %}<span class="m-sep" aria-hidden="true"> · </span>{% endif %}{% endif %}{% if is_m %}<span class="m-rank m-rank-{{ u.profile.rank or 'newcomer' }}">{{ t('rank.' ~ (u.profile.rank or 'newcomer')) }}</span>{% endif %}</span>{% endif %}{% endmacro %}
+
+{# Accessible progress bar with a visible label. #}
+{% macro meter(pct, label, text=None) %}<div class="gc-meter"><div class="gc-meter-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}" aria-label="{{ label }}"><span style="width:{{ pct }}%"></span></div>{% if text %}<small>{{ text }}</small>{% endif %}</div>{% endmacro %}
+
+{# Read-aloud button with the female voice (a11y.js + female-voice.js). target = CSS selector of the text. #}
+{% macro read_aloud(target) %}<button class="btn btn-outline btn-sm read-aloud" type="button" data-read-aloud="{{ target }}" aria-pressed="false" data-label="{{ t('a11y.read_aloud') }}" data-stop="{{ t('a11y.stop_reading') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg> <span data-ra-label>{{ t('a11y.read_aloud') }}</span></button>{% endmacro %}

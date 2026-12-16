@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import avatar, icon with context %}
 {% from "partials/badges.html" import badge with context %}
+{% from "partials/macros.html" import member_title, meter with context %}
 {% block title %}{{ u.full_name }}{% endblock %}
 {% block content %}
 <style>
@@ -62,6 +63,7 @@
       </div>
       {{ avatar(u.full_name, 116, u) }}
       <h1>{{ u.full_name }}</h1>
+      {{ member_title(u, 'm-title-lg') }}
       <p class="pf-tag">{% if u.has_role('trainer') %}{{ t('friends.trainer') }}{% else %}{{ t('profile.member_since', date=fdate(u.created_at)) }}{% endif %}</p>
       {% if state == 'self' %}
       <div class="pf-meter" role="img" aria-label="{{ t('profile.complete') }} {{ d.complete }}%"><span style="width:{{ d.complete }}%"></span><b>{{ d.complete }}%</b></div>
@@ -71,7 +73,7 @@
       {% endif %}
       <ul class="pf-info">
         {% if u.profile.occupation %}<li>{{ icon('book') }}<span dir="auto">{{ u.profile.occupation }}</span></li>{% endif %}
-        {% if u.profile.city or u.profile.country %}<li>{{ icon('home') }}<span dir="auto">{{ u.profile.city ~ (', ' if u.profile.city and u.profile.country else '') }}{{ t('country.' ~ u.profile.country) if u.profile.country else '' }}</span></li>{% endif %}
+        {% if u.profile.city or u.profile.country %}<li>{{ icon('home') }}<span dir="auto">{{ (u.profile.city or '') ~ (', ' if u.profile.city and u.profile.country else '') }}{{ t('country.' ~ u.profile.country) if u.profile.country else '' }}</span></li>{% endif %}
         <li>{{ icon('calendar') }}<span>{{ t('friends.since', date=fdate(u.created_at)) }}</span></li>
         {% if u.profile.open_to_partners %}<li class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span>{{ t('profile.open_partners') }}</span></li>{% endif %}
         <li>{{ icon('star') }}<span>{{ t('level.' ~ (u.profile.english_level or 'A1-A2')) }}</span></li>
@@ -106,19 +108,22 @@
             <li><i style="background:var(--burgundy)"></i>{{ t('profile.course_sessions') }} · {{ n_s }}</li>
             <li><i style="background:var(--gold)"></i>{{ t('profile.member_events') }} · {{ n_e }}</li>
           </ul>
-          <div class="pf-time">
+          {% if private %}<div class="pf-time">
             <p>{{ t('profile.participation') }}</p>
             <div class="pf-boxes">
               <div><strong style="background:#c8742a">{{ '%02d' % (d.minutes // 60) }}</strong><small>{{ t('profile.hours') }}</small></div>
               <div><strong style="background:var(--burgundy)">{{ '%02d' % (d.minutes % 60) }}</strong><small>{{ t('profile.minutes') }}</small></div>
             </div>
-          </div>
+          </div>{% endif %}
         </div>
         <div data-panel="all"><ul class="pf-list">{% for x in (d.sessions + d.events)|sort(attribute='starts_at', reverse=True) %}{% if loop.index <= 6 %}<li><span dir="auto">{{ x.title }}</span><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% endif %}{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
         <div data-panel="attended" hidden><ul class="pf-list">{% for x in d.sessions[:6] %}<li><span dir="auto">{{ x.title }}</span><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
         <div data-panel="hosted" hidden><ul class="pf-list">{% for x in d.hosted[:6] %}<li><a href="{{ url_for('events.detail', event_id=x.id) }}" dir="auto">{{ x.title }}</a><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
         <div data-panel="posts" hidden><ul class="pf-list">{% for x in d.posts[:6] %}<li><span dir="auto">{{ (x.body or '')|truncate(70) }}</span><small class="muted">{{ fdate(x.created_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
       </section>
+
+      {# ---------------- practice time, goal and title (private: only she and her trainers see it) ---------------- #}
+      {% if d.time %}{% include "member/_journey.html" %}{% endif %}
 
       {# ---------------- achievements ---------------- #}
       <section class="pf-card">

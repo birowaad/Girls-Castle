@@ -1,0 +1,28 @@
+{# The companion's chat panel: used in the pop-up on every page and on the full /companion/ page. #}
+{% set cl = {'you': t('companion.you'), 'thinking': t('companion.thinking', name=companion_name), 'error': t('companion.error'),
+             'listen': t('a11y.read_aloud'), 'name': companion_name, 'replied': t('companion.replied', name=companion_name)} %}
+<section class="cmp-panel" aria-labelledby="cmp-title" data-companion data-ask="{{ url_for('companion.ask') }}" data-l='{{ cl|tojson }}'>
+  <div class="cmp-head">
+    <span class="cmp-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="24" r="23" fill="#FBE4E1" stroke="#C89858" stroke-width="2"/><path d="M14 40c1-7 5-11 10-11s9 4 10 11" fill="#800008"/><circle cx="24" cy="20" r="7" fill="#f3cdb8"/><path d="M16 21c0-7 4-11 8-11s8 4 8 11c-1-4-4-6-8-6s-7 2-8 6z" fill="#3a1418"/><path d="M19 8l2 3 3-4 3 4 2-3 1 5H18z" fill="#C89858"/></svg></span>
+    <div><h2 id="cmp-title">{{ companion_name }}</h2><p class="cmp-sub">{{ t('companion.tagline') }}</p></div>
+    {% if popup %}<button type="button" class="cmp-close" data-companion-close aria-label="{{ t('companion.close') }}">×</button>{% endif %}
+  </div>
+  <div class="cmp-log" data-cmp-log role="log" aria-live="polite" aria-relevant="additions" tabindex="0" aria-label="{{ t('companion.conversation', name=companion_name) }}">
+    <p class="cmp-msg cmp-them"><strong class="sr-only">{{ companion_name }}: </strong>{{ t('companion.hello', name=companion_name, who=(current_user.first_name if current_user.is_authenticated else t('companion.dear'))) }}</p>
+    {% if question %}<p class="cmp-msg cmp-me" dir="auto"><strong class="sr-only">{{ t('companion.you') }}: </strong>{{ question }}</p>
+    <div class="cmp-msg cmp-them" dir="auto"><strong class="sr-only">{{ companion_name }}: </strong><span style="white-space:pre-line">{{ answer }}</span>
+      {% if links %}<span class="cmp-links">{% for l in links %}<a href="{{ l.url }}">{{ l.label }}</a>{% endfor %}</span>{% endif %}</div>{% endif %}
+  </div>
+  <div class="cmp-suggest" data-cmp-suggest>
+    {% for k in ['level', 'join', 'founding', 'courses'] %}<button type="button" class="chip" data-cmp-q="{{ t('companion.q.' ~ k) }}">{{ t('companion.q.' ~ k) }}</button>{% endfor %}
+  </div>
+  <form class="cmp-form" method="post" action="{{ url_for('companion.ask') }}" data-cmp-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="cmp-q{{ '-pop' if popup else '' }}">{{ t('companion.ask_label', name=companion_name) }}</label>
+    <div class="cmp-row">
+      <textarea id="cmp-q{{ '-pop' if popup else '' }}" name="text" rows="2" maxlength="800" required dir="auto" data-cmp-input placeholder="{{ t('companion.placeholder') }}"></textarea>
+      <button class="btn btn-primary" type="submit">{{ t('companion.send') }}</button>
+    </div>
+    <p class="cmp-note muted">{{ t('companion.note') }}</p>
+  </form>
+</section>

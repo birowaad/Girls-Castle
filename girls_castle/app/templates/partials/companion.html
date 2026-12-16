@@ -1,0 +1,12 @@
+{# Companion launcher on every page (except her own page). The link works without JavaScript. #}
+{% if request.endpoint not in ('companion.page', 'companion.ask', 'main.service_worker') %}
+<aside class="cmp-aside" aria-label="{{ t('companion.launch', name=companion_name) }}">
+<a class="cmp-launch" href="{{ url_for('companion.page') }}" data-companion-toggle aria-expanded="false" aria-controls="companion">
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 18l-2 3V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2z"/><path d="M8 10h8M8 14h5"/></svg>
+  <span class="cmp-launch-text">{{ t('companion.launch', name=companion_name) }}</span>
+</a>
+<div class="cmp-pop" id="companion" role="dialog" aria-modal="false" aria-labelledby="cmp-title" hidden>
+  {% with popup=True %}{% include "partials/companion_panel.html" %}{% endwith %}
+</div>
+</aside>
+{% endif %}

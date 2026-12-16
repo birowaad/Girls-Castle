@@ -174,7 +174,7 @@
       <p class="muted">{{ t('vs.text') }}</p>
     </div>
     <div class="vs-table" role="table" aria-label="{{ t('vs.title') }}">
-      <div class="vs-row vs-head" role="row"><span role="columnheader"></span><span role="columnheader">{{ t('vs.col_tg') }}</span><span role="columnheader">Girls' Castle</span></div>
+      <div class="vs-row vs-head" role="row"><span role="columnheader"><span class="sr-only">{{ t('a11y.feature') }}</span></span><span role="columnheader">{{ t('vs.col_tg') }}</span><span role="columnheader">Girls' Castle</span></div>
       {% for k, tg_ok in [('level', false), ('speak', false), ('daily', false), ('path', false), ('stories', false), ('privacy', false), ('certificate', false), ('reminders', true), ('data', true)] %}
       <div class="vs-row" role="row">
         <span role="rowheader">{{ t('vs.' ~ k) }}</span>

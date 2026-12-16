@@ -13,6 +13,7 @@ from ..models.base import utcnow
 from ..voice.ice import ice_servers
 from ..voice import sfu
 from ..services import notify
+from ..journey import voice_open, voice_beat
 
 bp = Blueprint("practice", __name__)
 
@@ -242,6 +243,7 @@ def voice_join(room_id):
         db.session.add(me)
     me.sid, me.muted, me.last_seen = secrets.token_hex(8), False, utcnow()
     me.sfu_pub, me.sfu_sub, me.track_name = pub, sub, None
+    voice_open(current_user.id, room.id, me.sid)
     db.session.commit()
     return jsonify({"me": current_user.id, "sid": me.sid, "ice": ice_servers(), "mode": "sfu" if use_sfu else "mesh",
                     "max": cap, "bitrate": current_app.config["VOICE_BITRATE"], "peers": [_peer_json(p) for p in others]})
@@ -254,6 +256,8 @@ def voice_poll(room_id):
     me = _me(room.id, request.args.get("sid"))
     me.last_seen = utcnow()
     me.muted = request.args.get("muted") == "1"
+    peers = [p for p in _active_peers(room.id) if p.user_id != current_user.id]
+    voice_beat(current_user.id, room.id, me.sid, me.muted, bool(peers))
     after = request.args.get("after", 0, type=int)
     signals = (VoiceSignal.query.filter(VoiceSignal.room_id == room.id, VoiceSignal.to_user_id == current_user.id,
                                         VoiceSignal.to_sid == me.sid, VoiceSignal.id > after)
@@ -263,7 +267,7 @@ def voice_poll(room_id):
                              VoiceSignal.created_at < utcnow() - timedelta(minutes=2)).delete()
     db.session.commit()
     return jsonify({
-        "peers": [_peer_json(p) for p in _active_peers(room.id) if p.user_id != current_user.id],
+        "peers": [_peer_json(p) for p in peers],
         "signals": [{"id": s.id, "from": s.from_user_id, "sid": s.from_sid, "kind": s.kind, "payload": s.payload}
                     for s in signals],
     })

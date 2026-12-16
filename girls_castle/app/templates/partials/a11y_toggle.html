@@ -1,0 +1,8 @@
+{# Accessibility mode switch (larger text, high contrast, no motion, read-aloud). Works without JavaScript. #}
+<form class="a11y-toggle" method="post" action="{{ url_for('main.toggle_a11y') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="on" value="{{ '0' if a11y else '1' }}">
+  <button type="submit" class="a11y-btn" aria-pressed="{{ 'true' if a11y else 'false' }}" title="{{ t('a11y.mode_help') }}">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M5 8.5l7 1.5 7-1.5M12 10v5M9 21l3-6 3 6"/></svg>
+    <span class="a11y-word">{{ t('a11y.mode') }}</span>
+  </button>
+</form>

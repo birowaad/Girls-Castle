@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import progress with context %}
+{% from "partials/macros.html" import progress, read_aloud with context %}
 {% block title %}{{ tr(ls, 'title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="lesson"
@@ -37,6 +37,13 @@
     {% elif f.kind == 'image' %}
       <figure class="media-frame" data-protect style="margin:0"><img src="{{ url_for('courses.media', file_id=f.id) }}" alt="{{ f.original_name or tr(ls, 'title') }}" loading="lazy" draggable="false"><span class="wm" aria-hidden="true">{{ wm }}</span></figure>
     {% endif %}
+    {% if f.status == 'ready' and f.text %}
+      <details class="panel text-version" {% if a11y %}open{% endif %}>
+        <summary><h2 class="text-version-h">{{ t('media.text_version_of', name=(f.original_name or t('media.kind.' ~ f.kind))) }}</h2></summary>
+        {{ read_aloud('#ftext-' ~ f.id) }}
+        <div id="ftext-{{ f.id }}" dir="auto" class="text-version-body">{{ f.text }}</div>
+      </details>
+    {% endif %}
     {% if f.status == 'ready' and (f.kind == 'doc' or f.allow_download or (teacher and f.kind == 'pdf')) %}
       <p style="margin:6px 0 14px"><a class="btn btn-outline btn-sm" href="{{ url_for('courses.media', file_id=f.id, dl=1) }}">{{ t('media.download') }} · {{ f.original_name or t('media.kind.' ~ f.kind) }}</a></p>
     {% endif %}
@@ -44,7 +51,7 @@
     <p class="muted" style="font-size:.85rem">{{ t('media.member_note') }}</p>
   </div>
   {% endif %}
-  {% if tr(ls, 'body') %}<div class="panel" style="white-space:pre-line;margin-top:14px">{{ tr(ls, 'body') }}</div>{% endif %}
+  {% if tr(ls, 'body') %}<div class="panel" style="margin-top:14px">{{ read_aloud('#lesson-body') }}<div id="lesson-body" dir="auto" style="white-space:pre-line">{{ tr(ls, 'body') }}</div></div>{% endif %}
   {% if ls.kind == 'task' %}
   <div class="panel" style="margin-top:14px">
     <h2>{{ t('lesson.your_work') }}</h2>

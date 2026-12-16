@@ -28,6 +28,7 @@
       {{ banner_photo('arch-succ') }}
     </div>
 
+    <h2 class="sr-only">{{ t('kind.announcement') }} · {{ t('community.topics') }}</h2>
     {% for a in announcements %}
     <div class="card card-gold"><p class="eyebrow" style="margin:0">{{ t('kind.announcement') }}</p><h3 style="margin:4px 0">{{ tr(a, 'title') }}</h3><p class="muted" style="margin:0">{{ tr(a, 'prompt') }}</p></div>
     {% endfor %}

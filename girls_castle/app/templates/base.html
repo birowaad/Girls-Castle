@@ -1,6 +1,6 @@
 {% from "partials/macros.html" import post_button with context %}
 <!doctype html>
-<html lang="{{ lang }}" dir="{{ text_dir }}">
+<html lang="{{ lang }}" dir="{{ text_dir }}"{% if a11y %} class="a11y"{% endif %}>
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Dr. Abir Osman Elfakki">
@@ -18,7 +18,13 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/castle.css', v=asset_v) }}">
 </head>
 <body>
+{% set deco = {'main.home': 'blossom', 'auth.login': 'oleander', 'auth.register': 'oleander',
+               'member.dashboard': 'blossom', 'member.achievements': 'blossom',
+               'community.index': 'oleander', 'main.stories': 'rose', 'main.membership': 'rose',
+               'main.how_it_works': 'rose', 'member.founding': 'rose'}.get(request.endpoint) %}
+{% if deco %}{% set petals = request.endpoint in ('main.home', 'auth.login', 'auth.register') %}{% include "partials/bloom.html" %}{% endif %}
 <a class="skip" href="#main">{{ t('a11y.skip') }}</a>
+{% if request.endpoint not in ('companion.page', 'companion.ask') %}<a class="skip" href="#companion" data-companion-open>{{ t('companion.skip', name=companion_name) }}</a>{% endif %}
 {% if shell %}
 <div class="app">
 {% include "partials/app_side.html" %}
@@ -56,6 +62,7 @@
         <span aria-hidden="true">|</span>
         <a href="{{ url_for('main.set_language', code='ar') }}" hreflang="ar" lang="ar" {% if lang == 'ar' %}aria-current="true"{% endif %}>العربية</a>
       </div>
+      {% include "partials/a11y_toggle.html" %}
       {% if current_user.is_authenticated %}
         <a class="btn-ghost" href="{{ url_for('auth.profile') }}">{{ current_user.first_name }}</a>
         {{ post_button(url_for('auth.logout'), t('nav.logout')) }}
@@ -76,14 +83,14 @@
 </div>
 {% endif %}
 {% with messages = get_flashed_messages(with_categories=true) %}
-{% if messages %}<ul class="flashes container" role="status">{% for cat, msg in messages %}<li class="flash flash-{{ cat }}">{{ msg }}</li>{% endfor %}</ul>{% endif %}
+{% if messages %}<div role="{{ 'alert' if messages|selectattr(0, 'equalto', 'error')|list else 'status' }}"><ul class="flashes container">{% for cat, msg in messages %}<li class="flash flash-{{ cat }}">{{ msg }}</li>{% endfor %}</ul></div>{% endif %}
 {% endwith %}
 <main id="main">{% block content %}{% endblock %}</main>
 {% if shell %}
 <footer class="app-foot">
   <span class="signature" lang="en" dir="ltr"><svg width="26" height="18" viewBox="0 0 46 30" aria-hidden="true"><path d="M4 26 L8 6 L17 16 L23 3 L29 16 L38 6 L42 26 Z" fill="none" stroke="#C89858" stroke-width="2.6" stroke-linejoin="round"/></svg><span class="hand">Miss.Ibtihal</span></span>
   <span class="app-legal">{{ t('legal.tm') }} · © {{ year }} · {{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</span>
-  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
+  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a> · <a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
 </footer>
 </div>
 {% include "partials/app_tabs.html" %}
@@ -104,22 +111,30 @@
         <li><a href="{{ url_for('programs.index') }}">{{ t('nav.programs') }}</a></li>
         <li><a href="{{ url_for('community.index') }}">{{ t('nav.community') }}</a></li>
         <li><a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a></li>
+        <li><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></li>
+        <li><a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a></li>
       </ul>
     </div>
     <div>
       <h2>{{ t('footer.contact') }}</h2>
-      <p>{{ t('footer.email') }}: <a href="mailto:hello@girlscastle.example">hello@girlscastle.example</a></p>
+      {% if contact_email %}<p>{{ t('footer.email') }}: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>{% endif %}
       <p>{{ t('footer.telegram') }}: <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></p>
       <p><a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ url_for('main.start') }}">{{ t('start.title') }}</a></p>
     </div>
   </div>
-  <div class="legal-bar" role="contentinfo">
+  <div class="legal-bar">
   <p>{{ t('legal.tm') }} · © {{ year }} {{ t('legal.rights') }}</p>
   <p class="dev-credit">{{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</p>
 </div>
 </footer>
 {% endif %}
 <div class="net-banner" data-net hidden role="status" data-off="{{ t('net.offline') }}" data-on="{{ t('net.back') }}"></div>
+<div class="sr-only" id="gc-live" aria-live="polite" aria-atomic="true"></div>
+<div class="sr-only" id="gc-alert" aria-live="assertive" aria-atomic="true"></div>
+{% include "partials/companion.html" %}
 <script src="{{ url_for('static', filename='js/app.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/female-voice.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/a11y.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/companion.js', v=asset_v) }}" defer></script>
 </body>
 </html>

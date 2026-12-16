@@ -60,12 +60,12 @@
       <ol>{% for i in [1,2,3] %}<li style="margin-bottom:6px">{{ t('membership.how' ~ i) }}</li>{% endfor %}</ol>
       <p class="muted">{{ t('membership.payment_soon') }}</p>
       <p><a class="btn btn-outline" href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ icon('chat') }} {{ t('membership.channel') }}</a></p>
-      <p>{{ t('footer.email') }}: <a href="mailto:hello@girlscastle.example">hello@girlscastle.example</a></p>
+      {% if contact_email %}<p>{{ t('footer.email') }}: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>{% endif %}
     </div>
     <div class="panel">
       <h2>{{ t('membership.compare') }}</h2>
       <div class="table-wrap"><table>
-        <thead><tr><th></th><th>{{ t('membership.guest') }}</th><th>{{ t('membership.member') }}</th></tr></thead>
+        <thead><tr><th><span class="sr-only">{{ t('a11y.feature') }}</span></th><th>{{ t('membership.guest') }}</th><th>{{ t('membership.member') }}</th></tr></thead>
         <tbody>
           {% for row, guest in [('stories', true), ('thursday', true), ('placement', true), ('community_read', true), ('sessions', false), ('practice', false), ('coach', false), ('courses', false), ('resources', false), ('schedule', false)] %}
           <tr><td>{{ t('compare.' ~ row) }}</td><td>{{ '✓' if guest else '—' }}</td><td>✓</td></tr>
