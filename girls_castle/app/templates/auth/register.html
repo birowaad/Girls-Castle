@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import field, google_button with context %}
-{% from "partials/icons.html" import illus with context %}
+{% from "partials/icons.html" import photo with context %}
 {% block title %}{{ t('auth.register_title') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container split">
@@ -71,7 +71,7 @@
     </form>
   </div>
   <aside class="side card card-gold" style="align-self:flex-start">
-    {{ illus('connect', t('auth.why_join')) }}
+    <figure class="illus" style="margin:0">{{ photo('register-voice', t('auth.why_join_img'), 'card-photo') }}</figure>
     <h2 style="margin-top:16px">{{ t('auth.why_join') }}</h2>
     <ul>{% for i in [1,2,3,4] %}<li>{{ t('auth.why' ~ i) }}</li>{% endfor %}</ul>
   </aside>
