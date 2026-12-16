@@ -1422,5 +1422,12 @@
   "home.poster_alt": "Girls' Castle: your next step in English speaking",
   "promo.next_title": "Your next step in English speaking",
   "promo.next_text": "Find your level with a short test, then pick the right course: small-group speaking sessions with a trainer, in a safe women-only space.",
-  "promo.next_cta": "Find your level now"
+  "promo.next_cta": "Find your level now",
+  "human.title": "Confirm you're not a robot",
+  "human.label": "Type the numbers in the picture",
+  "human.alt": "Can't see the picture? Type the answer to this question in digits instead:",
+  "human.img_alt": "Picture of a four-digit code",
+  "human.new": "New code",
+  "human.error": "That code wasn't right. Please try the new code in the picture.",
+  "human.tick_error": "Please complete the “not a robot” check, then send again."
 }

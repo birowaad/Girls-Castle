@@ -73,6 +73,11 @@ class Config:
     # Sign in with Google (Google Cloud → APIs & Services → Credentials → OAuth client, type "Web application")
     GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
     GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET")
+    # "I'm not a robot" check on sign-up. With both Turnstile keys (Cloudflare dashboard -> Turnstile, free) it uses
+    # Cloudflare Turnstile; without them, a built-in picture code. HUMAN_CHECK=0 turns the check off.
+    HUMAN_CHECK = os.environ.get("HUMAN_CHECK", "1") == "1"
+    TURNSTILE_SITE_KEY = os.environ.get("TURNSTILE_SITE_KEY")
+    TURNSTILE_SECRET_KEY = os.environ.get("TURNSTILE_SECRET_KEY")
     SFU_APP_ID = os.environ.get("SFU_APP_ID")
     SFU_APP_SECRET = os.environ.get("SFU_APP_SECRET")
     SFU_API_BASE = os.environ.get("SFU_API_BASE", "https://rtc.live.cloudflare.com/v1")
@@ -106,4 +111,5 @@ class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
+    HUMAN_CHECK = False  # tests that need it switch it on
     SECRET_KEY = "test"
