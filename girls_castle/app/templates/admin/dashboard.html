@@ -2,8 +2,8 @@
 {% block title %}{{ t('nav.admin') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
-  <h1>{{ t('admin.title') }}</h1>
   {% include "admin/_nav.html" %}
+  <h1>{{ t('admin.title') }}</h1>
   <div class="grid" style="margin-bottom:24px">
     {% for key in ['members','active_enrollments','programs','open_batches','upcoming_sessions','posts','open_reports','attendance_marks'] %}
     <div class="card"><div class="stat">{{ stats[key] }}</div><div>{{ t('stats.' ~ key) }}</div></div>

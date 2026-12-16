@@ -1,20 +1,20 @@
-<nav class="filters no-print" aria-label="{{ t('nav.admin') }}" style="margin-bottom:22px">
-  {% set ep = request.endpoint %}
-  <a href="{{ url_for('admin.dashboard') }}" {% if ep == 'admin.dashboard' %}aria-current="true"{% endif %}>{{ t('admin.overview') }}</a>
-  <a href="{{ url_for('admin.teach') }}" {% if ep == 'admin.teach' %}aria-current="true"{% endif %}>{{ t('teach.title') }}</a>
-  {% if current_user.is_staff %}
-  <a href="{{ url_for('admin.members') }}" {% if ep.startswith('admin.member') %}aria-current="true"{% endif %}>{{ t('admin.members') }}</a>
-  <a href="{{ url_for('admin.programs') }}" {% if ep.startswith('admin.program') %}aria-current="true"{% endif %}>{{ t('admin.programs') }}</a>
-  <a href="{{ url_for('admin.instructors') }}" {% if ep == 'admin.instructors' %}aria-current="true"{% endif %}>{{ t('admin.instructors') }}</a>
-  {% endif %}
-  <a href="{{ url_for('admin.batches') }}" {% if ep.startswith('admin.batch') or ep in ('admin.session_form','admin.attendance') %}aria-current="true"{% endif %}>{{ t('admin.batches') }}</a>
-  <a href="{{ url_for('admin.placements') }}" {% if ep in ('admin.placements',) %}aria-current="true"{% endif %}>{{ t('admin.placements') }}</a>
-  <a href="{{ url_for('admin.certificates') }}" {% if ep == 'admin.certificates' %}aria-current="true"{% endif %}>{{ t('cert.admin_title') }}</a>
-  <a href="{{ url_for('admin.signatures') }}" {% if ep == 'admin.signatures' %}aria-current="true"{% endif %}>{{ t('sig.title') }}</a>
-  <a href="{{ url_for('admin.featured') }}" {% if ep == 'admin.featured' %}aria-current="true"{% endif %}>{{ t('featured.title') }}</a>
-  <a href="{{ url_for('admin.stories') }}" {% if ep == 'admin.stories' %}aria-current="true"{% endif %}>{{ t('stories.title') }}</a>
-  <a href="{{ url_for('admin.resources') }}" {% if ep == 'admin.resources' %}aria-current="true"{% endif %}>{{ t('admin.resources') }}</a>
-  {% if current_user.is_staff %}<a href="{{ url_for('admin.reviews') }}" {% if ep == 'admin.reviews' %}aria-current="true"{% endif %}>{{ t('review.admin_title') }}</a>{% endif %}
-  {% if current_user.is_staff %}<a href="{{ url_for('admin.team_group') }}" {% if ep == 'admin.team_group' %}aria-current="true"{% endif %}>{{ t('team.title') }}</a>{% endif %}
-  {% if current_user.is_staff %}<a href="{{ url_for('admin.community') }}" {% if ep == 'admin.community' %}aria-current="true"{% endif %}>{{ t('admin.community') }}</a>{% endif %}
+{# Admin navigation: two direct links, then a few labelled drop-down groups (see app/admin/nav.py).
+   Plain <details>, so it opens with a tap, Enter or Space and works without JavaScript. #}
+{% set menu = admin_menu(current_user, request.endpoint) %}
+<nav class="admin-nav no-print" aria-label="{{ t('adminnav.label') }}">
+  <ul class="admin-nav-list">
+    {% for it in menu.direct %}
+    <li><a class="admin-nav-link" href="{{ url_for(it.endpoint) }}" {% if it.current %}aria-current="page"{% endif %}>{{ t(it.label) }}</a></li>
+    {% endfor %}
+    {% for g in menu.groups %}
+    <li><details class="admin-menu{% if g.current %} is-current{% endif %}">
+      <summary>{{ t(g.label) }}{% if g.current %}<span class="sr-only"> ({{ t('adminnav.here') }})</span>{% endif %}</summary>
+      <ul class="admin-menu-body">
+        {% for it in g.links %}
+        <li><a href="{{ url_for(it.endpoint) }}" {% if it.current %}aria-current="page"{% endif %}>{{ t(it.label) }}</a></li>
+        {% endfor %}
+      </ul>
+    </details></li>
+    {% endfor %}
+  </ul>
 </nav>

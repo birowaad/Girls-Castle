@@ -41,6 +41,8 @@ def create_app(config_class=Config):
     app.context_processor(i18n.template_helpers)
     from .decor import decor_for
     app.jinja_env.globals["decor_for"] = decor_for
+    from .admin.nav import admin_menu
+    app.jinja_env.globals["admin_menu"] = admin_menu
 
     import os
 
