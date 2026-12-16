@@ -749,6 +749,15 @@ html[dir="rtl"] .bloom { -webkit-mask-image: linear-gradient(to right, #000 75%,
   100% { transform: translate(20px, 100vh) rotate(320deg); opacity: 0; }
 }
 @media (max-width: 760px) { .bloom, .petals { width: 62vw; } .bloom-art { top: 80px; width: 100%; height: auto; max-width: none; opacity: .22; } .bloom-blossom .bloom-art { opacity: .28; } .bloom-soft .bloom-art { opacity: .2; } }
+/* Motion per kind of page (see app/decor.py). */
+.bloom-m-breathe .bloom-art { animation: bloom-breathe 8s ease-in-out 4 alternate; transform-origin: 50% 40%; }
+html[dir="rtl"] .bloom-m-breathe .bloom-art { animation-name: bloom-breathe-rtl; }
+@keyframes bloom-breathe { from { transform: scale(1); } to { transform: scale(1.05); } }
+@keyframes bloom-breathe-rtl { from { transform: scaleX(-1) scale(1); } to { transform: scaleX(-1) scale(1.05); } }
+/* Focus pages (lessons, tests, live rooms, long reading): no motion, lighter art. */
+.bloom.bloom-m-still .bloom-art { animation: none; opacity: .22; }
+.bloom.bloom-m-still.bloom-blossom .bloom-art { opacity: .28; }
+.bloom.bloom-m-still.bloom-soft .bloom-art { opacity: .18; }
 @media (prefers-reduced-motion: reduce) { .bloom-art, .petal { animation: none !important; } .petal { display: none; } }
 html.a11y .bloom, html.a11y .petals { display: none !important; }
 @media print { .bloom, .petals { display: none !important; } }
@@ -786,3 +795,24 @@ html.a11y .bloom, html.a11y .petals { display: none !important; }
 .honor-note { display: block; font-style: normal; color: var(--muted); }
 .honor-act { display: flex; gap: 6px; flex-wrap: wrap; }
 .honor-wall-sm li { padding: 8px 10px; }
+
+/* Wall of honour: one celebratory burst on open (gold confetti, sparkles, rose petals) behind the content, then still. */
+.cel { position: absolute; top: -30px; inset-inline-start: var(--x); width: calc(10px * var(--s)); height: calc(14px * var(--s));
+  opacity: 0; animation: cel-fall var(--t) cubic-bezier(.25,.6,.45,1) var(--d) 1 forwards; }
+.cel-gold { background: linear-gradient(135deg, #f3d28c, #c89858 60%, #9c7232); border-radius: 2px; }
+.cel-ruby { background: linear-gradient(135deg, #c2283a, #800008); border-radius: 2px; height: calc(8px * var(--s)); }
+.cel-petal { background: linear-gradient(135deg, #fbe0da, #e89888); border-radius: 80% 10% 80% 10%; height: calc(10px * var(--s)); width: calc(14px * var(--s)); }
+.cel-spark { width: calc(14px * var(--s)); height: calc(14px * var(--s)); background: #e5b85c;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+@keyframes cel-fall {
+  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  8% { opacity: .95; }
+  70% { opacity: .85; }
+  100% { transform: translate(calc(var(--s) * 40px - 30px), 105vh) rotate(calc(var(--r) + 540deg)); opacity: 0; }
+}
+.cel-glow { position: absolute; top: 60px; inset-inline-start: 50%; width: 70vmin; height: 70vmin; margin-inline-start: -35vmin; border-radius: 50%;
+  background: radial-gradient(circle, rgba(229,184,92,.35), rgba(229,184,92,0) 65%); opacity: 0; animation: cel-glow 3.2s ease-out .1s 1 forwards; }
+@keyframes cel-glow { 0% { transform: scale(.3); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .celebrate { display: none !important; } }
+html.a11y .celebrate { display: none !important; }
+@media print { .celebrate { display: none !important; } }
