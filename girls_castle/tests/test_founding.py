@@ -111,7 +111,7 @@ def test_new_member_lands_on_simple_steps_and_whatsapp(app, client, data):
     r = client.post("/auth/register", data={
         "full_name": "Amna Ali", "email": "amna@t.dev", "password": "Password123", "confirm": "Password123",
         "country": "sudan", "english_level": "A1-A2", "program_interest": 0, "preferred_language": "ar",
-        "guidelines": "y", "woman": "y", "adult": "y"})
+        "guidelines": "y", "woman": "y", "adult": "y", "telegram_username": "+249912345678"})
     assert r.status_code == 302, r.get_data(as_text=True)[:400]
     assert "/my-castle/founding" in r.headers["Location"] and "welcome=1" in r.headers["Location"]
     page = client.get(r.headers["Location"]).get_data(as_text=True)
@@ -125,5 +125,5 @@ def test_new_member_lands_on_simple_steps_and_whatsapp(app, client, data):
     r = client.post("/auth/register", data={
         "full_name": "Hiba Ali", "email": "hiba@t.dev", "password": "Password123", "confirm": "Password123",
         "country": "sudan", "english_level": "A1-A2", "program_interest": 0, "preferred_language": "ar",
-        "guidelines": "y", "woman": "y", "adult": "y"})
+        "guidelines": "y", "woman": "y", "adult": "y", "telegram_username": "+249912345678"})
     assert r.headers["Location"].endswith("/my-castle/")

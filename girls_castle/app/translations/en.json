@@ -1941,5 +1941,11 @@
   "fu.step": "Day-{n} message",
   "fu.not_delivered": "not delivered, contact her",
   "fu.empty": "No students in running batches.",
-  "fu.ladder": "Message days: {steps}. Nothing is sent after three weeks away, and a reply from her stops the messages until she comes back."
+  "fu.ladder": "Message days: {steps}. Nothing is sent after three weeks away, and a reply from her stops the messages until she comes back.",
+  "admin.reset_title": "Password reset link",
+  "admin.reset_help": "For a member who forgot her password and gets no email: make a link and send it to her on Telegram. It works once, for 48 hours.",
+  "admin.reset_make": "Make a reset link",
+  "admin.reset_ready": "Copy the link and send it to her on Telegram only:",
+  "auth.reset_by_team": "We got your request. If your email is registered, the Castle team will send you a reset link on Telegram. You can also message us directly:",
+  "auth.reset_contact": "Message the team on Telegram"
 }

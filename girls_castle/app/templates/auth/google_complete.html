@@ -11,6 +11,7 @@
     {{ form.hidden_tag() }}
     {{ field(form.full_name) }}
     {{ field(form.country) }}
+    {{ field(form.telegram_username, help=t('tg.handle_help')) }}
     {{ field(form.preferred_language) }}
     {{ field(form.english_level) }}
     <p class="muted" style="margin-top:-8px">{{ t('auth.level_help') }} {{ t('auth.placement_after') }}</p>

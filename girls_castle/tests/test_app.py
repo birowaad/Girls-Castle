@@ -6,7 +6,7 @@ from tests.conftest import login
 def test_register_login_logout(app, client):
     form = {"full_name": "Huda Test", "email": "Huda@Example.com", "password": "Strongpass1", "confirm": "Strongpass1",
             "country": "sudan", "preferred_language": "ar", "english_level": "A1-A2", "goals": ["confidence"],
-            "program_interest": 0, "adult": "y", "guidelines": "y"}
+            "program_interest": 0, "adult": "y", "guidelines": "y", "telegram_username": "@huda_test"}
     r = client.post("/auth/register", data=form)  # women-only confirmation missing -> refused
     assert r.status_code == 200 and User.query.filter_by(email="huda@example.com").first() is None
     r = client.post("/auth/register", data={**form, "woman": "y"})
@@ -146,11 +146,14 @@ def test_certificate_privacy(app, client, data):
     assert b"data-url=" in client.get(f"/certificate/{cert.code}").data  # only the owner gets the share button
 
 
-def test_password_reset_flow(app, client, data, caplog):
+def test_password_reset_flow(app, client, data, monkeypatch):
     import re
-    caplog.set_level("INFO")
+    from app.auth import routes as auth_routes
+    sent = []
+    monkeypatch.setattr(auth_routes, "send_mail", lambda to, subject, body: sent.append(body) or True)
+    app.config["MAIL_SERVER"] = "smtp.test"
     client.post("/auth/reset", data={"email": "member@t.dev"})
-    link = re.search(r"http://localhost(/auth/reset/\S+)", caplog.text).group(1)
+    link = re.search(r"http://localhost(/auth/reset/\S+)", sent[0]).group(1)
     assert client.post(link, data={"password": "Newpass1234", "confirm": "Newpass1234"}).status_code == 302
     assert login(client, "member@t.dev", "Newpass1234").status_code == 302
     client.post("/auth/logout")
