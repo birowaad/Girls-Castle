@@ -127,3 +127,52 @@ def test_new_member_lands_on_simple_steps_and_whatsapp(app, client, data):
         "country": "sudan", "english_level": "A1-A2", "program_interest": 0, "preferred_language": "ar",
         "guidelines": "y", "woman": "y", "adult": "y", "telegram_username": "+249912345678"})
     assert r.headers["Location"].endswith("/my-castle/")
+
+
+def test_founding_page_shows_one_month_singular(app, client, data):
+    app.config["FOUNDING_UNTIL"] = (utcnow() + timedelta(days=10)).strftime("%Y-%m-%d")
+    app.config["FOUNDING_DAYS"] = 30
+    login(client, "member@t.dev")
+    page = client.get("/my-castle/founding").get_data(as_text=True)
+    assert "1 month" in page
+    assert "1 months" not in page
+
+
+def test_founding_page_shows_two_months_plural(app, client, data):
+    app.config["FOUNDING_UNTIL"] = (utcnow() + timedelta(days=10)).strftime("%Y-%m-%d")
+    app.config["FOUNDING_DAYS"] = 60
+    login(client, "member@t.dev")
+    page = client.get("/my-castle/founding").get_data(as_text=True)
+    assert "2 months" in page
+    assert "2 month" not in page
+
+
+def test_membership_page_shows_one_month(app, client, data):
+    app.config["FOUNDING_UNTIL"] = (utcnow() + timedelta(days=10)).strftime("%Y-%m-%d")
+    app.config["FOUNDING_DAYS"] = 30
+    login(client, "member@t.dev")
+    page = client.get("/membership").get_data(as_text=True)
+    assert "1 month" in page
+    assert "1 months" not in page
+
+
+def test_founding_page_arabic_singular(app, client, data):
+    app.config["FOUNDING_UNTIL"] = (utcnow() + timedelta(days=10)).strftime("%Y-%m-%d")
+    app.config["FOUNDING_DAYS"] = 30
+    u = db.session.get(User, data["member"])
+    u.preferred_language = "ar"
+    db.session.commit()
+    login(client, "member@t.dev")
+    page = client.get("/my-castle/founding").get_data(as_text=True)
+    assert "شهر واحد" in page
+
+
+def test_founding_page_arabic_plural(app, client, data):
+    app.config["FOUNDING_UNTIL"] = (utcnow() + timedelta(days=10)).strftime("%Y-%m-%d")
+    app.config["FOUNDING_DAYS"] = 60
+    u = db.session.get(User, data["member"])
+    u.preferred_language = "ar"
+    db.session.commit()
+    login(client, "member@t.dev")
+    page = client.get("/my-castle/founding").get_data(as_text=True)
+    assert "شهران" in page

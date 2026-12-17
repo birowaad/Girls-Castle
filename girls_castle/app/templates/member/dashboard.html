@@ -88,7 +88,7 @@
           {% if current_user.founding_until %}<p class="muted" style="margin:4px 0 0">{{ t('founding.until', date=fdate(current_user.founding_until)) }}</p>{% endif %}
         {% else %}
           <h2 style="margin:0">{{ t('founding.card_title') }}</h2>
-          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months=founding.days) }}</p>
+          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months_word=format_months(founding.days)) }}</p>
           {% if founding.visits %}<p style="margin:4px 0 0;font-weight:700">{{ t('founding.progress', n=founding.visits, need=founding.need) }}</p>{% endif %}
         {% endif %}
       </div>

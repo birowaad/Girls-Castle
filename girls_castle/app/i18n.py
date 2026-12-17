@@ -59,6 +59,23 @@ def format_date(value, with_time=False, lang=None):
     return text
 
 
+def format_months(count, lang=None):
+    """Return the correctly inflected month phrase for a count and language.
+    English: "1 month" / "2 months". Arabic: "شهر واحد" / "شهران" / "3 أشهر"."""
+    lang = lang or get_locale()
+    if lang == "ar":
+        if count == 1:
+            return "شهر واحد"
+        if count == 2:
+            return "شهران"
+        if 3 <= count <= 10:
+            return f"{count} أشهر"
+        return f"{count} شهر"
+    if count == 1:
+        return "1 month"
+    return f"{count} months"
+
+
 def template_helpers():
     lang = get_locale()
     return {
@@ -68,5 +85,6 @@ def template_helpers():
         "other_lang": "ar" if lang == "en" else "en",
         "tr": lambda obj, field: obj.t(field, lang) if obj is not None else "",
         "fdate": format_date,
+        "format_months": format_months,
         "today": date.today(),
     }
