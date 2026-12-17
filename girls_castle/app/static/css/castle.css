@@ -357,9 +357,13 @@ html[dir="ltr"] .hiw-link { unicode-bidi: plaintext; }
 .app { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; }
 .app-side { background: linear-gradient(180deg, #800008 0%, #5c0006 100%); color: #fff5f0; display: flex; flex-direction: column; gap: 14px;
   padding: 22px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 40; }
-.app-brand { display: flex; align-items: center; gap: 10px; color: #fff5f0; text-decoration: none; padding: 4px 8px 14px; border-bottom: 1px solid rgba(243,215,166,.35); }
-.app-brand span { font-family: var(--serif); font-size: 1.35rem; color: #f3d7a6; }
-.app-brand b { color: #fff5f0; }
+.app-brand { display: flex; align-items: center; gap: 14px; color: #fff5f0; text-decoration: none; padding: 6px 6px 20px; border-bottom: 1px solid rgba(243,215,166,.35); }
+.app-brand-mark { flex: none; width: 104px; height: 104px; border-radius: 50%; background: #fff5f0; display: grid; place-items: center;
+  box-shadow: 0 0 0 3px var(--gold), 0 10px 24px rgba(40,0,4,.35); }
+.app-brand-mark img { display: block; width: 84px; height: 84px; object-fit: contain; }
+.app-brand-name { display: flex; flex-direction: column; line-height: 1.05; font-family: var(--serif); font-size: 1.75rem; }
+.app-brand-name b { color: #fff5f0; font-weight: 700; }
+.app-brand-name i { color: #f3d7a6; font-style: normal; }
 .app-nav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .app-nav a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; color: #fde9e4; text-decoration: none; font-weight: 600; }
 .app-nav a:hover { background: rgba(255,245,240,.1); }
@@ -560,6 +564,7 @@ body { background: var(--ivory) url("../images/paper.svg") repeat; background-si
 .hero-photo img { aspect-ratio: 7 / 8; object-fit: cover; border-radius: 18px; }
 .card-photo, .card-photo img { display: block; width: 100%; }
 .card-photo img { aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px; box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--gold); }
+.banner-icon { flex: 0 0 auto; width: 132px; height: 132px; padding: 10px; border-radius: 50%; background: #fff5f0; box-shadow: 0 0 0 4px var(--gold), 0 14px 30px rgba(40,0,4,.35); margin-inline-start: auto; }
 .banner-photo { flex: 0 0 auto; width: 124px; height: 146px; border-radius: 64px 64px 14px 14px; overflow: hidden; box-shadow: 0 0 0 4px var(--gold), 0 14px 30px rgba(40,0,4,.35); background: #fff5f0; margin-inline-start: auto; }
 .banner-photo picture, .arch picture { display: block; width: 100%; height: 100%; }
 .banner-photo img, .arch img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -568,7 +573,7 @@ body { background: var(--ivory) url("../images/paper.svg") repeat; background-si
 .ph-pill .ico, .ph-title .ico { width: 14px; height: 14px; vertical-align: -2px; }
 .app-streak .ico { width: 18px; height: 18px; color: var(--ruby); vertical-align: -3px; }
 .filters .ico, .list .ico, .btn .ico { width: 18px; height: 18px; vertical-align: -3px; }
-@media (max-width: 600px) { .banner-photo { width: 86px; height: 102px; border-radius: 44px 44px 10px 10px; } }
+@media (max-width: 600px) { .banner-icon { width: 68px; height: 68px; padding: 5px; box-shadow: 0 0 0 3px var(--gold), 0 8px 18px rgba(40,0,4,.35); } .banner-photo { width: 86px; height: 102px; border-radius: 44px 44px 10px 10px; } }
 @media (max-width: 700px) { .hero-photo img { aspect-ratio: 16 / 10; } }
 
 /* ---- Course media kept on the platform ---- */
@@ -1015,7 +1020,9 @@ html.a11y .ev-card, html.a11y .ev-side, html.a11y .ev-dialog { border: 2px solid
 @media (prefers-reduced-motion: no-preference) { .ev-dialog[open] { animation: ev-pop .18s ease-out; } }
 @keyframes ev-pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (max-width: 600px) {
-  .ev-page .banner { padding: 18px 20px; }
+  .ev-page .banner { padding: 18px 20px; flex-wrap: nowrap; gap: 14px; }
+  .ev-page .banner > div { min-width: 0; }
+  .ev-page .banner .banner-icon { width: 60px; height: 60px; padding: 4px; align-self: flex-start; }
   .ev-page .banner .banner-photo, .ev-page .banner > div > p:not(.eyebrow):not(.ev-hero-meta):not(.ev-hero-chips) { display: none; }
 }
 
