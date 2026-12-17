@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, current_app
+from flask import session as cookie
 from flask_login import login_required, current_user
 
 from ..decorators import member_access_required
@@ -135,6 +136,9 @@ def room(room_id):
         flash(t("membership.locked"), "info")
         return redirect(url_for("main.membership"))
     if not room.is_open and not _can_manage(room):
+        d = cookie.get("gc_done")
+        if d and d.get("room") == room.id and int(utcnow().timestamp()) - int(d.get("at", 0)) < 300:
+            return redirect(url_for("practice.well_done"))   # time ran out while she was in the call
         flash(t("practice.closed"), "info")
         return redirect(url_for("practice.index"))
     joined = _join(room)
@@ -199,9 +203,7 @@ def leave(room_id):
     RoomMember.query.filter_by(room_id=room_id, user_id=current_user.id).delete()
     VoicePeer.query.filter_by(room_id=room_id, user_id=current_user.id).delete()
     res = _practice_added(room_id, since=since)
-    if res["text"]:
-        flash(res["text"], "success")
-    return redirect(url_for("practice.index"))
+    return redirect(res.get("summary_url") or url_for("practice.index"))
 
 
 @bp.route("/room/<int:room_id>/split", methods=["POST"])
@@ -241,6 +243,13 @@ def close(room_id):
     room.is_open = False
     for b in room.breakouts:
         b.is_open = False
+    # the host's own call ends too: show her the end-of-session screen if her minutes counted
+    peer = VoicePeer.query.filter_by(room_id=room.id, user_id=current_user.id).first()
+    if peer:
+        db.session.delete(peer)
+        res = _practice_added(room.id, sid=peer.sid)
+        if res.get("summary_url"):
+            return redirect(res["summary_url"])
     db.session.commit()
     flash(t("practice.closed"), "info")
     return redirect(url_for("practice.index") if not room.parent_id else url_for("practice.room", room_id=room.parent_id))
@@ -403,15 +412,54 @@ def voice_leave(room_id):
 
 def _practice_added(room_id, sid=None, since=None):
     """When she leaves: the minutes this call (or this visit) added to her practice time, her new total, and any
-    badge or title it unlocked. Commits."""
+    badge or title it unlocked. When minutes were added, the end-of-session screen is prepared (summary_url).
+    Commits."""
     from ..journey import voice_added, refresh, fmt_hm
     from ..i18n import get_locale
+    from ..models import MemberAchievement
+    owned = {ma.achievement_id for ma in MemberAchievement.query.filter_by(user_id=current_user.id)}
+    old_rank = current_user.profile.rank if current_user.profile else None
     added = voice_added(current_user.id, room_id, sid=sid, since=since) // 60
     stats = refresh(current_user)          # new badges / title right away, not at her next visit
-    db.session.commit()
+    db.session.flush()
+    new_badges = [ma.achievement.code for ma in MemberAchievement.query.filter_by(user_id=current_user.id)
+                  if ma.achievement_id not in owned]
+    new_rank = current_user.profile.rank if current_user.profile else None
     lang = get_locale()
-    return {"ok": True, "added": added, "total": stats["minutes"],
-            "text": t("voice.added", added=fmt_hm(added, lang), total=fmt_hm(stats["minutes"], lang)) if added else ""}
+    res = {"ok": True, "added": added, "total": stats["minutes"],
+           "text": t("voice.added", added=fmt_hm(added, lang), total=fmt_hm(stats["minutes"], lang)) if added else ""}
+    if added:
+        cookie["gc_done"] = {"room": room_id, "added": added, "badges": new_badges,
+                             "rank": new_rank if old_rank and new_rank != old_rank else None,
+                             "at": int(utcnow().timestamp())}
+        res["summary_url"] = url_for("practice.well_done")
+    db.session.commit()
+    return res
+
+
+SUMMARY_FRESH = 6 * 3600   # seconds the end-of-session screen stays available after she leaves
+
+
+@bp.route("/well-done")
+@login_required
+def well_done():
+    """The end-of-session screen: her name, the minutes this session added, her new total, her weekly goal,
+    any badge or title she just earned and how close the next one is."""
+    from ..journey import practice_time, contribution, badge_progress, next_badge, rank_for, shows_rank
+    d = cookie.get("gc_done")
+    if not d or int(utcnow().timestamp()) - int(d.get("at", 0)) > SUMMARY_FRESH:
+        return redirect(url_for("practice.index"))
+    room = db.session.get(PracticeRoom, d.get("room"))
+    from ..models import Event
+    ev = Event.query.filter_by(room_id=(room.parent_id or room.id)).first() if room else None
+    stats = contribution(current_user)
+    badges = badge_progress(current_user, stats)
+    new = [b for b in badges if b["code"] in (d.get("badges") or [])]
+    nb = next_badge(badges)
+    return render_template("practice/well_done.html", added=int(d.get("added") or 0), tm=practice_time(current_user),
+                           room=room, title=(ev.title if ev else (room.title if room else "")),
+                           new_badges=new, next_badge=nb, new_rank=d.get("rank"),
+                           rank=rank_for(stats) if shows_rank(current_user) else None)
 
 
 

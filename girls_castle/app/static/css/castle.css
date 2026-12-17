@@ -1112,3 +1112,34 @@ html.a11y .bk-cover { box-shadow: 0 0 0 3px var(--gold); }
 
 /* Member area: every page starts at the same height under the top bar (some used the 56px public-page padding). */
 .app-main main > .section:first-of-type { padding-top: 28px; }
+
+/* End-of-session screen (practice/well_done.html) */
+.done-wrap { padding-top: 28px; }
+.done-card { max-width: 560px; margin: 0 auto; background: #fff; border: 1.5px solid var(--line); border-radius: 28px;
+  padding: 22px 26px 26px; text-align: center; box-shadow: var(--shadow); }
+.done-art { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 6px; }
+.done-card h1 { font-family: var(--serif); color: var(--burgundy); font-size: clamp(1.6rem, 5vw, 2.1rem); margin: 4px 0 2px; }
+.done-card h1:focus { outline: none; }
+.done-sub { color: var(--muted); margin: 0 0 14px; }
+.done-added { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; background: #fdf3ef;
+  border: 2px solid var(--gold); border-radius: 22px; padding: 12px 28px; margin: 4px 0 14px; }
+.done-added b { font-size: 2.3rem; line-height: 1.15; color: #1d6b3a; }
+.done-added span { font-weight: 700; color: var(--gold-text); }
+.done-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 10px; }
+.done-stats div { background: var(--ivory); border-radius: 16px; padding: 10px; }
+.done-stats dt { font-size: .85rem; color: var(--muted); }
+.done-stats dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 800; color: var(--burgundy); }
+.done-goal { text-align: start; margin: 6px 0 12px; }
+.done-new { display: flex; align-items: center; gap: 12px; text-align: start; background: #fbf3e4; border: 1.5px solid var(--gold);
+  border-radius: 18px; padding: 10px 14px; margin: 0 0 12px; }
+.done-new p { margin: 0; display: flex; flex-direction: column; }
+.done-new small { color: var(--gold-text); font-weight: 700; }
+.done-new b { color: var(--burgundy); font-size: 1.1rem; }
+.done-crown { font-size: 2.2rem; color: var(--gold); line-height: 1; width: 56px; text-align: center; }
+.done-ask { font-size: 1.05rem; margin: 16px 0 12px; }
+.done-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.done-actions .btn { border-radius: 999px; padding-inline: 28px; }
+.done-link { font-weight: 700; color: var(--ink); }
+@media (max-width: 520px) { .done-card { padding: 16px 16px 22px; border-radius: 22px; } .done-added b { font-size: 2rem; } }
+html.a11y .done-card { box-shadow: none; border: 2px solid #1a0508; }
+html.a11y .done-art { display: none; }

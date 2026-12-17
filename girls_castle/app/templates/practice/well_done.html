@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import meter with context %}
+{% from "partials/badges.html" import badge with context %}
+{# End-of-session screen, shown after she leaves a speaking room (or the room ends) once her minutes counted.
+   Light on purpose (one inline drawing, no images or scripts) for members on slow networks. #}
+{% block title %}{{ t('done.title') }}{% endblock %}
+{% block content %}
+<section class="section done-wrap"><div class="container">
+  <article class="done-card" aria-labelledby="done-h">
+    <svg class="done-art" viewBox="0 0 320 170" role="img" aria-label="{{ t('done.art') }}">
+      <circle cx="226" cy="62" r="48" fill="#f8d0c8"/>
+      <path d="M92 170V78a68 68 0 0 1 136 0v92" fill="#fff5f0" stroke="#c89858" stroke-width="4"/>
+      <path d="M108 170V82a52 52 0 0 1 104 0v88" fill="none" stroke="#efd3cb" stroke-width="2"/>
+      {# left friend, rose #}
+      <path d="M58 170c0-30 14-48 40-50l14 6c8 12 8 30 4 44z" fill="#e89888"/>
+      <path d="M77 122C73 88 85 67 98 67S123 88 119 122z" fill="#f3e3d3"/><circle cx="98" cy="94" r="14" fill="#d9a47c"/><path d="M84 93C86 74 110 74 112 93" stroke="#f3e3d3" stroke-width="6" fill="none"/>
+      {# right friend, gold #}
+      <path d="M262 170c0-30-14-48-40-50l-14 6c-8 12-8 30-4 44z" fill="#c89858"/>
+      <path d="M201 122C197 88 209 67 222 67S247 88 243 122z" fill="#3a1418"/><circle cx="222" cy="94" r="14" fill="#8a5a3c"/><path d="M208 93C210 74 234 74 236 93" stroke="#3a1418" stroke-width="6" fill="none"/>
+      {# centre, maroon, arms over her friends' shoulders #}
+      <path d="M116 170c0-34 18-54 44-54s44 20 44 54z" fill="#800008"/>
+      <path d="M124 140c-10 0-20 2-28 6M196 140c10 0 20 2 28 6" stroke="#800008" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <path d="M137 114C133 78 145 55 160 55S187 78 183 114z" fill="#5c0006"/><circle cx="160" cy="84" r="16" fill="#c68e68"/><path d="M144 83C146 62 174 62 176 83" stroke="#5c0006" stroke-width="6" fill="none"/>
+      <path d="M153 90q7 6 14 0" stroke="#5c0006" stroke-width="2" fill="none" stroke-linecap="round"/>
+      {# sparkles #}
+      <g fill="#c89858"><path d="M52 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M282 118l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+        <path d="M160 6l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g>
+      <g fill="#e89888"><path d="M74 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M296 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+    </svg>
+
+    <h1 id="done-h" tabindex="-1">{{ t('done.hello', name=current_user.first_name) }}</h1>
+    {% if title %}<p class="done-sub">{{ t('done.finished') }} «<bdi>{{ title }}</bdi>»</p>{% endif %}
+
+    <div class="done-added" role="status">
+      <b>+{{ hm(added) }}</b>
+      <span>{{ t('done.added') }}</span>
+    </div>
+
+    <dl class="done-stats">
+      <div><dt>{{ t('done.total') }}</dt><dd>{{ hm(tm.total) }}</dd></div>
+      <div><dt>{{ t('journey.week') }}</dt><dd>{{ hm(tm.week) }}</dd></div>
+    </dl>
+    <div class="done-goal">{{ meter(tm.goal_pct, t('journey.goal', time=hm(tm.goal)), t('journey.goal_done') if not tm.goal_left else t('journey.goal_left', time=hm(tm.goal_left))) }}</div>
+
+    {% for b in new_badges %}
+    <div class="done-new"><span class="done-medal">{{ badge(b.code, True, 56) }}</span>
+      <p><small>{{ t('done.new_badge') }}</small><b>{{ tr(b.a, 'name') }}</b></p></div>
+    {% endfor %}
+    {% if new_rank %}
+    <div class="done-new done-rank"><span class="done-crown" aria-hidden="true">♛</span>
+      <p><small>{{ t('done.new_rank') }}</small><b>{{ t('rank.' ~ new_rank) }}</b></p></div>
+    {% elif rank and rank.next %}
+    <div class="done-goal">{{ meter(rank.pct, t('journey.rank_next', name=t('rank.' ~ rank.next)), t('journey.rank_points', have=rank.points, need=rank.next_points, name=t('rank.' ~ rank.next))) }}</div>
+    {% endif %}
+    {% if next_badge and next_badge.pct >= 50 %}
+    <p class="journey-near" role="note">{{ t('journey.near_badge', name=tr(next_badge.a, 'name'), have=next_badge.have, need=next_badge.need) if next_badge.metric != 'minutes' else t('journey.near_badge_time', name=tr(next_badge.a, 'name'), left=hm(next_badge.need - next_badge.have)) }}</p>
+    {% endif %}
+
+    <p class="done-ask">{{ t('done.ask') }}</p>
+    <div class="done-actions">
+      <a class="btn btn-primary" href="{{ url_for('events.index') }}">✦ {{ t('done.next') }} ✦</a>
+      <a class="done-link" href="{{ url_for('member.person', user_id=current_user.id) }}#journey-h">{{ t('done.my_hours') }}</a>
+      {% if room and room.is_open %}<a class="done-link" href="{{ url_for('practice.room', room_id=room.id) }}">{{ t('done.back_room') }}</a>
+      {% else %}<a class="done-link" href="{{ url_for('practice.index') }}">{{ t('done.rooms') }}</a>{% endif %}
+    </div>
+  </article>
+</div></section>
+{% endblock %}

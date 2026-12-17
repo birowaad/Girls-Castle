@@ -1941,5 +1941,18 @@
   "fu.step": "Day-{n} message",
   "fu.not_delivered": "not delivered, contact her",
   "fu.empty": "No students in running batches.",
-  "fu.ladder": "Message days: {steps}. Nothing is sent after three weeks away, and a reply from her stops the messages until she comes back."
+  "fu.ladder": "Message days: {steps}. Nothing is sent after three weeks away, and a reply from her stops the messages until she comes back.",
+  "done.title": "Well done! Your session is over",
+  "done.art": "Drawing of three friends hugging in front of the castle's golden window",
+  "done.hello": "Well done, {name}! 🌸",
+  "done.finished": "You finished your session in",
+  "done.added": "added to your practice hours",
+  "done.total": "Your total now",
+  "done.new_badge": "A new badge for you!",
+  "done.new_rank": "Your new castle title",
+  "done.ask": "Every minute you speak brings you closer to fluency. When will we see you next?",
+  "done.next": "Pick your next session",
+  "done.my_hours": "See my hours on my profile",
+  "done.back_room": "Back to the room",
+  "done.rooms": "Speaking rooms"
 }
