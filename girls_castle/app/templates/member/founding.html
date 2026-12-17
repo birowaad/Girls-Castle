@@ -8,7 +8,7 @@
     <div style="flex:1 1 360px">
       <p class="eyebrow" style="color:#f3d7a6;margin:0">Founding Member</p>
       <h1>{{ t('founding.welcome_title', name=current_user.first_name) if welcome else t('founding.title') }}</h1>
-      <p style="margin:6px 0 0;color:#fbe4e1;font-size:1.08rem">{{ t('founding.simple_lead', months=(days // 30), need=need) }}</p>
+      <p style="margin:6px 0 0;color:#fbe4e1;font-size:1.08rem">{{ t('founding.simple_lead', months_word=format_months(days // 30), need=need) }}</p>
     </div>
     <div class="founding-medal">{{ badge('founding_member', current_user.is_founding, 112) }}</div>
   </div>
@@ -31,7 +31,7 @@
       <ol class="steps-big">
         <li><span>{{ t('founding.step1') }}</span></li>
         <li><span>{{ t('founding.step2') }}</span></li>
-        <li><span>{{ t('founding.step3', need=need, months=(days // 30)) }}</span></li>
+        <li><span>{{ t('founding.step3', need=need, months_word=format_months(days // 30)) }}</span></li>
       </ol>
 
       <div class="share-main">
@@ -61,7 +61,7 @@
   <div class="panel" style="margin-top:18px">
     <h2 style="margin-top:0">{{ t('founding.perks_title') }}</h2>
     <ul class="founding-perks">
-      <li>{{ icon('crown') }}<span>{{ t('founding.perk_access', months=(days // 30)) }}</span></li>
+      <li>{{ icon('crown') }}<span>{{ t('founding.perk_access', months_word=format_months(days // 30)) }}</span></li>
       <li>{{ icon('medal') }}<span>{{ t('founding.perk_badge') }}</span></li>
       <li>{{ icon('star') }}<span>{{ t('founding.perk_discount', discount=discount) }}</span></li>
       <li>{{ icon('cap') }}<span>{{ t('founding.perk_certificate') }}</span></li>
