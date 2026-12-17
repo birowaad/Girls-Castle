@@ -21,6 +21,7 @@ PAGES = {
     "member.honor": ("rose", "celebrate"),
     "member.achievements": ("blossom", "petals"),
     "placement.result": ("blossom", "petals"),
+    "practice.well_done": ("blossom", "petals"),
     # speaking
     "coach.page": ("blossom", "breathe"),
     "companion.page": ("blossom", "breathe"),

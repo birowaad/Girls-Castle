@@ -251,7 +251,13 @@
     Object.keys(peers).forEach(function (id) { send(peers[id], "bye", {}); closePeer(id); });
     if (wasActive && sid) post("/leave", { sid: sid }, true)
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.text && timeBox && !active) { timeBox.textContent = d.text; timeBox.hidden = false; } })
+      .then(function (d) {
+        if (!d || active) return;
+        // She left (or the room closed): open the end-of-session screen with her minutes and new total.
+        // Not when the call moved to another tab of hers (that tab carries on).
+        if (d.summary_url && message !== L.replaced) { location.href = d.summary_url; return; }
+        if (d.text && timeBox) { timeBox.textContent = d.text; timeBox.hidden = false; }
+      })
       .catch(function () {});
     stopTracks(); clearInterval(meterTimer); if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
     btnJoin.hidden = false; btnJoin.disabled = false; btnMute.hidden = true; btnLeave.hidden = true; btnSound.hidden = true;

@@ -45,3 +45,43 @@ def test_live_lesson_counts_once_it_has_ended(app, data):
     s.starts_at = utcnow() - timedelta(minutes=70); db.session.commit()       # ended
     assert practice_time(user)["total"] == 60
     assert recent_practice(user)[0]["kind"] == "lesson"
+
+
+def test_leaving_the_call_opens_the_end_of_session_screen(app, data):
+    room = _room(data)
+    a, b = Fresh(app.test_client()), Fresh(app.test_client())
+    login(a, "member@t.dev"); login(b, "member2@t.dev")
+    ja = a.post(f"/practice/room/{room.id}/voice/join").get_json()
+    b.post(f"/practice/room/{room.id}/voice/join")
+    row = VoiceSession.query.filter_by(user_id=data["member"], sid=ja["sid"]).one()
+    row.seconds = 65 * 60; db.session.commit()
+    res = a.post(f"/practice/room/{room.id}/voice/leave", json={"sid": ja["sid"]}).get_json()
+    assert res["summary_url"].endswith("/practice/well-done")
+    html = a.get("/practice/well-done").get_data(as_text=True)
+    user = db.session.get(User, data["member"])
+    assert user.full_name.split()[0] in html
+    assert "done-added" in html and "Voice test" in html
+    assert "done-new" in html     # the 1-hour badge was earned by this session
+
+
+def test_no_screen_when_nothing_counted(app, data):
+    room = _room(data)
+    a = Fresh(app.test_client()); login(a, "member@t.dev")
+    ja = a.post(f"/practice/room/{room.id}/voice/join").get_json()
+    res = a.post(f"/practice/room/{room.id}/voice/leave", json={"sid": ja["sid"]}).get_json()
+    assert "summary_url" not in res
+    r = a.get("/practice/well-done")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/practice/")
+
+
+def test_leave_button_goes_to_the_screen(app, data):
+    room = _room(data)
+    a, b = Fresh(app.test_client()), Fresh(app.test_client())
+    login(a, "member@t.dev"); login(b, "member2@t.dev")
+    ja = a.post(f"/practice/room/{room.id}/voice/join").get_json()
+    b.post(f"/practice/room/{room.id}/voice/join")
+    row = VoiceSession.query.filter_by(user_id=data["member"], sid=ja["sid"]).one()
+    row.seconds = 12 * 60; db.session.commit()
+    r = a.post(f"/practice/room/{room.id}/leave", data={})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/practice/well-done")
+    assert "+12" in a.get("/practice/well-done").get_data(as_text=True)
