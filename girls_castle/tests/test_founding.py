@@ -144,7 +144,6 @@ def test_founding_page_shows_two_months_plural(app, client, data):
     login(client, "member@t.dev")
     page = client.get("/my-castle/founding").get_data(as_text=True)
     assert "2 months" in page
-    assert "2 month" not in page
 
 
 def test_membership_page_shows_one_month(app, client, data):
