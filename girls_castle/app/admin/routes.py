@@ -110,8 +110,34 @@ def member_detail(user_id):
         db.session.commit()
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.member_detail", user_id=user.id))
+    return _member_page(user, form)
+
+
+def _member_page(user, form=None, reset_url=None):
     feedback = Feedback.query.filter_by(user_id=user.id).order_by(Feedback.created_at.desc()).all()
-    return render_template("admin/member_detail.html", user=user, form=form, feedback=feedback, confirm=ConfirmForm())
+    return render_template("admin/member_detail.html", user=user, form=form or FeedbackForm(), feedback=feedback,
+                           confirm=ConfirmForm(), reset_url=reset_url, can_reset=_can_reset(user))
+
+
+def _can_reset(user):
+    """Admins can make a password link for members and trainers; only the super admin for other admins."""
+    if not current_user.has_role(*STAFF):
+        return False
+    return current_user.has_role(SUPER_ADMIN) or not user.has_role(SUPER_ADMIN, ADMIN)
+
+
+@bp.route("/members/<int:user_id>/reset-link", methods=["POST"])
+@role_required(*STAFF)
+@limiter.limit("30 per hour")
+def member_reset_link(user_id):
+    """For members whose reset email can't arrive: a 48-hour link the team sends her on Telegram."""
+    _confirm()
+    user = db.get_or_404(User, user_id)
+    if not _can_reset(user):
+        abort(403)
+    from ..auth.routes import reset_link
+    current_app.logger.info("Reset link for user %s made by %s", user.id, current_user.id)
+    return _member_page(user, reset_url=reset_link(user, by_team=True))
 
 
 # ---------------- programs ----------------

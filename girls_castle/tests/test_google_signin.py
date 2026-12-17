@@ -40,7 +40,7 @@ def test_new_member_must_confirm_women_only(app, client, data, g_on):
     page = client.get("/auth/google/complete").get_data(as_text=True)
     assert "newgirl@gmail.com" in page and "Amna Yousif" in page
     base = {"full_name": "Amna Yousif", "country": "sudan", "preferred_language": "ar", "english_level": "A1-A2", "program_interest": 0,
-            "adult": "y", "guidelines": "y"}
+            "adult": "y", "guidelines": "y", "telegram_username": "t.me/amna_y"}
     r = client.post("/auth/google/complete", data=base)          # no women-only confirmation
     assert r.status_code == 200 and User.query.filter_by(email="newgirl@gmail.com").first() is None
     r = client.post("/auth/google/complete", data={**base, "woman": "y"})

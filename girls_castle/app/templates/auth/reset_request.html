@@ -4,6 +4,12 @@
 {% block content %}
 <section class="section"><div class="container" style="max-width:520px">
   <h1>{{ t('auth.forgot') }}</h1>
+  {% if show_help %}
+  <div class="card" role="status" style="margin-bottom:16px">
+    <p>{{ t('auth.reset_by_team') }}</p>
+    {% if support_url %}<p><a class="btn btn-primary" href="{{ support_url }}" target="_blank" rel="noopener">{{ t('auth.reset_contact') }}</a></p>{% endif %}
+  </div>
+  {% endif %}
   <p class="muted">{{ t('auth.reset_intro') }}</p>
   <form class="form card" method="post" novalidate>{{ form.hidden_tag() }}{{ field(form.email, type='email') }}
     <button class="btn btn-primary" type="submit">{{ t('auth.send_link') }}</button></form>

@@ -41,7 +41,7 @@ def _team_signup_alert(user, google=False):
 
 
 @bp.route("/register", methods=["GET", "POST"])
-@limiter.limit("5 per minute", methods=["POST"])
+@limiter.limit("10 per minute", methods=["POST"])   # friends often sign up together on one Wi-Fi
 def register():
     if current_user.is_authenticated:
         return redirect(url_for("member.dashboard"))
@@ -49,6 +49,8 @@ def register():
     form.program_interest.choices = _program_choices()
     if request.method == "GET" and request.args.get("program"):
         form.program_interest.data = request.args.get("program", type=int)
+    if request.method == "GET":
+        form.preferred_language.data = get_locale()   # the language she is reading the page in
     if request.method == "GET" and request.cookies.get("gc_a11y") == "1":
         form.a11y_mode.data = True
     human_error = False
@@ -71,6 +73,7 @@ def register():
                 country=form.country.data, english_level=form.english_level.data,
                 learning_goals=",".join(form.goals.data or []),
                 program_interest_id=form.program_interest.data or None, accepted_guidelines=True,
+            telegram_username=form.telegram_username.data or None,
             a11y_mode=bool(form.a11y_mode.data))
             db.session.add(user)
             db.session.flush()
@@ -219,6 +222,7 @@ def google_complete():
             country=form.country.data, english_level=form.english_level.data,
             learning_goals=",".join(form.goals.data or []),
             program_interest_id=form.program_interest.data or None, accepted_guidelines=True,
+            telegram_username=form.telegram_username.data or None,
             a11y_mode=bool(form.a11y_mode.data))
         db.session.add(user)
         db.session.flush()
@@ -246,30 +250,57 @@ def logout():
     return redirect(url_for("main.home"))
 
 
-def _serializer():
-    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="password-reset")
+def _serializer(by_team=False):
+    # Links the team sends by hand (Telegram) get their own salt and a longer life than emailed ones.
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"],
+                                  salt="password-reset-team" if by_team else "password-reset")
 
 
 @bp.route("/reset", methods=["GET", "POST"])
 @limiter.limit("5 per minute", methods=["POST"])
 def reset_request():
     form = ResetRequestForm()
+    mail_on = bool(current_app.config.get("MAIL_SERVER"))
     if form.validate_on_submit():
         user = User.query.filter_by(email=form.email.data.strip().lower()).first()
-        if user:
-            # The token embeds part of the current hash so it dies once the password changes.
-            token = _serializer().dumps({"id": user.id, "h": user.password_hash[-12:]})
-            link = url_for("auth.reset_token", token=token, _external=True)
-            send_mail(user.email, "Girls' Castle — password reset", f"{link}\n\nThis link expires in 1 hour.")
+        sent = False
+        if user and mail_on:
+            link = reset_link(user)
+            sent = send_mail(user.email, "Girls' Castle — password reset", f"{link}\n\nThis link expires in 1 hour.")
+        if user and not sent:
+            # No mail server (or it failed): the team sends her a link by hand from her admin page.
+            from ..telegram import team
+            team.alert("moderation", f"🔑 {user.first_name} طلبت استعادة كلمة المرور ولم يصلها بريد.\n"
+                                     f"افتحي صفحتها واضغطي «رابط استعادة كلمة المرور» ثم أرسليه لها على تلغرام"
+                                     f"{' @' + user.profile.telegram_username if user.profile and user.profile.telegram_username else ''}:\n"
+                                     f"{url_for('admin.member_detail', user_id=user.id, _external=True)}")
+        if not mail_on:
+            # same page whether or not the email exists
+            return redirect(url_for("auth.reset_request", help=1))
         flash(t("flash.reset_sent"), "info")  # same message whether or not the email exists
         return redirect(url_for("auth.login"))
-    return render_template("auth/reset_request.html", form=form)
+    return render_template("auth/reset_request.html", form=form, show_help=request.args.get("help") == "1",
+                           support_url=current_app.config.get("SUPPORT_CONTACT_URL")
+                           or current_app.config.get("TRAINER_CONTACT_URL"))
+
+
+def reset_link(user, by_team=False):
+    """A one-time link that lets `user` choose a new password. The token embeds part of the current hash,
+    so it dies once the password changes. Emailed links last PASSWORD_RESET_MAX_AGE, team links TEAM_RESET_MAX_AGE."""
+    token = _serializer(by_team).dumps({"id": user.id, "h": user.password_hash[-12:]})
+    return url_for("auth.reset_token", token=token, _external=True)
 
 
 @bp.route("/reset/<token>", methods=["GET", "POST"])
 def reset_token(token):
+    cfg = current_app.config
     try:
-        data = _serializer().loads(token, max_age=current_app.config["PASSWORD_RESET_MAX_AGE"])
+        try:
+            data = _serializer().loads(token, max_age=cfg["PASSWORD_RESET_MAX_AGE"])
+        except SignatureExpired:
+            raise
+        except BadSignature:
+            data = _serializer(by_team=True).loads(token, max_age=cfg["TEAM_RESET_MAX_AGE"])
     except (BadSignature, SignatureExpired):
         flash(t("flash.reset_invalid"), "error")
         return redirect(url_for("auth.reset_request"))

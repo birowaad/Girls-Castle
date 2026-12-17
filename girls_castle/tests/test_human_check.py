@@ -6,7 +6,7 @@ from app.models import User
 
 FORM = {"full_name": "Huda Test", "email": "huda@example.com", "password": "Strongpass1", "confirm": "Strongpass1",
         "country": "sudan", "preferred_language": "ar", "english_level": "A1-A2", "program_interest": 0,
-        "adult": "y", "woman": "y", "guidelines": "y"}
+        "adult": "y", "woman": "y", "guidelines": "y", "telegram_username": "huda_test"}
 
 
 @pytest.fixture

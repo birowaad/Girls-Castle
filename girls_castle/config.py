@@ -112,7 +112,10 @@ class Config:
     MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
     MAIL_FROM = os.environ.get("MAIL_FROM", "no-reply@girlscastle.local")
-    PASSWORD_RESET_MAX_AGE = 3600
+    PASSWORD_RESET_MAX_AGE = 3600          # emailed "forgot password" link
+    TEAM_RESET_MAX_AGE = 48 * 3600         # link an admin copies from the member page and sends on Telegram
+    # where members ask for help when email can't reach them (default: the trainer contact link)
+    SUPPORT_CONTACT_URL = os.environ.get("SUPPORT_CONTACT_URL")
 
 
 class TestConfig(Config):
