@@ -1954,5 +1954,11 @@
   "done.next": "Pick your next session",
   "done.my_hours": "See my hours on my profile",
   "done.back_room": "Back to the room",
-  "done.rooms": "Speaking rooms"
+  "done.rooms": "Speaking rooms",
+  "admin.reset_title": "Password reset link",
+  "admin.reset_help": "For a member who forgot her password and gets no email: make a link and send it to her on Telegram. It works once, for 48 hours.",
+  "admin.reset_make": "Make a reset link",
+  "admin.reset_ready": "Copy the link and send it to her on Telegram only:",
+  "auth.reset_by_team": "We got your request. If your email is registered, the Castle team will send you a reset link on Telegram. You can also message us directly:",
+  "auth.reset_contact": "Message the team on Telegram"
 }

@@ -32,17 +32,18 @@ def index():
 @bp.route("/file/<int:resource_id>")
 @member_access_required
 def download(resource_id):
-    from flask import abort, current_app, send_from_directory
+    from flask import abort
     res = visible_resources_query(current_user).filter(LearningResource.id == resource_id).first()
     if not res or not res.file_path:
         abort(404)
-    return send_from_directory(current_app.config["UPLOAD_FOLDER"], res.file_path, as_attachment=True)
+    from ..uploads import serve_upload
+    return serve_upload(res.file_path)
 
 
 @bp.route("/session-file/<int:session_id>")
 @member_access_required
 def session_file(session_id):
-    from flask import abort, current_app, send_from_directory
+    from flask import abort
     from ..extensions import db
     from ..models import Session, Enrollment
     s = db.get_or_404(Session, session_id)
@@ -51,4 +52,5 @@ def session_file(session_id):
         Enrollment.status.in_(("pending", "active", "completed"))).first()
     if not allowed or not s.materials_path:
         abort(404)
-    return send_from_directory(current_app.config["UPLOAD_FOLDER"], s.materials_path, as_attachment=True)
+    from ..uploads import serve_upload
+    return serve_upload(s.materials_path)

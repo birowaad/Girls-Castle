@@ -54,6 +54,7 @@ class RegisterForm(FlaskForm):
     adult = BooleanField("auth.adult", validators=[DataRequired(message="v.adult")])
     woman = BooleanField("auth.confirm_woman", validators=[DataRequired(message="v.woman")])
     guidelines = BooleanField("auth.accept_guidelines", validators=[DataRequired(message="v.guidelines")])
+    telegram_username = StringField("auth.telegram", validators=[DataRequired(message="v.telegram_required"), Length(max=64), telegram_handle])
     a11y_mode = BooleanField("a11y.mode_label")
 
 
@@ -69,6 +70,7 @@ class GoogleCompleteForm(FlaskForm):
     adult = BooleanField("auth.adult", validators=[DataRequired(message="v.adult")])
     woman = BooleanField("auth.confirm_woman", validators=[DataRequired(message="v.woman")])
     guidelines = BooleanField("auth.accept_guidelines", validators=[DataRequired(message="v.guidelines")])
+    telegram_username = StringField("auth.telegram", validators=[DataRequired(message="v.telegram_required"), Length(max=64), telegram_handle])
     a11y_mode = BooleanField("a11y.mode_label")
 
 

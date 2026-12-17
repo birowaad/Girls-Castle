@@ -9,10 +9,24 @@
     <div class="main">
       <div class="card" style="margin-bottom:20px">
         <p dir="ltr" style="text-align:start">{{ user.email }}</p>
+        {% if user.profile and user.profile.telegram_username %}<p>{{ t('auth.telegram') }}: <span dir="ltr">{{ user.profile.telegram_username if user.profile.telegram_username.startswith('+') else '@' ~ user.profile.telegram_username }}</span></p>{% endif %}
         {% if user.profile %}<p>{{ t('auth.country') }}: {{ t('country.' ~ user.profile.country) }} · {{ t('auth.level') }}: {{ t('level.' ~ user.profile.english_level) }}</p>{% endif %}
         <h2>{{ t('member.my_programs') }}</h2>
         <ul class="list">{% for e in user.enrollments %}<li>{{ tr(e.batch.program, 'name') }} · {{ e.batch.name }} <span class="chip">{{ t('enroll.' ~ e.status) }}</span></li>{% else %}<li class="muted">—</li>{% endfor %}</ul>
       </div>
+      {% if can_reset %}
+      <div class="card" style="margin-bottom:20px">
+        <h2>{{ t('admin.reset_title') }}</h2>
+        <p class="muted">{{ t('admin.reset_help') }}</p>
+        {% if reset_url %}
+          <label for="reset-url">{{ t('admin.reset_ready') }}</label>
+          <input id="reset-url" type="text" dir="ltr" readonly value="{{ reset_url }}" onfocus="this.select()" style="width:100%">
+        {% else %}
+          <form method="post" action="{{ url_for('admin.member_reset_link', user_id=user.id) }}">{{ confirm.hidden_tag() }}
+            <button class="btn btn-ghost" type="submit">{{ t('admin.reset_make') }}</button></form>
+        {% endif %}
+      </div>
+      {% endif %}
       <div class="card">
         <h2>{{ t('member.feedback') }}</h2>
         {% for f in feedback %}<p><span class="chip">{{ f.fluency }}/{{ f.vocabulary }}/{{ f.confidence }}</span> {{ f.comment or '' }} <small class="muted">— {{ f.author.full_name }}, {{ fdate(f.created_at) }}</small></p>{% else %}<p class="muted">{{ t('member.no_feedback') }}</p>{% endfor %}
