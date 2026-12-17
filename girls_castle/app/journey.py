@@ -57,20 +57,90 @@ def month_start(now=None):
     return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
+def _ended(start, minutes, now):
+    return start + timedelta(minutes=minutes) <= now
+
+
+def _outside_events(user_id, now):
+    """Events she joined or hosted that were held outside a castle voice room and have ended.
+    (Events in a castle room are counted by the measured voice time instead.)"""
+    from .models import Event, EventRSVP
+    joined = (Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
+              .filter(EventRSVP.user_id == user_id, Event.starts_at <= now, Event.room_id.is_(None)).all())
+    hosted = Event.query.filter(Event.created_by_id == user_id, Event.starts_at <= now, Event.room_id.is_(None)).all()
+    return [e for e in {e.id: e for e in joined + hosted}.values() if _ended(e.starts_at, e.duration_minutes or 45, now)]
+
+
+def fmt_hm(minutes, lang="ar"):
+    """'1 س 25 د' / '1 h 25 min'."""
+    minutes = int(minutes or 0)
+    h, m = divmod(minutes, 60)
+    ar = lang == "ar"
+    if not h:
+        return f"{m} د" if ar else f"{m} min"
+    return (f"{h} س {m} د" if ar else f"{h} h {m} min") if m else (f"{h} س" if ar else f"{h} h")
+
+
+def recent_practice(user, limit=5):
+    """The latest sessions added to her practice time, newest first: [{when, title, minutes, kind}].
+    kind: lesson (live course session), club (Book Club discussion), event, room (practice with other members)."""
+    from .models import Attendance, Session, Event, VoiceSession, PracticeRoom
+    from .services import PRESENT
+    now = utcnow()
+    out = []
+    for s in (Session.query.join(Attendance, Attendance.session_id == Session.id)
+              .filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT), Session.starts_at <= now)
+              .order_by(Session.starts_at.desc()).limit(limit)):
+        if _ended(s.starts_at, s.duration_minutes or 60, now):
+            out.append({"when": s.starts_at, "title": s.title, "minutes": s.duration_minutes or 60, "kind": "lesson"})
+    for e in _outside_events(user.id, now):
+        out.append({"when": e.starts_at, "title": e.title, "minutes": e.duration_minutes or 45,
+                    "kind": "club" if e.book_id else "event"})
+    # measured voice time: one line per room per day (a member may drop and rejoin several times)
+    rows = (VoiceSession.query.filter(VoiceSession.user_id == user.id, VoiceSession.seconds > 0)
+            .order_by(VoiceSession.started_at.desc()).limit(40).all())
+    groups = {}
+    for r in rows:
+        k = (r.room_id, r.started_at.date())
+        g = groups.setdefault(k, {"when": r.started_at, "seconds": 0, "room_id": r.room_id})
+        g["seconds"] += r.seconds
+        g["when"] = min(g["when"], r.started_at)
+    rooms = {r.id: r for r in PracticeRoom.query.filter(PracticeRoom.id.in_([g["room_id"] for g in groups.values()] or [0]))}
+    events = {e.room_id: e for e in Event.query.filter(Event.room_id.in_(list(rooms) or [0]))}
+    for g in groups.values():
+        if g["seconds"] < 60:
+            continue
+        ev, room = events.get(g["room_id"]), rooms.get(g["room_id"])
+        kind = "club" if ev and ev.book_id else ("event" if ev else "room")
+        title = ev.title if ev else (room.title if room else "")
+        out.append({"when": g["when"], "title": title, "minutes": g["seconds"] // 60, "kind": kind})
+    out.sort(key=lambda x: x["when"], reverse=True)
+    return out[:limit]
+
+
+def voice_added(user_id, room_id, sid=None, since=None):
+    """Seconds counted for her in one room: for one join (sid), or for every join since a time."""
+    from .models import VoiceSession
+    q = db.session.query(func.coalesce(func.sum(VoiceSession.seconds), 0)).filter(
+        VoiceSession.user_id == user_id, VoiceSession.room_id == room_id)
+    if sid:
+        q = q.filter(VoiceSession.sid == sid)
+    if since:
+        q = q.filter(VoiceSession.last_beat >= since)
+    return int(q.scalar() or 0)
+
+
 def _timed_items(user_id, now):
     """(start, minutes) for every live session and event she took part in, plus her voice-room time."""
-    from .models import Attendance, Session, Event, EventRSVP, VoiceSession
+    from .models import Attendance, Session, VoiceSession
     from .services import PRESENT
     items = []
+    # A live lesson or an outside event is added once it has ended (its full length; attendance comes from the trainer).
     for s in (Session.query.join(Attendance, Attendance.session_id == Session.id)
-              .filter(Attendance.user_id == user_id, Attendance.status.in_(PRESENT))):
-        items.append((s.starts_at, s.duration_minutes or 60))
-    joined = (Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
-              .filter(EventRSVP.user_id == user_id, Event.starts_at <= now).all())
-    hosted = Event.query.filter(Event.created_by_id == user_id, Event.starts_at <= now).all()
-    for e in {e.id: e for e in joined + hosted}.values():
-        if e.room_id:   # held in a castle voice room: the measured voice time below already counts it
-            continue
+              .filter(Attendance.user_id == user_id, Attendance.status.in_(PRESENT), Session.starts_at <= now)):
+        if _ended(s.starts_at, s.duration_minutes or 60, now):
+            items.append((s.starts_at, s.duration_minutes or 60))
+    for e in _outside_events(user_id, now):
         items.append((e.starts_at, e.duration_minutes or 45))
     for started, seconds in (db.session.query(VoiceSession.started_at, VoiceSession.seconds)
                              .filter(VoiceSession.user_id == user_id, VoiceSession.seconds > 0)):

@@ -194,8 +194,13 @@ def post_message(room_id):
 def leave(room_id):
     if not ConfirmForm().validate_on_submit():
         abort(400)
+    member = RoomMember.query.filter_by(room_id=room_id, user_id=current_user.id).first()
+    since = member.created_at if member and member.created_at else utcnow() - timedelta(hours=6)
     RoomMember.query.filter_by(room_id=room_id, user_id=current_user.id).delete()
-    db.session.commit()
+    VoicePeer.query.filter_by(room_id=room_id, user_id=current_user.id).delete()
+    res = _practice_added(room_id, since=since)
+    if res["text"]:
+        flash(res["text"], "success")
     return redirect(url_for("practice.index"))
 
 
@@ -388,12 +393,25 @@ def voice_signal(room_id):
 @login_required
 def voice_leave(room_id):
     data = request.get_json(silent=True) or {}
-    p = VoicePeer.query.filter_by(room_id=room_id, user_id=current_user.id, sid=data.get("sid")).first()
+    sid = data.get("sid")
+    p = VoicePeer.query.filter_by(room_id=room_id, user_id=current_user.id, sid=sid).first()
     if p:
         db.session.delete(p)
         VoiceSignal.query.filter_by(room_id=room_id, to_user_id=current_user.id).delete()
-        db.session.commit()
-    return jsonify({"ok": True})
+    return jsonify(_practice_added(room_id, sid=sid) if sid else {"ok": True})
+
+
+def _practice_added(room_id, sid=None, since=None):
+    """When she leaves: the minutes this call (or this visit) added to her practice time, her new total, and any
+    badge or title it unlocked. Commits."""
+    from ..journey import voice_added, refresh, fmt_hm
+    from ..i18n import get_locale
+    added = voice_added(current_user.id, room_id, sid=sid, since=since) // 60
+    stats = refresh(current_user)          # new badges / title right away, not at her next visit
+    db.session.commit()
+    lang = get_locale()
+    return {"ok": True, "added": added, "total": stats["minutes"],
+            "text": t("voice.added", added=fmt_hm(added, lang), total=fmt_hm(stats["minutes"], lang)) if added else ""}
 
 
 

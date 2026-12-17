@@ -677,6 +677,13 @@ html.a11y .gc-meter-bar { height: 20px; border: 2px solid #1a0508; }
 .journey-times dd { margin: 4px 0 0; font-size: 1.35rem; font-weight: 800; color: var(--burgundy); }
 .journey-note { font-size: .85rem; margin: 0 0 10px; }
 .journey-sub { font-size: 1rem; margin: 14px 0 4px; }
+.journey-recent { list-style: none; padding: 0; margin: 4px 0 6px; }
+.journey-recent li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px dashed var(--line); font-size: .9rem; }
+.journey-recent .jr-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.journey-recent b { color: #1d6b3a; white-space: nowrap; }
+.jr-kind { font-size: .75rem; font-weight: 700; border-radius: 99px; padding: 2px 9px; background: #fdf3ef; color: var(--burgundy); white-space: nowrap; }
+.jr-lesson { background: #f3ead8; color: #7a5410; } .jr-club { background: #eef4ec; color: #2f5d2a; }
+@media (max-width: 520px) { .journey-recent li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; } .journey-recent small { display: none; } }
 .journey-streak { font-weight: 700; margin: 6px 0; }
 .journey-near { background: #f6e8d3; color: var(--gold-text); border-radius: 12px; padding: 8px 12px; font-weight: 700; }
 .journey-how { margin-top: 8px; font-size: .9rem; }
