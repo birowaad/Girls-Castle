@@ -55,7 +55,7 @@ class Config:
     # plan for good, and a line on her certificates.
     FOUNDING_UNTIL = os.environ.get("FOUNDING_UNTIL", "2027-01-29")
     FOUNDING_VISITS = int(os.environ.get("FOUNDING_VISITS", "3"))
-    FOUNDING_DAYS = int(os.environ.get("FOUNDING_DAYS", "183"))
+    FOUNDING_DAYS = int(os.environ.get("FOUNDING_DAYS", "30"))
     FOUNDING_DISCOUNT = int(os.environ.get("FOUNDING_DISCOUNT", "20"))
     # Render (and most hosts) sit behind one proxy: trust its X-Forwarded-For so visitors and rate limits use real addresses
     PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "1" if os.environ.get("RENDER") else "0"))

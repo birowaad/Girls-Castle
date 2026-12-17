@@ -2,7 +2,7 @@
 
 During the launch window a member shares her own link (/r/<code>) on social media. When enough *different* people
 open it, she becomes a founding member automatically:
-- full access for FOUNDING_DAYS (about 6 months),
+- full access for FOUNDING_DAYS (about 1 month),
 - a "Founding member" badge on her profile,
 - FOUNDING_DISCOUNT % off every plan, for good,
 - "Founding member" printed on her certificates.

@@ -1,4 +1,4 @@
-"""Founding members: 3 different people open her share link during the launch window → 6 months of full access,
+"""Founding members: 3 different people open her share link during the launch window → 1 month of full access,
 a badge, a lasting discount and a line on certificates. All checks happen on the server."""
 from datetime import timedelta
 
@@ -23,7 +23,7 @@ def _visit(client, code, ip, ua=BROWSER):
     return client.get(f"/r/{code}", headers={"User-Agent": ua}, environ_base={"REMOTE_ADDR": ip})
 
 
-def test_three_different_visitors_unlock_six_months(app, client, data):
+def test_three_different_visitors_unlock_one_month(app, client, data):
     app.config["FOUNDING_UNTIL"] = (utcnow() + timedelta(days=10)).strftime("%Y-%m-%d")
     guest = _guest(app)
     login(client, "member@t.dev")
@@ -46,7 +46,7 @@ def test_three_different_visitors_unlock_six_months(app, client, data):
     _visit(other, code, "10.0.0.4")
     db.session.refresh(guest)
     assert guest.is_founding and guest.has_full_access and guest.access()[0] == "member"
-    assert 180 <= (guest.founding_until - utcnow()).days <= 183
+    assert 29 <= (guest.founding_until - utcnow()).days <= 30
     assert MemberAchievement.query.filter_by(user_id=guest.id).count() == 1
     assert Notification.query.filter_by(user_id=guest.id, message_key="notif.founding").count() == 1
     assert all(len(v.visitor_hash) == 64 and "10.0.0" not in v.visitor_hash for v in ReferralVisit.query)

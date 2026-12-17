@@ -37,7 +37,7 @@ Pages (use these exact paths in "links"):
 - /community/ : discussion topics; she can post, comment and react.
 - /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.
 - /my-castle/members : find other members and add friends / speaking partners.
-- /my-castle/founding : founding-member offer (until {founding_until}): she shares her personal link; when {visits} different people open it she becomes a founding member: about 6 months of full access, a permanent gold «مؤسِّسة» (Founder) title, a lifelong {discount}% discount and a line on her certificates.
+- /my-castle/founding : founding-member offer (until {founding_until}): she shares her personal link; when {visits} different people open it she becomes a founding member: about 1 month of full access, a permanent gold «مؤسِّسة» (Founder) title, a lifelong {discount}% discount and a line on her certificates.
 - /membership : plans and prices; payment is arranged with the team, then an admin activates the plan.
 - /auth/profile : settings: name, language, Telegram reminders, weekly practice goal, accessibility mode.
 Accessibility mode (button with the person icon at the top of every page, or in settings): larger text, high contrast, no motion, read-aloud buttons with a female voice, and the text version of PDFs opened by default. Screen readers are supported.
