@@ -103,6 +103,7 @@ class Config:
     COMPANION_NAME_AR = os.environ.get("COMPANION_NAME_AR", "دليلة")
     COMPANION_NAME_EN = os.environ.get("COMPANION_NAME_EN", "Dalila")
     COACH_DAILY_LIMIT = int(os.environ.get("COACH_DAILY_LIMIT", 40))  # member messages per day
+    DEFAULT_TIMEZONE = os.environ.get("DEFAULT_TIMEZONE", "UTC")  # IANA timezone name for date boundaries
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
     # default "contact the trainer" link on course pages (questions about content, payment, payment confirmation)

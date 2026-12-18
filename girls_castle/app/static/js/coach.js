@@ -40,8 +40,17 @@
           .replace(/\d+/, d.turns).replace(/(\d+)(?!.*\d)/, d.words);
         root.querySelector("[data-bar]").style.width = Math.min(100, Math.round(d.turns / 3 * 50 + d.words / 40 * 50)) + "%";
         root.querySelector("[data-streak]").textContent = d.streak;
-        if (d.done) root.querySelector("[data-done]").hidden = false;
-        if (d.just_done) bubble("Girls' Castle", L.done, "", false);
+        if (d.done) {
+          root.querySelector("[data-done]").hidden = false;
+          if (d.just_done) {
+            // Challenge just completed: hide the form and show completion state
+            var form = root.querySelector("[data-form]");
+            if (form) form.hidden = true;
+            var doneMsg = root.querySelector("[data-done]");
+            if (doneMsg) doneMsg.hidden = false;
+            bubble("Girls' Castle", L.done, "", false);
+          }
+        }
       })
       .catch(function (err) { wait.remove(); bubble("Girls' Castle", err.message || L.error, "", false); });
   });

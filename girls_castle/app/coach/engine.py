@@ -2,6 +2,7 @@
 import json
 import random
 import re
+import urllib.error
 import urllib.request
 from datetime import date
 
@@ -31,10 +32,10 @@ def bank_for(day):
 
 
 def completion(messages):
-    """Daily challenge done after 3 member turns totalling 40+ English words."""
+    """Daily challenge done after 3 member turns."""
     mine = [m for m in messages if m.role == "member"]
     words = sum(len(re.findall(r"[A-Za-z']+", m.body)) for m in mine)
-    return {"turns": len(mine), "words": words, "done": len(mine) >= 3 and words >= 40}
+    return {"turns": len(mine), "words": words, "done": len(mine) >= 3}
 
 
 SYSTEM = """You are "Coach Castle", a warm, encouraging English speaking companion inside Girls' Castle, a women-only English learning community.
@@ -82,8 +83,12 @@ def call_openrouter(system, messages, key, max_tokens=1024):
                        "messages": full_messages}).encode()
     req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body, method="POST", headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        data = json.loads(resp.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode()[:200]
+        raise RuntimeError(f"OpenRouter API error (HTTP {e.code}): {error_body}")
     return data["choices"][0]["message"]["content"].strip()
 
 
@@ -110,6 +115,6 @@ def reply(level, challenge_en, challenge_q, history, text):
         m = re.search(r"\{.*\}", raw, re.S)
         parsed = json.loads(m.group(0)) if m else {"reply": raw, "tip": ""}
         return str(parsed.get("reply", ""))[:800] or "Could you tell me more?", str(parsed.get("tip", ""))[:300], True
-    except Exception:
-        current_app.logger.warning("Coach API error: unable to reach OpenRouter")
+    except Exception as exc:
+        current_app.logger.warning("Coach API error: %s", exc)
         return ("I'm having trouble connecting to the AI right now. Please try again in a moment, or keep typing your answers.", "", False)

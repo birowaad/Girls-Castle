@@ -3,6 +3,19 @@
 {% from "partials/icons.html" import icon, crown with context %}
 {% block title %}{{ t('coach.title') }}{% endblock %}
 {% block content %}
+{% if state.done %}
+<section class="section" style="padding-top:24px"><div class="container" style="max-width:960px">
+  <div class="damask-soft" style="border-radius:24px;padding:36px;text-align:center;margin-top:24px">
+    <div style="font-size:3rem;margin-bottom:16px">🎉</div>
+    <h1 style="color:#fff;margin:0 0 12px">{{ t('coach.done_title') }}</h1>
+    <p style="color:#fbe4e1;margin:0">{{ t('coach.done_message') }}</p>
+    <p class="muted" style="font-size:.9rem;margin-top:16px">{{ t('coach.completed_date', date=today.strftime('%d %b')) }}</p>
+  </div>
+  <div style="text-align:center;margin-top:24px">
+    <a href="{{ url_for('member.dashboard') }}" class="btn btn-primary">{{ t('nav.my_castle') }}</a>
+  </div>
+</div></section>
+{% else %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="coach" data-me="{{ current_user.first_name }}"
   data-send="{{ url_for('coach.message', slug=program.slug) if program else url_for('coach.message') }}"
   data-i18n='{{ {"tip": t("coach.tip"), "listening": t("coach.listening"), "no_sr": t("coach.no_sr"), "done": t("coach.done_now"),
@@ -44,7 +57,7 @@
       </div>
       {% endfor %}
     </div>
-    <form data-form style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <form data-form style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" {% if state.done %}hidden{% endif %}>
       <button class="btn btn-outline" type="button" data-mic aria-label="{{ t('coach.speak') }}">{{ icon('mic') }} <span>{{ t('coach.speak') }}</span></button>
       <label for="coach-text" class="skip">{{ t('coach.type') }}</label>
       <input id="coach-text" dir="auto" maxlength="1200" autocomplete="off" placeholder="{{ t('coach.type') }}" style="flex:1;min-width:200px;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
@@ -53,5 +66,6 @@
     <p class="muted" style="font-size:.88rem;margin:8px 0 0">{{ t('coach.privacy') }}</p>
   </div>
 </div></section>
+{% endif %}
 <script src="{{ url_for('static', filename='js/coach.js', v=asset_v) }}" defer></script>
 {% endblock %}
