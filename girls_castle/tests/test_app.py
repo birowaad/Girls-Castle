@@ -223,10 +223,22 @@ def test_tower_pages(app, client):
     assert client.get("/tower/9/").status_code == 404
 
 
-def test_learning_center_removed_from_nav(app, client):
-    """Learning Center link removed from active navigation."""
-    html = client.get("/").get_data(as_text=True)
-    assert "learning.index" not in html
+def test_learning_center_in_tower_02_nav(app, client, data):
+    """Learning Center is accessible from Tower 02 and present in signed-in navigation."""
+    # Tower 02 (Way to Speak) redirects to the Learning Center
+    r = client.get("/tower/2/", follow_redirects=False)
+    assert r.status_code == 302
+    assert "/learning/" in r.headers.get("Location", "")
+
+    # Learning Center route itself is accessible (may redirect to login if not authenticated)
+    r = client.get("/learning/")
+    assert r.status_code in (200, 302)
+
+    # Learning Center navigation entry is present in signed-in sidebar
+    login(client, "member@t.dev")
+    html = client.get("/my-castle/").get_data(as_text=True)
+    assert "/learning/" in html
+    assert "Learning Hub" in html
 
 
 def test_learning_center_routes_preserved(app, client, data):
