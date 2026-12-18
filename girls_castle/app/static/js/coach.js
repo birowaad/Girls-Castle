@@ -57,7 +57,19 @@
       input.value = base + txt; spoken = true;
     };
     rec.onend = function () { listening = false; micBtn.classList.remove("btn-ruby"); micBtn.querySelector("span").textContent = micBtn.getAttribute("aria-label"); };
-    rec.onerror = function () {};
+    rec.onerror = function (e) {
+      listening = false;
+      micBtn.classList.remove("btn-ruby");
+      micBtn.querySelector("span").textContent = micBtn.getAttribute("aria-label");
+      var msg = L.mic_error;
+      if (e.error === "not-allowed") msg = L.mic_not_allowed;
+      else if (e.error === "service-not-allowed") msg = L.mic_service_not_allowed;
+      else if (e.error === "no-speech") msg = L.mic_no_speech;
+      else if (e.error === "audio-capture") msg = L.mic_no_mic;
+      else if (e.error === "network") msg = L.mic_network;
+      else if (e.error === "aborted") msg = L.mic_aborted;
+      bubble("Girls' Castle", msg, "", false);
+    };
     listening = true; micBtn.classList.add("btn-ruby"); micBtn.querySelector("span").textContent = L.listening;
     try { rec.start(); } catch (e) { listening = false; }
   });
