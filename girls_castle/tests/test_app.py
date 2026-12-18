@@ -201,11 +201,17 @@ def test_homepage_four_towers(app, client):
 
 
 def test_tower_pages(app, client):
-    """Tower 01 redirects to programs, Tower 02 redirects to Learning Center, towers 03-04 show under development."""
-    # Tower 01: Speaking Courses — active, redirects to programs.index
+    """Tower 01 renders landing page, Tower 02 redirects to Learning Center, towers 03-04 show under development."""
+    # Tower 01: Speaking Courses — active, renders landing page (not redirect)
     r = client.get("/tower/1/", follow_redirects=False)
-    assert r.status_code == 302
-    assert "/programs/" in r.headers.get("Location", "")
+    assert r.status_code == 200, f"tower 1 should return 200, got {r.status_code}"
+    html = r.get_data(as_text=True)
+    assert "Tower 01" in html or "البرج 1" in html
+    assert "Courses & Enrolment" in html or "الدورات والتسجيل" in html
+    assert "Events" in html or "الفعاليات" in html
+    assert "Training Room" in html or "غرفة التدريب" in html
+    assert "Members" in html or "العضوات" in html
+    assert "Speaking Coach" in html or "مدرّبة المحادثة" in html
 
     # Tower 02: Way to Speak — redirects to Learning Center
     r = client.get("/tower/2/", follow_redirects=False)
@@ -221,6 +227,65 @@ def test_tower_pages(app, client):
 
     # Invalid tower number returns 404
     assert client.get("/tower/9/").status_code == 404
+
+
+def test_tower_01_landing_page_destinations(app, client):
+    """Tower 01 landing page shows all five destinations with correct endpoints."""
+    r = client.get("/tower/1/")
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+
+    # All five destination names appear
+    assert "Courses & Enrolment" in html or "الدورات والتسجيل" in html
+    assert "Events" in html or "الفعاليات" in html
+    assert "Training Room" in html or "غرفة التدريب" in html
+    assert "Members" in html or "العضوات" in html
+    assert "Speaking Coach" in html or "مدرّبة المحادثة" in html
+
+    # Each destination links to the correct existing endpoint
+    assert 'href="' + url_for('programs.index') + '"' in html
+    assert 'href="' + url_for('events.index') + '"' in html
+    assert 'href="' + url_for('community.index') + '"' in html
+    assert 'href="' + url_for('member.directory') + '"' in html
+    assert 'href="' + url_for('coach.page') + '"' in html
+
+
+def test_practice_rooms_not_in_sidebar(app, client, data):
+    """Practice Rooms no longer appears as a standalone sidebar destination."""
+    login(client, "member@t.dev")
+    html = client.get("/my-castle/").get_data(as_text=True)
+    assert "/practice/" not in html
+    assert "nav.practice" not in html
+
+
+def test_practice_routes_preserved(app, client, data):
+    """Practice-room routes remain accessible (backend preserved)."""
+    login(client, "member@t.dev")
+    r = client.get("/practice/")
+    assert r.status_code in (200, 302)  # May redirect or render
+
+
+def test_footer_points_to_training_room(app, client):
+    """Unauthenticated footer points to Training Room (/community/), not Tower 03 under-development."""
+    html = client.get("/").get_data(as_text=True)
+    assert '/community/' in html
+    assert '/tower/3/' not in html
+
+
+def test_book_club_backend_preserved(app, client, data):
+    """Book Club routes remain registered but navigation links are hidden."""
+    # Book Club routes still exist
+    r = client.get("/book-club/")
+    assert r.status_code in (200, 302)  # May redirect to login if not authenticated
+
+    # Book Club is not in homepage navigation
+    html = client.get("/").get_data(as_text=True)
+    assert "bookclub.index" not in html
+
+    # Book Club is not in sidebar navigation
+    login(client, "member@t.dev")
+    html = client.get("/my-castle/").get_data(as_text=True)
+    assert "bookclub.index" not in html
 
 
 def test_tower_01_navigation_entries(app, client):

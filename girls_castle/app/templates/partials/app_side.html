@@ -15,7 +15,6 @@
         ('member.honor', 'medal', t('honor.nav'), ep.startswith('member.honor'), 0),
         ('community.index', 'chat', t('nav.topics'), ep.startswith('community.'), 0),
         ('coach.page', 'heart', t('nav.coach'), ep.startswith('coach.'), 0),
-        ('practice.index', 'mic', t('nav.practice'), ep.startswith('practice.'), 1 if shell.live else 0),
       ] %}
       {% for endpoint, ic, label, active, badge in items %}
       <li><a href="{{ url_for(endpoint) }}" {% if active %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{% if badge %}<em class="app-badge">{{ badge }}</em>{% endif %}</a></li>

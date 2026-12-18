@@ -25,8 +25,8 @@ def home():
 def tower(num):
     """Individual tower page: Tower 01 opens Speaking Courses, others show under development."""
     if num == 1:
-        # Tower 01: Speaking Courses — the active tower
-        return redirect(url_for("programs.index"))
+        # Tower 01: Speaking Courses — the active tower landing page
+        return render_template("tower/tower_01.html")
     if num == 2:
         # Tower 02: Way to Speak — Learning Center
         return redirect(url_for("learning.index"))
