@@ -36,25 +36,48 @@ def test_coach_basic_mode_and_completion(app, client, data):
 
 def test_coach_uses_ai_when_key_set(app, client, data):
     _enroll(data)
-    app.config["ANTHROPIC_API_KEY"] = "test-key"
+    app.config["OPENROUTER_API_KEY"] = "test-key"
     login(client, "member@t.dev")
     fake = mock.MagicMock()
     fake.__enter__.return_value.read.return_value = json.dumps(
-        {"content": [{"type": "text", "text": '{"reply": "Lovely! What do you eat?", "tip": "Say \\"I usually wake up\\"."}'}]}).encode()
+        {"choices": [{"message": {"content": '{"reply": "Lovely! What do you eat?", "tip": "Say \\"I usually wake up\\"."}'}}]}).encode()
     with mock.patch("urllib.request.urlopen", return_value=fake) as call:
         d = client.post("/courses/speaking-course/coach/message", json={"text": "I wake up early."}).json
     assert d["ai"] and d["reply"] == "Lovely! What do you eat?" and "usually" in d["tip"]
     sent = json.loads(call.call_args[0][0].data)
-    assert sent["model"] and "B1-B2" in sent["system"]
+    assert sent["model"] and "B1-B2" in sent["messages"][0]["content"]
 
 
-def test_coach_falls_back_when_api_fails(app, client, data):
+def test_coach_api_error_returns_error_message(app, client, data):
     _enroll(data)
-    app.config["ANTHROPIC_API_KEY"] = "test-key"
+    app.config["OPENROUTER_API_KEY"] = "test-key"
     login(client, "member@t.dev")
     with mock.patch("urllib.request.urlopen", side_effect=OSError("down")):
         d = client.post("/courses/speaking-course/coach/message", json={"text": "Hello coach"}).json
     assert d["reply"] and d["ai"] is False
+    assert "trouble connecting" in d["reply"].lower()
+
+
+def test_coach_conversation_history_sent(app, client, data):
+    _enroll(data)
+    app.config["OPENROUTER_API_KEY"] = "test-key"
+    login(client, "member@t.dev")
+    fake = mock.MagicMock()
+    fake.__enter__.return_value.read.return_value = json.dumps(
+        {"choices": [{"message": {"content": '{"reply": "That sounds busy. What time do you usually wake up?", "tip": ""}'}}]}).encode()
+    with mock.patch("urllib.request.urlopen", return_value=fake) as call:
+        # First message
+        d1 = client.post("/courses/speaking-course/coach/message", json={"text": "I wake up at six."}).json
+        assert d1["ai"]
+        # Second message - history should include the first exchange
+        d2 = client.post("/courses/speaking-course/coach/message", json={"text": "Then I drink coffee."}).json
+        assert d2["ai"]
+    # Verify the second call included conversation history
+    sent = json.loads(call.call_args[0][0].data)
+    messages = sent["messages"]
+    # Should contain system + user/assistant turns from history
+    assert any("wake up at six" in m.get("content", "") for m in messages)
+    assert any("drink coffee" in m.get("content", "") for m in messages)
 
 
 def test_admin_sets_daily_challenge(app, client, data):
