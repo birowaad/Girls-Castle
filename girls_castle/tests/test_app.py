@@ -1,6 +1,7 @@
 from app.extensions import db
 from app.models import User, Enrollment, Post, Report, Attendance, MemberAchievement, Certificate, Notification
 from tests.conftest import login
+from html import unescape
 
 
 def test_register_login_logout(app, client):
@@ -206,12 +207,13 @@ def test_tower_pages(app, client):
     r = client.get("/tower/1/", follow_redirects=False)
     assert r.status_code == 200, f"tower 1 should return 200, got {r.status_code}"
     html = r.get_data(as_text=True)
-    assert "Tower 01" in html or "البرج 1" in html
-    assert "Courses & Enrolment" in html or "الدورات والتسجيل" in html
-    assert "Events" in html or "الفعاليات" in html
-    assert "Training Room" in html or "غرفة التدريب" in html
-    assert "Members" in html or "العضوات" in html
-    assert "Speaking Coach" in html or "مدرّبة المحادثة" in html
+    plain = unescape(html)
+    assert "Tower 01" in plain or "البرج 1" in plain
+    assert "Courses & Enrolment" in plain or "الدورات والتسجيل" in plain
+    assert "Events" in plain or "الفعاليات" in plain
+    assert "Training Room" in plain or "غرفة التدريب" in plain
+    assert "Members" in plain or "العضوات" in plain
+    assert "Speaking Coach" in plain or "مدرّبة المحادثة" in plain
 
     # Tower 02: Way to Speak — redirects to Learning Center
     r = client.get("/tower/2/", follow_redirects=False)
@@ -234,20 +236,21 @@ def test_tower_01_landing_page_destinations(app, client):
     r = client.get("/tower/1/")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
+    plain = unescape(html)
 
-    # All five destination names appear
-    assert "Courses & Enrolment" in html or "الدورات والتسجيل" in html
-    assert "Events" in html or "الفعاليات" in html
-    assert "Training Room" in html or "غرفة التدريب" in html
-    assert "Members" in html or "العضوات" in html
-    assert "Speaking Coach" in html or "مدرّبة المحادثة" in html
+    # All five destination names appear (HTML entities unescaped)
+    assert "Courses & Enrolment" in plain or "الدورات والتسجيل" in plain
+    assert "Events" in plain or "الفعاليات" in plain
+    assert "Training Room" in plain or "غرفة التدريب" in plain
+    assert "Members" in plain or "العضوات" in plain
+    assert "Speaking Coach" in plain or "مدرّبة المحادثة" in plain
 
     # Each destination links to the correct existing endpoint
-    assert 'href="' + url_for('programs.index') + '"' in html
-    assert 'href="' + url_for('events.index') + '"' in html
-    assert 'href="' + url_for('community.index') + '"' in html
-    assert 'href="' + url_for('member.directory') + '"' in html
-    assert 'href="' + url_for('coach.page') + '"' in html
+    assert 'href="/programs/"' in html
+    assert 'href="/events/"' in html
+    assert 'href="/community/"' in html
+    assert 'href="/my-castle/members"' in html
+    assert 'href="/coach/"' in html
 
 
 def test_practice_rooms_not_in_sidebar(app, client, data):
@@ -268,8 +271,22 @@ def test_practice_routes_preserved(app, client, data):
 def test_footer_points_to_training_room(app, client):
     """Unauthenticated footer points to Training Room (/community/), not Tower 03 under-development."""
     html = client.get("/").get_data(as_text=True)
-    assert '/community/' in html
-    assert '/tower/3/' not in html
+
+    # Extract the footer section
+    footer_start = html.find('<footer')
+    footer_end = html.find('</footer>', footer_start) + len('</footer>')
+    footer_html = html[footer_start:footer_end]
+
+    # Footer contains a link to Training Room (/community/)
+    assert '/community/' in footer_html
+    # Footer does not contain a link to Tower 03 under-development page
+    assert '/tower/3/' not in footer_html
+
+    # Tower 03 still renders its under-development page when accessed directly
+    r = client.get("/tower/3/")
+    assert r.status_code == 200
+    tower_html = r.get_data(as_text=True)
+    assert "Tower 3" in tower_html or "البرج 3" in tower_html
 
 
 def test_book_club_backend_preserved(app, client, data):
