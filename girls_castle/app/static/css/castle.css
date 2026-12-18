@@ -1230,6 +1230,7 @@ html.a11y .done-art { display: none; }
 .castle-silhouette {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: flex-end;
   gap: 14px;
@@ -1246,9 +1247,10 @@ html.a11y .done-art { display: none; }
   transition: transform .2s, filter .2s, opacity .2s;
   width: min(170px, 28vw);
 }
+.castle-tower svg { display: block; width: 100%; height: 220px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.12)); }
+.castle-tower--primary svg { height: 260px; }
 .castle-tower:hover { transform: translateY(-8px); }
 .castle-tower:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
-.castle-tower svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 6px 18px rgba(0,0,0,.12)); }
 .castle-tower .tower-label {
   margin-top: 8px;
   font: 700 1rem var(--sans);
@@ -1297,6 +1299,36 @@ html.a11y .done-art { display: none; }
   box-shadow: inset 0 0 12px rgba(128,0,8,.2);
 }
 
+/* Responsive castle entrance — no horizontal overflow on narrow screens */
+@media (max-width: 640px) {
+  .castle-silhouette {
+    gap: 10px;
+    padding-block: 24px;
+    min-height: auto;
+  }
+  .castle-tower {
+    width: min(140px, 42vw);
+  }
+  .castle-tower--primary {
+    width: min(170px, 48vw);
+  }
+  .castle-tower svg { height: 170px; }
+  .castle-tower--primary svg { height: 190px; }
+  .castle-tower .tower-label { font-size: .95rem; }
+  .castle-tower .tower-badge { font-size: .7rem; padding: 3px 8px; }
+}
+
+@media (max-width: 480px) {
+  .castle-silhouette {
+    gap: 8px;
+    padding-block: 16px;
+  }
+  .castle-tower { width: min(120px, 90vw); }
+  .castle-tower--primary { width: min(140px, 92vw); }
+  .castle-tower svg { height: 150px; }
+  .castle-tower--primary svg { height: 170px; }
+}
+
 .castle-entrance-title {
   text-align: center;
   margin-bottom: 32px;
@@ -1307,6 +1339,7 @@ html.a11y .done-art { display: none; }
 
 .castle-base {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: flex-end;
   gap: 2px;
@@ -1408,6 +1441,10 @@ html[dir="rtl"] .castle-wall::after { transform: scaleX(-1); }
   z-index: 1;
   margin: 0 -14px;
   transition: transform .18s, border-color .18s, box-shadow .18s;
+  /* Anchor as the interactive element */
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
 }
 .tower-level:hover {
   border-color: var(--burgundy);
@@ -1452,8 +1489,19 @@ html[dir="rtl"] .level-number { inset-inline-start: auto; inset-inline-end: -16p
   white-space: nowrap;
 }
 
-.tower-level .btn { margin-inline-start: auto; }
-html[dir="rtl"] .tower-level .btn { margin-inline-start: 0; margin-inline-end: auto; }
+.enter-label {
+  font: 700 .78rem var(--sans);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3e7d8;
+  color: #7a4a1e;
+  border: 1px solid #d9b476;
+  flex: none;
+  white-space: nowrap;
+}
+
+.tower-level .enter-label { margin-inline-start: auto; }
+html[dir="rtl"] .tower-level .enter-label { margin-inline-start: 0; margin-inline-end: auto; }
 
 /* Floor separator slab between levels */
 .tower-level:not(:last-child)::after {

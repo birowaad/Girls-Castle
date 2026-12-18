@@ -43,8 +43,7 @@
            onclick="{% if is_active %}location.href='{{ url_for(endpoint, **params) }}';{% endif %}"
            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();{% if is_active %}location.href='{{ url_for(endpoint, **params) }}';{% endif %}}">
         <span class="tower-badge">{% if is_active %}{{ t('tower.active') }}{% elif num==1 or num==2 %}{{ t('tower.available') }}{% else %}{{ t(status_key) }}{% endif %}</span>
-        <svg viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"
-             style="height: {% if is_primary %}260px{% else %}220px{% endif %};">
+        <svg viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
           <!-- Tower base/walls -->
           <rect x="30" y="170" width="60" height="50" rx="8"
                 fill="{% if is_active %}#800008{% else %}#c9c9c9{% endif %}"
