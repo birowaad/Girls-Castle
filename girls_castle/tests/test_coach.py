@@ -135,3 +135,114 @@ def test_admin_sets_daily_challenge(app, client, data):
     assert DailyChallenge.query.count() == 1
     client.post("/auth/logout"); login(client, "member@t.dev")
     assert "Talk about your best friend" in client.get("/courses/speaking-course/coach").get_data(as_text=True)
+
+
+def test_coach_new_challenge_starts_empty(app, client, data):
+    """A new challenge starts with an empty conversation — no previous answers loaded."""
+    _enroll(data)
+    login(client, "member@t.dev")
+    r = client.get("/courses/speaking-course/coach")
+    html = r.get_data(as_text=True)
+    # Only the coach's hello message should be present; no member answers
+    assert "i wake up" not in html.lower()
+    assert "drink coffee" not in html.lower()
+    assert r.status_code == 200
+
+
+def test_coach_previous_answers_not_in_new_challenge(app, client, data):
+    """Answers from yesterday's challenge must not appear in today's fresh challenge."""
+    _enroll(data)
+    login(client, "member@t.dev")
+
+    # Complete today's challenge with 3 answers
+    answers = ["i wake up at six", "Then I drink coffee", "After that I go to work"]
+    for a in answers:
+        client.post("/courses/speaking-course/coach/message", json={"text": a, "spoken": True})
+
+    # Verify completion is recorded
+    today = date.today().isoformat()
+    assert ProgressRecord.query.filter_by(user_id=data["member"], note=f"Daily challenge {today}").count() == 1
+
+    # Mock the date to tomorrow and reload the page — should be a fresh challenge
+    from datetime import datetime, timedelta
+    import girls_castle.app.coach.routes as routes_mod
+    tomorrow = datetime.now() + timedelta(days=1)
+    fake_now = tomorrow.replace(tzinfo=None)  # naive datetime for date.today() fallback path
+    with mock.patch.object(routes_mod, "datetime") as mock_dt:
+        mock_dt.now.return_value = tomorrow
+        mock_dt.date = date
+        r = client.get("/courses/speaking-course/coach")
+        html = r.get_data(as_text=True)
+        # Yesterday's answers must not appear
+        assert "i wake up at six" not in html
+        assert "drink coffee" not in html
+        assert "go to work" not in html
+        # Fresh challenge should show coach's hello
+        assert "Coach Castle" in html
+
+
+def test_coach_completion_survives_refresh(app, client, data):
+    """Completion status persists — page refresh after completion still shows done."""
+    _enroll(data)
+    login(client, "member@t.dev")
+    answers = ["i wake up at six", "Then I drink coffee", "After that I go to work"]
+    for a in answers:
+        d = client.post("/courses/speaking-course/coach/message", json={"text": a, "spoken": True}).json
+    assert d["done"] is True
+
+    # Refresh the page (GET) — should still show completion state
+    r = client.get("/courses/speaking-course/coach")
+    html = r.get_data(as_text=True)
+    assert "Challenge complete" in html or "أنجزت تحدّي اليوم" in html
+
+
+def test_coach_next_day_new_challenge_available(app, client, data):
+    """A new challenge becomes available on the next calendar day."""
+    _enroll(data)
+    login(client, "member@t.dev")
+
+    # Complete today's challenge
+    answers = ["i wake up at six", "Then I drink coffee", "After that I go to work"]
+    for a in answers:
+        client.post("/courses/speaking-course/coach/message", json={"text": a, "spoken": True})
+
+    # Mock tomorrow and verify a fresh challenge is available
+    import girls_castle.app.coach.routes as routes_mod
+    from datetime import datetime
+    tomorrow = datetime.now() + __import__("datetime").timedelta(days=1)
+    with mock.patch.object(routes_mod, "datetime") as mock_dt:
+        mock_dt.now.return_value = tomorrow
+        mock_dt.date = date
+        # Page should show fresh challenge (not done)
+        r = client.get("/courses/speaking-course/coach")
+        html = r.get_data(as_text=True)
+        assert "Challenge complete" not in html and "أنجزت تحدّي اليوم" not in html
+        # Submitting an answer should work (new challenge)
+        d = client.post("/courses/speaking-course/coach/message", json={"text": "A fresh start tomorrow"}).json
+        assert d["done"] is False  # Only 1 answer so far, not done yet
+
+
+def test_coach_duplicate_submission_not_counted(app, client, data):
+    """Duplicate submissions (same text) do not increase the answer count."""
+    _enroll(data)
+    login(client, "member@t.dev")
+
+    # Submit first answer
+    d1 = client.post("/courses/speaking-course/coach/message", json={"text": "I wake up early."}).json
+    assert d1["turns"] == 1
+    assert d1["done"] is False
+
+    # Submit the same text again (duplicate) — should not count
+    d2 = client.post("/courses/speaking-course/coach/message", json={"text": "I wake up early."}).json
+    assert d2["turns"] == 1  # Still 1 turn — duplicate ignored
+    assert d2["done"] is False
+
+    # Submit two different answers to complete
+    d3 = client.post("/courses/speaking-course/coach/message", json={"text": "Then I drink coffee."}).json
+    assert d3["turns"] == 2
+    d4 = client.post("/courses/speaking-course/coach/message", json={"text": "After that I go to work."}).json
+    assert d4["turns"] == 3
+    assert d4["done"] is True
+
+    # Total member messages should be 3, not 4
+    assert CoachMessage.query.filter_by(role="member").count() == 3
