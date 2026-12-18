@@ -1,7 +1,8 @@
-from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response
+from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response, abort
 from flask_login import current_user
 
 from ..extensions import db, limiter
+from ..i18n import translate as t
 from ..models import Program, DiscussionTopic, Session
 from ..models.base import utcnow
 
@@ -10,18 +11,37 @@ bp = Blueprint("main", __name__)
 
 @bp.route("/")
 def home():
-    programs = (Program.query.filter_by(is_published=True)
-                .order_by(Program.sort_order, Program.id).limit(3).all())
-    events = (Session.query.filter(Session.starts_at > utcnow())
-              .order_by(Session.starts_at).limit(3).all())
-    challenge = (DiscussionTopic.query.filter_by(kind="challenge", is_published=True)
-                 .order_by(DiscussionTopic.created_at.desc()).first())
+    """Castle homepage: the four-tower entrance to Girls' Castle."""
     from ..models import PlatformReview
-    approved = PlatformReview.query.filter_by(status="approved").order_by(PlatformReview.updated_at.desc()).all()
+    approved = (PlatformReview.query.filter_by(status="approved")
+                .order_by(PlatformReview.updated_at.desc()).all())
     voices = [r for r in approved if r.public][:6]
     rated = PlatformReview.query.filter(PlatformReview.status != "hidden").all()
     rating = {"avg": round(sum(r.rating for r in rated) / len(rated), 1), "n": len(rated)} if len(rated) >= 3 else None
-    return render_template("home.html", programs=programs, events=events, challenge=challenge, voices=voices, rating=rating)
+    return render_template("home.html", voices=voices, rating=rating)
+
+
+@bp.route("/tower/<int:num>/")
+def tower(num):
+    """Individual tower page: Tower 01 opens Speaking Courses, others show under development."""
+    if num == 1:
+        # Tower 01: Speaking Courses — the active tower
+        return redirect(url_for("programs.index"))
+    # Towers 02, 03, 04: under development
+    tower_info = {
+        2: ("tower.02.name", "tower.02.desc", "tower.type_free", "tower.under_dev"),
+        3: ("tower.03.name", "tower.03.desc", "tower.type_free", "tower.under_dev"),
+        4: ("tower.04.name", "tower.04.desc", "tower.type_challenges", "tower.under_dev"),
+    }
+    if num not in tower_info:
+        abort(404)
+    name_key, desc_key, type_key, status_key = tower_info[num]
+    return render_template("tower/under_development.html",
+                           tower_num=num,
+                           tower_name=t(name_key),
+                           tower_desc=t(desc_key),
+                           tower_type=t(type_key),
+                           tower_status=t(status_key))
 
 
 @bp.route("/healthz")

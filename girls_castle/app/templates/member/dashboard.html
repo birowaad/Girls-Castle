@@ -258,11 +258,6 @@
         <h2 style="margin-top:18px">{{ t('member.certificates') }}</h2>
         <ul class="list">{% for c in s.certificates if not c.revoked %}<li><a href="{{ url_for('main.verify_certificate', code=c.code) }}">{{ icon('cap') }} {{ tr(c.the_program, 'name') if c.the_program else c.code }}{% if c.batch %} · {{ c.batch.name }}{% endif %}</a></li>{% else %}<li class="muted">{{ t('member.no_certificates') }}</li>{% endfor %}</ul>
       </div>
-      <div class="panel">
-        <h2>{{ t('nav.learning') }}</h2>
-        <ul class="list">{% for r in s.resources %}<li>{{ tr(r, 'title') }} <span class="chip">{{ t('res.' ~ r.category) }}</span></li>{% else %}<li class="muted">{{ t('learning.none') }}</li>{% endfor %}</ul>
-        <a href="{{ url_for('learning.index') }}">{{ t('common.see_all') }}</a>
-      </div>
     </div>
   </div>
 </div></section>

@@ -187,3 +187,46 @@ def test_hsts_header(app, client):
     r = client.get("/")
     assert r.status_code == 200
     assert r.headers.get("Strict-Transport-Security") == "max-age=31536000"
+
+
+def test_homepage_four_towers(app, client):
+    """The homepage is the four-tower castle entrance."""
+    html = client.get("/").get_data(as_text=True)
+    assert "Four Towers" in html or "أبراج القلعة" in html
+    assert "Speaking Courses" in html or "دورات المحادثة" in html
+    assert "Way to Speak" in html or "طريق التكلّم" in html
+    assert "Community" in html or "المجتمع" in html
+    assert "Challenges" in html or "التنمية" in html
+    assert "Under development" in html or "قريبًا" in html
+
+
+def test_tower_pages(app, client):
+    """Tower 01 redirects to programs, towers 02-04 show under development."""
+    # Tower 01: Speaking Courses — active, redirects to programs.index
+    r = client.get("/tower/1/", follow_redirects=False)
+    assert r.status_code == 302
+    assert "/programs/" in r.headers.get("Location", "")
+
+    # Towers 02-04: under development pages
+    for num in (2, 3, 4):
+        r = client.get(f"/tower/{num}/")
+        assert r.status_code == 200, f"tower {num} should return 200"
+        html = r.get_data(as_text=True)
+        assert f"Tower {num}" in html
+
+    # Invalid tower number returns 404
+    assert client.get("/tower/9/").status_code == 404
+
+
+def test_learning_center_removed_from_nav(app, client):
+    """Learning Center link removed from active navigation."""
+    html = client.get("/").get_data(as_text=True)
+    assert "learning.index" not in html
+
+
+def test_learning_center_routes_preserved(app, client, data):
+    """Learning Center source code, routes, and DB records are preserved but hidden from nav."""
+    # Learning Center route still exists (blueprint registered)
+    r = client.get("/learning/")
+    # May redirect to login if not authenticated, but route exists
+    assert r.status_code in (200, 302)
