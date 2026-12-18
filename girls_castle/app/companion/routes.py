@@ -1,6 +1,6 @@
 """The castle companion: a friendly guide on every page who answers when a member asks for help.
 
-Built on the speaking coach's Claude connection (ANTHROPIC_API_KEY). Without a key, or when the AI cannot be
+Built on the speaking coach's OpenRouter connection (OPENROUTER_API_KEY). Without a key, or when the AI cannot be
 reached, she answers from a short built-in FAQ so help never disappears. Conversations are not stored: the
 browser keeps the last few turns for this visit only.
 """
@@ -106,7 +106,7 @@ def ask():
         abort(400)
     lang = _lang_of(text)
     page_path = str(data.get("page") or "")[:120]
-    key = current_app.config.get("ANTHROPIC_API_KEY")
+    key = current_app.config.get("OPENROUTER_API_KEY")
     if key:
         msgs = []
         for turn in (data.get("history") or [])[-8:]:
@@ -132,8 +132,8 @@ def ask():
             guide=GUIDE.format(founding_until=cfg.get("FOUNDING_UNTIL"), visits=cfg.get("FOUNDING_VISITS"),
                                discount=cfg.get("FOUNDING_DISCOUNT")))
         try:
-            from ..coach.engine import call_claude
-            raw = call_claude(system, msgs, key)
+            from ..coach.engine import call_openrouter
+            raw = call_openrouter(system, msgs, key)
             m = re.search(r"\{.*\}", raw, re.S)
             parsed = json.loads(m.group(0)) if m else {"reply": raw, "links": []}
             reply = str(parsed.get("reply", "")).strip()[:1200]
