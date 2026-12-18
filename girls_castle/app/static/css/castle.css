@@ -1225,3 +1225,313 @@ html.a11y .done-art { display: none; }
 @media (max-width: 640px) {
   .tower-grid { grid-template-columns: 1fr; }
 }
+
+/* ===== Architectural Castle Entrance ===== */
+.castle-silhouette {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 14px;
+  padding-block: 40px;
+  min-height: 420px;
+}
+.castle-tower {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: transform .2s, filter .2s, opacity .2s;
+  width: min(170px, 28vw);
+}
+.castle-tower svg { display: block; width: 100%; height: 220px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.12)); }
+.castle-tower--primary svg { height: 260px; }
+.castle-tower:hover { transform: translateY(-8px); }
+.castle-tower:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
+.castle-tower .tower-label {
+  margin-top: 8px;
+  font: 700 1rem var(--sans);
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.3;
+}
+.castle-tower.active .tower-label { color: var(--burgundy); font-weight: 800; }
+.castle-tower.coming-soon { opacity: .55; filter: grayscale(.6); pointer-events: none; }
+.castle-tower.coming-soon .tower-label { color: var(--muted); }
+.castle-tower .tower-badge {
+  position: absolute;
+  top: -10px;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  font: 700 .75rem var(--sans);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--gold);
+  background: #fff;
+  color: var(--burgundy);
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+.castle-tower.active .tower-badge { border-color: #fff; color: #fff; background: var(--burgundy); }
+.castle-tower.coming-soon .tower-badge { border-color: #c7c7c7; color: #999; background: #f5f5f5; }
+.castle-tower .tower-status-tag {
+  font: 700 .72rem var(--sans);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.castle-tower.active .tower-status-tag { background: #1d6b3a; color: #fff; }
+.castle-tower.coming-soon .tower-status-tag { background: #e8e8e8; color: var(--muted); }
+
+/* Tower 01 (primary) prominence */
+.castle-tower--primary {
+  width: min(220px, 36vw);
+  z-index: 2;
+}
+.castle-tower--primary .tower-label { font-size: 1.1rem; }
+.castle-wall-primary {
+  background: var(--burgundy);
+  border-color: var(--gold);
+  box-shadow: inset 0 0 12px rgba(128,0,8,.2);
+}
+
+/* Responsive castle entrance — no horizontal overflow on narrow screens */
+@media (max-width: 640px) {
+  .castle-silhouette {
+    gap: 10px;
+    padding-block: 24px;
+    min-height: auto;
+  }
+  .castle-tower {
+    width: min(140px, 42vw);
+  }
+  .castle-tower--primary {
+    width: min(170px, 48vw);
+  }
+  .castle-tower svg { height: 170px; }
+  .castle-tower--primary svg { height: 190px; }
+  .castle-tower .tower-label { font-size: .95rem; }
+  .castle-tower .tower-badge { font-size: .7rem; padding: 3px 8px; }
+}
+
+@media (max-width: 480px) {
+  .castle-silhouette {
+    gap: 8px;
+    padding-block: 16px;
+  }
+  .castle-tower { width: min(120px, 90vw); }
+  .castle-tower--primary { width: min(140px, 92vw); }
+  .castle-tower svg { height: 150px; }
+  .castle-tower--primary svg { height: 170px; }
+}
+
+.castle-entrance-title {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.castle-entrance-title .eyebrow { display: block; margin-bottom: 8px; }
+.castle-entrance-title h1 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 10px; }
+.castle-entrance-title p { max-width: 62ch; margin-inline: auto; color: var(--muted); font-size: 1.1rem; }
+
+.castle-base {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 2px;
+  padding-block: 24px;
+  position: relative;
+}
+.castle-wall {
+  flex: 1;
+  max-width: 150px;
+  height: 90px;
+  background: var(--burgundy);
+  border-inline-start: 1px solid rgba(255,255,255,.3);
+  border-inline-end: 1px solid rgba(255,255,255,.3);
+  position: relative;
+}
+.castle-wall::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #fff 0, #fff 14px, transparent 14px, transparent 28px);
+  opacity: .85;
+}
+html[dir="rtl"] .castle-wall::after { transform: scaleX(-1); }
+
+.castle-entrance-cta {
+  text-align: center;
+  margin-top: 40px;
+}
+
+/* ===== Tower 01: Architectural Tower Interior (levels, not cards) ===== */
+.tower-levels {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin-top: 40px;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+/* Central tower shaft running through every floor level */
+.tower-levels::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 46px;
+  bottom: 36px;
+  transform: translateX(-50%);
+  width: 118px;
+  background: #e8dccf;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 10px rgba(128,0,8,.08);
+  z-index: 0;
+}
+
+/* Roof cap */
+.tower-roof {
+  position: relative;
+  width: 168px;
+  height: 46px;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  background: var(--burgundy);
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  z-index: 2;
+  margin-bottom: 6px;
+}
+
+/* Foundation base */
+.tower-base {
+  position: relative;
+  width: 168px;
+  height: 32px;
+  background: #800008;
+  border: 2px solid var(--gold);
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 -4px 14px rgba(0,0,0,.18);
+  z-index: 2;
+  margin-top: 6px;
+}
+
+/* Each floor level = one chamber, integrated into the tower */
+.tower-level {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 18px 26px 18px 64px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  z-index: 1;
+  margin: 0 -14px;
+  transition: transform .18s, border-color .18s, box-shadow .18s;
+  /* Anchor as the interactive element */
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+.tower-level:hover {
+  border-color: var(--burgundy);
+  box-shadow: 0 10px 28px rgba(128,0,8,.12);
+  transform: translateX(10px);
+}
+.tower-level:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 4px rgba(200, 152, 88, 0.2);
+  z-index: 2;
+}
+html[dir="rtl"] .tower-level:hover { transform: translateX(-10px); }
+html[dir="rtl"] .tower-level { padding: 18px 64px 18px 26px; }
+
+/* Floor number badge on the shaft edge */
+.level-number {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--burgundy);
+  color: #fff;
+  font: 800 1.3rem var(--sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  position: absolute;
+  inset-inline-start: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 3px solid var(--card);
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+html[dir="rtl"] .level-number { inset-inline-start: auto; inset-inline-end: -16px; }
+
+.level-body { flex: 1; min-width: 0; }
+.level-body h3 { font-size: 1.2rem; margin: 0 0 4px; color: var(--burgundy); }
+.level-body p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+
+.level-chip {
+  font: 700 .78rem var(--sans);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3e7d8;
+  color: #7a4a1e;
+  border: 1px solid #d9b476;
+  flex: none;
+  white-space: nowrap;
+}
+
+.enter-label {
+  font: 700 .78rem var(--sans);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3e7d8;
+  color: #7a4a1e;
+  border: 1px solid #d9b476;
+  flex: none;
+  white-space: nowrap;
+}
+
+.tower-level .enter-label { margin-inline-start: auto; }
+html[dir="rtl"] .tower-level .enter-label { margin-inline-start: 0; margin-inline-end: auto; }
+
+/* Floor separator slab between levels */
+.tower-level:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 2px;
+  background: #d9c4a8;
+  z-index: 0;
+  border-radius: 2px;
+}
+html[dir="rtl"] .tower-level:not(:last-child)::after { transform: translateX(-50%); }
+
+.tower-interior-bg {
+  position: relative;
+  background: linear-gradient(180deg, #fffaf7 0%, #fbf3e4 100%);
+  border-radius: 30px;
+  padding: 40px 20px;
+  box-shadow: inset 0 4px 20px rgba(128,0,8,.06);
+}
+
+/* ===== Tower badges on Tower 01 page ===== */
+.tower-badge-1 { background: var(--burgundy); color: #fff; }

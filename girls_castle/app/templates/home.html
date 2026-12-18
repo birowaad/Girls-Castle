@@ -3,7 +3,7 @@
 {% block content %}
 <section class="section castle-entrance" style="padding-bottom:0">
   <div class="container">
-    <div class="banner damask-soft hero-banner" style="padding:52px 36px;text-align:center">
+    <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
       <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
         <p class="eyebrow" style="color:#f3d7a6;margin:0">{{ t('tower.title') }}</p>
         <h1 style="color:#fff;margin:12px 0 8px">{{ t('brand.name') }}</h1>
@@ -16,28 +16,75 @@
 
 <section class="section">
   <div class="container">
-    <div class="tower-grid">
+    <div class="castle-entrance-title">
+      <span class="eyebrow">{{ t('tower.choose') }}</span>
+      <h1>{{ t('tower.enter_castle') }}</h1>
+      <p>{{ t('tower.entrance_intro') }}</p>
+    </div>
+
+    <div class="castle-silhouette" aria-label="{{ t('tower.four_towers') }}">
       {% set towers = [
-        (1, 'tower.01.name', 'tower.01.desc', 'tower.type_paid', 'tower.active', True),
-        (2, 'tower.02.name', 'tower.02.desc', 'tower.type_free', 'tower.under_dev', False),
-        (3, 'tower.03.name', 'tower.03.desc', 'tower.type_free', 'tower.under_dev', False),
-        (4, 'tower.04.name', 'tower.04.desc', 'tower.type_challenges', 'tower.under_dev', False),
+        (1, 'tower.01.name', 'tower.01.desc', 'tower.active', True, 'main.tower', {'num': 1}, True),
+        (2, 'tower.02.name', 'tower.02.desc', 'tower.active', True, 'main.tower', {'num': 2}, False),
+        (3, 'tower.03.name', 'tower.03.desc', 'tower.under_dev', False, 'main.tower', {'num': 3}, False),
+        (4, 'tower.04.name', 'tower.04.desc', 'tower.under_dev', False, 'main.tower', {'num': 4}, False),
       ] %}
-      {% for num, name_key, desc_key, type_key, status_key, is_active in towers %}
-      <article class="tower-card{% if is_active %} tower-active{% endif %}"
-                 data-tower="{{ num }}">
-        <div class="tower-number">{{ num }}</div>
-        <h3>{{ t(name_key) }}</h3>
-        <p class="tower-desc">{{ t(desc_key) }}</p>
-        <div class="tower-meta">
-          <span class="tower-type">{{ t(type_key) }}</span>
-          <span class="tower-status{% if is_active %} tower-status-active{% else %} tower-status-coming{% endif %}">{{ t(status_key) }}</span>
+      <!-- Shared castle base/wall beneath the four towers -->
+      <div class="castle-base">
+        {% for num, name_key, desc_key, status_key, is_active, endpoint, params, is_primary in towers %}
+        <div class="castle-wall{{ ' castle-wall-primary' if is_primary else '' }}"></div>
+        {% endfor %}
+      </div>
+      {% for num, name_key, desc_key, status_key, is_active, endpoint, params, is_primary in towers %}
+      {% if is_active %}
+      <a class="castle-tower active{% if is_primary %} castle-tower--primary{% endif %}"
+         href="{{ url_for(endpoint, **params) }}"
+         aria-label="{{ t(name_key) }} — {{ t(desc_key) }} — {{ t('tower.active') }}">
+      {% else %}
+      <div class="castle-tower coming-soon" aria-disabled="true"
+           aria-label="{{ t(name_key) }} — {{ t(desc_key) }} — {{ t(status_key) }}">
+      {% endif %}
+        <span class="tower-badge">{% if is_active %}{{ t('tower.active') }}{% elif num==1 or num==2 %}{{ t('tower.available') }}{% else %}{{ t(status_key) }}{% endif %}</span>
+        <svg viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <!-- Tower base/walls -->
+          <rect x="30" y="170" width="60" height="50" rx="8"
+                fill="{% if is_active %}#800008{% else %}#c9c9c9{% endif %}"
+                stroke="{% if is_active %}#c89858{% else %}#b0b0b0{% endif %}" stroke-width="3"/>
+          <!-- Tower shaft -->
+          <rect x="40" y="110" width="40" height="60" rx="6"
+                fill="{% if is_active %}#fff5f0{% else %}#e8e8e8{% endif %}"
+                stroke="{% if is_active %}#800008{% else %}#b0b0b0{% endif %}" stroke-width="2"/>
+          <!-- Tower roof -->
+          <polygon points="20,170 60,90 100,170"
+                fill="{% if is_active %}#800008{% else %}#c9c9c9{% endif %}"
+                stroke="{% if is_active %}#c89858{% else %}#b0b0b0{% endif %}" stroke-width="3"/>
+          <!-- Roof trim -->
+          <path d="M 20 170 L 60 90 L 100 170"
+                fill="none" stroke="{% if is_active %}#c89858{% else %}#b0b0b0{% endif %}" stroke-width="2"/>
+          <!-- Windows -->
+          <circle cx="50" cy="130" r="4" fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"/>
+          <circle cx="50" cy="100" r="4" fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"/>
+          <circle cx="35" cy="115" r="3" fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"/>
+          <circle cx="65" cy="115" r="3" fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"/>
+          <!-- Door -->
+          <rect x="52" y="160" width="16" height="30" rx="3"
+                fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"
+                stroke="{% if is_active %}#800008{% else %}#b0b0b0{% endif %}" stroke-width="2"/>
+          {% if is_primary %}
+          <!-- Tower 01 banner pennant -->
+          <path d="M 60 60 L 78 72 L 60 84 Z" fill="#c89858" stroke="#800008" stroke-width="2"/>
+          {% endif %}
+        </svg>
+        <div class="tower-label">{{ t(name_key) }}</div>
+        <div class="tower-status-tag">
+          {% if is_active %}{{ t('tower.active') }}{% elif not is_active %}{{ t(status_key) }}{% endif %}
         </div>
-        <a class="btn{% if is_active %} btn-primary{% else %} btn-outline{% endif %}"
-           href="{{ url_for('main.tower', num=num) }}"
-           style="width:100%">{{ t('tower.enter') }}</a>
-      </article>
+      {% if is_active %}</a>{% else %}</div>{% endif %}
       {% endfor %}
+    </div>
+
+    <div class="castle-entrance-cta">
+      <a class="btn btn-primary" href="{{ url_for('main.tower', num=1) }}">{{ t('tower.enter_tower_01') }}</a>
     </div>
   </div>
 </section>
