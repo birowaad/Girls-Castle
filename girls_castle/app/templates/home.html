@@ -36,12 +36,14 @@
         {% endfor %}
       </div>
       {% for num, name_key, desc_key, status_key, is_active, endpoint, params, is_primary in towers %}
-      <div class="castle-tower{{ ' active' if is_active else '' }}{% if not is_active %} coming-soon{% endif %}{% if is_primary %} castle-tower--primary{% endif %}"
-           role="button"
-           tabindex="0"
-           aria-label="{{ t(name_key) }} — {{ t(desc_key) }} {% if is_active %}{{ t('tower.active') }}{% else %}{{ t(status_key) }}{% endif %}"
-           onclick="{% if is_active %}location.href='{{ url_for(endpoint, **params) }}';{% endif %}"
-           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();{% if is_active %}location.href='{{ url_for(endpoint, **params) }}';{% endif %}}">
+      {% if is_active %}
+      <a class="castle-tower active{% if is_primary %} castle-tower--primary{% endif %}"
+         href="{{ url_for(endpoint, **params) }}"
+         aria-label="{{ t(name_key) }} — {{ t(desc_key) }} — {{ t('tower.active') }}">
+      {% else %}
+      <div class="castle-tower coming-soon" aria-disabled="true"
+           aria-label="{{ t(name_key) }} — {{ t(desc_key) }} — {{ t(status_key) }}">
+      {% endif %}
         <span class="tower-badge">{% if is_active %}{{ t('tower.active') }}{% elif num==1 or num==2 %}{{ t('tower.available') }}{% else %}{{ t(status_key) }}{% endif %}</span>
         <svg viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
           <!-- Tower base/walls -->
@@ -77,7 +79,7 @@
         <div class="tower-status-tag">
           {% if is_active %}{{ t('tower.active') }}{% elif not is_active %}{{ t(status_key) }}{% endif %}
         </div>
-      </div>
+      {% if is_active %}</a>{% else %}</div>{% endif %}
       {% endfor %}
     </div>
 
