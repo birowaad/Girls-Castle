@@ -27,9 +27,11 @@ def tower(num):
     if num == 1:
         # Tower 01: Speaking Courses — the active tower
         return redirect(url_for("programs.index"))
-    # Towers 02, 03, 04: under development
+    if num == 2:
+        # Tower 02: Way to Speak — Learning Center
+        return redirect(url_for("learning.index"))
+    # Towers 03, 04: under development
     tower_info = {
-        2: ("tower.02.name", "tower.02.desc", "tower.type_free", "tower.under_dev"),
         3: ("tower.03.name", "tower.03.desc", "tower.type_free", "tower.under_dev"),
         4: ("tower.04.name", "tower.04.desc", "tower.type_challenges", "tower.under_dev"),
     }

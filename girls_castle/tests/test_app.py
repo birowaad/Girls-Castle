@@ -201,14 +201,19 @@ def test_homepage_four_towers(app, client):
 
 
 def test_tower_pages(app, client):
-    """Tower 01 redirects to programs, towers 02-04 show under development."""
+    """Tower 01 redirects to programs, Tower 02 redirects to Learning Center, towers 03-04 show under development."""
     # Tower 01: Speaking Courses — active, redirects to programs.index
     r = client.get("/tower/1/", follow_redirects=False)
     assert r.status_code == 302
     assert "/programs/" in r.headers.get("Location", "")
 
-    # Towers 02-04: under development pages
-    for num in (2, 3, 4):
+    # Tower 02: Way to Speak — redirects to Learning Center
+    r = client.get("/tower/2/", follow_redirects=False)
+    assert r.status_code == 302
+    assert "/learning/" in r.headers.get("Location", "")
+
+    # Towers 03-04: under development pages
+    for num in (3, 4):
         r = client.get(f"/tower/{num}/")
         assert r.status_code == 200, f"tower {num} should return 200"
         html = r.get_data(as_text=True)
