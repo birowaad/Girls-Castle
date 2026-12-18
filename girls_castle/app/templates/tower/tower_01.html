@@ -18,7 +18,8 @@
   <div class="container">
     <h2 style="text-align:center;margin-bottom:8px">{{ t('tower.01.chambers_title') }}</h2>
     <p style="text-align:center;color:var(--muted);margin-bottom:32px">{{ t('tower.01.chambers_intro') }}</p>
-    <div class="tower-chambers">
+    <div class="tower-levels">
+      <div class="tower-roof"></div>
       {% set chambers = [
         (1, 'tower.01.dest.courses.name', 'tower.01.dest.courses.desc', 'programs.index', 'tower.type_paid'),
         (2, 'tower.01.dest.events.name', 'tower.01.dest.events.desc', 'events.index', 'tower.type_platform'),
@@ -27,19 +28,20 @@
         (5, 'tower.01.dest.coach.name', 'tower.01.dest.coach.desc', 'coach.page', 'tower.type_platform'),
       ] %}
       {% for num, name_key, desc_key, endpoint, type_key in chambers %}
-      <article class="tower-chamber" role="button" tabindex="0"
+      <article class="tower-level" role="button" tabindex="0"
                aria-label="{{ t(name_key) }} — {{ t(desc_key) }}"
                onclick="location.href='{{ url_for(endpoint) }}'"
                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='{{ url_for(endpoint) }}'}">
-        <span class="chamber-number">{{ num }}</span>
-        <div class="chamber-body">
+        <span class="level-number">{{ num }}</span>
+        <div class="level-body">
           <h3>{{ t(name_key) }}</h3>
           <p>{{ t(desc_key) }}</p>
         </div>
-        <span class="chip">{{ t(type_key) }}</span>
+        <span class="level-chip">{{ t(type_key) }}</span>
         <a class="btn btn-outline btn-sm" href="{{ url_for(endpoint) }}">{{ t('tower.enter') }}</a>
       </article>
       {% endfor %}
+      <div class="tower-base"></div>
     </div>
   </div>
 </section>
