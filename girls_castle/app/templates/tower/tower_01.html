@@ -20,10 +20,10 @@
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
       {% set destinations = [
         (1, 'tower.01.dest.courses.name', 'tower.01.dest.courses.desc', 'programs.index', 'book', 'tower.type_paid'),
-        (2, 'tower.01.dest.events.name', 'tower.01.dest.events.desc', 'events.index', 'calendar', 'tower.type_free'),
-        (3, 'tower.01.dest.training.name', 'tower.01.dest.training.desc', 'community.index', 'chat', 'tower.type_free'),
-        (4, 'tower.01.dest.members.name', 'tower.01.dest.members.desc', 'member.directory', 'user', 'tower.type_free'),
-        (5, 'tower.01.dest.coach.name', 'tower.01.dest.coach.desc', 'coach.page', 'heart', 'tower.type_free'),
+        (2, 'tower.01.dest.events.name', 'tower.01.dest.events.desc', 'events.index', 'calendar', 'tower.type_platform'),
+        (3, 'tower.01.dest.training.name', 'tower.01.dest.training.desc', 'community.index', 'chat', 'tower.type_platform'),
+        (4, 'tower.01.dest.members.name', 'tower.01.dest.members.desc', 'member.directory', 'user', 'tower.type_member'),
+        (5, 'tower.01.dest.coach.name', 'tower.01.dest.coach.desc', 'coach.page', 'heart', 'tower.type_platform'),
       ] %}
       {% for num, name_key, desc_key, endpoint, icon_name, type_key in destinations %}
       <article class="card">
