@@ -225,7 +225,7 @@ def test_tower_pages(app, client):
         r = client.get(f"/tower/{num}/")
         assert r.status_code == 200, f"tower {num} should return 200"
         html = r.get_data(as_text=True)
-        assert f"Tower {num}" in html
+        assert "Under development" in html or "قريبًا" in html
 
     # Invalid tower number returns 404
     assert client.get("/tower/9/").status_code == 404
@@ -286,7 +286,7 @@ def test_footer_points_to_training_room(app, client):
     r = client.get("/tower/3/")
     assert r.status_code == 200
     tower_html = r.get_data(as_text=True)
-    assert "Tower 3" in tower_html or "البرج 3" in tower_html
+    assert "Under development" in tower_html or "قريبًا" in tower_html
 
 
 def test_book_club_backend_preserved(app, client, data):
@@ -350,7 +350,7 @@ def test_tower_03_under_development(app, client):
     r = client.get("/tower/3/")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    assert "Tower 3" in html
+    assert "Under development" in html or "قريبًا" in html
 
 
 def test_practice_rooms_accessible_from_events(app, client, data):

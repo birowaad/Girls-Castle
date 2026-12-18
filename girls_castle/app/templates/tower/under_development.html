@@ -5,7 +5,7 @@
   <div class="container">
     <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
       <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
-        <span class="tower-badge tower-badge-{{ tower_num }}">Tower {{ tower_num }}</span>
+        <span class="tower-badge tower-badge-{{ tower_num }}">{{ t('tower.available') if tower_num == 2 else t('tower.coming_soon') }}</span>
         <h1 style="color:#fff;margin:12px 0 8px">{{ tower_name }}</h1>
         <p class="lead" style="color:#fbe4e1;margin:0 0 16px">{{ tower_desc }}</p>
         <div class="tower-meta-dev" style="display:inline-flex;gap:12px;margin-top:12px">
@@ -23,5 +23,4 @@
     <a class="btn btn-primary" href="{{ url_for('main.home') }}">{{ t('tower.back_to_castle') }}</a>
   </div>
 </section>
-
 {% endblock %}

@@ -5,7 +5,7 @@
   <div class="container">
     <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
       <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
-        <span class="tower-badge tower-badge-1">Tower 01</span>
+        <span class="tower-badge tower-badge-1">{{ t('tower.active') }}</span>
         <h1 style="color:#fff;margin:12px 0 8px">{{ t('tower.01.title') }}</h1>
         <p class="lead" style="color:#fbe4e1;margin:0 0 16px">{{ t('tower.01.intro') }}</p>
         <a class="btn btn-primary" href="{{ url_for('main.home') }}">{{ t('tower.back_to_castle') }}</a>
@@ -14,25 +14,29 @@
   </div>
 </section>
 
-<section class="section">
+<section class="section tower-interior-bg">
   <div class="container">
-    <h2 style="text-align:center;margin-bottom:32px">{{ t('tower.enter') }}</h2>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-      {% set destinations = [
-        (1, 'tower.01.dest.courses.name', 'tower.01.dest.courses.desc', 'programs.index', 'book', 'tower.type_paid'),
-        (2, 'tower.01.dest.events.name', 'tower.01.dest.events.desc', 'events.index', 'calendar', 'tower.type_platform'),
-        (3, 'tower.01.dest.training.name', 'tower.01.dest.training.desc', 'community.index', 'chat', 'tower.type_platform'),
-        (4, 'tower.01.dest.members.name', 'tower.01.dest.members.desc', 'member.directory', 'user', 'tower.type_member'),
-        (5, 'tower.01.dest.coach.name', 'tower.01.dest.coach.desc', 'coach.page', 'heart', 'tower.type_platform'),
+    <h2 style="text-align:center;margin-bottom:8px">{{ t('tower.01.chambers_title') }}</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:32px">{{ t('tower.01.chambers_intro') }}</p>
+    <div class="tower-chambers">
+      {% set chambers = [
+        (1, 'tower.01.dest.courses.name', 'tower.01.dest.courses.desc', 'programs.index', 'tower.type_paid'),
+        (2, 'tower.01.dest.events.name', 'tower.01.dest.events.desc', 'events.index', 'tower.type_platform'),
+        (3, 'tower.01.dest.training.name', 'tower.01.dest.training.desc', 'community.index', 'tower.type_platform'),
+        (4, 'tower.01.dest.members.name', 'tower.01.dest.members.desc', 'member.directory', 'tower.type_member'),
+        (5, 'tower.01.dest.coach.name', 'tower.01.dest.coach.desc', 'coach.page', 'tower.type_platform'),
       ] %}
-      {% for num, name_key, desc_key, endpoint, icon_name, type_key in destinations %}
-      <article class="card">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-          <span class="avatar" style="width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;background:var(--burgundy);color:#fff;border-radius:50%;font-weight:800;font-size:1.5rem">{{ num }}</span>
-          <span class="chip">{{ t(type_key) }}</span>
+      {% for num, name_key, desc_key, endpoint, type_key in chambers %}
+      <article class="tower-chamber" role="button" tabindex="0"
+               aria-label="{{ t(name_key) }} — {{ t(desc_key) }}"
+               onclick="location.href='{{ url_for(endpoint) }}'"
+               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();location.href='{{ url_for(endpoint) }}'}">
+        <span class="chamber-number">{{ num }}</span>
+        <div class="chamber-body">
+          <h3>{{ t(name_key) }}</h3>
+          <p>{{ t(desc_key) }}</p>
         </div>
-        <h3>{{ t(name_key) }}</h3>
-        <p class="muted">{{ t(desc_key) }}</p>
+        <span class="chip">{{ t(type_key) }}</span>
         <a class="btn btn-outline btn-sm" href="{{ url_for(endpoint) }}">{{ t('tower.enter') }}</a>
       </article>
       {% endfor %}
