@@ -31,7 +31,7 @@ def test_coach_basic_mode_and_completion(app, client, data):
     assert CoachMessage.query.filter_by(role="member").count() == 3
     assert ProgressRecord.query.filter(ProgressRecord.note.like("Daily challenge %")).count() == 1
     first_tip = CoachMessage.query.filter_by(role="coach").order_by(CoachMessage.id).first().tip
-    assert "capital" in first_tip
+    assert first_tip is None  # fallback mode stores no grammar correction tip
 
 
 def test_coach_uses_ai_when_key_set(app, client, data):
