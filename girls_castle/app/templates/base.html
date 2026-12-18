@@ -105,8 +105,8 @@
       <h2>{{ t('footer.explore') }}</h2>
       <ul class="list" style="color:inherit">
         <li><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a></li>
-        <li><a href="{{ url_for('programs.index') }}">{{ t('nav.programs') }}</a></li>
-        <li><a href="{{ url_for('community.index') }}">{{ t('nav.community') }}</a></li>
+        <li><a href="{{ url_for('main.tower', num=1) }}">{{ t('nav.programs') }}</a></li>
+        <li><a href="{{ url_for('main.tower', num=3) }}">{{ t('nav.community') }}</a></li>
         <li><a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a></li>
         <li><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></li>
         <li><a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a></li>

@@ -42,6 +42,27 @@
   </div>
 </section>
 
+{% if voices or rating %}
+<section class="section section-alt section-photo" id="voices">
+  <div class="container">
+    <div class="row" style="align-items:flex-end">
+      <div><p class="eyebrow">What members say</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
+      {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
+    </div>
+    <div class="grid" style="margin-top:16px">
+      {% for r in voices %}
+      <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
+        <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
+        <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
+        <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
+          <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
 <section class="section section-alt">
   <div class="container">
     <div class="row"><h2>{{ t('home.featured') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
