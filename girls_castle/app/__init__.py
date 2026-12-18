@@ -119,6 +119,7 @@ def create_app(config_class=Config):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         return resp
 
     from .cli import register_cli
