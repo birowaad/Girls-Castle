@@ -1451,6 +1451,13 @@ html[dir="rtl"] .castle-wall::after { transform: scaleX(-1); }
   box-shadow: 0 10px 28px rgba(128,0,8,.12);
   transform: translateX(10px);
 }
+.tower-level:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 4px rgba(200, 152, 88, 0.2);
+  z-index: 2;
+}
 html[dir="rtl"] .tower-level:hover { transform: translateX(-10px); }
 html[dir="rtl"] .tower-level { padding: 18px 64px 18px 26px; }
 
