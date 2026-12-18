@@ -79,6 +79,12 @@ def message(slug=None):
     history = _today(program)
     if sum(1 for m in history if m.role == "member") >= current_app.config["COACH_DAILY_LIMIT"]:
         return jsonify({"error": t("coach.limit")}), 429
+    if completion(history)["done"]:
+        state = completion(history)
+        return jsonify({"reply": t("coach.done"), "tip": "", "ai": False,
+                        "turns": state["turns"], "words": state["words"],
+                        "done": True, "just_done": False,
+                        "streak": _streak(current_user.id)})
     en, _, qs = challenge_for(program, today)
     level = current_user.profile.english_level if current_user.profile else "B1-B2"
     answer, tip, used_ai = reply(level, en, qs, history, text)

@@ -58,6 +58,52 @@ def test_coach_api_error_returns_error_message(app, client, data):
     assert "trouble connecting" in d["reply"].lower()
 
 
+def test_coach_http_error_with_status_code(app, client, data):
+    _enroll(data)
+    app.config["OPENROUTER_API_KEY"] = "test-key"
+    login(client, "member@t.dev")
+    from urllib.error import HTTPError
+    import io
+    error = HTTPError(
+        "https://openrouter.ai/api/v1/chat/completions",
+        401,
+        "Unauthorized",
+        {},
+        io.BytesIO(b'{"error": {"message": "Invalid API key"}}'),
+    )
+    with mock.patch("urllib.request.urlopen", side_effect=error):
+        d = client.post("/courses/speaking-course/coach/message", json={"text": "Hello coach"}).json
+    assert d["reply"] and d["ai"] is False
+    assert "trouble connecting" in d["reply"].lower()
+
+
+def test_coach_rejects_message_after_challenge_done(app, client, data):
+    _enroll(data)
+    login(client, "member@t.dev")
+    answers = ["i wake up at six", "Then I drink coffee", "After that I go to work"]
+    last = None
+    for a in answers:
+        last = client.post("/courses/speaking-course/coach/message", json={"text": a, "spoken": True}).json
+    assert last["done"] is True
+    # Try a 4th message - should be rejected, challenge already done
+    d4 = client.post("/courses/speaking-course/coach/message", json={"text": "A fourth answer"}).json
+    assert d4["done"] is True
+    assert d4["just_done"] is False
+    # No new member message should have been saved
+    assert CoachMessage.query.filter_by(role="member").count() == 3
+
+
+def test_coach_short_answers_complete_after_3_turns(app, client, data):
+    _enroll(data)
+    login(client, "member@t.dev")
+    answers = ["yes", "no", "ok"]
+    last = None
+    for a in answers:
+        last = client.post("/courses/speaking-course/coach/message", json={"text": a, "spoken": True}).json
+    assert last["done"] is True
+    assert last["just_done"] is True
+
+
 def test_coach_conversation_history_sent(app, client, data):
     _enroll(data)
     app.config["OPENROUTER_API_KEY"] = "test-key"
