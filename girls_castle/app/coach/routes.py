@@ -62,7 +62,7 @@ def page(slug=None):
     msgs = _today(program)
     return render_template("coach/page.html", program=program, challenge_en=en, challenge_ar=ar, msgs=msgs,
                            state=completion(msgs), streak=_streak(current_user.id),
-                           ai=bool(current_app.config.get("ANTHROPIC_API_KEY")))
+                           ai=bool(current_app.config.get("OPENROUTER_API_KEY")))
 
 
 @bp.route("/coach/message", methods=["POST"])

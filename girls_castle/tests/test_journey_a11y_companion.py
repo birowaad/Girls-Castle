@@ -175,7 +175,7 @@ def test_pdf_text_is_extracted_editable_and_shown(media_app, client, data):  # n
 
 # ---------------------------------------------------------------- companion
 def test_companion_faq_without_key(app, client, data):
-    app.config["ANTHROPIC_API_KEY"] = None
+    app.config["OPENROUTER_API_KEY"] = None
     d = client.post("/companion/ask", json={"text": "كيف أختبر مستواي؟"}).get_json()
     assert d["ai"] is False and "الميكروفون" in d["reply"] and d["links"][0]["url"] == "/placement/"
     d = client.post("/companion/ask", json={"text": "How do I join a session?"}).get_json()
@@ -184,22 +184,21 @@ def test_companion_faq_without_key(app, client, data):
 
 
 def test_companion_ai_reply_links_are_filtered(app, client, data):
-    app.config["ANTHROPIC_API_KEY"] = "test-key"
+    app.config["OPENROUTER_API_KEY"] = "test-key"
     login(client, "member@t.dev")
     fake = mock.MagicMock()
-    fake.__enter__.return_value.read.return_value = json.dumps({"content": [
-        {"type": "thinking", "thinking": ""},
-        {"type": "text", "text": '{"reply": "افتحي صفحة الفعاليات واضغطي سأحضر.", "links": ["/events/", "https://evil.example"]}'}]}).encode()
+    fake.__enter__.return_value.read.return_value = json.dumps({"choices": [
+        {"message": {"content": '{"reply": "افتحي صفحة الفعاليات واضغطي سأحضر.", "links": ["/events/", "https://evil.example"]}'}}]}).encode()
     with mock.patch("urllib.request.urlopen", return_value=fake) as call:
         d = client.post("/companion/ask", json={"text": "كيف أنضم؟", "history": [{"role": "companion", "text": "أهلًا"}],
                                                 "page": "/my-castle/"}).get_json()
     assert d["ai"] and "الفعاليات" in d["reply"] and [l["url"] for l in d["links"]] == ["/events/"]
     sent = json.loads(call.call_args[0][0].data)
-    assert "Dalila" in sent["system"] and sent["messages"][0]["role"] == "user" and sent["output_config"]["effort"] == "low"
+    assert "Dalila" in sent["messages"][0]["content"] and sent["messages"][0]["role"] == "system" and sent["messages"][1]["role"] == "user"
 
 
 def test_companion_page_and_form_work_without_js(app, client, data):
-    app.config["ANTHROPIC_API_KEY"] = None
+    app.config["OPENROUTER_API_KEY"] = None
     client.get("/lang/ar")
     html = client.get("/companion/").get_data(as_text=True)
     assert "دليلة" in html and "cmp-launch" not in html

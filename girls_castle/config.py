@@ -97,7 +97,8 @@ class Config:
     TURN_CREDENTIAL = os.environ.get("TURN_CREDENTIAL")
     # Speaking coach bot. Without a key the coach runs in a simple built-in practice mode.
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
-    COACH_MODEL = os.environ.get("COACH_MODEL", "claude-haiku-5-5")
+    OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
+    COACH_MODEL = os.environ.get("COACH_MODEL", "openrouter/free")
     # The companion who guides members on every page (built on the coach's Claude connection). Rename freely.
     COMPANION_NAME_AR = os.environ.get("COMPANION_NAME_AR", "دليلة")
     COMPANION_NAME_EN = os.environ.get("COMPANION_NAME_EN", "Dalila")
