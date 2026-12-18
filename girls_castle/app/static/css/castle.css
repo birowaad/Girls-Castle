@@ -1150,3 +1150,78 @@ html.a11y .bk-cover { box-shadow: 0 0 0 3px var(--gold); }
 @media (max-width: 520px) { .done-card { padding: 16px 16px 22px; border-radius: 22px; } .done-added b { font-size: 2rem; } }
 html.a11y .done-card { box-shadow: none; border: 2px solid #1a0508; }
 html.a11y .done-art { display: none; }
+
+/* ===== Castle tower cards (homepage) ===== */
+.tower-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin: 0 0 40px;
+}
+.tower-card {
+  position: relative;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 28px 22px 34px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  transition: transform .18s, box-shadow .18s, border-color .18s;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tower-card:hover { transform: translateY(-4px); box-shadow: 0 10px 32px rgba(128, 0, 8, .14); }
+.tower-card.tower-active {
+  border-color: var(--burgundy);
+  background: var(--burgundy);
+  color: #fff;
+  box-shadow: 0 10px 32px rgba(128, 0, 8, .22);
+}
+.tower-card.tower-active .tower-desc { color: #fbe4e1; }
+.tower-card.tower-active .tower-type { color: var(--gold); }
+.tower-card.tower-active .tower-status { background: rgba(255,255,255,.12); color: #fff; }
+.tower-card.tower-active .tower-status-active { background: #1d6b3a; color: #fff; }
+.tower-card.tower-active .btn-outline { background: #fff; color: var(--burgundy); border-color: #fff; }
+.tower-card.tower-active .btn-outline:hover { background: #f5f5f5; }
+.tower-number {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #fff;
+  font: 700 1.3rem var(--sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+}
+.tower-card.tower-active .tower-number { background: #fff; color: var(--burgundy); }
+.tower-card h3 { font-size: 1.35rem; margin: 0 0 8px; }
+.tower-card.tower-active h3 { color: #fff; }
+.tower-desc { font-size: .95rem; color: var(--muted); margin: 0; line-height: 1.5; }
+.tower-meta { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.tower-type, .tower-status {
+  font-size: .78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em;
+}
+.tower-type { background: #fbf3e4; color: var(--gold-text); }
+.tower-status { background: var(--ivory); color: var(--burgundy); }
+.tower-status-coming { background: #e8e8e8; color: var(--muted); }
+.tower-status-active { background: #1d6b3a; color: #fff; }
+
+/* Under-development page */
+.under-dev-page .tower-badge {
+  display: inline-block; font: 700 1rem var(--sans); padding: 6px 14px; border-radius: 999px;
+  background: #fbf3e4; color: var(--gold-text); margin-bottom: 10px;
+}
+.tower-badge-2 { background: #eef4fb; color: #1d4e89; }
+.tower-badge-3 { background: #f0e6f8; color: #6b21a8; }
+.tower-badge-4 { background: #fdf3ef; color: var(--gold-text); }
+.dev-type, .dev-status {
+  font-size: .85rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em;
+}
+.dev-type { background: #fbf3e4; color: var(--gold-text); }
+.dev-status { background: var(--ivory); color: var(--burgundy); }
+
+@media (max-width: 640px) {
+  .tower-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block content %}
+<section class="section under-dev-page" style="padding-bottom:0">
+  <div class="container">
+    <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
+      <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
+        <span class="tower-badge tower-badge-{{ tower_num }}">Tower {{ tower_num }}</span>
+        <h1 style="color:#fff;margin:12px 0 8px">{{ tower_name }}</h1>
+        <p class="lead" style="color:#fbe4e1;margin:0 0 16px">{{ tower_desc }}</p>
+        <div class="tower-meta-dev" style="display:inline-flex;gap:12px;margin-top:12px">
+          <span class="dev-type">{{ tower_type }}</span>
+          <span class="dev-status">{{ tower_status }}</span>
+        </div>
+        <p class="muted" style="color:#fbe4e1;margin-top:24px">{{ t('tower.coming_soon') }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container" style="text-align:center">
+    <a class="btn btn-primary" href="{{ url_for('main.home') }}">{{ t('tower.back_to_castle') }}</a>
+  </div>
+</section>
+
+{% endblock %}
