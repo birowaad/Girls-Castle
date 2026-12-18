@@ -181,3 +181,9 @@ def test_csrf_enforced_when_enabled(data):
         assert app2.test_client().post("/auth/login", data={"email": "a@b.c", "password": "x"}).status_code in (400, 200)
         r = app2.test_client().post("/community/report", data={"post_id": 1, "reason": "xx"})
         assert r.status_code == 400
+
+
+def test_hsts_header(app, client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert r.headers.get("Strict-Transport-Security") == "max-age=31536000"
