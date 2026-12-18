@@ -165,9 +165,8 @@ def test_coach_previous_answers_not_in_new_challenge(app, client, data):
 
     # Mock the date to tomorrow and reload the page — should be a fresh challenge
     from datetime import datetime, timedelta
-    import girls_castle.app.coach.routes as routes_mod
+    import app.coach.routes as routes_mod
     tomorrow = datetime.now() + timedelta(days=1)
-    fake_now = tomorrow.replace(tzinfo=None)  # naive datetime for date.today() fallback path
     with mock.patch.object(routes_mod, "datetime") as mock_dt:
         mock_dt.now.return_value = tomorrow
         mock_dt.date = date
@@ -193,7 +192,7 @@ def test_coach_completion_survives_refresh(app, client, data):
     # Refresh the page (GET) — should still show completion state
     r = client.get("/courses/speaking-course/coach")
     html = r.get_data(as_text=True)
-    assert "Challenge complete" in html or "أنجزت تحدّي اليوم" in html
+    assert "Come back tomorrow for a new challenge" in html or "عودي غدًا لتحدٍّ جديد" in html
 
 
 def test_coach_next_day_new_challenge_available(app, client, data):
@@ -207,7 +206,7 @@ def test_coach_next_day_new_challenge_available(app, client, data):
         client.post("/courses/speaking-course/coach/message", json={"text": a, "spoken": True})
 
     # Mock tomorrow and verify a fresh challenge is available
-    import girls_castle.app.coach.routes as routes_mod
+    import app.coach.routes as routes_mod
     from datetime import datetime
     tomorrow = datetime.now() + __import__("datetime").timedelta(days=1)
     with mock.patch.object(routes_mod, "datetime") as mock_dt:
@@ -216,7 +215,7 @@ def test_coach_next_day_new_challenge_available(app, client, data):
         # Page should show fresh challenge (not done)
         r = client.get("/courses/speaking-course/coach")
         html = r.get_data(as_text=True)
-        assert "Challenge complete" not in html and "أنجزت تحدّي اليوم" not in html
+        assert "Come back tomorrow for a new challenge" not in html and "عودي غدًا لتحدٍّ جديد" not in html
         # Submitting an answer should work (new challenge)
         d = client.post("/courses/speaking-course/coach/message", json={"text": "A fresh start tomorrow"}).json
         assert d["done"] is False  # Only 1 answer so far, not done yet
