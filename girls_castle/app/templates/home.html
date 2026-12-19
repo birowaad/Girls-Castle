@@ -28,7 +28,6 @@
       <a class="btn cv-btn-gold" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
       {% endif %}
       <a class="btn cv-btn-ghost" href="#towers">{{ t('cv.cta_towers') }}</a>
-      <a class="cv-live" href="{{ url_for('community.index') }}"><span class="cv-live-dot" aria-hidden="true"></span>{{ t('cv.live') }}</a>
     </div>
   </div>
 
@@ -50,6 +49,21 @@
     <p class="cv-hint">{{ t('cv.hint') }}</p>
   </div>
 </section>
+
+<section class="cn" aria-label="{{ t('cn.title') }}" data-castle-now="{{ url_for('main.castle_now_strip') }}">
+  <div class="container">{% include "partials/castle_now.html" %}</div>
+</section>
+<script>
+/* refresh the strip every minute while the page is visible; one small request, nothing when hidden or offline */
+(function () {
+  var box = document.querySelector("[data-castle-now]"); if (!box || !window.fetch) return;
+  setInterval(function () {
+    if (document.hidden || navigator.onLine === false) return;
+    fetch(box.dataset.castleNow, {credentials: "same-origin"}).then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (html) { if (html) box.querySelector(".container").innerHTML = html; }).catch(function () {});
+  }, 60000);
+})();
+</script>
 
 <section class="cv-towers" id="towers" aria-labelledby="cv-towers-title">
   <div class="container">
