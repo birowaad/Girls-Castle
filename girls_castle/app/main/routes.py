@@ -33,27 +33,22 @@ def castle_now_strip():
 
 @bp.route("/tower/<int:num>/")
 def tower(num):
-    """Individual tower page: Tower 01 opens Speaking Courses, others show under development."""
-    if num == 1:
-        # Tower 01: Speaking Courses — the active tower landing page
-        return render_template("tower/tower_01.html")
+    """A tower of the castle. Every member may enter every tower, and each one shows her profile card with the same
+    achievement hours (app/towers.py). Tower 1 = paid speaking courses (the course itself opens after payment),
+    Tower 2 = Way to Speak, the free learning center with the weekly / monthly challenges; Towers 3 and 4 are
+    still being built and show her card under the "coming soon" banner."""
+    from ..towers import tower_profile
     if num == 2:
-        # Tower 02: Way to Speak — Learning Center
         return redirect(url_for("learning.index"))
-    # Towers 03, 04: under development
-    tower_info = {
-        3: ("tower.03.name", "tower.03.desc", "tower.type_free", "tower.under_dev"),
-        4: ("tower.04.name", "tower.04.desc", "tower.type_challenges", "tower.under_dev"),
-    }
-    if num not in tower_info:
+    if num not in (1, 3, 4):
         abort(404)
-    name_key, desc_key, type_key, status_key = tower_info[num]
-    return render_template("tower/under_development.html",
-                           tower_num=num,
-                           tower_name=t(name_key),
-                           tower_desc=t(desc_key),
-                           tower_type=t(type_key),
-                           tower_status=t(status_key))
+    tp = tower_profile(current_user if current_user.is_authenticated else None, num)
+    if num == 1:
+        return render_template("tower/tower_01.html", tp=tp)
+    name_key, desc_key, type_key = {3: ("tower.03.name", "tower.03.desc", "tower.type_free"),
+                                    4: ("tower.04.name", "tower.04.desc", "tower.type_challenges")}[num]
+    return render_template("tower/under_development.html", tower_num=num, tower_name=t(name_key),
+                           tower_desc=t(desc_key), tower_type=t(type_key), tower_status=t("tower.under_dev"), tp=tp)
 
 
 @bp.route("/healthz")

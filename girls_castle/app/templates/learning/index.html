@@ -9,6 +9,10 @@
   <p class="lead">{{ t('learning.intro') }}</p>
   </div>{{ page_icon('learning-center') }}</div>
 
+  {# her profile card: the same hours as every tower, plus the weekly / monthly challenges she finished #}
+  {% include "partials/_tower_profile.html" %}
+  <p class="muted tp-note" style="margin:-6px 0 18px">{{ t('tower.02.challenges_note') }}</p>
+
   {% include "learning/_challenges.html" %}
 
   {# ================= Resources by level =================

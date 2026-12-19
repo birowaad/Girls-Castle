@@ -27,7 +27,8 @@
         {% else %}{{ t('programs.seats_left', n=b.seats_left(), cap=b.capacity) }}{% if b.few_seats_left() %} <span class="chip chip-gold">{{ t('programs.few_left') }}</span>{% endif %}{% endif %}</p>
       {% endif %}
       {% if e and e.status != 'withdrawn' %}
-        <p><span class="chip">{{ t('enroll.' ~ e.status) }}</span> {% if program.modules %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.course', slug=program.slug) }}">{{ t('course.open') }}</a>{% endif %}</p>
+        <p><span class="chip {% if e.paid %}chip-gold{% endif %}">{{ t('enroll.' ~ e.status) }}</span> {% if program.modules and e.paid %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.course', slug=program.slug) }}">{{ t('course.open') }}</a>{% endif %}</p>
+        {% if e.status == 'pending' %}<p class="muted" style="margin:4px 0 8px">{{ t('course.pay_note') }}{% if contact %} <a href="{{ contact }}" target="_blank" rel="noopener">{{ t('programs.contact_trainer') }}</a>{% endif %}</p>{% endif %}
         {% if e.status in ('pending', 'active') %}{{ post_button(url_for('programs.withdraw', batch_id=b.id), t('programs.withdraw'), 'btn btn-ghost') }}{% endif %}
       {% elif b.status in ('open', 'upcoming') %}
         {% if current_user.is_authenticated %}

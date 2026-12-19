@@ -1,0 +1,83 @@
+{# Her profile card inside a tower (app/towers.py). The same card in every tower, counted the same way
+   (journey.practice_time); each tower adds its own part underneath. Needs `tp` (tower_profile()) or None. #}
+{% from "partials/icons.html" import avatar with context %}
+{% from "partials/macros.html" import member_title with context %}
+{% set ar = (lang == 'ar') %}
+{% if tp %}{% set u = tp.user %}{% set tm = tp.time %}
+<section class="tp-card" aria-labelledby="tp-h-{{ tp.tower }}">
+  <div class="tp-top">
+    <a class="tp-who" href="{{ url_for('member.person', user_id=u.id) }}">
+      {{ avatar(u.full_name, 56, u) }}
+      <span><strong id="tp-h-{{ tp.tower }}" dir="auto">{{ u.full_name }}</strong>
+        {{ member_title(u) }}
+        {% if tp.level %}<small class="muted">· {{ t('level.' ~ tp.level) }}</small>{% endif %}</span>
+    </a>
+    <div class="tp-hours" role="group" aria-label="{{ t('tp.hours_label') }}">
+      <div><strong>{{ '%02d' % (tp.minutes // 60) }}</strong><small>{{ t('profile.hours') }}</small></div>
+      <div><strong class="tp-min">{{ '%02d' % (tp.minutes % 60) }}</strong><small>{{ t('profile.minutes') }}</small></div>
+    </div>
+  </div>
+  <dl class="tp-times">
+    <div><dt>{{ t('journey.week') }}</dt><dd>{{ hm(tm.week) }}</dd></div>
+    <div><dt>{{ t('journey.month') }}</dt><dd>{{ hm(tm.month) }}</dd></div>
+    <div><dt>{{ t('tp.goal') }}</dt><dd>{{ tm.goal_pct }}%</dd></div>
+  </dl>
+
+  {% if tp.tower == 1 %}
+  <h3 class="tp-sub">{{ t('tp.t1.title') }}</h3>
+  <ul class="tp-list">
+    {% for s in tp.seats %}
+    <li>
+      <span class="tp-badge {{ 'tp-paid' if s.paid else 'tp-wait' }}">{{ t('tp.t1.paid') if s.paid else t('tp.t1.waiting') }}</span>
+      <span class="tp-title" dir="auto">{{ tr(s.program, 'name') }} · {{ s.batch.name }}</span>
+      {% if s.paid %}
+        {% if s.progress %}<small class="muted">{{ t('course.done_of', done=s.progress.done, total=s.progress.total) }}</small>{% endif %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('courses.course', slug=s.program.slug) if s.program.modules else url_for('programs.detail', slug=s.program.slug) }}">{{ t('course.open') }}</a>
+      {% else %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('programs.detail', slug=s.program.slug) }}">{{ t('tp.t1.details') }}</a>
+      {% endif %}
+    </li>
+    {% else %}<li class="muted">{{ t('tp.t1.none') }} <a href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a></li>{% endfor %}
+  </ul>
+  {% if tp.seats|selectattr('paid', 'equalto', false)|list %}<p class="muted tp-note">{{ t('course.pay_note') }}</p>{% endif %}
+
+  {% elif tp.tower == 2 %}{% set ch = tp.challenges %}
+  <h3 class="tp-sub">{{ t('tp.t2.title') }}</h3>
+  <dl class="tp-times tp-ch">
+    <div><dt>{{ t('tp.t2.weekly') }}</dt><dd>{{ ch.weekly }}</dd></div>
+    <div><dt>{{ t('tp.t2.monthly') }}</dt><dd>{{ ch.monthly }}</dd></div>
+    <div><dt>{{ t('tp.t2.time') }}</dt><dd>{{ hm(ch.minutes) }}</dd></div>
+  </dl>
+  <ul class="tp-list">
+    {% for r in ch.rows[:6] %}
+    <li>
+      <span class="tp-badge tp-{{ r.c.period }}">{{ t('ch.period.' ~ r.c.period) }}</span>
+      <a class="tp-title" href="{{ url_for('learning.challenge', challenge_id=r.c.id) }}" dir="auto">{{ tr(r.c, 'title') }}</a>
+      <small class="muted">{{ fdate(r.when) }}</small>
+      <b>+{{ hm(r.minutes) }}</b>
+    </li>
+    {% else %}<li class="muted">{{ t('tp.t2.none') }}</li>{% endfor %}
+  </ul>
+  {% if ch.open %}<p class="muted tp-note">{{ t('tp.t2.open', n=ch.open) }}</p>{% endif %}
+
+  {% elif tp.tower == 3 %}{% set c = tp.community %}
+  <dl class="tp-times">
+    <div><dt>{{ t('tp.t3.events') }}</dt><dd>{{ c.events }}</dd></div>
+    <div><dt>{{ t('tp.t3.sessions') }}</dt><dd>{{ c.sessions }}</dd></div>
+    <div><dt>{{ t('tp.t3.talk') }}</dt><dd>{{ c.talk }}</dd></div>
+  </dl>
+
+  {% elif tp.tower == 4 %}{% set b = tp.badges %}
+  <h3 class="tp-sub">{{ t('tp.t4.title', n=b.earned|length, total=b.total) }}</h3>
+  {% if b.next %}<p class="muted tp-note">{{ t('tp.t4.next', name=tr(b.next.a, 'name'), pct=b.next.pct) }}</p>{% endif %}
+  {% endif %}
+
+  <p class="tp-foot"><a href="{{ url_for('member.person', user_id=u.id) }}">{{ t('tp.full_profile') }}</a> · <span class="muted">{{ t('tp.same_count') }}</span></p>
+</section>
+{% else %}
+<section class="tp-card tp-guest">
+  <p>{{ t('tp.guest') }}</p>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a>
+</section>
+{% endif %}
