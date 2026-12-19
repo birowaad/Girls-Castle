@@ -599,6 +599,15 @@ def content(program_id):
             lesson.title_en, lesson.title_ar = f["title_en"][:200], f["title_ar"][:200]
             lesson.body_en, lesson.body_ar = f.get("body_en"), f.get("body_ar")
             lesson.video_url = url or None
+            from ..courses.tasks import parse_quiz
+            quiz_text = (f.get("quiz") or "").strip()[:8000]
+            questions, bad = parse_quiz(quiz_text)
+            if bad:
+                flash(t("quiz.bad_lines", lines=", ".join(map(str, bad[:10]))), "error")
+                return redirect(request.url)
+            lesson.quiz = quiz_text if questions else None
+            pass_pct = f.get("pass_pct", type=int)
+            lesson.pass_pct = max(10, min(100, pass_pct)) if pass_pct else None
             lesson.position = f.get("position", type=int) or len(module.lessons) + 1
             from datetime import datetime as _dt
             try:

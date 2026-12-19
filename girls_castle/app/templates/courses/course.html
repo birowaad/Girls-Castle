@@ -14,6 +14,24 @@
     {% if p.total and p.done >= p.total %}<a class="btn btn-gold-solid" style="margin-top:14px" href="{{ url_for('courses.certificate', slug=program.slug) }}">{{ icon('cap') }} {{ t('cert.get') }}</a>
     {% else %}<p style="color:#f3d7a6;margin:12px 0 0;font-size:.92rem">{{ icon('cap') }} {{ t('cert.after_all', n=p.total - p.done) }}</p>{% endif %}
   </div>
+  <div class="grid course-today" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:18px">
+    <div class="panel card-gold" id="today">
+      <h2 style="margin-top:0">{{ icon('star') }} {{ t('ctask.today') }}</h2>
+      {% if today.today %}<p class="muted" style="margin-top:0">{{ t('ctask.today_done', done=today.done_today, total=today.today|length) }}</p>
+      <ul class="list">{% for ls in today.today %}{% set st = p.status.get(ls.id) %}
+        <li class="row"><a href="{{ url_for('courses.lesson', lesson_id=ls.id) }}">{{ tr(ls, 'title') }}</a>
+          <span class="chip {% if st == 'completed' %}chip-gold{% endif %}">{{ t('lesson.status.' ~ (st or 'new')) }}</span></li>{% endfor %}</ul>
+      {% else %}<p class="muted">{{ t('ctask.none_today') }}</p>{% endif %}
+      {% if today.late %}<h3>{{ t('ctask.late', n=today.late_n) }}</h3>
+      <ul class="list">{% for ls in today.late %}<li class="row"><a href="{{ url_for('courses.lesson', lesson_id=ls.id) }}">{{ tr(ls, 'title') }}</a><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span></li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div class="panel" id="achievement">
+      <h2 style="margin-top:0">{{ icon('cap') }} {{ t('ctask.my_level') }}</h2>
+      <p style="font-size:1.6rem;margin:0"><strong>{{ ach.pct }}%</strong> <span class="chip chip-gold">{{ t('ctask.level.' ~ ach.level) }}</span></p>
+      {{ progress(ach.pct, t('ctask.my_level')) }}
+      <p class="muted" style="margin-bottom:0">{{ t('course.done_of', done=ach.done, total=ach.total) }}{% if ach.avg_score is not none %} · {{ t('ctask.avg_score', score=ach.avg_score, n=ach.checked) }}{% endif %}</p>
+    </div>
+  </div>
   {% for m in program.modules %}
   <div class="panel" style="margin-top:18px">
     <h2 style="margin-top:0">{{ loop.index }}. {{ tr(m, 'title') }}</h2>
@@ -22,7 +40,7 @@
       <li class="row">
         <a class="who" href="{{ url_for('courses.lesson', lesson_id=ls.id) }}" style="text-decoration:none">
           <span class="avatar" style="width:38px;height:38px;{% if st == 'completed' %}background:var(--burgundy);color:#fff{% endif %}">{{ icon('star' if ls.kind == 'task' else ('book' if ls.kind == 'reading' else 'mic')) }}</span>
-          <span><strong>{{ tr(ls, 'title') }}</strong><br><small class="muted">{{ t('lesson.kind.' ~ ls.kind) }}</small></span></a>
+          <span><strong>{{ tr(ls, 'title') }}</strong><br><small class="muted">{{ t('lesson.kind.' ~ ls.kind) }}{% if ls.quiz %} · {{ t('quiz.auto_checked') }}{% endif %}</small></span></a>
         {% if not ls.is_released() %}<span class="chip">{{ t('lesson.scheduled', date=fdate(ls.publish_at, True)) }}</span>{% else %}<span class="chip {% if st == 'completed' %}chip-gold{% endif %}">{{ t('lesson.status.' ~ (st or 'new')) }}</span>{% endif %}
       </li>
       {% endfor %}

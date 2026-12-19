@@ -52,6 +52,31 @@
   </div>
   {% endif %}
   {% if tr(ls, 'body') %}<div class="panel" style="margin-top:14px">{{ read_aloud('#lesson-body') }}<div id="lesson-body" dir="auto" style="white-space:pre-line">{{ tr(ls, 'body') }}</div></div>{% endif %}
+  {% if questions %}
+  {% set passed = prog and prog.score is not none and prog.score >= need %}
+  <div class="panel quiz" id="quiz" style="margin-top:14px">
+    <h2 style="margin-top:0">{{ t('quiz.title') }}</h2>
+    <p class="muted" style="margin-top:0">{{ t('quiz.intro', n=questions|length, need=need) }}</p>
+    {% if prog and prog.attempts %}<p><span class="chip {% if passed %}chip-gold{% endif %}">{{ t('quiz.best', score=prog.score) }}</span> <small class="muted">{{ t('quiz.attempts', n=prog.attempts) }}</small></p>{% endif %}
+    <form class="form" method="post" action="{{ url_for('courses.quiz', lesson_id=ls.id) }}" style="max-width:none">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <ol class="quiz-list" style="padding-inline-start:20px">
+      {% for q in questions %}{% set i = loop.index0 %}{% set mark = checked.marks[i] if checked else none %}
+        <li class="field" style="margin-bottom:14px">
+          <p style="margin:0 0 6px" dir="auto"><strong>{{ q.q }}</strong>{% if mark is not none %} <span class="chip {% if mark %}chip-gold{% endif %}" aria-label="{{ t('quiz.right') if mark else t('quiz.wrong') }}">{{ '✓' if mark else '✗' }}</span>{% endif %}</p>
+          {% if q.kind == 'choice' %}
+            {% for o in q.options %}<label class="check" dir="auto"><input type="radio" name="q{{ i }}" value="{{ o }}" {% if mine.get(i) == o %}checked{% endif %}><span lang="en">{{ o }}</span></label>{% endfor %}
+          {% else %}
+            <input type="text" name="q{{ i }}" dir="auto" lang="en" maxlength="200" autocomplete="off" aria-label="{{ q.q }}" value="{{ mine.get(i, '') }}">
+          {% endif %}
+          {% if passed and mark is sameas false %}<small class="muted">{{ t('quiz.correct_is', a=q.answers|join(' / ')) }}</small>{% endif %}
+        </li>
+      {% endfor %}
+      </ol>
+      <button class="btn btn-primary" type="submit">{{ t('quiz.check') if not (prog and prog.attempts) else t('quiz.again') }}</button>
+    </form>
+  </div>
+  {% endif %}
   {% if ls.kind == 'task' %}
   <div class="panel" style="margin-top:14px">
     <h2>{{ t('lesson.your_work') }}</h2>
@@ -61,7 +86,7 @@
       <button class="btn btn-primary" type="submit">{{ t('lesson.submit') }}</button>
     </form>
   </div>
-  {% elif not prog or prog.status != 'completed' %}
+  {% elif not questions and (not prog or prog.status != 'completed') %}
   <form method="post" action="{{ url_for('courses.progress', lesson_id=ls.id) }}" style="margin-top:14px">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="completed">
     <button class="btn btn-outline" type="submit">{{ t('lesson.mark_done') }}</button></form>
