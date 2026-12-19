@@ -36,24 +36,45 @@
       .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || L.error); return d; }); })
       .then(function (d) {
         wait.remove(); bubble("Coach Castle", d.reply, d.tip, false); say(d.reply);
-        root.querySelector("[data-progress-label]").textContent = root.querySelector("[data-progress-label]").textContent
-          .replace(/\d+/, d.turns).replace(/(\d+)(?!.*\d)/, d.words);
-        root.querySelector("[data-bar]").style.width = Math.min(100, Math.round(d.turns / 3 * 50 + d.words / 40 * 50)) + "%";
-        root.querySelector("[data-streak]").textContent = d.streak;
-        if (d.done) {
+        if (d.time_up) { finish(); return; }
+        var label = root.querySelector("[data-progress-label]");
+        if (label) {
+          label.textContent = label.textContent.replace(/\d+/, d.turns).replace(/(\d+)(?!.*\d)/, d.words);
+          root.querySelector("[data-bar]").style.width = Math.min(100, Math.round(d.turns / 3 * 50 + d.words / 40 * 50)) + "%";
+          root.querySelector("[data-streak]").textContent = d.streak;
+        }
+        if (d.done && root.querySelector("[data-done]")) {
           root.querySelector("[data-done]").hidden = false;
-          if (d.just_done) {
-            // Challenge just completed: hide the form and show completion state
-            var form = root.querySelector("[data-form]");
-            if (form) form.hidden = true;
-            var doneMsg = root.querySelector("[data-done]");
-            if (doneMsg) doneMsg.hidden = false;
-            bubble("Girls' Castle", L.done, "", false);
-          }
+          // Today's challenge just counted: say so once, and keep the conversation open (free practice has no limit).
+          if (d.just_done) bubble("Girls' Castle", L.done, "", false);
         }
       })
       .catch(function (err) { wait.remove(); bubble("Girls' Castle", err.message || L.error, "", false); });
   });
+
+  // Coach practice inside a challenge: a countdown; when it reaches zero her conversation is sent to the trainer.
+  var finishing = false;
+  function finish() {
+    if (finishing || !root.dataset.finish) return;
+    finishing = true;
+    form.hidden = true; if (rec && listening) { try { rec.stop(); } catch (e) {} }
+    bubble("Girls' Castle", L.time_up + " " + L.sending, "", false);
+    var fd = new FormData(); fd.append("csrf_token", csrf);
+    fetch(root.dataset.finish, { method: "POST", credentials: "same-origin", body: fd, headers: { "X-CSRFToken": csrf, "Accept": "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { location.href = d.next || location.href; })
+      .catch(function () { finishing = false; setTimeout(finish, 3000); });   // weak network: try again
+  }
+  if (root.dataset.left) {
+    var endAt = Date.now() + parseInt(root.dataset.left, 10) * 1000, clock = root.querySelector("[data-clock]");
+    var tick = function () {
+      var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+      if (clock) clock.textContent = Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2);
+      if (left <= 0) { finish(); return; }
+      setTimeout(tick, 1000);
+    };
+    tick();
+  }
 
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, listening = false;
   micBtn.addEventListener("click", function () {

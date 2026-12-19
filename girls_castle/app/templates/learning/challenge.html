@@ -50,6 +50,28 @@
     {% endif %}
   </section>
 
+  {# ---- practice with the speaking coach (limited minutes; the conversation goes to the trainer) ---- #}
+  {% if c.coach_minutes %}
+  <section class="card" style="margin-bottom:16px" id="coach">
+    <h2 style="margin-top:0">{{ icon('chat') }} {{ t('coach.card_title') }}</h2>
+    {% if entry and entry.coach_seconds is not none %}
+      <p class="flash flash-success" style="margin:0">{{ t('coach.card_done', minutes=entry.practice_minutes()) }}</p>
+    {% elif teacher %}
+      <p class="muted" style="margin:0">{{ t('coach.card_text', n=c.coach_minutes) }}</p>
+    {% elif st == 'running' %}
+      <p>{{ t('coach.card_text', n=c.coach_minutes) }}</p>
+      {% if entry and entry.coach_running %}
+        <a class="btn btn-primary" href="{{ url_for('coach.challenge_page', challenge_id=c.id) }}">{{ t('coach.card_continue', time=('%d:%02d'|format(coach_left // 60, coach_left % 60))) }}</a>
+      {% else %}
+      <form method="post" action="{{ url_for('coach.challenge_start', challenge_id=c.id) }}">{{ confirm.hidden_tag() }}
+        <button class="btn btn-primary" type="submit">{{ t('coach.card_start', n=c.coach_minutes) }}</button></form>
+      {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if progress %}{% include "partials/_course_achievement.html" %}{% endif %}
+
   {# ---- the task ---- #}
   <section class="card" style="margin-bottom:16px" id="task">
     <h2 style="margin-top:0">{{ 'مهمتكِ' if ar else 'Your task' }}</h2>
@@ -91,6 +113,8 @@
             {% if e.status == 'reviewed' %}<span class="chip chip-ok">{{ 'تمت المراجعة' if ar else 'Reviewed' }}</span>{% endif %}</div>
           {% if e.answer %}<p dir="auto" style="white-space:pre-line;margin:6px 0">{{ e.answer }}</p>{% endif %}
           {% if e.link %}<p style="margin:4px 0"><a href="{{ e.link }}" target="_blank" rel="noopener nofollow" dir="ltr">{{ e.link|truncate(70) }}</a></p>{% endif %}
+          {% if e.coach_transcript %}<details class="ch-coach" style="margin:6px 0"><summary>{{ t('coach.card_transcript', minutes=e.practice_minutes()) }}</summary>
+            <p dir="ltr" lang="en" style="white-space:pre-line;margin:6px 0;font-size:.92rem">{{ e.coach_transcript }}</p></details>{% endif %}
           <form class="form ch-review" method="post" action="{{ url_for('admin.challenge_review', entry_id=e.id) }}" style="max-width:none">
             {{ confirm.hidden_tag() }}
             <label class="sr-only" for="fb-{{ e.id }}">{{ 'تعليقكِ' if ar else 'Your feedback' }}</label>

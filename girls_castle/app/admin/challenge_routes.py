@@ -92,6 +92,8 @@ def _save(c):
     c.program_id = program_id if program_id in {p.id for p in _programs()} else None
     minutes = f.get("minutes", type=int)   # practice time a finished challenge adds to her hours; empty = default
     c.minutes = min(max(minutes, 5), 600) if minutes else None
+    coach = f.get("coach_minutes", type=int)   # minutes of speaking-coach practice in this challenge; empty = none
+    c.coach_minutes = min(max(coach, 1), 60) if coach else None
     trainer_id = f.get("trainer_id", type=int)
     c.trainer_id = trainer_id if trainer_id in {u.id for u in _trainers()} else None
     c.is_published = bool(f.get("is_published"))

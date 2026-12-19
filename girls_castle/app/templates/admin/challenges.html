@@ -146,6 +146,10 @@
             {% for p in programs %}<option value="{{ p.id }}" {% if c and c.program_id == p.id %}selected{% endif %}>{{ t('ch.admin_tower_paid', name=tr(p, 'name')) }}</option>{% endfor %}
           </select></div>
           <div class="field"><label for="c-min">{{ t('ch.admin_minutes', weekly=default_minutes.weekly, monthly=default_minutes.monthly) }}</label><input id="c-min" type="number" name="minutes" min="5" max="600" step="5" inputmode="numeric" value="{{ c.minutes if c and c.minutes else '' }}"></div>
+          <div class="field"><label for="c-coach">{{ t('ch.admin_coach') }}</label><select id="c-coach" name="coach_minutes">
+            <option value="">{{ t('ch.admin_coach_none') }}</option>{% for m in (3, 5, 7, 10, 15, 20, 30) %}<option value="{{ m }}" {% if c and c.coach_minutes == m %}selected{% endif %}>{{ m }} {{ 'دقائق' if lang == 'ar' else 'min' }}</option>{% endfor %}
+            {% if c and c.coach_minutes and c.coach_minutes not in (3, 5, 7, 10, 15, 20, 30) %}<option value="{{ c.coach_minutes }}" selected>{{ c.coach_minutes }}</option>{% endif %}</select>
+            <small class="muted">{{ t('ch.admin_coach_help') }}</small></div>
         </div>
         <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px"><input type="checkbox" name="is_published" value="1" {% if c and c.is_published %}checked{% endif %}> {{ 'منشور (تراه العضوات)' if ar else 'Published (members can see it)' }}</label>
         <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>

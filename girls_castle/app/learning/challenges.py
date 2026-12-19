@@ -88,11 +88,21 @@ def _entry(c, create=False):
 @member_access_required
 def challenge(challenge_id):
     c = _get(challenge_id)
+    coach_left = 0
+    if c.coach_minutes:
+        from ..coach.challenge import finalize_expired, seconds_left
+        finalize_expired(c)          # coach time that ran out while she was away is sent to the trainer now
+        coach_left = seconds_left(_entry(c))
     entry = _entry(c)
     teacher = is_trainer(current_user)
     finished = [e for e in c.entries if e.finished]
+    progress = None
+    if c.program_id and not teacher:
+        from ..achievement import course_progress
+        progress = course_progress(current_user, c.program_id)
     return render_template("learning/challenge.html", c=c, entry=entry, teacher=teacher, today=date.today(),
-                           finished=finished, room=c.live_room(), room_minutes=ROOM_CHOICES, confirm=ConfirmForm())
+                           finished=finished, room=c.live_room(), room_minutes=ROOM_CHOICES, confirm=ConfirmForm(),
+                           progress=progress, coach_left=coach_left)
 
 
 @bp.route("/challenges/<int:challenge_id>/join", methods=["POST"])

@@ -55,19 +55,50 @@ Respond ONLY as JSON: {{"reply": "...", "tip": "..."}}  (tip may be an empty str
 
 
 def _fallback(challenge_q, history, text):
-    words = re.findall(r"[A-Za-z']+", text)
+    """Basic practice mode (no AI key, or the AI is unreachable): the challenge's own follow-up questions in order,
+    then open questions so the conversation never stops."""
     asked = {m.body for m in history if m.role == "coach"}
     nxt = next((q for q in challenge_q if not any(q in a for a in asked)), None)
-    praise = random.choice(["Lovely to hear that.", "Thank you for sharing that.", "I like hearing about that.", "That's nice to hear."])
-    reply = f"{praise} {nxt}" if nxt else f"{praise} You did a great job today. Can you summarise your answer in two sentences?"
-    return reply, ""
+    praise = random.choice(["Lovely to hear that.", "I like hearing about that.", "That's nice to hear.", "Interesting!"])
+    if not nxt:
+        nxt = random.choice(["Can you tell me more about that?", "Why is that important to you?",
+                             "How did that make you feel?", "What happened next?", "Can you give me an example?"])
+    return f"{praise} {nxt}", ""
 
 
-def call_claude(system, messages, key, max_tokens=1024):
-    """One Messages API call; returns the reply text. Shared by the speaking coach and the companion.
+# ---------------------------------------------------------------- which AI model answers
+# Recommended: Claude Haiku 5.5 (fast, follows the coach rules and the JSON format reliably, about $0.10 / $0.50 per
+# million tokens: roughly 4,000 coach replies for $1). Through OpenRouter its name is "anthropic/claude-haiku-5.5";
+# with a direct Anthropic key it is "claude-haiku-5-5". "openrouter/free" picks a random free model: it costs nothing
+# but answers less reliably and OpenRouter allows only 50 free requests a day (1,000 after a one-time $10 top-up).
+FREE_MODEL = "openrouter/free"
+
+
+def openrouter_model(name):
+    """The OpenRouter name of a model, also when the setting holds the Anthropic spelling (claude-haiku-5-5)."""
+    name = (name or FREE_MODEL).strip()
+    if "/" not in name and name.startswith("claude-"):
+        parts = name.split("-")
+        # claude-haiku-5-5 -> anthropic/claude-haiku-5.5 ; claude-opus-4-8 -> anthropic/claude-opus-4.8
+        if len(parts) >= 4 and parts[-1].isdigit() and parts[-2].isdigit():
+            name = "-".join(parts[:-2]) + f"-{parts[-2]}.{parts[-1]}"
+        name = "anthropic/" + name
+    return name
+
+
+def anthropic_model(name):
+    """The Anthropic API name of a model (anthropic/claude-haiku-5.5 -> claude-haiku-5-5)."""
+    name = (name or "").strip()
+    if name.startswith("anthropic/"):
+        name = name.split("/", 1)[1].replace(".", "-")
+    return name if name.startswith("claude-") else "claude-haiku-5-5"
+
+
+def call_claude(system, messages, key, max_tokens=1024, model=None):
+    """One Messages API call; returns the reply text. Used when ANTHROPIC_API_KEY is set and OpenRouter is not.
     Haiku 5.5 thinks before answering and that thinking counts towards max_tokens, so leave room for it;
     effort "low" keeps these short chat replies quick and cheap."""
-    body = json.dumps({"model": current_app.config["COACH_MODEL"], "max_tokens": max_tokens,
+    body = json.dumps({"model": model or anthropic_model(current_app.config["COACH_MODEL"]), "max_tokens": max_tokens,
                        "output_config": {"effort": "low"}, "system": system, "messages": messages}).encode()
     req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST", headers={
         "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
@@ -77,26 +108,41 @@ def call_claude(system, messages, key, max_tokens=1024):
 
 
 def call_openrouter(system, messages, key, max_tokens=1024):
-    """One OpenRouter OpenAI-compatible Chat Completions API call; returns the reply text."""
-    full_messages = [{"role": "system", "content": system}] + messages
-    body = json.dumps({"model": current_app.config["COACH_MODEL"], "max_tokens": max_tokens,
-                       "messages": full_messages}).encode()
-    req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body, method="POST", headers={
-        "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    """One OpenRouter (OpenAI-compatible) chat call; returns the reply text.
+    When the chosen model is a paid one, OpenRouter falls back to the free models by itself if that model is down
+    or the credit has run out, so the coach keeps answering."""
+    model = openrouter_model(current_app.config["COACH_MODEL"])
+    payload = {"model": model, "max_tokens": max_tokens, "messages": [{"role": "system", "content": system}] + messages}
+    fallback = openrouter_model(current_app.config.get("COACH_FALLBACK_MODEL") or FREE_MODEL)
+    if fallback != model:
+        payload["models"] = [model, fallback]
+    if model.startswith("anthropic/"):
+        payload["reasoning"] = {"effort": "low"}     # short chat replies: think briefly, answer fast
+    req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=json.dumps(payload).encode(),
+                                 method="POST", headers={"Authorization": f"Bearer {key}",
+                                                         "Content-Type": "application/json",
+                                                         "X-Title": "Girls' Castle speaking coach"})
     try:
         with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read().decode())
     except urllib.error.HTTPError as e:
         error_body = e.read().decode()[:200]
         raise RuntimeError(f"OpenRouter API error (HTTP {e.code}): {error_body}")
-    return data["choices"][0]["message"]["content"].strip()
+    return (data["choices"][0]["message"].get("content") or "").strip()
+
+
+def ai_enabled():
+    c = current_app.config
+    return bool(c.get("OPENROUTER_API_KEY") or c.get("ANTHROPIC_API_KEY"))
 
 
 def reply(level, challenge_en, challenge_q, history, text):
     """Return (reply, tip, used_ai)."""
-    key = current_app.config.get("OPENROUTER_API_KEY")
-    if not key:
-        return ("I'm in basic practice mode. An OpenRouter API key is needed for AI responses.", "", False)
+    cfg = current_app.config
+    or_key, an_key = cfg.get("OPENROUTER_API_KEY"), cfg.get("ANTHROPIC_API_KEY")
+    if not (or_key or an_key):
+        answer, tip = _fallback(challenge_q, history, text)
+        return answer, tip, False
     msgs = []
     for m in history[-12:]:
         role = "user" if m.role == "member" else "assistant"
@@ -110,10 +156,14 @@ def reply(level, challenge_en, challenge_q, history, text):
         msgs.append({"role": "user", "content": text})
     if msgs[0]["role"] != "user":
         msgs.insert(0, {"role": "user", "content": "(starting the challenge)"})
+    system = SYSTEM.format(level=level, challenge=challenge_en)
     try:
-        raw = call_openrouter(SYSTEM.format(level=level, challenge=challenge_en), msgs, key)
+        raw = call_openrouter(system, msgs, or_key) if or_key else call_claude(system, msgs, an_key)
         m = re.search(r"\{.*\}", raw, re.S)
-        parsed = json.loads(m.group(0)) if m else {"reply": raw, "tip": ""}
+        try:
+            parsed = json.loads(m.group(0)) if m else {"reply": raw, "tip": ""}
+        except ValueError:
+            parsed = {"reply": raw, "tip": ""}
         return str(parsed.get("reply", ""))[:800] or "Could you tell me more?", str(parsed.get("tip", ""))[:300], True
     except Exception as exc:
         current_app.logger.warning("Coach API error: %s", exc)

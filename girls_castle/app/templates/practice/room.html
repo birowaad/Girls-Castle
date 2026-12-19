@@ -34,7 +34,7 @@
           'weak': t('voice.weak'), 'in_call': t('voice.in_call'), 'alone': t('voice.alone'), 'reconnecting': t('voice.reconnecting'),
           'replaced': t('voice.replaced'), 'closed': t('voice.closed'), 'unsupported': t('voice.unsupported'), 'mic_ask': t('voice.mic_ask'),
           'joining': t('voice.joining'), 'full': t('voice.full', n=voice_max), 'error': t('voice.error'), 'mic_denied': t('voice.mic_denied'),
-          'no_mic': t('voice.no_mic'), 'left': t('voice.left'), 'mute': t('voice.mute'), 'unmute': t('voice.unmute'),
+          'no_mic': t('voice.no_mic'), 'mic_busy': t('voice.mic_busy'), 'left': t('voice.left'), 'mute': t('voice.mute'), 'unmute': t('voice.unmute'),
           'peer_joined': t('voice.peer_joined'), 'peer_left': t('voice.peer_left'), 'you_muted': t('voice.you_muted'), 'you_unmuted': t('voice.you_unmuted'),
           'talk_time': t('voice.talk_time'), 'talk_wait': t('voice.talk_wait') } %}
         <div data-voicebox data-base="{{ url_for('practice.room', room_id=room.id) }}/voice" data-labels='{{ vl|tojson }}'>

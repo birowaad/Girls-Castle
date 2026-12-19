@@ -1,7 +1,9 @@
 // Built-in voice room: audio only, peer-to-peer WebRTC, tuned for slow and unstable mobile networks.
 // - Opus voice at ~24 kbit/s with forward error correction (survives packet loss) and silence suppression (DTX).
 // - The server only relays the handshake; audio goes phone-to-phone or through a TURN relay.
-// - Reconnects by itself after a network drop; nothing is recorded.
+// - Reconnects by itself after a network drop (also after the phone slept or the tab was in the background),
+//   rebuilds a single connection that stays broken, and picks the microphone up again if the phone took it away
+//   (an incoming phone call, a Bluetooth headset switching off). Nothing is recorded.
 (function () {
   var box = document.querySelector("[data-voicebox]");
   if (!box) return;
@@ -17,6 +19,10 @@
   var lastSignal = 0, pollTimer = null, failures = 0, meterTimer = null, audioCtx = null;
   var mode = "mesh";                    // "sfu" = through the media server, "mesh" = phone to phone
   var pubPC = null, subPC = null, chain = Promise.resolve(), midStream = {}, rejoining = false, maxPeers = 8;
+  var lastOk = 0;                       // time of the last answered poll
+  var GAP_MS = 17000;                   // the server forgets a member after 20 s without a poll: rejoin before that bites
+  var STUCK_MS = 20000;                 // a phone-to-phone connection not working for this long is rebuilt from scratch
+  var MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
 
   function say(text, isError) { status.textContent = text; status.className = "muted" + (isError ? " v-error" : ""); }
   function post(path, body, keepalive) {
@@ -91,7 +97,7 @@
   function makePeer(info) {
     var pc = new RTCPeerConnection({ iceServers: ice, bundlePolicy: "max-bundle" });
     var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, pc: pc,
-              initiator: me < info.id, queue: [], candOut: [], state: "new" };
+              initiator: me < info.id, queue: [], candOut: [], state: "new", since: Date.now(), resetAt: info.resetAt || 0 };
     peers[info.id] = p;
     stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, stream); });
     pc.onicecandidate = function (e) {
@@ -113,7 +119,8 @@
     pc.onconnectionstatechange = function () {
       var s = pc.connectionState;
       p.state = s === "connected" ? "connected" : (s === "failed" ? "failed" : p.state === "connected" && s === "disconnected" ? "connecting" : p.state);
-      if (s === "connected") capSender(pc);
+      if (s === "connected") { capSender(pc); p.since = 0; }      // since = when it stopped working (0 = working)
+      else if (!p.since) p.since = Date.now();
       clearTimeout(p.timer);
       if ((s === "failed" || s === "disconnected") && p.initiator) {
         p.timer = setTimeout(function () { offer(p, true); }, s === "failed" ? 500 : 4000);  // repair the path
@@ -137,6 +144,11 @@
     try { data = JSON.parse(s.payload); } catch (e) { return; }
     if (s.kind === "bye") { closePeer(s.from); render(); return; }
     if (!p || p.sid !== s.sid) return;  // from an old session of that member
+    if (s.kind === "reset") {           // the other side asks to start this connection again from zero
+      var fresh = rebuild(p);
+      if (!fresh.initiator) send(fresh, "reset", {});   // ...and the initiator answers with a fresh offer
+      render(); return;
+    }
     var pc = p.pc;
     if (s.kind === "offer") {
       if (pc.signalingState !== "stable" && p.initiator) return;  // simultaneous offers: initiator's offer wins
@@ -153,6 +165,23 @@
       });
     }
   }
+  // A connection that keeps failing (after the ICE restarts above) is closed and made again, on both sides:
+  // a fresh connection also gets fresh relay (TURN) credentials and a new path.
+  function rebuild(p) {
+    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, resetAt: Date.now() };
+    closePeer(p.id);
+    return makePeer(info);
+  }
+  function checkStuck() {
+    var now = Date.now();
+    Object.keys(peers).forEach(function (id) {
+      var p = peers[id];
+      if (!p.pc || !p.since || p.state === "connected" || now - p.since < STUCK_MS || now - p.resetAt < STUCK_MS) return;
+      p.resetAt = now;
+      if (p.initiator) send(p, "reset", {});          // she rebuilds, then asks us to offer again
+      else send(rebuild(p), "reset", {});
+    });
+  }
   function flushQueue(p) { var q = p.queue; p.queue = []; q.forEach(function (c) { p.pc.addIceCandidate(c).catch(function () {}); }); }
 
   function schedule() {
@@ -164,16 +193,32 @@
   }
 
   function poll() {
-    if (!active) return;
+    if (!active || rejoining) return;
+    clearTimeout(pollTimer);
+    var sentAt = Date.now(), askedSid = sid;
     fetch(base + "/poll?sid=" + sid + "&after=" + lastSignal + "&muted=" + (muted ? 1 : 0), { credentials: "same-origin" })
       .then(function (r) {
-        if (r.status === 409 || r.status === 403) { stop(r.status === 409 ? L.replaced : L.closed); return null; }
+        if (askedSid !== sid || rejoining) return null;   // an older request, from before she rejoined
+        if (r.status === 403) { stop(L.closed); return null; }
+        if (r.status === 409) {
+          // "replaced" = she opened the call in another tab or phone (that one carries on).
+          // Otherwise the server forgot this connection (long drop, phone asleep): join again by herself.
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            if (d && d.error === "replaced") stop(L.replaced); else rejoin();
+            return null;
+          });
+        }
         if (!r.ok) throw new Error(r.status);
         return r.json();
       })
       .then(function (d) {
-        if (!d) return;
+        if (!d || !active) return;
         if (failures) { failures = 0; }
+        var gap = lastOk && sentAt - lastOk > GAP_MS;
+        lastOk = Date.now();
+        // After a long silence the others have already dropped her and will connect to her again from zero, so
+        // the old connections on this side cannot recover: start over with a new session (everyone rebuilds).
+        if (gap && Object.keys(peers).length) { rejoin(); return; }
         showTalk(d.talk_seconds || 0, d.peers.length);
         if (mode === "sfu") { sfuSync(d.peers); render(); return; }
         var seen = {};
@@ -185,6 +230,7 @@
         });
         Object.keys(peers).forEach(function (id) { if (!seen[id]) closePeer(id); });
         d.signals.forEach(function (s) { lastSignal = Math.max(lastSignal, s.id); onSignal(s); });
+        checkStuck();
         render();
       })
       .catch(function () { failures++; say(L.reconnecting, true); })
@@ -203,6 +249,7 @@
   function startMeter() {
     try {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended" && audioCtx.resume) audioCtx.resume().catch(function () {});
       var an = audioCtx.createAnalyser(); an.fftSize = 256;
       audioCtx.createMediaStreamSource(stream).connect(an);
       var buf = new Uint8Array(an.fftSize);
@@ -219,16 +266,16 @@
       say(L.unsupported, true); return;
     }
     btnJoin.disabled = true; say(L.mic_ask);
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false })
+    getMic()
       .then(function (s) {
-        stream = s; say(L.joining);
+        stream = s; watchTrack(s.getAudioTracks()[0]); say(L.joining);
         return post("/join", {}).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
       })
       .then(function (res) {
         if (!res) return;
         if (!res.ok) { stopTracks(); btnJoin.disabled = false; say(res.d && res.d.error === "full" ? L.full.replace(/\d+/, res.d.max || "") : L.error, true); return; }
         var d = res.d;
-        me = d.me; sid = d.sid; ice = d.ice; bitrate = d.bitrate || bitrate; active = true; failures = 0; lastSignal = 0;
+        me = d.me; sid = d.sid; ice = d.ice; bitrate = d.bitrate || bitrate; active = true; failures = 0; lastSignal = 0; lastOk = Date.now();
         mode = d.mode || "mesh"; maxPeers = d.max || maxPeers;
         btnJoin.hidden = true; btnMute.hidden = false; btnLeave.hidden = false; box.querySelector("[data-v-meter]").hidden = false;
         startMeter(); render();
@@ -238,15 +285,54 @@
       })
       .catch(function (e) {
         stopTracks(); btnJoin.disabled = false;
-        say(e && e.name === "NotAllowedError" ? L.mic_denied : (e && e.name === "NotFoundError" ? L.no_mic : L.error), true);
+        say(micError(e), true);
       });
+  }
+
+  // Microphone with echo cancellation, noise suppression and automatic volume. Some phones refuse one of these
+  // settings: then ask again for a plain microphone instead of failing.
+  function getMic() {
+    return navigator.mediaDevices.getUserMedia({ audio: MIC, video: false }).catch(function (e) {
+      if (e && (e.name === "OverconstrainedError" || e.name === "TypeError")) return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      throw e;
+    });
+  }
+  function micError(e) {
+    var n = e && e.name;
+    if (n === "NotAllowedError" || n === "SecurityError") return L.mic_denied;
+    if (n === "NotFoundError") return L.no_mic;
+    if (n === "NotReadableError" || n === "AbortError") return L.mic_busy || L.error;   // another app (a phone or WhatsApp call) holds it
+    return L.error;
+  }
+  // The phone can take the microphone away mid-call (an incoming call, a headset switching off): the track ends
+  // and she would go silent without knowing. Take the microphone again and put it into every connection.
+  function watchTrack(t) {
+    if (t) t.addEventListener("ended", function () { if (active) setTimeout(reacquire, 800); });
+  }
+  function reacquire() {
+    if (!active) return;
+    getMic().then(function (s) {
+      if (!active) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      var old = stream, t = s.getAudioTracks()[0];
+      stream = s; t.enabled = !muted; watchTrack(t);
+      var pcs = mode === "sfu" ? [pubPC] : Object.keys(peers).map(function (id) { return peers[id].pc; });
+      pcs.forEach(function (pc) {
+        if (!pc) return;
+        pc.getSenders().forEach(function (snd) {
+          if (snd.track && snd.track.kind === "audio") snd.replaceTrack(t).catch(function () {});
+        });
+      });
+      if (old) old.getTracks().forEach(function (x) { x.stop(); });
+      clearInterval(meterTimer); if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
+      startMeter(); render();
+    }, function (e) { say(micError(e), true); setTimeout(reacquire, 4000); });
   }
 
   function stopTracks() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
 
   function stop(message, quiet) {
     if (!active && !quiet) return;
-    var wasActive = active; active = false; clearTimeout(pollTimer);
+    var wasActive = active; active = false; rejoining = false; clearTimeout(pollTimer);
     if (mode === "sfu") sfuTeardown();
     Object.keys(peers).forEach(function (id) { send(peers[id], "bye", {}); closePeer(id); });
     if (wasActive && sid) post("/leave", { sid: sid }, true)
@@ -369,17 +455,31 @@
     Object.keys(peers).forEach(function (id) { if (peers[id].audio) peers[id].audio.remove(); delete peers[id]; });
   }
   // Network dropped or the connection failed: join again from scratch, keeping the microphone.
+  // Works for both modes: a new session id makes every other member start a fresh connection to her too.
   function rejoin() {
-    if (!active || rejoining || mode !== "sfu") return;
+    if (!active || rejoining) return;
     rejoining = true; say(L.reconnecting, true); clearTimeout(pollTimer);
     var attempt = 0;
     var tryAgain = function () {
       if (!active) { rejoining = false; return; }
-      sfuTeardown();
-      post("/join", {}).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw d; return d; }); })
-        .then(function (d) { sid = d.sid; ice = d.ice; return sfuStart(d.peers); })
+      if (mode === "sfu") sfuTeardown();
+      else Object.keys(peers).forEach(function (id) { closePeer(id); });
+      post("/join", {}).then(function (r) {
+          if (r.status === 403) throw { status: 403 };   // the room closed meanwhile
+          return r.json().then(function (d) { if (!r.ok) throw d; return d; });
+        })
+        .then(function (d) {
+          if (!active) return;
+          sid = d.sid; ice = d.ice; mode = d.mode || mode; lastOk = Date.now();
+          if (mode === "sfu") return sfuStart(d.peers);
+          d.peers.forEach(makePeer);
+        })
         .then(function () { rejoining = false; failures = 0; render(); schedule(); })
-        .catch(function () { attempt++; setTimeout(tryAgain, Math.min(2000 * attempt, 15000)); });
+        .catch(function (d) {
+          if (d && d.error === "full") { rejoining = false; stop(L.full.replace(/\d+/, d.max || "")); return; }
+          if (d && d.status === 403) { rejoining = false; stop(L.closed); return; }
+          attempt++; setTimeout(tryAgain, Math.min(2000 * attempt, 15000));
+        });
     };
     tryAgain();
   }
@@ -403,6 +503,12 @@
     if (!active) return;
     failures = 0;
     if (mode === "sfu" && pubPC && pubPC.connectionState !== "connected") rejoin(); else poll();
+  });
+  // Back to the page after the phone slept or another app was open: check at once (and rejoin if needed).
+  document.addEventListener("visibilitychange", function () {
+    if (!active || document.hidden) return;
+    failures = 0; poll();
+    Object.keys(peers).forEach(function (id) { var a = peers[id].audio; if (a && a.paused) a.play().catch(function () { btnSound.hidden = false; }); });
   });
   window.addEventListener("pagehide", function () { if (active && sid) post("/leave", { sid: sid }, true); });
 })();

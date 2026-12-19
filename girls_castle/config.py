@@ -98,11 +98,15 @@ class Config:
     # Speaking coach bot. Without a key the coach runs in a simple built-in practice mode.
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
     OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
+    # Recommended: anthropic/claude-haiku-5.5 (needs OpenRouter credit; ~4,000 replies per $1). Default = free models.
     COACH_MODEL = os.environ.get("COACH_MODEL", "openrouter/free")
+    COACH_FALLBACK_MODEL = os.environ.get("COACH_FALLBACK_MODEL", "openrouter/free")  # used when COACH_MODEL fails
     # The companion who guides members on every page (built on the coach's Claude connection). Rename freely.
     COMPANION_NAME_AR = os.environ.get("COMPANION_NAME_AR", "دليلة")
     COMPANION_NAME_EN = os.environ.get("COMPANION_NAME_EN", "Dalila")
-    COACH_DAILY_LIMIT = int(os.environ.get("COACH_DAILY_LIMIT", 40))  # member messages per day
+    # Member messages per day in free practice. 0 = no limit (Abeer's choice, 2026-12-19); the per-minute rate limit
+    # still stops abuse. Coach practice inside a challenge is limited by minutes instead (Challenge.coach_minutes).
+    COACH_DAILY_LIMIT = int(os.environ.get("COACH_DAILY_LIMIT", 0))
     DEFAULT_TIMEZONE = os.environ.get("DEFAULT_TIMEZONE", "UTC")  # IANA timezone name for date boundaries
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True

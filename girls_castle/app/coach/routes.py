@@ -14,7 +14,7 @@ from ..i18n import translate as t, get_locale
 from ..models import Program, DailyChallenge, CoachMessage, ProgressRecord
 from ..services import check_achievements
 from ..courses.routes import can_view_course
-from .engine import bank_for, completion, reply
+from .engine import bank_for, completion, reply, ai_enabled
 
 bp = Blueprint("coach", __name__)
 
@@ -92,7 +92,7 @@ def page(slug=None):
     state = completion(msgs)
     return render_template("coach/page.html", program=program, challenge_en=en, challenge_ar=ar, msgs=msgs,
                            state=state, streak=_streak(current_user.id),
-                           ai=bool(current_app.config.get("OPENROUTER_API_KEY")),
+                           ai=ai_enabled(),
                            today=today)
 
 
@@ -109,7 +109,8 @@ def message(slug=None):
     today = _get_today()
     session_id = _session_id_for(today)
     history = _today(program)
-    if sum(1 for m in history if m.role == "member") >= current_app.config["COACH_DAILY_LIMIT"]:
+    limit = current_app.config.get("COACH_DAILY_LIMIT") or 0      # 0 = free practice has no limit
+    if limit and sum(1 for m in history if m.role == "member") >= limit:
         return jsonify({"error": t("coach.limit")}), 429
     # Duplicate submission: same text as the last member answer — ignore
     last_member = [m for m in history if m.role == "member"]
@@ -120,12 +121,7 @@ def message(slug=None):
                         "turns": state["turns"], "words": state["words"],
                         "done": state["done"], "just_done": False,
                         "streak": _streak(current_user.id)})
-    if completion(history)["done"]:
-        state = completion(history)
-        return jsonify({"reply": t("coach.done"), "tip": "", "ai": False,
-                        "turns": state["turns"], "words": state["words"],
-                        "done": True, "just_done": False,
-                        "streak": _streak(current_user.id)})
+    # Free practice: after today's challenge is done (3 answers) she can keep talking as long as she likes.
     en, _, qs = challenge_for(program, today)
     level = current_user.profile.english_level if current_user.profile else "B1-B2"
     answer, tip, used_ai = reply(level, en, qs, history, text)
@@ -158,3 +154,6 @@ def message(slug=None):
     return jsonify({"reply": answer, "tip": tip, "ai": used_ai, "turns": state["turns"],
                     "words": state["words"], "done": state["done"], "just_done": just_done,
                     "streak": _streak(current_user.id)})
+
+
+from . import challenge  # noqa: E402,F401  (coach practice inside a challenge, limited by minutes)
