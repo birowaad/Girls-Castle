@@ -48,6 +48,8 @@ def register():
         return redirect(url_for("member.dashboard"))
     form = RegisterForm()
     form.program_interest.choices = _program_choices()
+    if request.method == "GET" and _safe_next(request.args.get("next")):
+        session["after_signup"] = _safe_next(request.args.get("next"))   # e.g. a live session she chose on the homepage
     if request.method == "GET" and request.args.get("program"):
         form.program_interest.data = request.args.get("program", type=int)
     if request.method == "GET":
@@ -124,7 +126,11 @@ def login():
 
 # ---------------------------------------------------------------- Sign in with Google
 def _after_signup():
-    """A new member first sees the founding-member offer (while it is open), then her dashboard."""
+    """Where a new member lands: the live session she picked on the homepage (if any); otherwise the
+    founding-member offer (while it is open), then her dashboard."""
+    target = _safe_next(session.pop("after_signup", None))
+    if target:
+        return target
     from ..founding import is_open
     return url_for("member.founding", welcome=1) if is_open() else url_for("member.dashboard")
 

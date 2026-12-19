@@ -1,0 +1,32 @@
+{# "Now in the castle": counts and session titles only, never member names (see app/main/live_now.py). #}
+{% set n = now_info %}
+<div class="cn-in">
+  <p class="cn-head">
+    <span class="cn-dot{% if n.live_any %} cn-dot-live{% endif %}" aria-hidden="true"></span>
+    <strong>{{ t('cn.title') }}</strong>
+    {% if n.show_counts %}
+      <span class="cn-count">{{ t('cn.counts', rooms=n.rooms, people=n.people) }}</span>
+    {% elif n.next %}
+      <span class="cn-count">{{ t('cn.next_in', when=(t('cn.in_min', n=n.next.minutes) if n.next.minutes < 60 else t('cn.at', time=ev_local(n.next.event.starts_at).strftime('%H:%M')))) }}</span>
+    {% elif not n.sessions %}
+      <span class="cn-count">{{ t('cn.none') }}</span>
+    {% endif %}
+  </p>
+  {% if n.sessions %}
+  <ul class="cn-list">
+    {% for s in n.sessions %}{% set e = s.event %}
+    {% if current_user.is_authenticated %}
+      {% set href = url_for('practice.room', room_id=e.room_id) if (s.live and e.room_id) else url_for('events.detail', event_id=e.id) %}
+    {% else %}
+      {% set href = url_for('auth.register', next=url_for('events.detail', event_id=e.id)) %}
+    {% endif %}
+    <li class="cn-item">
+      <span class="cn-when{% if s.live %} cn-when-live{% endif %}">{% if s.live %}{{ t('cn.live') }}{% elif s.minutes < 60 %}{{ t('cn.in_min', n=s.minutes) }}{% else %}{{ ev_local(e.starts_at).strftime('%H:%M') }}{% endif %}</span>
+      <span class="cn-name" dir="auto">{{ e.title }}</span>
+      <a class="cn-join" href="{{ href }}">{{ t('cn.join') }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <a class="cn-all" href="{{ url_for('main.tower', num=1) }}">{{ t('cn.all') }}</a>
+</div>
