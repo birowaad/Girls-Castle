@@ -1,7 +1,7 @@
-"""members' improvement suggestions (mirrored to GitHub issues); also joins the two heads from #55 and #56
+"""members' improvement suggestions (mirrored to GitHub issues)
 
 Revision ID: f6a2c8e4b1d3
-Revises: e4a7c2f9b1d6, e4c7a2f9b1d6
+Revises: f0a1b2c3d4e5
 Create Date: 2026-12-20 02:00:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'f6a2c8e4b1d3'
-down_revision = ('e4a7c2f9b1d6', 'e4c7a2f9b1d6')
+down_revision = 'f0a1b2c3d4e5'
 branch_labels = None
 depends_on = None
 
