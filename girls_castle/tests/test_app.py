@@ -321,12 +321,12 @@ def test_training_room_entry_point(app, client):
 
 
 def test_training_room_in_header_nav(app, client):
-    """Header navigation reaches the Training Room through Tower 01 (community sessions and events live inside it),
-    never the Tower 03 under-development page."""
+    """Header navigation reaches the Training Room through Tower 01 (community sessions and events live inside it);
+    the towers menu also links every tower's page (Tower 03 is the community introduction, no longer under development)."""
     html = client.get("/").get_data(as_text=True)
     assert 'url_for' not in html  # Template is rendered, URLs are resolved
     header = html[html.find('<header'):html.find('</header>')]
-    assert '/tower/1/' in header and '/tower/3/' not in header
+    assert '/tower/1/' in header and '/tower/3/' in header
     assert '/community/' in client.get("/tower/1/").get_data(as_text=True)
 
 
