@@ -3,7 +3,7 @@ from flask_login import login_required, current_user
 
 from ..decorators import member_access_required
 
-from ..models import LearningResource, RESOURCE_CATEGORIES
+from ..models import LearningResource, RESOURCE_CATEGORIES, PAID_ENROLLMENT
 
 bp = Blueprint("learning", __name__)
 
@@ -12,7 +12,8 @@ def visible_resources_query(user):
     q = LearningResource.query
     if user.is_staff or user.has_role("trainer"):
         return q
-    program_ids = [e.batch.program_id for e in user.enrollments if e.status in ("pending", "active", "completed")]
+    # a course's own files and links open only once her payment for that course is confirmed (Tower 1)
+    program_ids = [e.batch.program_id for e in user.enrollments if e.status in PAID_ENROLLMENT]
     return q.filter((LearningResource.program_id.is_(None)) | (LearningResource.program_id.in_(program_ids or [0])))
 
 
@@ -26,8 +27,10 @@ def index():
     else:
         cat = None
     from .challenges import board
+    from ..towers import tower_profile
     return render_template("learning/index.html", resources=q.order_by(LearningResource.created_at.desc()).all(),
-                           category=cat, categories=RESOURCE_CATEGORIES, ch=board(current_user))
+                           category=cat, categories=RESOURCE_CATEGORIES, ch=board(current_user),
+                           tp=tower_profile(current_user, 2))
 
 
 @bp.route("/file/<int:resource_id>")
@@ -50,7 +53,7 @@ def session_file(session_id):
     s = db.get_or_404(Session, session_id)
     allowed = current_user.is_staff or current_user.has_role("trainer") or Enrollment.query.filter(
         Enrollment.user_id == current_user.id, Enrollment.batch_id == s.batch_id,
-        Enrollment.status.in_(("pending", "active", "completed"))).first()
+        Enrollment.status.in_(PAID_ENROLLMENT)).first()
     if not allowed or not s.materials_path:
         abort(404)
     from ..uploads import serve_upload

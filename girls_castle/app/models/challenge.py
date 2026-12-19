@@ -14,6 +14,10 @@ from .base import TimestampMixin, BilingualMixin, utcnow
 CHALLENGE_SKILLS = ["pronunciation", "shadowing", "grammar", "vocabulary"]
 CHALLENGE_PERIODS = ["weekly", "monthly"]
 ENTRY_STATUSES = ["joined", "done", "reviewed"]
+# Practice time a finished challenge adds to her hours when the trainer leaves "minutes" empty
+# (watching the lesson + practising + sending the task). A live room inside a challenge is counted
+# separately, by the real voice time, like every other room.
+DEFAULT_MINUTES = {"weekly": 30, "monthly": 90}
 
 _YT = re.compile(r"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})")
 
@@ -42,6 +46,7 @@ class Challenge(TimestampMixin, BilingualMixin, db.Model):
     trainer_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenges_trainer", ondelete="SET NULL"))
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_challenges_room", ondelete="SET NULL"))
     is_published = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    minutes = db.Column(db.Integer)          # practice time it adds to her hours once finished; NULL = DEFAULT_MINUTES
     created_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenges_creator", ondelete="SET NULL"))
     trainer = db.relationship("User", foreign_keys=[trainer_id])
     room = db.relationship("PracticeRoom")
@@ -50,6 +55,10 @@ class Challenge(TimestampMixin, BilingualMixin, db.Model):
 
     def youtube_id(self):
         return youtube_id(self.video_url)
+
+    def practice_minutes(self):
+        """Minutes added to a member's practice hours when she finishes this challenge."""
+        return self.minutes or DEFAULT_MINUTES.get(self.period, 30)
 
     def state(self, today=None):
         today = today or date.today()

@@ -68,7 +68,9 @@ def member_stats(user):
                  .filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT), Session.starts_at >= week_start)
                  .count())
     goal = (user.profile.weekly_goal_sessions if user.profile else 2) or 2
-    upcoming = (Session.query.filter(Session.batch_id.in_(batch_ids or [0]), Session.starts_at > now)
+    # the Google Meet link of upcoming lessons is shown only once her payment is confirmed (Tower 1)
+    paid_ids = [e.batch_id for e in active if e.paid]
+    upcoming = (Session.query.filter(Session.batch_id.in_(paid_ids or [0]), Session.starts_at > now)
                 .order_by(Session.starts_at).limit(5).all())
     batches = []
     for e in active:
@@ -76,7 +78,7 @@ def member_stats(user):
         done = sum(1 for s in e.batch.sessions if s.starts_at <= now)
         batches.append({"enrollment": e, "batch": e.batch, "done": done, "total": total,
                         "pct": round(done / total * 100) if total else 0})
-    program_ids = [e.batch.program_id for e in active]
+    program_ids = [e.batch.program_id for e in active if e.paid]
     resources = (LearningResource.query
                  .filter((LearningResource.program_id.is_(None)) | (LearningResource.program_id.in_(program_ids or [0])))
                  .order_by(LearningResource.created_at.desc()).limit(6).all())

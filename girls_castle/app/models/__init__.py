@@ -1,5 +1,5 @@
 from .user import Role, User, MemberProfile, UserAvatar, Friendship, ReferralVisit, ROLE_NAMES, LEVELS, SUPER_ADMIN, ADMIN, TRAINER, MEMBER  # noqa
-from .program import Instructor, Program, Batch, Enrollment, BATCH_STATUSES  # noqa
+from .program import Instructor, Program, Batch, Enrollment, BATCH_STATUSES, PAID_ENROLLMENT  # noqa
 from .session import Session, Attendance, ATTENDANCE_STATUSES  # noqa
 from .community import DiscussionTopic, Post, Comment, Reaction, Report, TOPIC_CATEGORIES, REACTIONS  # noqa
 from .progress import (  # noqa
@@ -18,4 +18,4 @@ from .bookclub import Book, BookPart, BookReader, BookVote, BOOK_LEVELS, BOOK_KI
 from .honor import Celebration, CelebrationCheer  # noqa
 from .team import TeamGroup, TeamTopic  # noqa
 from .followup import AbsenceNudge  # noqa
-from .challenge import Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, ENTRY_STATUSES, youtube_id  # noqa
+from .challenge import Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, ENTRY_STATUSES, DEFAULT_MINUTES, youtube_id  # noqa

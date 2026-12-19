@@ -5,6 +5,10 @@ from .base import TimestampMixin, BilingualMixin
 
 BATCH_STATUSES = ["upcoming", "open", "running", "completed", "cancelled"]
 ENROLLMENT_STATUSES = ["pending", "active", "completed", "withdrawn"]
+# Tower 1 (paid courses): a seat is "active" once the team has confirmed her payment. Only then (or after the
+# course, "completed") can she open the course, its lessons, files and the live-session link. "pending" = she
+# asked for a seat and the payment is not confirmed yet.
+PAID_ENROLLMENT = ("active", "completed")
 
 
 class Instructor(TimestampMixin, BilingualMixin, db.Model):
@@ -126,3 +130,8 @@ class Enrollment(TimestampMixin, db.Model):
 
     user = db.relationship("User", backref=db.backref("enrollments", cascade="all, delete-orphan"))
     batch = db.relationship("Batch", back_populates="enrollments")
+
+    @property
+    def paid(self):
+        """Payment confirmed by the team: the course and its resources are open to her."""
+        return self.status in PAID_ENROLLMENT

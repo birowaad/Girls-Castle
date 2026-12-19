@@ -8,7 +8,7 @@ from flask_login import current_user
 from ..decorators import role_required
 from ..extensions import db
 from ..i18n import translate as t
-from ..models import (Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, LEVELS, User, Role,
+from ..models import (Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, DEFAULT_MINUTES, LEVELS, User, Role,
                       youtube_id, SUPER_ADMIN, ADMIN, TRAINER)
 from ..models.base import utcnow
 from ..services import notify
@@ -88,6 +88,8 @@ def _save(c):
     if not end or end < start:
         end = start + timedelta(days=PERIOD_DAYS[c.period] - 1)
     c.starts_on, c.ends_on = start, end
+    minutes = f.get("minutes", type=int)   # practice time a finished challenge adds to her hours; empty = default
+    c.minutes = min(max(minutes, 5), 600) if minutes else None
     trainer_id = f.get("trainer_id", type=int)
     c.trainer_id = trainer_id if trainer_id in {u.id for u in _trainers()} else None
     c.is_published = bool(f.get("is_published"))
@@ -100,7 +102,8 @@ def _page(edit=None):
     return render_template("admin/challenges.html", edit=edit, today=today, trainers=_trainers(),
                            running=[c for c in rows if c.state(today) != "ended"],
                            ended=[c for c in rows if c.state(today) == "ended"][:30],
-                           skills=CHALLENGE_SKILLS, periods=CHALLENGE_PERIODS, levels=LEVELS)
+                           skills=CHALLENGE_SKILLS, periods=CHALLENGE_PERIODS, levels=LEVELS,
+                           default_minutes=DEFAULT_MINUTES)
 
 
 @bp.route("/challenges", methods=["GET", "POST"])
