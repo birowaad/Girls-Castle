@@ -7,6 +7,8 @@
   <h1>{{ t('learning.title') }}</h1>
   <p class="lead">{{ t('learning.intro') }}</p>
 
+  {% include "learning/_challenges.html" %}
+
   {# ================= Resources by level =================
      Miss.Ibtihal's course links: paste each link between the quotes. While empty, the button opens the Telegram channel. #}
   {% set ibtihal_phonetics_url = "" %}

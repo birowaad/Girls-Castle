@@ -1,0 +1,95 @@
+"""Weekly and monthly challenges in the learning center (pronunciation, shadowing, grammar, vocabulary).
+
+A challenge is led by a trainer and runs for a week or a month. It can carry:
+- a lesson video, as a YouTube link only (embedded from the platform's channel, nothing stored on our server),
+- a task members answer with a short text and/or a link (a voice note or video on Drive, Telegram, YouTube...),
+- a live practice room the trainer opens from the challenge (rooms can already be split into breakout rooms).
+"""
+import re
+from datetime import date
+
+from ..extensions import db
+from .base import TimestampMixin, BilingualMixin, utcnow
+
+CHALLENGE_SKILLS = ["pronunciation", "shadowing", "grammar", "vocabulary"]
+CHALLENGE_PERIODS = ["weekly", "monthly"]
+ENTRY_STATUSES = ["joined", "done", "reviewed"]
+
+_YT = re.compile(r"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})")
+
+
+def youtube_id(url):
+    """The 11-character video id of a YouTube link, or None for anything that is not YouTube."""
+    m = _YT.search(url or "")
+    return m.group(1) if m else None
+
+
+class Challenge(TimestampMixin, BilingualMixin, db.Model):
+    __tablename__ = "challenges"
+    id = db.Column(db.Integer, primary_key=True)
+    skill = db.Column(db.String(16), nullable=False, index=True)
+    period = db.Column(db.String(10), nullable=False, default="weekly")
+    level = db.Column(db.String(8))          # one of LEVELS; NULL = every level
+    title_en = db.Column(db.String(200), nullable=False)
+    title_ar = db.Column(db.String(200), nullable=False)
+    description_en = db.Column(db.Text)      # what the challenge is about / how to practise
+    description_ar = db.Column(db.Text)
+    task_en = db.Column(db.Text)             # what to send in (optional: no task = just watch / attend)
+    task_ar = db.Column(db.Text)
+    video_url = db.Column(db.String(500))    # YouTube only
+    starts_on = db.Column(db.Date, nullable=False, index=True)
+    ends_on = db.Column(db.Date, nullable=False, index=True)
+    trainer_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenges_trainer", ondelete="SET NULL"))
+    room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_challenges_room", ondelete="SET NULL"))
+    is_published = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    created_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenges_creator", ondelete="SET NULL"))
+    trainer = db.relationship("User", foreign_keys=[trainer_id])
+    room = db.relationship("PracticeRoom")
+    entries = db.relationship("ChallengeEntry", back_populates="challenge", cascade="all, delete-orphan",
+                              order_by="ChallengeEntry.updated_at.desc()")
+
+    def youtube_id(self):
+        return youtube_id(self.video_url)
+
+    def state(self, today=None):
+        today = today or date.today()
+        if today < self.starts_on:
+            return "soon"
+        return "ended" if today > self.ends_on else "running"
+
+    def days_left(self, today=None):
+        return max(0, (self.ends_on - (today or date.today())).days)
+
+    def live_room(self):
+        r = self.room
+        if r and r.is_open and (r.ends_at is None or r.ends_at > utcnow()):
+            return r
+        return None
+
+    def count(self, *statuses):
+        return sum(1 for e in self.entries if not statuses or e.status in statuses)
+
+
+class ChallengeEntry(TimestampMixin, db.Model):
+    """One member taking part in a challenge: joined -> done (sent her task) -> reviewed by the trainer."""
+    __tablename__ = "challenge_entries"
+    __table_args__ = (db.UniqueConstraint("challenge_id", "user_id", name="uq_challenge_entry"),)
+    id = db.Column(db.Integer, primary_key=True)
+    challenge_id = db.Column(db.Integer, db.ForeignKey("challenges.id", name="fk_challenge_entries_challenge", ondelete="CASCADE"),
+                             nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenge_entries_user", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    status = db.Column(db.String(10), nullable=False, default="joined")
+    answer = db.Column(db.Text)
+    link = db.Column(db.String(500))
+    done_at = db.Column(db.DateTime)
+    feedback = db.Column(db.Text)
+    reviewed_at = db.Column(db.DateTime)
+    reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenge_entries_reviewer", ondelete="SET NULL"))
+    challenge = db.relationship("Challenge", back_populates="entries")
+    user = db.relationship("User", foreign_keys=[user_id])
+    reviewer = db.relationship("User", foreign_keys=[reviewed_by_id])
+
+    @property
+    def finished(self):
+        return self.status in ("done", "reviewed")

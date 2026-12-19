@@ -1,0 +1,30 @@
+{# A YouTube lesson that costs no data until she presses play: a small thumbnail and a button; the player
+   (youtube-nocookie.com) loads only on click. Without JavaScript the button is a plain link to YouTube. #}
+{% macro challenge_video(vid, title) %}
+{% set ar = (lang == 'ar') %}
+<div class="ch-video" data-yt="{{ vid }}" data-title="{{ title }}">
+  <img src="https://i.ytimg.com/vi/{{ vid }}/mqdefault.jpg" alt="" loading="lazy" decoding="async" width="320" height="180">
+  <a class="ch-play" href="https://www.youtube.com/watch?v={{ vid }}" target="_blank" rel="noopener" data-yt-play>
+    <span class="ch-play-ic" aria-hidden="true">▶</span>
+    <span>{{ 'شغّلي الفيديو' if ar else 'Play the video' }}</span>
+  </a>
+</div>
+<p class="muted ch-note">{{ 'لا يُحمَّل الفيديو حتى تضغطي تشغيل، لتوفير باقة الإنترنت. إن كان الاتصال ضعيفًا اختاري جودة 144p أو 240p من إعدادات المشغّل.' if ar else "The video doesn't load until you press play, to save data. On a weak connection pick 144p or 240p in the player settings." }}</p>
+{% endmacro %}
+
+{% macro challenge_video_script() %}
+<script>
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-yt-play]"); if (!a) return;
+    var box = a.closest("[data-yt]"); if (!box) return;
+    e.preventDefault();
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(box.getAttribute("data-yt")) + "?autoplay=1&rel=0&modestbranding=1&playsinline=1";
+    f.title = box.getAttribute("data-title") || "YouTube";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    box.innerHTML = ""; box.appendChild(f); box.classList.add("is-playing");
+  });
+</script>
+{% endmacro %}

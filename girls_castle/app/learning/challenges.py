@@ -1,0 +1,158 @@
+"""Member side of the weekly and monthly challenges (see models/challenge.py).
+
+Members join a challenge, watch its lesson (a YouTube embed, loaded only when she presses play), send their task
+as a short text and/or a link, and join the trainer's live practice room when one is open. Finishing a challenge
+counts towards castle points and the "Challenge Champion" badge."""
+from datetime import date, timedelta
+from urllib.parse import urlparse
+
+from flask import render_template, request, redirect, url_for, flash, abort
+from flask_login import current_user
+
+from ..decorators import member_access_required
+from ..extensions import db, limiter
+from ..forms import ConfirmForm
+from ..i18n import translate as t, get_locale
+from ..models import Challenge, ChallengeEntry, PracticeRoom, RoomMember, ROOM_MINUTES, LEVELS
+from ..models.base import utcnow
+from ..services import notify
+from .routes import bp
+
+ROOM_CHOICES = ROOM_MINUTES + [45, 60]   # a trainer's lesson can run longer than a members' room
+
+
+def is_trainer(user):
+    return user.is_staff or user.has_role("trainer")
+
+
+def _visible(user):
+    q = Challenge.query
+    if not is_trainer(user):
+        q = q.filter(Challenge.is_published.is_(True))
+    return q
+
+
+def board(user, today=None):
+    """What the learning center shows: this week's and this month's challenges (her level first), with her entries."""
+    today = today or date.today()
+    my_level = (user.profile.english_level if user.profile else None) or LEVELS[0]
+    rows = (_visible(user).filter(Challenge.is_published.is_(True), Challenge.ends_on >= today,
+                                  Challenge.starts_on <= today + timedelta(days=7))
+            .order_by(Challenge.starts_on, Challenge.id).all())
+    rows.sort(key=lambda c: (c.level not in (None, my_level), c.starts_on > today, c.ends_on))
+    mine = {e.challenge_id: e for e in ChallengeEntry.query.filter_by(user_id=user.id)}
+    done = sum(1 for e in mine.values() if e.finished)
+    return {"weekly": [c for c in rows if c.period == "weekly"], "monthly": [c for c in rows if c.period == "monthly"],
+            "mine": mine, "done": done, "my_level": my_level, "today": today}
+
+
+def _clean_url(value):
+    value = (value or "").strip()[:500]
+    if not value:
+        return None
+    u = urlparse(value)
+    return value if u.scheme in ("http", "https") and u.netloc else False
+
+
+def _get(challenge_id):
+    c = _visible(current_user).filter(Challenge.id == challenge_id).first()
+    if not c:
+        abort(404)
+    return c
+
+
+def _entry(c, create=False):
+    e = ChallengeEntry.query.filter_by(challenge_id=c.id, user_id=current_user.id).first()
+    if not e and create:
+        e = ChallengeEntry(challenge_id=c.id, user_id=current_user.id, status="joined")
+        db.session.add(e)
+    return e
+
+
+@bp.route("/challenges/<int:challenge_id>")
+@member_access_required
+def challenge(challenge_id):
+    c = _get(challenge_id)
+    entry = _entry(c)
+    teacher = is_trainer(current_user)
+    finished = [e for e in c.entries if e.finished]
+    return render_template("learning/challenge.html", c=c, entry=entry, teacher=teacher, today=date.today(),
+                           finished=finished, room=c.live_room(), room_minutes=ROOM_CHOICES, confirm=ConfirmForm())
+
+
+@bp.route("/challenges/<int:challenge_id>/join", methods=["POST"])
+@member_access_required
+def challenge_join(challenge_id):
+    c = _get(challenge_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    if c.state() == "ended":
+        flash(t("ch.flash_ended"), "info")
+    else:
+        _entry(c, create=True)
+        db.session.commit()
+        flash(t("ch.flash_joined"), "success")
+    return redirect(url_for("learning.challenge", challenge_id=c.id))
+
+
+@bp.route("/challenges/<int:challenge_id>/submit", methods=["POST"])
+@member_access_required
+@limiter.limit("30 per hour")
+def challenge_submit(challenge_id):
+    c = _get(challenge_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    if c.state() != "running":
+        flash(t("ch.flash_ended") if c.state() == "ended" else t("ch.flash_soon"), "info")
+        return redirect(url_for("learning.challenge", challenge_id=c.id))
+    answer = (request.form.get("answer") or "").strip()[:4000]
+    link = _clean_url(request.form.get("link"))
+    if link is False:
+        flash(t("ch.flash_bad_link"), "error")
+        return redirect(url_for("learning.challenge", challenge_id=c.id))
+    if (c.task_en or c.task_ar) and not (answer or link):
+        flash(t("ch.flash_empty"), "error")
+        return redirect(url_for("learning.challenge", challenge_id=c.id))
+    e = _entry(c, create=True)
+    first_time = not e.finished
+    e.answer, e.link = answer or None, link or None
+    if e.status != "reviewed":
+        e.status = "done"
+    e.done_at = e.done_at or utcnow()
+    db.session.flush()
+    if first_time:
+        from ..journey import award_badges
+        award_badges(current_user)
+        if c.trainer_id and c.trainer_id != current_user.id:
+            notify(c.trainer_id, "notif.challenge_entry", url_for("learning.challenge", challenge_id=c.id),
+                   name=current_user.full_name, title=c.title_en, title_ar=c.title_ar)
+    db.session.commit()
+    flash(t("ch.flash_done") if first_time else t("flash.saved"), "success")
+    return redirect(url_for("learning.challenge", challenge_id=c.id))
+
+
+@bp.route("/challenges/<int:challenge_id>/room", methods=["POST"])
+@member_access_required
+def challenge_room(challenge_id):
+    """The trainer opens the challenge's live practice room (she can split it into breakout rooms from inside)."""
+    c = _get(challenge_id)
+    if not is_trainer(current_user) or not ConfirmForm().validate_on_submit():
+        abort(403)
+    room = c.live_room()
+    if not room:
+        minutes = request.form.get("minutes", type=int)
+        minutes = minutes if minutes in ROOM_CHOICES else 30
+        capacity = min(max(request.form.get("capacity", type=int) or 20, 2), 30)
+        room = PracticeRoom(title=c.t("title", get_locale())[:160],
+                            level=c.level, capacity=capacity, host_id=current_user.id,
+                            duration_minutes=minutes, ends_at=utcnow() + timedelta(minutes=minutes))
+        db.session.add(room)
+        db.session.flush()
+        db.session.add(RoomMember(room_id=room.id, user_id=current_user.id, last_seen=utcnow()))
+        c.room_id = room.id
+        link = url_for("practice.room", room_id=room.id)
+        for e in c.entries:
+            if e.user_id != current_user.id:
+                notify(e.user_id, "notif.challenge_room", link, title=c.title_en, title_ar=c.title_ar)
+        db.session.commit()
+    return redirect(url_for("practice.room", room_id=room.id))

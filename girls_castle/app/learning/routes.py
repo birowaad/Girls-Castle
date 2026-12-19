@@ -25,8 +25,9 @@ def index():
         q = q.filter_by(category=cat)
     else:
         cat = None
+    from .challenges import board
     return render_template("learning/index.html", resources=q.order_by(LearningResource.created_at.desc()).all(),
-                           category=cat, categories=RESOURCE_CATEGORIES)
+                           category=cat, categories=RESOURCE_CATEGORIES, ch=board(current_user))
 
 
 @bp.route("/file/<int:resource_id>")
@@ -54,3 +55,6 @@ def session_file(session_id):
         abort(404)
     from ..uploads import serve_upload
     return serve_upload(s.materials_path)
+
+
+from . import challenges  # noqa: E402,F401  (registers the weekly / monthly challenge pages)

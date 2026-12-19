@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, avatar with context %}
+{% from "partials/challenge_video.html" import challenge_video, challenge_video_script with context %}
+{% block title %}{{ tr(c, 'title') }}{% endblock %}
+{% block content %}
+{% set ar = (lang == 'ar') %}
+{% set st = c.state(today) %}
+<section class="section" style="padding-top:24px"><div class="container" style="max-width:920px">
+  <a href="{{ url_for('learning.index') }}#challenges">← {{ t('nav.learning') }}</a>
+  <p class="ch-chips" style="margin:12px 0 0">
+    <span class="chip">{{ t('ch.skill.' ~ c.skill) }}</span>
+    <span class="chip">{{ t('ch.period.' ~ c.period) }}</span>
+    <span class="chip chip-gold">{{ t('level.' ~ c.level) if c.level else t('ch.all_levels') }}</span>
+    {% if not c.is_published %}<span class="chip">{{ 'مسودّة: لا تراها العضوات' if ar else 'Draft: members cannot see it' }}</span>{% endif %}
+  </p>
+  <h1 style="margin:8px 0 4px" dir="auto">{{ tr(c, 'title') }}</h1>
+  <p class="muted" style="margin:0 0 16px">
+    {% if c.trainer %}{{ 'بإشراف المدرّبة' if ar else 'Led by' }} <strong>{{ c.trainer.full_name }}</strong> · {% endif %}
+    {{ c.starts_on.strftime('%d/%m') }} – {{ c.ends_on.strftime('%d/%m/%Y') }}
+    · {% if st == 'running' %}{{ ('باقي ' ~ c.days_left(today) ~ ' يوم') if ar else (c.days_left(today) ~ ' days left') }}{% elif st == 'soon' %}{{ 'لم يبدأ بعد' if ar else 'not started yet' }}{% else %}{{ 'انتهى' if ar else 'ended' }}{% endif %}
+    · {{ ('مشاركات: ' ~ c.count()) if ar else (c.count() ~ ' taking part') }} · {{ ('أكملته: ' ~ finished|length) if ar else (finished|length ~ ' finished') }}
+  </p>
+
+  {% if c.youtube_id() %}
+  <section class="panel" style="padding:10px;margin-bottom:16px">{{ challenge_video(c.youtube_id(), tr(c, 'title')) }}</section>
+  {% endif %}
+
+  {% if tr(c, 'description') %}
+  <section class="card" style="margin-bottom:16px"><h2 style="margin-top:0">{{ 'عن التحدي' if ar else 'About the challenge' }}</h2>
+    <p style="white-space:pre-line" dir="auto">{{ tr(c, 'description') }}</p></section>
+  {% endif %}
+
+  {# ---- live practice room ---- #}
+  <section class="card ch-room" style="margin-bottom:16px">
+    <h2 style="margin-top:0">{{ icon('mic') }} {{ 'غرفة التدريب المباشرة' if ar else 'Live practice room' }}</h2>
+    {% if room %}
+      <p>{{ 'الغرفة مفتوحة الآن مع المدرّبة. يمكن للمدرّبة تقسيمها إلى غرف صغيرة للتمارين.' if ar else 'The room is open now with the trainer, who can split it into small rooms for exercises.' }}</p>
+      <a class="btn btn-primary" href="{{ url_for('practice.room', room_id=room.id) }}">{{ 'ادخلي الغرفة' if ar else 'Join the room' }}</a>
+    {% elif teacher and st != 'ended' %}
+      <p class="muted">{{ 'افتحي غرفة صوتية لهذا التحدي. ستصل العضوات المشاركات رسالة بأنها مفتوحة، ومن داخل الغرفة يمكنكِ تقسيمها إلى غرف صغيرة.' if ar else 'Open a voice room for this challenge. Members taking part are notified, and from inside the room you can split it into small rooms.' }}</p>
+      <form class="form ch-room-form" method="post" action="{{ url_for('learning.challenge_room', challenge_id=c.id) }}" style="max-width:none">
+        {{ confirm.hidden_tag() }}
+        <div class="field"><label for="r-min">{{ 'المدة' if ar else 'Length' }}</label><select id="r-min" name="minutes">{% for m in room_minutes %}<option value="{{ m }}" {% if m == 30 %}selected{% endif %}>{{ m }} {{ 'دقيقة' if ar else 'min' }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="r-cap">{{ 'المقاعد' if ar else 'Seats' }}</label><input id="r-cap" type="number" name="capacity" min="2" max="30" value="20"></div>
+        <button class="btn btn-primary" type="submit">{{ 'افتحي الغرفة الآن' if ar else 'Open the room now' }}</button>
+      </form>
+    {% else %}
+      <p class="muted">{{ 'عندما تفتح المدرّبة غرفة التدريب ستصلكِ رسالة، ويظهر هنا زر الدخول.' if ar else "When the trainer opens the practice room you'll get a notification and a Join button appears here." }}</p>
+    {% endif %}
+  </section>
+
+  {# ---- the task ---- #}
+  <section class="card" style="margin-bottom:16px" id="task">
+    <h2 style="margin-top:0">{{ 'مهمتكِ' if ar else 'Your task' }}</h2>
+    {% if tr(c, 'task') %}<p style="white-space:pre-line" dir="auto">{{ tr(c, 'task') }}</p>{% endif %}
+    {% if entry and entry.feedback %}
+      <div class="ch-feedback" role="note"><strong>{{ 'تعليق المدرّبة' if ar else "Trainer's feedback" }}:</strong> <span dir="auto" style="white-space:pre-line">{{ entry.feedback }}</span></div>
+    {% endif %}
+    {% if st == 'running' %}
+      {% if not entry %}
+      <form method="post" action="{{ url_for('learning.challenge_join', challenge_id=c.id) }}" style="margin-bottom:12px">{{ confirm.hidden_tag() }}
+        <button class="btn btn-outline" type="submit">{{ 'انضمّي إلى التحدي' if ar else 'Join the challenge' }}</button></form>
+      {% endif %}
+      <form class="form" method="post" action="{{ url_for('learning.challenge_submit', challenge_id=c.id) }}" style="max-width:none">
+        {{ confirm.hidden_tag() }}
+        <div class="field"><label for="c-ans">{{ 'إجابتكِ أو ملاحظتكِ' if ar else 'Your answer or a note' }}</label>
+          <textarea id="c-ans" name="answer" dir="auto" maxlength="4000" rows="4">{{ entry.answer or '' if entry else '' }}</textarea></div>
+        <div class="field"><label for="c-link">{{ 'رابط تسجيلكِ (اختياري)' if ar else 'Link to your recording (optional)' }}</label>
+          <input id="c-link" type="url" name="link" dir="ltr" placeholder="https://" value="{{ entry.link or '' if entry else '' }}">
+          <small class="muted">{{ 'رابط مقطع صوتي أو فيديو على Google Drive أو تيليجرام أو يوتيوب (غير مُدرج). لا نرفع الملفات على المنصة.' if ar else 'A link to a voice note or video on Google Drive, Telegram or YouTube (unlisted). Files are not uploaded to the platform.' }}</small></div>
+        <button class="btn btn-primary" type="submit">{{ ('حدّثي مشاركتكِ' if (entry and entry.finished) else 'أكملتُ التحدي') if ar else ('Update my entry' if (entry and entry.finished) else 'I finished the challenge') }}</button>
+      </form>
+    {% elif st == 'soon' %}
+      <p class="muted">{{ 'يبدأ التحدي في' if ar else 'The challenge starts on' }} {{ c.starts_on.strftime('%d/%m/%Y') }}.</p>
+    {% else %}
+      <p class="muted">{{ 'انتهى هذا التحدي. تابعي تحديات هذا الأسبوع في مركز التعلّم.' if ar else "This challenge has ended. See this week's challenges in the learning center." }}</p>
+    {% endif %}
+  </section>
+
+  {# ---- who finished (everyone sees names; trainers also see the answers and reply) ---- #}
+  {% if finished %}
+  <section class="card" id="entries">
+    <h2 style="margin-top:0">{{ 'أكملن التحدي' if ar else 'Finished the challenge' }} ({{ finished|length }})</h2>
+    {% if not teacher %}
+      <p class="ch-who">{% for e in finished[:30] %}<span class="chip">{{ e.user.full_name.split()[0] if e.user.full_name else '' }}</span> {% endfor %}{% if finished|length > 30 %}…{% endif %}</p>
+    {% else %}
+      <ul class="list">{% for e in finished %}
+        <li class="ch-entry" id="entry-{{ e.id }}">
+          <div><strong>{{ e.user.full_name }}</strong> <small class="muted">{{ e.done_at.strftime('%d/%m %H:%M') if e.done_at else '' }}</small>
+            {% if e.status == 'reviewed' %}<span class="chip chip-ok">{{ 'تمت المراجعة' if ar else 'Reviewed' }}</span>{% endif %}</div>
+          {% if e.answer %}<p dir="auto" style="white-space:pre-line;margin:6px 0">{{ e.answer }}</p>{% endif %}
+          {% if e.link %}<p style="margin:4px 0"><a href="{{ e.link }}" target="_blank" rel="noopener nofollow" dir="ltr">{{ e.link|truncate(70) }}</a></p>{% endif %}
+          <form class="form ch-review" method="post" action="{{ url_for('admin.challenge_review', entry_id=e.id) }}" style="max-width:none">
+            {{ confirm.hidden_tag() }}
+            <label class="sr-only" for="fb-{{ e.id }}">{{ 'تعليقكِ' if ar else 'Your feedback' }}</label>
+            <textarea id="fb-{{ e.id }}" name="feedback" rows="2" dir="auto" placeholder="{{ 'تعليقكِ لها (يصلها إشعار)' if ar else 'Your feedback (she gets a notification)' }}">{{ e.feedback or '' }}</textarea>
+            <button class="btn btn-outline btn-sm" type="submit">{{ 'إرسال التعليق' if ar else 'Send feedback' }}</button>
+          </form>
+        </li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  {% endif %}
+</div></section>
+{{ challenge_video_script() }}
+{% endblock %}

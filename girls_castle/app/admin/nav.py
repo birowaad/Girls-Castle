@@ -24,6 +24,7 @@ GROUPS = [
     ("adminnav.content", [
         ("admin.featured", "featured.title", False, ()),
         ("admin.books", "club.title", False, ("admin.book_edit",)),
+        ("admin.challenges", "ch.admin_title", False, ("admin.challenge_edit",)),
         ("admin.resources", "admin.resources", False, ()),
     ]),
     ("adminnav.members", [

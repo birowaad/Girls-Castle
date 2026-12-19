@@ -189,10 +189,11 @@ BADGE_RULES = {
     "speaking_hours_10": ("minutes", 600),
     "speaking_hours_50": ("minutes", 3000),
     "complete_profile": ("profile", 8),        # every item in PROFILE_ITEMS
+    "challenge_champion": ("challenges", 3),   # weekly / monthly learning-center challenges finished
 }
 BADGE_ORDER = ["founding_member", "complete_profile", "first_session", "speaking_hour_1", "active_participant", "speaking_hours_10",
                "consistency_champion", "speaking_hours_50", "discussion_contributor", "learning_milestone",
-               "speaking_confidence"]
+               "challenge_champion", "speaking_confidence"]
 
 
 PROFILE_ITEMS = ("avatar", "bio", "country", "city", "occupation", "goals", "telegram", "placement")
@@ -212,7 +213,7 @@ def profile_items(user):
 
 def contribution(user):
     """The numbers that badges and titles are based on."""
-    from .models import Attendance, Event, EventRSVP, Post, Comment, ProgressRecord
+    from .models import Attendance, Event, EventRSVP, Post, Comment, ProgressRecord, ChallengeEntry
     from .services import PRESENT
     now = utcnow()
     sessions = Attendance.query.filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT)).count()
@@ -225,7 +226,9 @@ def contribution(user):
     days = max(0, (now - (user.created_at or now)).days)
     return {"profile": sum(profile_items(user).values()), "attended": sessions + len(joined), "sessions": sessions, "events": len(joined), "posts": posts,
             "comments": comments, "talk": posts + comments, "minutes": minutes, "days": days,
-            "activities": ProgressRecord.query.filter_by(user_id=user.id).count()}
+            "activities": ProgressRecord.query.filter_by(user_id=user.id).count(),
+            "challenges": ChallengeEntry.query.filter(ChallengeEntry.user_id == user.id,
+                                                      ChallengeEntry.status.in_(("done", "reviewed"))).count()}
 
 
 def badge_progress(user, stats=None):
@@ -294,9 +297,9 @@ RANK_CODES = [r[0] for r in RANKS]
 
 def points(stats):
     """Castle points: 5 per live session or event, 1 per 10 practice minutes, 2 per post, 1 per comment,
-    1 per learning activity, and 1 per week of membership (up to a year)."""
+    1 per learning activity, 3 per finished challenge, and 1 per week of membership (up to a year)."""
     return (5 * stats["attended"] + stats["minutes"] // 10 + 2 * stats["posts"] + stats["comments"]
-            + stats["activities"] + min(stats["days"] // 7, 52))
+            + stats["activities"] + 3 * stats.get("challenges", 0) + min(stats["days"] // 7, 52))
 
 
 def rank_for(stats):

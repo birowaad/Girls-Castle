@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('ch.admin_title') }}{% endblock %}
+{% block content %}
+{% set ar = (lang == 'ar') %}
+{% set c = edit %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  {% if c %}<a href="{{ url_for('admin.challenges') }}">← {{ t('ch.admin_title') }}</a>{% endif %}
+  <h1>{{ icon('star') }} {{ t('ch.admin_title') }}</h1>
+  <p class="muted" style="max-width:760px">{{ 'تحديات أسبوعية وشهرية تظهر أعلى صفحة مركز التعلّم. الفيديو رابط يوتيوب فقط من قناة المنصة (يُعرض مضمّنًا، ولا يُخزَّن شيء على الخادم). المسودّة لا تراها العضوات حتى تختاري «منشور».' if ar else "Weekly and monthly challenges shown at the top of the learning center. The video is a YouTube link only, from the platform's channel (embedded; nothing is stored on our server). Members don't see a draft until you tick Published." }}</p>
+  <div class="split">
+    <div class="main" style="display:flex;flex-direction:column;gap:16px">
+      <section class="panel"><h2>{{ 'الحالية والقادمة' if ar else 'Running and upcoming' }}</h2>
+        <ul class="list">{% for x in running %}
+          <li class="row"><span>
+            <span class="chip">{{ t('ch.skill.' ~ x.skill) }}</span> <span class="chip">{{ t('ch.period.' ~ x.period) }}</span>
+            <strong dir="auto">{{ tr(x, 'title') }}</strong>
+            <small class="muted">· {{ t('level.' ~ x.level) if x.level else t('ch.all_levels') }} · {{ x.starts_on.strftime('%d/%m') }}–{{ x.ends_on.strftime('%d/%m') }}{% if x.trainer %} · {{ x.trainer.full_name }}{% endif %} · {{ ('مشاركات ' ~ x.count() ~ '، أكملت ' ~ x.count('done', 'reviewed')) if ar else (x.count() ~ ' in, ' ~ x.count('done', 'reviewed') ~ ' finished') }}</small>
+            {% if not x.is_published %}<span class="chip">{{ 'مسودّة' if ar else 'Draft' }}</span>{% endif %}
+            {% if not x.video_url %}<span class="chip" style="background:#fdecea;color:#8a1010">{{ 'بلا فيديو' if ar else 'no video' }}</span>{% endif %}
+          </span>
+          <span><a href="{{ url_for('admin.challenge_edit', challenge_id=x.id) }}">{{ t('common.edit') }}</a> · <a href="{{ url_for('learning.challenge', challenge_id=x.id) }}">{{ 'المشاركات' if ar else 'Entries' }}</a></span></li>
+        {% else %}<li class="muted">{{ 'لا توجد تحديات بعد.' if ar else 'No challenges yet.' }}</li>{% endfor %}</ul>
+        {% if not running %}
+        <form method="post" action="{{ url_for('admin.challenge_starters') }}" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary" type="submit">{{ 'أضيفي التحديات الثلاثة الأولى (نطق، شادوينق، قواعد) كمسودّات' if ar else 'Add the 3 starter challenges (pronunciation, shadowing, grammar) as drafts' }}</button></form>
+        {% endif %}
+      </section>
+      {% if ended %}
+      <section class="panel"><h2>{{ 'تحديات انتهت' if ar else 'Ended' }}</h2>
+        <ul class="list">{% for x in ended %}
+          <li class="row"><span><span class="chip">{{ t('ch.skill.' ~ x.skill) }}</span> <span dir="auto">{{ tr(x, 'title') }}</span> <small class="muted">· {{ x.ends_on.strftime('%d/%m/%Y') }} · {{ ('أكملت ' ~ x.count('done', 'reviewed')) if ar else (x.count('done', 'reviewed') ~ ' finished') }}</small></span>
+          <span><a href="{{ url_for('admin.challenge_edit', challenge_id=x.id) }}">{{ t('common.edit') }}</a> · <a href="{{ url_for('learning.challenge', challenge_id=x.id) }}">{{ 'المشاركات' if ar else 'Entries' }}</a></span></li>
+        {% endfor %}</ul>
+      </section>
+      {% endif %}
+    </div>
+    <aside class="side panel" id="challenge-form"><h2>{{ ('تعديل التحدي' if c else 'تحدٍّ جديد') if ar else ('Edit challenge' if c else 'New challenge') }}</h2>
+      <form class="form" method="post" action="{{ url_for('admin.challenge_edit', challenge_id=c.id) if c else url_for('admin.challenges') }}" style="max-width:none">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+          <div class="field"><label for="c-skill">{{ 'المهارة' if ar else 'Skill' }}</label><select id="c-skill" name="skill">{% for s in skills %}<option value="{{ s }}" {% if c and c.skill == s %}selected{% endif %}>{{ t('ch.skill.' ~ s) }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="c-period">{{ 'النوع' if ar else 'Type' }}</label><select id="c-period" name="period">{% for p in periods %}<option value="{{ p }}" {% if c and c.period == p %}selected{% endif %}>{{ t('ch.period.' ~ p) }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="c-level">{{ t('auth.level') }}</label><select id="c-level" name="level"><option value="">{{ t('ch.all_levels') }}</option>{% for lv in levels %}<option value="{{ lv }}" {% if c and c.level == lv %}selected{% endif %}>{{ t('level.' ~ lv) }}</option>{% endfor %}</select></div>
+          <div class="field"><label for="c-trainer">{{ 'المدرّبة المشرفة' if ar else 'Lead trainer' }}</label><select id="c-trainer" name="trainer_id"><option value="">—</option>{% for u in trainers %}<option value="{{ u.id }}" {% if c and c.trainer_id == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="field"><label for="c-tar">{{ 'العنوان بالعربية' if ar else 'Title (Arabic)' }}</label><input id="c-tar" name="title_ar" dir="rtl" maxlength="200" value="{{ c.title_ar if c else '' }}"></div>
+        <div class="field"><label for="c-ten">{{ 'العنوان بالإنجليزية' if ar else 'Title (English)' }}</label><input id="c-ten" name="title_en" dir="ltr" maxlength="200" value="{{ c.title_en if c else '' }}"></div>
+        <div class="field"><label for="c-vid">{{ 'رابط فيديو يوتيوب' if ar else 'YouTube video link' }}</label><input id="c-vid" type="url" name="video_url" dir="ltr" placeholder="https://www.youtube.com/watch?v=…" value="{{ c.video_url or '' if c else '' }}">
+          <small class="muted">{{ 'من قناة المنصة. يمكن أن يكون الفيديو «غير مُدرج» على يوتيوب ويُعرض هنا فقط.' if ar else "From the platform's channel. The video can be Unlisted on YouTube and shown only here." }}</small></div>
+        <div class="field"><label for="c-dar">{{ 'الوصف بالعربية' if ar else 'Description (Arabic)' }}</label><textarea id="c-dar" name="description_ar" dir="rtl" rows="3">{{ c.description_ar or '' if c else '' }}</textarea></div>
+        <div class="field"><label for="c-den">{{ 'الوصف بالإنجليزية' if ar else 'Description (English)' }}</label><textarea id="c-den" name="description_en" dir="ltr" rows="3">{{ c.description_en or '' if c else '' }}</textarea></div>
+        <div class="field"><label for="c-kar">{{ 'المهمة بالعربية (اتركيها فارغة إن لم تكن هناك مهمة)' if ar else 'Task (Arabic; leave empty for no task)' }}</label><textarea id="c-kar" name="task_ar" dir="rtl" rows="2">{{ c.task_ar or '' if c else '' }}</textarea></div>
+        <div class="field"><label for="c-ken">{{ 'المهمة بالإنجليزية' if ar else 'Task (English)' }}</label><textarea id="c-ken" name="task_en" dir="ltr" rows="2">{{ c.task_en or '' if c else '' }}</textarea></div>
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+          <div class="field"><label for="c-start">{{ 'يبدأ' if ar else 'Starts' }}</label><input id="c-start" type="date" name="starts_on" value="{{ c.starts_on.isoformat() if c else today.isoformat() }}"></div>
+          <div class="field"><label for="c-end">{{ 'ينتهي (تلقائي إن تُرك فارغًا)' if ar else 'Ends (automatic if empty)' }}</label><input id="c-end" type="date" name="ends_on" value="{{ c.ends_on.isoformat() if c else '' }}"></div>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px"><input type="checkbox" name="is_published" value="1" {% if c and c.is_published %}checked{% endif %}> {{ 'منشور (تراه العضوات)' if ar else 'Published (members can see it)' }}</label>
+        <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+      </form>
+      {% if c and current_user.is_staff %}
+      <form method="post" action="{{ url_for('admin.challenge_delete', challenge_id=c.id) }}" style="margin-top:12px" onsubmit="return confirm('{{ 'حذف هذا التحدي ومشاركات العضوات فيه؟' if ar else 'Delete this challenge and all member entries?' }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm" type="submit">{{ t('common.delete') }}</button></form>
+      {% endif %}
+    </aside>
+  </div>
+</div></section>
+{% endblock %}

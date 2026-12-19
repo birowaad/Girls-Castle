@@ -1,0 +1,40 @@
+{# Weekly and monthly challenges at the top of the learning center. Needs ch (learning.challenges.board). #}
+{% set ar = (lang == 'ar') %}
+{% set skill_icon = {'pronunciation': 'mic', 'shadowing': 'heart', 'grammar': 'book', 'vocabulary': 'star'} %}
+<section class="ch-board" id="challenges" aria-labelledby="ch-h">
+  <div class="ch-head">
+    <div>
+      <h2 id="ch-h" style="margin:0">{{ 'تحديات الأسبوع والشهر' if ar else 'Weekly and monthly challenges' }}</h2>
+      <p class="muted" style="margin:4px 0 0">{{ 'تحديات في النطق والشادوينق والقواعد والمفردات بإشراف مدرّبات متخصّصات: فيديو قصير، ومهمة ترسلينها، وغرفة تدريب مباشرة.' if ar else 'Pronunciation, shadowing, grammar and vocabulary challenges led by specialist trainers: a short video, a task to send in, and a live practice room.' }}</p>
+    </div>
+    <div class="ch-score" role="note">
+      <strong>{{ ch.done }}</strong>
+      <span>{{ 'تحديات أكملتِها' if ar else 'challenges finished' }}</span>
+    </div>
+  </div>
+  {% if current_user.is_staff or current_user.has_role('trainer') %}<p style="margin:0 0 10px"><a href="{{ url_for('admin.challenges') }}">{{ 'إدارة التحديات وإضافة روابط الفيديو' if ar else 'Manage challenges and video links' }} →</a></p>{% endif %}
+  {% for period, rows in (('weekly', ch.weekly), ('monthly', ch.monthly)) %}
+  <h3 class="ch-period">{{ 'تحديات هذا الأسبوع' if (ar and period == 'weekly') else ('تحديات هذا الشهر' if ar else ("This week's challenges" if period == 'weekly' else "This month's challenges")) }}</h3>
+  {% if rows %}
+  <div class="grid ch-grid">
+    {% for c in rows %}{% set e = ch.mine.get(c.id) %}{% set st = c.state(ch.today) %}
+    <article class="card ch-card{% if e and e.finished %} is-done{% endif %}">
+      <div class="ch-chips">
+        <span class="chip">{{ t('ch.skill.' ~ c.skill) }}</span>
+        <span class="chip chip-gold">{{ t('level.' ~ c.level) if c.level else t('ch.all_levels') }}</span>
+        {% if e and e.finished %}<span class="chip chip-ok">✓ {{ 'أكملتِه' if ar else 'Finished' }}</span>{% elif e %}<span class="chip chip-ok">{{ 'مشتركة' if ar else 'Joined' }}</span>{% endif %}
+      </div>
+      <h4 class="ch-title"><span class="avatar" style="width:34px;height:34px;flex:none">{{ icon(skill_icon.get(c.skill, 'star')) }}</span><span dir="auto">{{ tr(c, 'title') }}</span></h4>
+      <p class="muted ch-meta">
+        {% if c.trainer %}{{ 'بإشراف' if ar else 'Led by' }} {{ c.trainer.full_name }} · {% endif %}
+        {% if st == 'soon' %}{{ 'يبدأ' if ar else 'Starts' }} {{ c.starts_on.strftime('%d/%m') }}{% else %}{{ ('باقي ' ~ c.days_left(ch.today) ~ ' يوم') if ar else (c.days_left(ch.today) ~ ' days left') }}{% endif %}
+        · {{ ('مشاركات: ' ~ c.count()) if ar else (c.count() ~ ' taking part') }}
+        {% if c.video_url %} · {{ 'فيديو' if ar else 'video' }}{% endif %}{% if c.live_room() %} · <strong class="ch-live">{{ 'الغرفة مفتوحة الآن' if ar else 'room open now' }}</strong>{% endif %}
+      </p>
+      <a class="btn {{ 'btn-outline' if e else 'btn-primary' }} btn-sm" href="{{ url_for('learning.challenge', challenge_id=c.id) }}">{{ ('افتحي التحدي' if e else 'شاركي في التحدي') if ar else ('Open the challenge' if e else 'Take the challenge') }}</a>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">{{ 'لا توجد تحديات منشورة الآن. ترقّبي التحدي القادم قريبًا.' if ar else 'No challenges are published right now. The next one is coming soon.' }}</p>{% endif %}
+  {% endfor %}
+</section>
