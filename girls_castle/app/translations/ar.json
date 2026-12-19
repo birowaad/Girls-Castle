@@ -2281,6 +2281,8 @@
   "pts.admin_spends": "آخر النقاط المصروفة",
   "pts.admin_none": "لم تُصرف نقاط بعد.",
   "pts.reason.placement_retake": "إعادة اختبار المستوى",
+  "chw.empty_schedule": "أضيفي يومًا واحدًا على الأقل إلى الجدول.",
+  "chw.schedule_saved": "حُفظ الجدول الأسبوعي الثابت.",
   "ti.state_open": "مفتوح الآن",
   "ti.state_soon": "قريبًا",
   "ti.join_free": "ادخلي البرج مجانًا",

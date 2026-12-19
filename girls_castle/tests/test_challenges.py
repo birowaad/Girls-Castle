@@ -20,6 +20,9 @@ def _challenge(**kw):
 
 
 def test_admin_creates_challenge_youtube_only(app, data):
+    from app.challenge_schedule import save_slots, load_slots
+    save_slots(load_slots(), auto=False)       # no automatic weekly drafts in this test
+    db.session.commit()
     a = Fresh(app.test_client()); login(a, "admin@t.dev")
     assert a.get("/admin/challenges").status_code == 200
     r = a.post("/admin/challenges", data={"skill": "grammar", "period": "monthly", "title_ar": "شهر القواعد",

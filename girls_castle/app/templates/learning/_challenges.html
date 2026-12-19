@@ -5,13 +5,24 @@
   <div class="ch-head">
     <div>
       <h2 id="ch-h" style="margin:0">{{ 'تحديات الأسبوع والشهر' if ar else 'Weekly and monthly challenges' }}</h2>
-      <p class="muted" style="margin:4px 0 0">{{ 'تحديات في النطق والشادوينق والقواعد والمفردات بإشراف مدرّبات متخصّصات: فيديو قصير، ومهمة ترسلينها، وغرفة تدريب مباشرة.' if ar else 'Pronunciation, shadowing, grammar and vocabulary challenges led by specialist trainers: a short video, a task to send in, and a live practice room.' }}</p>
+      <p class="muted" style="margin:4px 0 0">{{ 'كل أسبوع: يومان للنطق، ويومان للشادوينق، ودرس قواعد مع مدرّبة متخصّصة. في كل تحدٍّ فيديو قصير، ومهمة ترسلينها، وجلسة مباشرة مع المدرّبة.' if ar else 'Every week: two pronunciation days, two shadowing days and one grammar lesson with a specialist trainer. Each challenge has a short video, a task to send in, and a live session with the trainer.' }}</p>
     </div>
     <div class="ch-score" role="note">
       <strong>{{ ch.done }}</strong>
       <span>{{ 'تحديات أكملتِها' if ar else 'challenges finished' }}</span>
     </div>
   </div>
+  {% if ch.schedule %}
+  <ul class="ch-week-strip" aria-label="{{ 'الجدول الأسبوعي' if ar else 'Weekly schedule' }}">
+    {% for s in ch.schedule %}<li class="ch-day ch-day-{{ s.skill }}"><strong>{{ s.day_ar if ar else s.day_en }}</strong><span>{{ t('ch.skill.' ~ s.skill) }}</span><small>{{ s.time_ar if ar else s.time_en }}{{ ' بتوقيت مكة' if ar else ' Makkah time' }}</small></li>{% endfor %}
+  </ul>
+  <style>
+    .ch-week-strip{list-style:none;padding:0;margin:0 0 14px;display:flex;gap:8px;overflow-x:auto}
+    .ch-day{flex:1 0 118px;border-radius:14px;padding:10px 12px;background:#fff;border:1px solid rgba(110,30,60,.16);display:flex;flex-direction:column;gap:2px;text-align:center}
+    .ch-day strong{color:#6d1530}.ch-day small{color:#7a6a70}
+    .ch-day-grammar{background:#fbf3e4;border-color:#d8b46a}
+  </style>
+  {% endif %}
   {% if current_user.is_staff or current_user.has_role('trainer') %}<p style="margin:0 0 10px"><a href="{{ url_for('admin.challenges') }}">{{ 'إدارة التحديات وإضافة روابط الفيديو' if ar else 'Manage challenges and video links' }} →</a></p>{% endif %}
   {% for period, rows in (('weekly', ch.weekly), ('monthly', ch.monthly)) %}
   <h3 class="ch-period">{{ 'تحديات هذا الأسبوع' if (ar and period == 'weekly') else ('تحديات هذا الشهر' if ar else ("This week's challenges" if period == 'weekly' else "This month's challenges")) }}</h3>

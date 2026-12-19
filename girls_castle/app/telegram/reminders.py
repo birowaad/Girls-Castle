@@ -107,6 +107,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Event templates error: %s", str(exc)[:300])
+                        try:  # this week's and next week's challenge drafts from the fixed schedule
+                            from ..challenge_schedule import ensure_upcoming
+                            ensure_upcoming()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Challenge schedule error: %s", str(exc)[:300])
                     run_due_reminders()
                     announce_released_lessons()
                     if rounds % 10 == 1:  # every ~10 minutes: absence follow-up (ladder only in the evening)

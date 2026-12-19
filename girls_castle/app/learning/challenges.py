@@ -51,7 +51,14 @@ def board(user, today=None):
     mine = {e.challenge_id: e for e in ChallengeEntry.query.filter_by(user_id=user.id)}
     done = sum(1 for e in mine.values() if e.finished)
     return {"weekly": [c for c in rows if c.period == "weekly"], "monthly": [c for c in rows if c.period == "monthly"],
-            "mine": mine, "done": done, "my_level": my_level, "today": today}
+            "mine": mine, "done": done, "my_level": my_level, "today": today, "schedule": _schedule()}
+
+
+def _schedule():
+    """The fixed weekly days, shown to students (day, time, skill); trainers are not listed here."""
+    from ..challenge_schedule import load_slots, time_label, DAYS_AR, DAYS_EN
+    return [dict(s, day_ar=DAYS_AR[s["day"]], day_en=DAYS_EN[s["day"]], time_ar=time_label(s["time"]),
+                 time_en=time_label(s["time"], ar=False)) for s in load_slots()]
 
 
 def _clean_url(value):

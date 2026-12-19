@@ -106,9 +106,9 @@ def _programs():
 def _page(edit=None):
     rows = Challenge.query.order_by(Challenge.ends_on.desc(), Challenge.id.desc()).all()
     today = date.today()
-    from .challenge_week import week_plan, VOICE_TARGET
+    from .challenge_week import week_plan, schedule_context
     return render_template("admin/challenges.html", edit=edit, today=today, trainers=_trainers(),
-                           weeks=[] if edit else week_plan(today), voice_target=VOICE_TARGET,
+                           weeks=[] if edit else week_plan(today), **schedule_context(),
                            running=[c for c in rows if c.state(today) != "ended"],
                            ended=[c for c in rows if c.state(today) == "ended"][:30],
                            skills=CHALLENGE_SKILLS, periods=CHALLENGE_PERIODS, levels=LEVELS,
@@ -118,6 +118,9 @@ def _page(edit=None):
 @bp.route("/challenges", methods=["GET", "POST"])
 @role_required(*ALL_STAFF)
 def challenges():
+    if request.method == "GET":
+        from ..challenge_schedule import ensure_upcoming
+        ensure_upcoming()       # the schedule's drafts are ready even if the background loop is not running
     if request.method == "POST":
         _confirm()
         c = Challenge(created_by_id=current_user.id)
