@@ -308,8 +308,10 @@ def person(user_id):
         from ..journey import update_rank
         update_rank(user)
     db.session.commit()
+    from ..tower2 import profile_achievements
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
-                           together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private)
+                           together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private,
+                           ach=profile_achievements(user, private))
 
 
 @bp.route("/members/<int:user_id>/achievements")

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import progress with context %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('daily.title') }} · {{ tr(program, 'name') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <div class="row"><a href="{{ url_for('admin.teach') }}">← {{ t('teach.title') }}</a>
+    <span class="chips"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=program.id) }}">{{ t('course.content') }}</a>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_report', program_id=program.id) }}">{{ t('course.report') }}</a></span></div>
+  <h1 style="margin-top:10px">{{ t('daily.title') }} · {{ tr(program, 'name') }}</h1>
+  <p class="lead">{{ t('daily.intro') }}</p>
+  <form class="row panel" method="get" style="justify-content:flex-start;gap:10px;flex-wrap:wrap;align-items:flex-end">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id, day=prev_day.isoformat(), batch=batch_id) }}" aria-label="{{ t('daily.prev') }}">‹ {{ t('daily.prev') }}</a>
+    <div class="field" style="margin:0"><label for="d-day">{{ t('daily.day') }}</label><input id="d-day" type="date" name="day" value="{{ b.day.isoformat() }}"></div>
+    {% if program.batches|length > 1 %}<div class="field" style="margin:0"><label for="d-batch">{{ t('admin.batches') }}</label>
+      <select id="d-batch" name="batch"><option value="">{{ t('daily.all_batches') }}</option>{% for bt in program.batches %}<option value="{{ bt.id }}" {% if batch_id == bt.id %}selected{% endif %}>{{ bt.name }}</option>{% endfor %}</select></div>{% endif %}
+    <button class="btn btn-primary btn-sm" type="submit">{{ t('daily.show') }}</button>
+    {% if b.day != today %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id, batch=batch_id) }}">{{ t('daily.today') }}</a>{% endif %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id, day=next_day.isoformat(), batch=batch_id) }}" aria-label="{{ t('daily.next') }}">{{ t('daily.next') }} ›</a>
+  </form>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:16px 0">
+    <div class="panel card-gold"><p class="muted" style="margin:0">{{ t('daily.stat_tasks') }}</p><p style="font-size:1.8rem;margin:0"><strong>{{ b.lessons|length }}</strong></p></div>
+    <div class="panel"><p class="muted" style="margin:0">{{ t('daily.stat_all') }}</p><p style="font-size:1.8rem;margin:0"><strong>{{ b.finished_all }}</strong> / {{ b.students }}</p>
+      {{ progress((b.finished_all / b.students * 100)|round|int if b.students else 0, t('daily.stat_all')) }}</div>
+    <div class="panel"><p class="muted" style="margin:0">{{ t('daily.stat_quiet', n=3) }}</p><p style="font-size:1.8rem;margin:0"><strong>{{ b.quiet|length }}</strong></p></div>
+  </div>
+
+  {% if b.lessons %}
+  <div class="table-wrap panel"><table>
+    <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('daily.done_col') }}</th>
+      {% for ls in b.lessons %}<th>{{ tr(ls, 'title') }}<br><small class="muted">{{ t('lesson.kind.' ~ ls.kind) }}{% if ls.quiz %} · {{ t('quiz.auto_checked') }}{% endif %} · {{ b.per_lesson[ls.id] }}/{{ b.students }}</small></th>{% endfor %}</tr></thead>
+    <tbody>{% for r in b.rows %}
+      <tr><td>{{ r.user.full_name }}</td>
+        <td><span class="chip {% if r.all %}chip-gold{% endif %}">{{ r.done }}/{{ b.lessons|length }}</span>{% if r.avg is not none %} <small class="muted">· {{ r.avg }}%</small>{% endif %}</td>
+        {% for ls in b.lessons %}{% set g = b.grid.get((r.user.id, ls.id)) %}
+        <td>{% if g and g.status == 'completed' %}<span class="chip chip-gold" aria-label="{{ t('lesson.status.completed') }}">✓</span>{% elif g %}<span class="chip" aria-label="{{ t('lesson.status.started') }}">…</span>{% else %}<span class="muted" aria-label="{{ t('lesson.status.new') }}">—</span>{% endif %}
+          {% if g and g.score is not none %} <small {% if g.score < b.pass[ls.id] %}style="color:#8a1010"{% endif %}>{{ g.score }}%{% if g.attempts > 1 %} · {{ t('daily.tries', n=g.attempts) }}{% endif %}</small>{% endif %}
+          {% if g and g.submission %}<details><summary>{{ t('lesson.view_work') }}</summary><p dir="auto" style="white-space:pre-line;max-width:260px">{{ g.submission }}</p></details>{% endif %}</td>
+        {% endfor %}</tr>
+    {% else %}<tr><td colspan="{{ b.lessons|length + 2 }}" class="muted">{{ t('admin.no_enrolled') }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="panel muted">{{ t('daily.no_tasks') }}</p>{% endif %}
+
+  <div class="panel" style="margin-top:16px" id="quiet">
+    <h2 style="margin-top:0">{{ icon('heart') }} {{ t('daily.quiet_title', n=3) }}</h2>
+    <p class="muted" style="margin-top:0">{{ t('daily.quiet_help') }}</p>
+    <ul class="list">{% for u, last in b.quiet %}<li class="row"><span>{{ u.full_name }}{% if u.profile and u.profile.telegram_username %} · <span dir="ltr">@{{ u.profile.telegram_username.lstrip('@') }}</span>{% endif %}</span>
+      <span class="chip">{{ t('daily.last_done', date=fdate(last)) if last else t('daily.never') }}</span></li>
+    {% else %}<li class="muted">{{ t('daily.no_quiet') }}</li>{% endfor %}</ul>
+  </div>
+</div></section>
+{% endblock %}

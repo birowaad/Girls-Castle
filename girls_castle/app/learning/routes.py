@@ -28,9 +28,10 @@ def index():
         cat = None
     from .challenges import board
     from ..towers import tower_profile
+    from ..tower2 import summary as tower2_summary
     return render_template("learning/index.html", resources=q.order_by(LearningResource.created_at.desc()).all(),
                            category=cat, categories=RESOURCE_CATEGORIES, ch=board(current_user),
-                           tp=tower_profile(current_user, 2))
+                           tp=tower_profile(current_user, 2), t2=tower2_summary(current_user))
 
 
 @bp.route("/file/<int:resource_id>")
@@ -61,3 +62,15 @@ def session_file(session_id):
 
 
 from . import challenges  # noqa: E402,F401  (registers the weekly / monthly challenge pages)
+
+
+@bp.route("/honor")
+@member_access_required
+def honor():
+    """Tower 2 honour board: the most disciplined members this month, and classmates' progress this week."""
+    from ..tower2 import honor_board, classmates, achievement
+    from ..honor import opted_in
+    offset = 1 if request.args.get("month") == "last" else 0
+    return render_template("learning/honor.html", board=honor_board(offset=offset, me=current_user),
+                           mates=classmates(), mine=achievement(current_user), offset=offset,
+                           listed=opted_in(current_user))

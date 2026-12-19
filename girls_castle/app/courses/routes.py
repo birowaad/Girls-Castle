@@ -52,8 +52,11 @@ def course(slug):
     if not can_view_course(program):
         flash(t("course.awaiting_payment") if awaiting_payment(program) else t("course.enroll_first"), "info")
         return redirect(url_for("programs.detail", slug=slug))
-    return render_template("courses/course.html", program=program, p=course_progress(current_user.id, program),
-                           visible=visible_lessons)
+    from .tasks import todays_tasks, achievement
+    p = course_progress(current_user.id, program)
+    released = [ls for m in program.modules for ls in m.lessons if ls.is_released()]
+    return render_template("courses/course.html", program=program, p=p, visible=visible_lessons,
+                           today=todays_tasks(released, p["status"]), ach=achievement(current_user.id, program, p))
 
 
 @bp.route("/lesson/<int:lesson_id>")
@@ -70,8 +73,13 @@ def lesson(lesson_id):
     idx = flat.index(ls)
     nxt = flat[idx + 1] if idx + 1 < len(flat) else None
     prv = flat[idx - 1] if idx > 0 else None
+    from .tasks import lesson_questions, saved_answers, grade, pass_mark
+    questions = lesson_questions(ls)
+    mine = saved_answers(prog) if prog else {}
+    checked = grade(questions, mine) if questions and prog and prog.attempts and prog.answers else None
     return render_template("courses/lesson.html", ls=ls, program=program, prog=prog, nxt=nxt, prv=prv,
-                           p=course_progress(current_user.id, program), confirm=ConfirmForm())
+                           p=course_progress(current_user.id, program), confirm=ConfirmForm(),
+                           questions=questions, mine=mine, checked=checked, need=pass_mark(ls))
 
 
 def _save_progress(ls, status, seconds=0, submission=None):
@@ -118,6 +126,8 @@ def progress(lesson_id):
         abort(400)
     if status == "completed" and ls.kind == "task":
         abort(400)  # tasks are completed by submitting work
+    if status == "completed" and ls.quiz:
+        status = "started"  # a lesson with checked questions is done once she passes them (see quiz())
     prog = _save_progress(ls, status, data.get("seconds", 0))
     earned = _lesson_points(ls) if prog.just_done else 0
     if request.is_json:
@@ -137,12 +147,52 @@ def submit(lesson_id):
     if len(text) < 2:
         flash(t("v.required"), "error")
     else:
-        prog = _save_progress(ls, "completed", submission=text)
-        flash(t("course.submitted"), "success")
+        passed = not ls.quiz or _passed(ls)
+        prog = _save_progress(ls, "completed" if passed else "started", submission=text)
+        flash(t("course.submitted") if passed else t("quiz.answer_too"), "success" if passed else "info")
         if prog.just_done and _lesson_points(ls):
             flash(t("pts.earned", n=_lesson_points(ls)), "success")
     return redirect(url_for("courses.lesson", lesson_id=ls.id))
 
+
+def _passed(ls):
+    from .tasks import pass_mark
+    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
+    return bool(prog and prog.score is not None and prog.score >= pass_mark(ls))
+
+
+@bp.route("/lesson/<int:lesson_id>/quiz", methods=["POST"])
+@member_access_required
+def quiz(lesson_id):
+    """She answers the lesson's questions; the platform marks them at once and keeps her best score."""
+    import json
+    from .tasks import lesson_questions, grade, pass_mark
+    ls = db.get_or_404(Lesson, lesson_id)
+    if not can_view_course(ls.module.program) or not ConfirmForm().validate_on_submit():
+        abort(403)
+    if not ls.is_released() and not _is_teacher():
+        abort(404)
+    questions = lesson_questions(ls)
+    if not questions:
+        abort(404)
+    answers = {i: (request.form.get(f"q{i}") or "").strip()[:200] for i in range(len(questions))}
+    res = grade(questions, answers)
+    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
+    if not prog:
+        prog = LessonProgress(user_id=current_user.id, lesson_id=ls.id, status="started", watched_seconds=0)
+        db.session.add(prog)
+    prog.attempts = (prog.attempts or 0) + 1
+    prog.score = max(prog.score or 0, res["score"]) if prog.score is not None else res["score"]
+    prog.answers = json.dumps({str(k): v for k, v in answers.items()}, ensure_ascii=False)
+    db.session.commit()
+    passed = res["score"] >= pass_mark(ls)
+    if passed:
+        prog = _save_progress(ls, "completed")
+        if prog.just_done and _lesson_points(ls):
+            flash(t("pts.earned", n=_lesson_points(ls)), "success")
+    flash(t("quiz.result_pass" if passed else "quiz.result_try", right=res["right"], total=res["total"],
+            score=res["score"], need=pass_mark(ls)), "success" if passed else "info")
+    return redirect(url_for("courses.lesson", lesson_id=ls.id, checked=1) + "#quiz")
 
 
 @bp.route("/<slug>/certificate", methods=["GET", "POST"])

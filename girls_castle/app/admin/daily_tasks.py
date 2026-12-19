@@ -1,0 +1,100 @@
+"""The trainer's daily board for one course: which students finished the tasks that opened on a given day.
+
+For the chosen day (Riyadh day, like the course page's "today's tasks"): every lesson that opened that day, and for
+each student whose seat is confirmed, whether she finished it, her score on auto-checked questions and her written
+answer. Under it, students who have not finished anything in the last few days although lessons were open, so the
+trainer can reach out early. Works for every course (the Speaking course first of all).
+"""
+from datetime import date, datetime, timedelta
+
+from flask import render_template, request, abort
+
+from ..decorators import role_required
+from ..extensions import db
+from ..models import Program, Batch, Enrollment, Lesson, CourseModule, LessonProgress, PAID_ENROLLMENT
+from ..models.base import utcnow
+from ..courses.tasks import LOCAL_OFFSET, local_day, pass_mark
+from .routes import bp, _can_manage_program, ALL_STAFF
+
+QUIET_DAYS = 3
+
+
+def _students(program, batch_id=None):
+    q = (Enrollment.query.join(Batch).filter(Batch.program_id == program.id, Enrollment.status.in_(PAID_ENROLLMENT)))
+    if batch_id:
+        q = q.filter(Batch.id == batch_id)
+    seen = {}
+    for e in q:
+        seen.setdefault(e.user_id, e.user)
+    return sorted(seen.values(), key=lambda u: (u.full_name or "").lower())
+
+
+def _day_lessons(program, day):
+    """Lessons of the course that opened on this local day, in course order."""
+    start = datetime.combine(day, datetime.min.time()) - LOCAL_OFFSET
+    end = start + timedelta(days=1)
+    rows = (Lesson.query.join(CourseModule).filter(CourseModule.program_id == program.id,
+                                                   Lesson.publish_at >= start, Lesson.publish_at < end)
+            .order_by(CourseModule.position, Lesson.position, Lesson.id).all())
+    return [ls for ls in rows if not ls.is_held()]
+
+
+def daily_board(program, day, batch_id=None, now=None):
+    now = now or utcnow()
+    students = _students(program, batch_id)
+    lessons = _day_lessons(program, day)
+    ids = [ls.id for ls in lessons] or [0]
+    uids = [u.id for u in students] or [0]
+    grid = {(r.user_id, r.lesson_id): r for r in
+            LessonProgress.query.filter(LessonProgress.lesson_id.in_(ids), LessonProgress.user_id.in_(uids))}
+    rows = []
+    for u in students:
+        done = sum(1 for ls in lessons if (g := grid.get((u.id, ls.id))) and g.status == "completed")
+        scores = [g.score for ls in lessons if (g := grid.get((u.id, ls.id))) and g.score is not None]
+        rows.append({"user": u, "done": done, "all": bool(lessons) and done == len(lessons),
+                     "avg": round(sum(scores) / len(scores)) if scores else None})
+    rows.sort(key=lambda r: (-r["done"], (r["user"].full_name or "").lower()))
+    per_lesson = {ls.id: sum(1 for u in students if (g := grid.get((u.id, ls.id))) and g.status == "completed")
+                  for ls in lessons}
+    return {"day": day, "lessons": lessons, "rows": rows, "grid": grid, "per_lesson": per_lesson,
+            "finished_all": sum(1 for r in rows if r["all"]), "students": len(students),
+            "quiet": _quiet(program, students, now), "pass": {ls.id: pass_mark(ls) for ls in lessons}}
+
+
+def _quiet(program, students, now):
+    """Students with open lessons but nothing finished in the last QUIET_DAYS days: [(user, last_done or None)]."""
+    since = now - timedelta(days=QUIET_DAYS)
+    opened = (Lesson.query.join(CourseModule).filter(CourseModule.program_id == program.id,
+                                                     (Lesson.publish_at.is_(None)) | (Lesson.publish_at <= now)).all())
+    if not opened or not students:
+        return []
+    ids = [ls.id for ls in opened]
+    out = []
+    for u in students:
+        last = (db.session.query(db.func.max(LessonProgress.completed_at))
+                .filter(LessonProgress.user_id == u.id, LessonProgress.lesson_id.in_(ids),
+                        LessonProgress.status == "completed").scalar())
+        done_n = (LessonProgress.query.filter(LessonProgress.user_id == u.id, LessonProgress.lesson_id.in_(ids),
+                                              LessonProgress.status == "completed").count())
+        if done_n < len(ids) and (last is None or last < since):
+            out.append((u, last))
+    return out
+
+
+@bp.route("/programs/<int:program_id>/daily")
+@role_required(*ALL_STAFF)
+def daily_tasks(program_id):
+    program = db.get_or_404(Program, program_id)
+    if not _can_manage_program(program):
+        abort(403)
+    try:
+        day = date.fromisoformat(request.args.get("day", ""))
+    except ValueError:
+        day = local_day(utcnow())
+    batch_id = request.args.get("batch", type=int)
+    if batch_id and not any(b.id == batch_id for b in program.batches):
+        batch_id = None
+    board = daily_board(program, day, batch_id)
+    return render_template("admin/daily_tasks.html", program=program, b=board, batch_id=batch_id,
+                           prev_day=day - timedelta(days=1), next_day=day + timedelta(days=1),
+                           today=local_day(utcnow()))

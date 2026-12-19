@@ -246,6 +246,9 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
     publish_at = db.Column(db.DateTime, index=True)  # scheduled release; NULL = visible now
     # set once members have been told the lesson opened (scheduled lessons are announced when they open)
     release_notified = db.Column(db.Boolean, nullable=False, default=False, server_default=db.true())
+    # questions the platform marks by itself, one per line (see courses/tasks.py); NULL = none
+    quiz = db.Column(db.Text)
+    pass_pct = db.Column(db.Integer)       # pass mark for those questions; NULL = tasks.DEFAULT_PASS (60%)
     module = db.relationship("CourseModule", back_populates="lessons")
 
     def is_released(self):
@@ -276,6 +279,9 @@ class LessonProgress(TimestampMixin, db.Model):
     watched_seconds = db.Column(db.Integer, default=0, nullable=False)
     submission = db.Column(db.Text)
     completed_at = db.Column(db.DateTime)
+    score = db.Column(db.Integer)           # best score (0-100) on the lesson's auto-checked questions
+    attempts = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    answers = db.Column(db.Text)            # her last answers as JSON {question index: text}
     lesson = db.relationship("Lesson")
     user = db.relationship("User")
 
