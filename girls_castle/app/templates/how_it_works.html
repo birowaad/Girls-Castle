@@ -35,8 +35,8 @@
     {% set tw = [
       (1, 'mic', [(url_for('main.tower', num=1), 'hw.t1.l1'), (url_for('community.index'), 'hw.t1.l2'), (url_for('events.index'), 'hw.t1.l3')]),
       (2, 'book', [(url_for('learning.index'), 'cv.t2.l1'), (url_for('placement.test'), 'cv.t2.l2')]),
-      (3, 'people', [(url_for('bookclub.index'), 'cv.t3.l1'), (url_for('practice.index'), 'cv.t3.l3')]),
-      (4, 'sprout', [(url_for('learning.index') ~ '#challenges', 'cv.t4.l1'), (url_for('member.honor'), 'cv.t4.l2')]),
+      (3, 'people', [(url_for('main.tower', num=3), 't3.discuss.name'), (url_for('bookclub.index'), 'cv.t3.l1'), (url_for('practice.index'), 'cv.t3.l3')]),
+      (4, 'sprout', [(url_for('main.tower', num=4), 'cv.name4'), (url_for('member.honor'), 'cv.t4.l2')]),
     ] %}
     <div class="hw-towers">
       {% for n, ic, links in tw %}

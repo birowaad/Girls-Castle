@@ -38,11 +38,11 @@ STARTERS = [
                         "اليوم 3-5: تكلّمي مع المتحدثة في الوقت نفسه. اليوم 6-7: سجّلي صوتكِ وقارني.",
          task_en="On your last day, send a recording of you shadowing the clip, and one sentence you found hard.",
          task_ar="في آخر يوم، أرسلي تسجيلًا لكِ وأنتِ تقلّدين المقطع، وجملة واحدة وجدتِها صعبة."),
-    dict(skill="grammar", period="monthly", level=None,
-         title_en="Present perfect month: have you ever...?", title_ar="شهر المضارع التام: ?...Have you ever",
-         description_en="Every week a short lesson on the present perfect (experiences, \"just / already / yet\", "
+    dict(skill="grammar", period="weekly", level=None,
+         title_en="Present perfect week: have you ever...?", title_ar="أسبوع المضارع التام: ?...Have you ever",
+         description_en="A short lesson from the grammar trainer on the present perfect (experiences, \"just / already / yet\", "
                         "\"for / since\"), then a live practice room with the trainer where you split into small groups.",
-         description_ar="كل أسبوع درس قصير عن المضارع التام (التجارب، just / already / yet، for / since)، "
+         description_ar="درس قصير من مدرّبة القواعد عن المضارع التام (التجارب، just / already / yet، for / since)، "
                         "ثم غرفة تدريب مباشرة مع المدرّبة تنقسمن فيها إلى مجموعات صغيرة.",
          task_en="Write 5 true sentences about your life with the present perfect (e.g. \"I have never been to Japan.\").",
          task_ar="اكتبي 5 جمل صحيحة عن حياتكِ بالمضارع التام (مثل: \"I have never been to Japan.\")."),
@@ -88,6 +88,8 @@ def _save(c):
     if not end or end < start:
         end = start + timedelta(days=PERIOD_DAYS[c.period] - 1)
     c.starts_on, c.ends_on = start, end
+    program_id = f.get("program_id", type=int)   # empty = free (Tower 2); a programme = Tower 1, confirmed seats only
+    c.program_id = program_id if program_id in {p.id for p in _programs()} else None
     minutes = f.get("minutes", type=int)   # practice time a finished challenge adds to her hours; empty = default
     c.minutes = min(max(minutes, 5), 600) if minutes else None
     trainer_id = f.get("trainer_id", type=int)
@@ -96,14 +98,31 @@ def _save(c):
     return True
 
 
+def _announce(c):
+    """Tell the members as soon as a published challenge has started (otherwise the reminders loop does it on
+    its first day)."""
+    if c.is_published and c.announced_at is None:
+        from ..learning.announce import announce_challenges
+        announce_challenges(only=c.id)
+
+
+def _programs():
+    from ..models import Program
+    return Program.query.order_by(Program.sort_order, Program.id).all()
+
+
 def _page(edit=None):
     rows = Challenge.query.order_by(Challenge.ends_on.desc(), Challenge.id.desc()).all()
     today = date.today()
+    # the weekly plan: 2-3 pronunciation / shadowing challenges and 1 grammar challenge (specialist trainer) a week
+    week = [c for c in rows if c.period == "weekly" and c.starts_on <= today + timedelta(days=6) and c.ends_on >= today]
+    plan = {"speak": sum(1 for c in week if c.skill in ("pronunciation", "shadowing")),
+            "grammar": sum(1 for c in week if c.skill == "grammar")}
     return render_template("admin/challenges.html", edit=edit, today=today, trainers=_trainers(),
                            running=[c for c in rows if c.state(today) != "ended"],
                            ended=[c for c in rows if c.state(today) == "ended"][:30],
                            skills=CHALLENGE_SKILLS, periods=CHALLENGE_PERIODS, levels=LEVELS,
-                           default_minutes=DEFAULT_MINUTES)
+                           default_minutes=DEFAULT_MINUTES, programs=_programs(), plan=plan)
 
 
 @bp.route("/challenges", methods=["GET", "POST"])
@@ -116,6 +135,7 @@ def challenges():
             return _page()
         db.session.add(c)
         db.session.commit()
+        _announce(c)
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.challenges"))
     return _page()
@@ -129,6 +149,7 @@ def challenge_edit(challenge_id):
         _confirm()
         if _save(c):
             db.session.commit()
+            _announce(c)
             flash(t("flash.saved"), "success")
             return redirect(url_for("admin.challenge_edit", challenge_id=c.id))
         db.session.rollback()

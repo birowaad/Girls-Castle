@@ -47,9 +47,16 @@ class Challenge(TimestampMixin, BilingualMixin, db.Model):
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_challenges_room", ondelete="SET NULL"))
     is_published = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     minutes = db.Column(db.Integer)          # practice time it adds to her hours once finished; NULL = DEFAULT_MINUTES
+    # NULL = a free challenge in Tower 2 (Way to Speak) for every member. Set to a paid programme = a Tower 1
+    # challenge, open only to students whose payment for that programme is confirmed (e.g. a future paid track for
+    # the castle's collaborators). Switched per challenge in the admin form, no code change needed.
+    program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_challenges_program", ondelete="SET NULL"),
+                           index=True)
+    announced_at = db.Column(db.DateTime)   # when members were told it started (in-platform + team Telegram group)
     created_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenges_creator", ondelete="SET NULL"))
     trainer = db.relationship("User", foreign_keys=[trainer_id])
     room = db.relationship("PracticeRoom")
+    program = db.relationship("Program")
     entries = db.relationship("ChallengeEntry", back_populates="challenge", cascade="all, delete-orphan",
                               order_by="ChallengeEntry.updated_at.desc()")
 

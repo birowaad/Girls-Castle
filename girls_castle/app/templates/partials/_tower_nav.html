@@ -1,0 +1,27 @@
+{# Move between the four towers from inside any tower (same account, same profile, same hours and points).
+   `here` = the tower she is in (1-4). Also shows her membership state: extra features open with a membership;
+   a founding member has her free month, then keeps the "Founder" title on her profile. #}
+{% set towers_nav = [
+  (1, url_for('main.tower', num=1)),
+  (2, url_for('main.tower', num=2)),
+  (3, url_for('main.tower', num=3)),
+  (4, url_for('main.tower', num=4)),
+] %}
+<nav class="tw-nav" aria-label="{{ t('tw.nav_label') }}">
+  <a class="tw-home" href="{{ url_for('main.home') }}#towers">{{ t('tw.castle') }}</a>
+  <ul>
+    {% for n, href in towers_nav %}
+    <li><a href="{{ href }}" {% if n == here %}aria-current="page"{% endif %}><b>0{{ n }}</b> {{ t('cv.name' ~ n) }}</a></li>
+    {% endfor %}
+  </ul>
+  {% if current_user.is_authenticated %}{% set acc = current_user.access() %}
+  <p class="tw-access">
+    {% if acc[0] == 'staff' %}<span class="tw-chip">{{ t('tw.acc_staff') }}</span>
+    {% elif acc[0] == 'member' and current_user.founding_until and not (current_user.membership_status == 'active') %}<span class="tw-chip tw-gold">{{ t('tw.acc_founding', n=acc[1]) }}</span>
+    {% elif acc[0] == 'member' %}<span class="tw-chip tw-ok">{{ t('tw.acc_member') }}</span>
+    {% elif acc[0] == 'trial' %}<span class="tw-chip">{{ t('tw.acc_trial', n=acc[1]) }}</span> <a href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
+    {% else %}<span class="tw-chip tw-lock">{{ t('tw.acc_guest') }}</span> <a href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>{% endif %}
+    {% if current_user.is_founding %}<span class="tw-chip tw-gold">{{ t('rank.founder') }}</span>{% endif %}
+  </p>
+  {% endif %}
+</nav>
