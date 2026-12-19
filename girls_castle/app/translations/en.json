@@ -2192,5 +2192,7 @@
   "pts.default": "Default: {n}",
   "pts.admin_spends": "Latest points spent",
   "pts.admin_none": "No points spent yet.",
-  "pts.reason.placement_retake": "Placement retake"
+  "pts.reason.placement_retake": "Placement retake",
+  "chw.empty_schedule": "Add at least one day to the schedule.",
+  "chw.schedule_saved": "The fixed weekly schedule is saved."
 }

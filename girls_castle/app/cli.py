@@ -165,6 +165,12 @@ def register_cli(app):
         from .events.generate import generate
         click.echo(f"Created {generate(days)} events.")
 
+    @app.cli.command("challenges-generate")
+    def challenges_generate():
+        """Create this week's and next week's challenge drafts from the fixed schedule (safe to re-run)."""
+        from .challenge_schedule import ensure_upcoming
+        click.echo(f"Created {ensure_upcoming()} challenge drafts.")
+
     @app.cli.command("telegram-webhook")
     def telegram_webhook():
         """Register the bot webhook with Telegram (also done automatically by the web workers)."""
