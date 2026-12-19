@@ -2,6 +2,16 @@
 {% from "partials/macros.html" import post_button with context %}
 {% from "partials/icons.html" import icon with context %}
 
+{%- macro platform_layout() %}
+<div class="platform-layout">
+  {{ sidebar_navigation() }}
+  <div class="platform-body">
+    {{ top_navigation() }}
+    {{ caller() }}
+  </div>
+</div>
+{%- endmacro %}
+
 {%- macro sidebar_navigation() %}
 <aside class="platform-sidebar" id="platform-sidebar" aria-label="{{ t('nav.main') }}">
   <div class="platform-brand">
