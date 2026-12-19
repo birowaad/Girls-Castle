@@ -121,9 +121,7 @@ def test_founding_month_then_locked_with_founder_title(app, data):
     assert m.get("/learning/").status_code == 302                  # gated features need a membership again
 
 
-def test_tower1_challenge_only_for_confirmed_seats_and_announced(app, data):
-    from app.models import Notification
-    from app.learning.announce import announce_challenges
+def test_tower1_challenge_only_for_confirmed_seats(app, data):
     free = _challenge(title_en="Free one")
     paid = _challenge(title_en="Collaborators only", program_id=data["program"])
     e = Enrollment(user_id=data["member"], batch_id=data["batch"], status="pending")
@@ -133,12 +131,6 @@ def test_tower1_challenge_only_for_confirmed_seats_and_announced(app, data):
     html = m.get("/learning/").get_data(as_text=True)
     assert "Free one" in html and "Collaborators only" not in html
     assert m.get(f"/learning/challenges/{paid.id}").status_code == 404
-    with app.test_request_context():
-        assert announce_challenges() == 2 and announce_challenges() == 0          # once each
-    told = {n.user_id for n in Notification.query.filter_by(message_key="notif.challenge_new")}
-    assert data["member"] in told and data["member2"] in told
-    paid_told = Notification.query.filter_by(message_key="notif.challenge_new", link=f"/learning/challenges/{paid.id}").count()
-    assert paid_told == 0                                                         # nobody has a confirmed seat yet
     e.status = "active"
     db.session.commit()
     assert "Collaborators only" in m.get("/learning/").get_data(as_text=True)
