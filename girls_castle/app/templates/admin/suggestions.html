@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ t('sug.admin_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('sug.admin_title') }}</h1>
+  <p class="muted">{{ t('sug.admin_intro') }}</p>
+  {% if github %}
+  <form method="post" style="margin-bottom:14px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="pull">
+    <button class="btn btn-outline btn-sm" type="submit">{{ t('sug.pull') }}</button> <small class="muted">{{ t('sug.pull_hint') }}</small></form>
+  {% else %}
+  <p class="flash flash-info">{{ t('sug.no_github') }}</p>
+  {% endif %}
+  <nav class="filters" style="margin-bottom:14px">
+    <a href="{{ url_for('admin.suggestions') }}" {% if not status %}aria-current="true"{% endif %}>{{ t('common.all') }}</a>
+    {% for s in statuses %}<a href="{{ url_for('admin.suggestions', status=s) }}" {% if status == s %}aria-current="true"{% endif %}>{{ t('sug.s.' ~ s) }} ({{ counts[s] }})</a>{% endfor %}
+  </nav>
+  {% for s in items %}
+  <article class="panel" id="s{{ s.id }}" style="margin-bottom:12px">
+    <div class="row">
+      <div><strong dir="auto">{{ s.title }}</strong> <span class="muted">· {{ s.ref }} · {{ s.user.full_name }} · {{ fdate(s.created_at) }}</span></div>
+      <span class="chip {{ 'chip-ok' if s.status in ('approved', 'done') else 'chip-gold' if s.status == 'pending' else '' }}">{{ t('sug.s.' ~ s.status) }}</span>
+    </div>
+    <p class="muted" style="margin:4px 0;font-size:.9rem">{{ t('sug.cat.' ~ s.category) }} · {{ t('sug.area.' ~ s.area) }}{% if s.importance %} · {{ t('sug.imp.' ~ s.importance) }}{% endif %}
+      {% if s.issue_url %} · <a href="{{ s.issue_url }}" target="_blank" rel="noopener">GitHub #{{ s.issue_number }}</a>{% endif %}</p>
+    <blockquote dir="auto" style="margin:8px 0;padding:10px 14px;background:#fdf0ec;border-radius:12px;white-space:pre-line">{{ s.body }}</blockquote>
+    {% if s.sync_error %}<p class="flash flash-error" style="font-size:.85rem">{{ t('sug.github_failed') }} <small dir="ltr">{{ s.sync_error }}</small></p>{% endif %}
+    <form method="post" class="form" style="margin:0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="suggestion_id" value="{{ s.id }}">
+      <label for="note{{ s.id }}" style="font-size:.9rem">{{ t('sug.note') }}</label>
+      <textarea id="note{{ s.id }}" name="note" rows="2" maxlength="1000">{{ s.admin_note or '' }}</textarea>
+      <div class="chips">
+        {% for a in ['approved', 'rejected', 'done', 'pending'] if a != s.status %}
+        <button class="btn btn-sm {{ 'btn-primary' if a == 'approved' else 'btn-outline' }}" type="submit" name="action" value="{{ a }}">{{ t('sug.do.' ~ a) }}</button>
+        {% endfor %}
+        {% if github and (s.sync_error or not s.issue_number) %}<button class="btn btn-sm btn-outline" type="submit" name="action" value="retry">{{ t('sug.retry') }}</button>{% endif %}
+      </div>
+    </form>
+  </article>
+  {% else %}<p class="muted">{{ t('sug.none') }}</p>{% endfor %}
+</div></section>
+{% endblock %}

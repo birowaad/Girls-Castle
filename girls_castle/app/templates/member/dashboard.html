@@ -142,6 +142,10 @@
       <a class="btn {{ 'btn-outline' if my_review else 'btn-primary' }} btn-sm" href="{{ url_for('member.review') }}">{{ t('review.update') if my_review else t('review.cta') }}</a>
     </div>
     {% endif %}
+    <div class="panel" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+      <div><h2 style="margin:0">{{ t('sug.card_title') }}</h2><p class="muted" style="margin:4px 0 0">{{ t('sug.card_text') }}</p></div>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('member.suggest') }}">{{ t('sug.cta') }}</a>
+    </div>
     {% if acc and acc.kind in ('trial', 'guest') %}
     <div class="panel card-gold">
       <h2 style="margin-top:0">{{ t('start.title') }}</h2>

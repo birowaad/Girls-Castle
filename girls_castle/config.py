@@ -113,6 +113,11 @@ class Config:
     # default "contact the trainer" link on course pages (questions about content, payment, payment confirmation)
     TRAINER_CONTACT_URL = os.environ.get("TRAINER_CONTACT_URL", "https://t.me/Ibtihaaalll")
     CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL")  # shown in the footer, privacy policy and terms
+    # Members' improvement suggestions -> GitHub issues (app/suggestions.py). Without a token they stay in the admin page only.
+    # Token: GitHub -> Settings -> Developer settings -> Fine-grained token, this repository only, "Issues: Read and write".
+    SUGGESTIONS_GITHUB_TOKEN = os.environ.get("SUGGESTIONS_GITHUB_TOKEN")
+    SUGGESTIONS_GITHUB_REPO = os.environ.get("SUGGESTIONS_GITHUB_REPO", "birowaad/Girls-Castle")
+    SUGGESTIONS_PER_DAY = int(os.environ.get("SUGGESTIONS_PER_DAY", 3))   # per member, against spam
     MAIL_SERVER = os.environ.get("MAIL_SERVER")
     MAIL_PORT = int(os.environ.get("MAIL_PORT", 587))
     MAIL_USERNAME = os.environ.get("MAIL_USERNAME")
@@ -130,4 +135,5 @@ class TestConfig(Config):
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
     HUMAN_CHECK = False  # tests that need it switch it on
+    SUGGESTIONS_GITHUB_TOKEN = None  # never open real GitHub issues from tests (tests that need it fake the API)
     SECRET_KEY = "test"
