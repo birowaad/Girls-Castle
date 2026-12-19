@@ -234,6 +234,14 @@ def profile_items(user):
             "placement": PlacementAttempt.query.filter_by(user_id=user.id).first() is not None}
 
 
+def _completed_lessons(user_id, task):
+    """Course lessons she completed: tasks (she sent in her work) or the others (video / reading)."""
+    from .models import LessonProgress, Lesson
+    q = (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
+         .filter(LessonProgress.user_id == user_id, LessonProgress.status == "completed"))
+    return q.filter(Lesson.kind == "task").count() if task else q.filter(Lesson.kind != "task").count()
+
+
 def contribution(user):
     """The numbers that badges and titles are based on."""
     from .models import Attendance, Event, EventRSVP, Post, Comment, ProgressRecord, ChallengeEntry
@@ -250,6 +258,7 @@ def contribution(user):
     return {"profile": sum(profile_items(user).values()), "attended": sessions + len(joined), "sessions": sessions, "events": len(joined), "posts": posts,
             "comments": comments, "talk": posts + comments, "minutes": minutes, "days": days,
             "activities": ProgressRecord.query.filter_by(user_id=user.id).count(),
+            "lessons": _completed_lessons(user.id, task=False), "tasks": _completed_lessons(user.id, task=True),
             "challenges": ChallengeEntry.query.filter(ChallengeEntry.user_id == user.id,
                                                       ChallengeEntry.status.in_(("done", "reviewed"))).count()}
 
@@ -319,10 +328,17 @@ RANK_CODES = [r[0] for r in RANKS]
 
 
 def points(stats):
-    """Castle points: 5 per live session or event, 1 per 10 practice minutes, 2 per post, 1 per comment,
-    1 per learning activity, 3 per finished challenge, and 1 per week of membership (up to a year)."""
+    """Castle points earned: 5 per live session or event, 1 per 10 practice minutes, 2 per post, 1 per comment,
+    per completed course lesson / course task / finished challenge the values the admin set (default 2 / 3 / 3,
+    see app/points.py), 1 per other learning activity, and 1 per week of membership (up to a year).
+    Spent points (placement retake) are taken off her balance in app/points.py, not here: titles use what she earned."""
+    from .points import setting
+    lessons, tasks = stats.get("lessons", 0), stats.get("tasks", 0)
+    # every completed lesson / task also wrote one "activity" record: count it once, at the lesson / task value
+    other = max(0, stats["activities"] - lessons - tasks)
     return (5 * stats["attended"] + stats["minutes"] // 10 + 2 * stats["posts"] + stats["comments"]
-            + stats["activities"] + 3 * stats.get("challenges", 0) + min(stats["days"] // 7, 52))
+            + other + setting("points_lesson") * lessons + setting("points_task") * tasks
+            + setting("points_challenge") * stats.get("challenges", 0) + min(stats["days"] // 7, 52))
 
 
 def rank_for(stats):

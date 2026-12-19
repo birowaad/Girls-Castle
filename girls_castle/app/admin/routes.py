@@ -946,3 +946,5 @@ def team_group():
                            groups=TeamGroup.query.order_by(TeamGroup.last_seen.desc()).all(), group=g,
                            topics=TOPICS, made=made)
 from . import challenge_routes  # noqa: E402,F401  (registers the learning-center challenge pages)
+from . import points_routes  # noqa: E402,F401  (castle points settings)
+from . import challenge_week  # noqa: E402,F401  (weekly challenge plan + announcement)
