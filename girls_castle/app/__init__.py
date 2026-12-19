@@ -66,6 +66,8 @@ def create_app(config_class=Config):
     app.context_processor(i18n.template_helpers)
     from .decor import decor_for
     app.jinja_env.globals["decor_for"] = decor_for
+    from .points import setting as point_value
+    app.jinja_env.globals["point_value"] = point_value
     from .admin.nav import admin_menu
     app.jinja_env.globals["admin_menu"] = admin_menu
     from .events.timing import ev_local

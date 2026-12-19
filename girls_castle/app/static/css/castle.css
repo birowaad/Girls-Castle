@@ -2183,3 +2183,14 @@ html[dir="rtl"] .tower-level:not(:last-child)::after { transform: translateX(-50
 .hw-inside a:hover { background: var(--burgundy); color: #fff; }
 .hw-moat { background: linear-gradient(180deg, #eaf3f4 0%, #f5f0ea 100%); border-block: 4px solid #b9d4d8; margin-bottom: 56px; }
 @media (max-width: 760px) { .hw-towers { grid-template-columns: 1fr; } }
+
+/* Castle points: balance on the tower card, placement test in Towers 1-2, retake with points */
+.tp-points { margin: 10px 0 0; }
+.tp-points strong { font-size: 1.15rem; color: #8a4b12; }
+.tp-placement { margin-top: 12px; padding: 12px 14px; border: 1px solid #ead9c2; border-radius: 14px; background: #fffaf3; }
+.tp-placement p { margin: 4px 0 8px; }
+.pts-retake { margin-top: 12px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px dashed #c8742a; }
+.pts-retake h2 { font-size: 1.1rem; margin: 0 0 6px; }
+.pts-retake form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pts-balance strong { font-size: 1.3rem; color: #8a4b12; }
+.pts-short { color: #9b2c2c; font-weight: 600; }

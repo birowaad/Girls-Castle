@@ -14,6 +14,10 @@
       .then(function (d) {
         if (d.status === "completed") {
           var chip = root.querySelector("[data-status]"); chip.textContent = root.dataset.doneLabel; chip.classList.add("chip-gold");
+          if (d.points && root.dataset.pointsLabel) {   // "+2 castle points" next to the status
+            var p = document.createElement("span"); p.className = "chip chip-gold"; p.setAttribute("role", "status");
+            p.textContent = root.dataset.pointsLabel.replace("{n}", d.points); chip.insertAdjacentElement("afterend", p);
+          }
         }
       }).catch(function () {});
   }

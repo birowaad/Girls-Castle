@@ -3,7 +3,7 @@
 {% block title %}{{ tr(ls, 'title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="lesson"
-  data-progress="{{ url_for('courses.progress', lesson_id=ls.id) }}" data-done-label="{{ t('lesson.status.completed') }}">
+  data-progress="{{ url_for('courses.progress', lesson_id=ls.id) }}" data-done-label="{{ t('lesson.status.completed') }}" data-points-label="{{ t('pts.earned_short') }}">
   <a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }} · {{ p.pct }}%</a>
   <p style="margin:12px 0 0"><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span> <span class="chip {% if prog and prog.status == 'completed' %}chip-gold{% endif %}" data-status>{{ t('lesson.status.' ~ (prog.status if prog else 'new')) }}</span></p>
   <h1 style="margin-top:8px">{{ tr(ls, 'title') }}</h1>

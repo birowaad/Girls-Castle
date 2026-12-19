@@ -23,6 +23,28 @@
     <div><dt>{{ t('tp.goal') }}</dt><dd>{{ tm.goal_pct }}%</dd></div>
   </dl>
 
+  <p class="tp-points"><span aria-hidden="true">⭐</span> {{ t('pts.your_balance') }} <strong>{{ tp.points.balance }}</strong> {{ t('pts.points') }}
+    <small class="muted">· {{ t('pts.earn_line', lesson=point_value('points_lesson'), task=point_value('points_task'), ch=point_value('points_challenge')) }}</small></p>
+
+  {% if tp.placement %}{% set pl = tp.placement %}
+  <div class="tp-placement" aria-labelledby="tp-pl-{{ tp.tower }}">
+    <h3 class="tp-sub" id="tp-pl-{{ tp.tower }}">{{ t('placement.title') }}</h3>
+    {% if not pl.last %}
+      <p>{{ t('pts.pl_first') }}</p>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('placement.test') }}">{{ t('placement.start') }}</a>
+    {% else %}
+      <p>{% if pl.level %}{{ t('pts.pl_level', level=t('level.' ~ pl.level)) }} · {% endif %}{{ t('placement.last', date=fdate(pl.last.created_at)) }}
+        <a href="{{ url_for('placement.result', attempt_id=pl.last.id) }}">{{ t('placement.see_result') }}</a></p>
+      {% if not pl.free_from or pl.paid %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('placement.test') }}">{{ t('placement.retake') }}</a>
+      {% else %}
+        <p class="muted">{{ t('pts.pl_free_from', date=fdate(pl.free_from)) }} {{ t('pts.pl_or_points', n=pl.cost) }}</p>
+        <a class="btn {{ 'btn-outline' if pl.enough else 'btn-ghost' }} btn-sm" href="{{ url_for('placement.test') }}">{{ t('pts.retake_btn', n=pl.cost) if pl.enough else t('pts.pl_need_more', n=pl.cost - pl.balance) }}</a>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if tp.tower == 1 %}
   <h3 class="tp-sub">{{ t('tp.t1.title') }}</h3>
   <ul class="tp-list">
