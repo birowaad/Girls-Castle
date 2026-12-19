@@ -32,7 +32,8 @@ def dashboard():
     from ..models.base import utcnow
     from ..courses.routes import course_progress
     courses = []
-    for pid in sorted(mine):
+    paid = {b["batch"].program_id for b in stats["batches"] if b["enrollment"].paid}   # Tower 1: open after payment
+    for pid in sorted(paid):
         prog = db.session.get(Program, pid)
         if prog and prog.modules:
             courses.append({"program": prog, **course_progress(current_user.id, prog)})

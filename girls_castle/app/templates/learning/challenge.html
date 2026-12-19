@@ -11,6 +11,7 @@
     <span class="chip">{{ t('ch.skill.' ~ c.skill) }}</span>
     <span class="chip">{{ t('ch.period.' ~ c.period) }}</span>
     <span class="chip chip-gold">{{ t('level.' ~ c.level) if c.level else t('ch.all_levels') }}</span>
+    <span class="chip chip-gold">{{ t('ch.adds_time', time=hm(c.practice_minutes())) }}</span>
     {% if not c.is_published %}<span class="chip">{{ 'مسودّة: لا تراها العضوات' if ar else 'Draft: members cannot see it' }}</span>{% endif %}
   </p>
   <h1 style="margin:8px 0 4px" dir="auto">{{ tr(c, 'title') }}</h1>

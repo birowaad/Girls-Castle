@@ -29,6 +29,7 @@
         {% if c.trainer %}{{ 'بإشراف' if ar else 'Led by' }} {{ c.trainer.full_name }} · {% endif %}
         {% if st == 'soon' %}{{ 'يبدأ' if ar else 'Starts' }} {{ c.starts_on.strftime('%d/%m') }}{% else %}{{ ('باقي ' ~ c.days_left(ch.today) ~ ' يوم') if ar else (c.days_left(ch.today) ~ ' days left') }}{% endif %}
         · {{ ('مشاركات: ' ~ c.count()) if ar else (c.count() ~ ' taking part') }}
+        · {{ t('ch.adds_time', time=hm(c.practice_minutes())) }}
         {% if c.video_url %} · {{ 'فيديو' if ar else 'video' }}{% endif %}{% if c.live_room() %} · <strong class="ch-live">{{ 'الغرفة مفتوحة الآن' if ar else 'room open now' }}</strong>{% endif %}
       </p>
       <a class="btn {{ 'btn-outline' if e else 'btn-primary' }} btn-sm" href="{{ url_for('learning.challenge', challenge_id=c.id) }}">{{ ('افتحي التحدي' if e else 'شاركي في التحدي') if ar else ('Open the challenge' if e else 'Take the challenge') }}</a>

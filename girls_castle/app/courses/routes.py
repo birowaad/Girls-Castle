@@ -5,7 +5,7 @@ from ..decorators import member_access_required
 from ..extensions import db
 from ..forms import ConfirmForm
 from ..i18n import translate as t
-from ..models import Program, Lesson, LessonProgress, Enrollment, Batch, ProgressRecord, LessonFile
+from ..models import Program, Lesson, LessonProgress, Enrollment, Batch, ProgressRecord, LessonFile, PAID_ENROLLMENT
 from ..models.base import utcnow
 from ..services import check_achievements, course_certificate, issue_course_certificate, notify
 
@@ -13,11 +13,19 @@ bp = Blueprint("courses", __name__)
 
 
 def can_view_course(program):
+    """Tower 1 is paid: the course opens only once her payment is confirmed (seat "active" or "completed")."""
     if current_user.is_staff or current_user.has_role("trainer"):
         return True
     return (Enrollment.query.join(Batch)
             .filter(Enrollment.user_id == current_user.id, Batch.program_id == program.id,
-                    Enrollment.status.in_(("pending", "active", "completed"))).first() is not None)
+                    Enrollment.status.in_(PAID_ENROLLMENT)).first() is not None)
+
+
+def awaiting_payment(program):
+    """She asked for a seat in this course and the team has not confirmed her payment yet."""
+    return (Enrollment.query.join(Batch)
+            .filter(Enrollment.user_id == current_user.id, Batch.program_id == program.id,
+                    Enrollment.status == "pending").first() is not None)
 
 
 def visible_lessons(module):
@@ -42,7 +50,7 @@ def course_progress(user_id, program):
 def course(slug):
     program = Program.query.filter_by(slug=slug).first_or_404()
     if not can_view_course(program):
-        flash(t("course.enroll_first"), "info")
+        flash(t("course.awaiting_payment") if awaiting_payment(program) else t("course.enroll_first"), "info")
         return redirect(url_for("programs.detail", slug=slug))
     return render_template("courses/course.html", program=program, p=course_progress(current_user.id, program),
                            visible=visible_lessons)

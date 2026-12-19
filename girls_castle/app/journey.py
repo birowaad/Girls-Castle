@@ -114,8 +114,19 @@ def recent_practice(user, limit=5):
         kind = "club" if ev and ev.book_id else ("event" if ev else "room")
         title = ev.title if ev else (room.title if room else "")
         out.append({"when": g["when"], "title": title, "minutes": g["seconds"] // 60, "kind": kind})
+    for e in finished_challenges(user.id)[:limit]:
+        c = e.challenge
+        out.append({"when": e.done_at, "title": c.t("title", _lang()), "minutes": c.practice_minutes(), "kind": "challenge"})
     out.sort(key=lambda x: x["when"], reverse=True)
     return out[:limit]
+
+
+def _lang():
+    try:
+        from .i18n import get_locale
+        return get_locale()
+    except Exception:   # outside a request
+        return "ar"
 
 
 def voice_added(user_id, room_id, sid=None, since=None):
@@ -145,7 +156,19 @@ def _timed_items(user_id, now):
     for started, seconds in (db.session.query(VoiceSession.started_at, VoiceSession.seconds)
                              .filter(VoiceSession.user_id == user_id, VoiceSession.seconds > 0)):
         items.append((started, seconds / 60))
+    # Tower 2: every weekly / monthly challenge she finished adds its practice minutes (on the day she sent it in)
+    for e in finished_challenges(user_id):
+        items.append((e.done_at, e.challenge.practice_minutes()))
     return items
+
+
+def finished_challenges(user_id):
+    """Her finished challenges (task sent in, or reviewed by the trainer), newest first."""
+    from .models import ChallengeEntry
+    return (ChallengeEntry.query.filter(ChallengeEntry.user_id == user_id,
+                                        ChallengeEntry.status.in_(("done", "reviewed")),
+                                        ChallengeEntry.done_at.isnot(None))
+            .order_by(ChallengeEntry.done_at.desc()).all())
 
 
 def practice_time(user):
