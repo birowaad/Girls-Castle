@@ -24,7 +24,7 @@
     <div class="card">
       <h2>{{ t('admin.enrolled') }}</h2>
       <ul class="list">{% for e in batch.enrollments %}
-        <li><div class="row"><div><a href="{{ url_for('admin.member_detail', user_id=e.user_id) }}">{{ e.user.full_name }}</a> <span class="chip">{{ t('enroll.' ~ e.status) }}</span>{% if e.user_id in certs %} <span class="chip chip-gold">{{ t('member.certificates') }}</span>{% endif %}</div>
+        <li><div class="row"><div><a href="{{ url_for('admin.member_detail', user_id=e.user_id) }}">{{ e.user.full_name }}</a> <span class="chip">{{ t('enroll.' ~ e.status) }}</span>{% set sd = seat_discount(e) %}{% if sd %} <span class="chip chip-gold" title="{{ sd.code }}">🏆 {{ t('contest.admin_seat', pct=sd.percent, code=sd.code) }}</span>{% endif %}{% if e.user_id in certs %} <span class="chip chip-gold">{{ t('member.certificates') }}</span>{% endif %}</div>
         <div>{% if e.status == 'pending' %}{{ post_button(url_for('admin.set_enrollment', enrollment_id=e.id, status='active'), t('admin.approve'), 'btn btn-ghost') }}{% endif %}
         {% if e.status == 'active' %}{{ post_button(url_for('admin.set_enrollment', enrollment_id=e.id, status='completed'), t('admin.complete'), 'btn btn-ghost') }}{% endif %}
         {% if e.status in ('pending','active') %}{{ post_button(url_for('admin.set_enrollment', enrollment_id=e.id, status='withdrawn'), t('programs.withdraw'), 'btn btn-ghost') }}{% endif %}

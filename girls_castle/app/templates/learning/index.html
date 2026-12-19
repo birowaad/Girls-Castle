@@ -13,6 +13,9 @@
   {% include "partials/_tower_profile.html" %}
   <p class="muted tp-note" style="margin:-6px 0 18px">{{ t('tower.02.challenges_note') }}</p>
 
+  {# the weekly contest: finish the week's free challenges well and on time -> 20% off a Tower 1 course #}
+  {% set contest_tower = 2 %}{% include "partials/_contest_banner.html" %}
+
   {% include "learning/_challenges.html" %}
 
   {# ================= Resources by level =================

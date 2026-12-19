@@ -52,15 +52,23 @@ def enroll(batch_id):
     else:
         if existing:
             existing.status = "pending"
+            e = existing
         else:
-            db.session.add(Enrollment(user_id=current_user.id, batch_id=batch.id, status="pending"))
+            e = Enrollment(user_id=current_user.id, batch_id=batch.id, status="pending")
+            db.session.add(e)
+        db.session.flush()
+        from ..contest import reserve_for
+        discount = reserve_for(e)      # her weekly-contest discount (20%) goes on this seat, paid at 80%
         notify(current_user.id, "notif.enrolled", url_for("member.dashboard"),
                program=batch.program.name_en, program_ar=batch.program.name_ar, batch=batch.name)
         db.session.commit()
         from ..telegram import team
+        gift = f"\n🏆 لديها خصم مسابقة الأسبوع {discount.percent}% (الكود {discount.code})" if discount else ""
         team.alert("courses", f"📚 طلب تسجيل جديد: {current_user.first_name} في {batch.program.name_ar} · {batch.name}\n"
-                              f"المقاعد المتبقية: {batch.seats_left()}\nللتأكيد: لوحة الإدارة ← الدفعات")
+                              f"المقاعد المتبقية: {batch.seats_left()}{gift}\nللتأكيد: لوحة الإدارة ← الدفعات")
         flash(t("flash.enrolled", batch=batch.name), "success")
+        if discount:
+            flash(t("contest.applied", pct=discount.percent, code=discount.code), "success")
     return redirect(url_for("programs.detail", slug=batch.program.slug))
 
 
@@ -72,6 +80,8 @@ def withdraw(batch_id):
         abort(400)
     e = Enrollment.query.filter_by(user_id=current_user.id, batch_id=batch_id).first_or_404()
     e.status = "withdrawn"
+    from ..contest import enrollment_changed
+    enrollment_changed(e)      # a contest discount on an unpaid seat goes back to her
     db.session.commit()
     flash(t("flash.withdrawn"), "info")
     return redirect(url_for("programs.detail", slug=e.batch.program.slug))

@@ -1,0 +1,43 @@
+{# The weekly contest (مسابقة الأسبوع), announced inside Tower 1 and Tower 2 (app/contest.py).
+   Set `contest_tower` (1 or 2) before including. Shows the conditions, her own progress this week,
+   her discount code if she won, and last week's winners (first names only). #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contest.css', v=asset_v) }}">
+{% set cb = contest_banner(contest_tower, current_user) %}
+{% set tw = 't' ~ contest_tower %}
+<section class="ct-banner" aria-labelledby="ct-h-{{ contest_tower }}">
+  <div class="ct-head">
+    <h2 id="ct-h-{{ contest_tower }}">🏆 {{ t('contest.title') }}</h2>
+    <span class="ct-pct">{{ t('contest.prize_' ~ tw, pct=cb.pct) }}</span>
+  </div>
+  <p class="ct-lead">{{ t('contest.lead_' ~ tw, pct=cb.pct) }}{% if contest_tower == 2 %} <span class="ct-women">{{ t('contest.women') }}</span>{% endif %}</p>
+  <p class="muted" style="margin:0 0 6px">{{ t('contest.to_win', pct=cb.pct) }}</p>
+  <ul class="ct-rules">
+    {% for i in [1, 2, 3, 4] %}<li>{{ t('contest.rule' ~ i ~ '_' ~ tw) }}</li>{% endfor %}
+  </ul>
+  <p class="ct-formula">{{ t('contest.formula', pct=cb.pct) }} 🔥</p>
+  <p class="ct-note">{{ t('contest.week_only', start=fdate(cb.sunday), end=fdate(cb.end), n=cb.max) }}</p>
+
+  {% for a in cb.discounts %}
+  <div class="ct-gift" role="status">
+    🎁 {{ t('contest.your_discount', pct=a.percent) }} <code dir="ltr">{{ a.code }}</code>
+    {% if a.status == 'reserved' and a.enrollment %} · {{ t('contest.on_seat', course=tr(a.enrollment.batch.program, 'name')) }}
+    {% else %} · {{ t('contest.how_use_' ~ ('t1' if a.tower == 1 else 't2')) }} <a href="{{ url_for('programs.index') }}" style="color:#fff">{{ t('contest.see_courses') }}</a>{% endif %}
+  </div>
+  {% endfor %}
+
+  {% if cb.mine %}
+  <div class="ct-mine">
+    <h3>{{ t('contest.my_week') }}</h3>
+    {% for m in cb.mine %}{% set r = m.r %}
+      {% if m.label %}<p style="margin:4px 0" dir="auto"><strong>{{ m.label }}</strong></p>{% endif %}
+      <ul class="ct-steps">
+        <li class="{{ 'ok' if r.exercises_ok }}">{{ t('contest.step_ex_' ~ tw, done=r.done, total=r.total) }}</li>
+        <li class="{{ 'ok' if r.live_ok == r.live_total }}">{{ t('contest.step_live', done=r.live_ok, total=r.live_total) }}</li>
+        {% if r.eligible %}<li class="ok">{{ t('contest.step_in') }}</li>{% endif %}
+      </ul>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if cb.last %}<p class="ct-last">👏 {{ t('contest.last_winners') }} <strong dir="auto">{{ cb.last | join(' · ') }}</strong></p>{% endif %}
+</section>
