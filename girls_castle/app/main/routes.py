@@ -15,10 +15,20 @@ def home():
     from ..models import PlatformReview
     approved = (PlatformReview.query.filter_by(status="approved")
                 .order_by(PlatformReview.updated_at.desc()).all())
-    voices = [r for r in approved if r.public][:6]
+    voices = [r for r in approved if r.public][:12]
     rated = PlatformReview.query.filter(PlatformReview.status != "hidden").all()
     rating = {"avg": round(sum(r.rating for r in rated) / len(rated), 1), "n": len(rated)} if len(rated) >= 3 else None
-    return render_template("home.html", voices=voices, rating=rating)
+    from .live_now import castle_now
+    return render_template("home.html", voices=voices, rating=rating, now_info=castle_now(current_user))
+
+
+@bp.route("/castle-now")
+def castle_now_strip():
+    """The homepage 'Now in the castle' strip alone (a few hundred bytes), refreshed every minute while the page is open."""
+    from .live_now import castle_now
+    resp = make_response(render_template("partials/castle_now.html", now_info=castle_now(current_user)))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @bp.route("/tower/<int:num>/")
