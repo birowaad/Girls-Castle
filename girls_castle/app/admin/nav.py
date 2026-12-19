@@ -33,6 +33,7 @@ GROUPS = [
         ("admin.members", "admin.members", True, ("admin.member_detail",)),
         ("admin.placements", "admin.placements", False, ()),
         ("admin.points", "pts.admin_title", True, ()),
+        ("admin.contact", "contact.admin_title", True, ()),
         ("admin.reviews", "review.admin_title", True, ()),
         ("admin.certificates", "cert.admin_title", False, ()),
         ("admin.signatures", "sig.title", False, ()),

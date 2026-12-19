@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('contact.admin_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:880px">
+  {% include "admin/_nav.html" %}
+  <h1>{{ icon('chat') }} {{ t('contact.admin_title') }}</h1>
+  <p class="muted">{{ t('contact.admin_intro') }}</p>
+  <form method="post" class="panel">
+    {{ confirm.hidden_tag() }}
+    <div class="field">
+      <label for="trainer_contact_url">{{ t('contact.field') }}</label>
+      <input id="trainer_contact_url" name="trainer_contact_url" type="text" dir="ltr" maxlength="200"
+             value="{{ saved or '' }}" placeholder="{{ default }}">
+      <small class="muted">{{ t('contact.help') }}</small>
+    </div>
+    <p>{{ t('contact.now') }}: <a href="{{ url }}" target="_blank" rel="noopener" dir="ltr">{{ handle or url }}</a></p>
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+</div></section>
+{% endblock %}

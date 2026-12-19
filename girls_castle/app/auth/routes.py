@@ -14,6 +14,7 @@ from ..models import User, Role, MemberProfile, Program, MEMBER, UserAvatar, SUP
 from ..models.base import utcnow
 from ..services import send_mail, notify
 from .. import human_check
+from ..contact import trainer_contact_url
 
 REQ_TG = DataRequired(message="v.telegram_required")
 
@@ -287,7 +288,7 @@ def reset_request():
         return redirect(url_for("auth.login"))
     return render_template("auth/reset_request.html", form=form, show_help=request.args.get("help") == "1",
                            support_url=current_app.config.get("SUPPORT_CONTACT_URL")
-                           or current_app.config.get("TRAINER_CONTACT_URL"))
+                           or trainer_contact_url())
 
 
 def reset_link(user, by_team=False):

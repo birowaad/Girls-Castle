@@ -959,4 +959,5 @@ def team_group():
                            topics=TOPICS, made=made)
 from . import challenge_routes  # noqa: E402,F401  (registers the learning-center challenge pages)
 from . import points_routes  # noqa: E402,F401  (castle points settings)
+from . import contact_routes  # noqa: E402,F401  (subscription contact link)
 from . import challenge_week  # noqa: E402,F401  (weekly challenge plan + announcement)
