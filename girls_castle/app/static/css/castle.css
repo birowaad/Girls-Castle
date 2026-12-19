@@ -546,11 +546,10 @@ html, body { overflow-x: clip; }
 .small{font-size:.85rem}
 
 /* ===== Human touch: paper texture, hand-drawn accents, object illustrations (no people) ===== */
-body { background: var(--ivory) url("../images/paper.svg") repeat; background-size: 240px; }
+body { background: var(--ivory); }  /* paper.svg was never added to the repo: the url() only caused a 404 on every page */
 .section-alt { background: rgba(255,255,255,.82); }
 .banner h1, .banner h2, .hero-slide h2 { position: relative; padding-bottom: 10px; }
-.banner h1::after, .banner h2::after, .hero-slide h2::after { content: ""; position: absolute; inset-inline-start: 0; bottom: -2px; width: min(220px, 60%); height: 14px;
-  background: url("../images/brush.svg") no-repeat; background-size: 100% 100%; }
+/* (the brush-stroke underline used brush.svg, which was never added to the repo; removed to stop a 404 on every page) */
 .banner { position: relative; overflow: hidden; }
 .banner > * { position: relative; }
 .hero-banner { align-items: center; }
