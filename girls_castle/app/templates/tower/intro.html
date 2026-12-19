@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{# Introduction page for Towers 2-4 (Tower 1 has its own page): what waits inside, so a visitor sees the tower
+   before she is asked to sign up. Rooms that need an account send a guest to sign-up, then back to that room. #}
+{% block title %}{{ t('cv.name' ~ n) }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-bottom:0">
+  <div class="container">
+    <div class="banner damask-soft hero-banner ti-hero">
+      <div class="ti-hero-in">
+        <span class="ti-ico" aria-hidden="true">{{ icon(tw.icon) }}</span>
+        <p class="ti-label">{{ t('tower.label_0' ~ n) }} · <span class="ti-state ti-state-{{ tw.state }}">{{ t('ti.state_' ~ tw.state) }}</span></p>
+        <h1>{{ t('cv.name' ~ n) }}</h1>
+        <p class="ti-tagline">{{ t('ti.t' ~ n ~ '.tagline') }}</p>
+        <p class="ti-lead">{{ t('ti.t' ~ n ~ '.lead') }}</p>
+        <div class="ti-actions">
+          {% if current_user.is_authenticated %}
+            {% if tw.main %}<a class="btn cv-btn-gold" href="{{ tw.main }}">{{ t('ti.t' ~ n ~ '.cta') }}</a>{% endif %}
+          {% else %}
+            <a class="btn cv-btn-gold" href="{{ url_for('auth.register', next=url_for('main.tower', num=n)) }}">{{ t('ti.join_free') }}</a>
+            <a class="btn cv-btn-ghost" href="{{ url_for('auth.login', next=url_for('main.tower', num=n)) }}">{{ t('nav.login') }}</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if tp %}<section class="section tp-wrap"><div class="container">{% include "partials/_tower_profile.html" %}</div></section>{% endif %}
+
+<section class="section tower-interior-bg">
+  <div class="container">
+    <h2 style="text-align:center;margin-bottom:8px">{{ t('ti.inside_title') }}</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:32px">{{ t('ti.t' ~ n ~ '.inside_intro') }}</p>
+    <div class="tower-levels">
+      <div class="tower-roof"></div>
+      {% for ch in tw.rooms %}
+      {% set href = ch.href if (ch.href and (ch.public or current_user.is_authenticated)) else (url_for('auth.register', next=ch.href) if ch.href else none) %}
+      {% if href %}<a class="tower-level" href="{{ href }}">{% else %}<div class="tower-level ti-soon">{% endif %}
+        <span class="level-number">{{ loop.index }}</span>
+        <div class="level-body">
+          <h3>{{ t(ch.key ~ '.name') }}</h3>
+          <p>{{ t(ch.key ~ '.desc') }}</p>
+        </div>
+        <span class="level-chip">{{ t('tower.coming_soon') if not ch.href else (t('ti.free') if ch.free else t('ti.members')) }}</span>
+        {% if href %}<span class="enter-label">{{ t('tower.enter') }}</span>{% endif %}
+      {% if href %}</a>{% else %}</div>{% endif %}
+      {% endfor %}
+      <div class="tower-base"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <ul class="ti-gains">
+      {% for g in [1, 2, 3] %}<li><span aria-hidden="true">✦</span>{{ t('ti.t' ~ n ~ '.gain' ~ g) }}</li>{% endfor %}
+    </ul>
+    <nav class="ti-next" aria-label="{{ t('nav.towers') }}">
+      {% set prev_n = n - 1 %}{% set next_n = n + 1 if n < 4 else 1 %}
+      <a href="{{ url_for('main.tower', num=prev_n) }}">{{ "→" if lang == "ar" else "←" }} {{ t('tower.label_0' ~ prev_n) }}: {{ t('cv.name' ~ prev_n) }}</a>
+      <a href="{{ url_for('main.home') }}#towers">{{ t('tower.back_to_castle') }}</a>
+      <a href="{{ url_for('main.tower', num=next_n) }}">{{ t('tower.label_0' ~ next_n) }}: {{ t('cv.name' ~ next_n) }} {{ "←" if lang == "ar" else "→" }}</a>
+    </nav>
+  </div>
+</section>
+{% endblock %}

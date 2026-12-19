@@ -203,7 +203,7 @@ def test_homepage_four_towers(app, client):
 
 
 def test_tower_pages(app, client):
-    """Tower 01 renders landing page, Tower 02 redirects to Learning Center, towers 03-04 show under development."""
+    """Tower 01 renders its landing page; towers 02-04 show an introduction page to visitors (what waits inside)."""
     # Tower 01: Speaking Courses — active, renders landing page (not redirect)
     r = client.get("/tower/1/", follow_redirects=False)
     assert r.status_code == 200, f"tower 1 should return 200, got {r.status_code}"
@@ -216,17 +216,13 @@ def test_tower_pages(app, client):
     assert "Members" in plain or "العضوات" in plain
     assert "Speaking Coach" in plain or "مدرّبة المحادثة" in plain
 
-    # Tower 02: Way to Speak — redirects to Learning Center
-    r = client.get("/tower/2/", follow_redirects=False)
-    assert r.status_code == 302
-    assert "/learning/" in r.headers.get("Location", "")
-
-    # Towers 03-04: under development pages
-    for num in (3, 4):
-        r = client.get(f"/tower/{num}/")
+    # Towers 02-04: introduction pages for visitors, not the sign-in page
+    for num, room in ((2, "Weekly challenges"), (3, "Book Club"), (4, "Honor board")):
+        r = client.get(f"/tower/{num}/", follow_redirects=False)
         assert r.status_code == 200, f"tower {num} should return 200"
-        html = r.get_data(as_text=True)
-        assert "Under development" in html or "قريبًا" in html
+        html = unescape(r.get_data(as_text=True))
+        assert room in html and "/auth/register?next=/tower/" in html
+    assert "Coming soon" in unescape(client.get("/tower/4/").get_data(as_text=True))
 
     # Invalid tower number returns 404
     assert client.get("/tower/9/").status_code == 404
@@ -285,11 +281,8 @@ def test_footer_points_to_castle_pages(app, client):
     # Footer does not contain a link to Tower 03 under-development page
     assert '/tower/3/' not in footer_html
 
-    # Tower 03 still renders its under-development page when accessed directly
-    r = client.get("/tower/3/")
-    assert r.status_code == 200
-    tower_html = r.get_data(as_text=True)
-    assert "Under development" in tower_html or "قريبًا" in tower_html
+    # Tower 03 renders its introduction page when accessed directly
+    assert client.get("/tower/3/").status_code == 200
 
 
 def test_book_club_backend_preserved(app, client, data):
@@ -348,12 +341,12 @@ def test_book_club_hidden_from_navigation(app, client):
     assert r.status_code in (200, 302)  # May redirect to login if not authenticated
 
 
-def test_tower_03_under_development(app, client):
-    """Tower 03 remains under development."""
+def test_tower_03_introduction(app, client):
+    """Tower 03 (Community) introduces its rooms; the shared-interests room is still coming soon."""
     r = client.get("/tower/3/")
     assert r.status_code == 200
-    html = r.get_data(as_text=True)
-    assert "Under development" in html or "قريبًا" in html
+    html = unescape(r.get_data(as_text=True))
+    assert "Book Club" in html and "Coming soon" in html
 
 
 def test_practice_rooms_accessible_from_events(app, client, data):
@@ -378,10 +371,10 @@ def test_tower_02_learning_hub_isolation(app, client, data):
 
 def test_learning_center_in_tower_02_nav(app, client, data):
     """Learning Center is accessible from Tower 02, not from Tower 01 navigation."""
-    # Tower 02 (Way to Speak) redirects to the Learning Center
+    # Tower 02 (Way to Speak): visitors see its introduction page, which leads to the Learning Center
     r = client.get("/tower/2/", follow_redirects=False)
-    assert r.status_code == 302
-    assert "/learning/" in r.headers.get("Location", "")
+    assert r.status_code == 200
+    assert "/learning/" in r.get_data(as_text=True)
 
     # Learning Center route itself is accessible (may redirect to login if not authenticated)
     r = client.get("/learning/")

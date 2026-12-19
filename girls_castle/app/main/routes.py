@@ -28,17 +28,34 @@ def tower(num):
     Tower 2 = Way to Speak, the free learning center with the weekly / monthly challenges; Towers 3 and 4 are
     still being built and show her card under the "coming soon" banner."""
     from ..towers import tower_profile
-    if num == 2:
-        return redirect(url_for("learning.index"))
-    if num not in (1, 3, 4):
+    if num not in (1, 2, 3, 4):
         abort(404)
-    tp = tower_profile(current_user if current_user.is_authenticated else None, num)
+    signed_in = current_user.is_authenticated
+    if num == 2 and signed_in:
+        return redirect(url_for("learning.index"))   # members go straight into the learning center
+    tp = tower_profile(current_user if signed_in else None, num)
     if num == 1:
         return render_template("tower/tower_01.html", tp=tp)
-    name_key, desc_key, type_key = {3: ("tower.03.name", "tower.03.desc", "tower.type_free"),
-                                    4: ("tower.04.name", "tower.04.desc", "tower.type_challenges")}[num]
-    return render_template("tower/under_development.html", tower_num=num, tower_name=t(name_key),
-                           tower_desc=t(desc_key), tower_type=t(type_key), tower_status=t("tower.under_dev"), tp=tp)
+    # Towers 2-4: an introduction page showing what waits inside (visitors see it before being asked to sign up)
+    learn = url_for("learning.index")
+    towers = {
+        2: {"icon": "book", "state": "open", "main": learn, "rooms": [
+            {"key": "ti.t2.r1", "href": learn, "free": True},
+            {"key": "ti.t2.r2", "href": learn + "#challenges", "free": True},
+            {"key": "ti.t2.r3", "href": learn + "#challenges", "free": True},
+            {"key": "ti.t2.r4", "href": url_for("placement.test"), "free": True}]},
+        3: {"icon": "people", "state": "open", "main": url_for("bookclub.index"), "rooms": [
+            {"key": "ti.t3.r1", "href": url_for("bookclub.index"), "free": True, "public": True},
+            {"key": "ti.t3.r2", "href": url_for("practice.index"), "free": True},
+            {"key": "ti.t3.r3", "href": None}]},
+        4: {"icon": "sprout", "state": "soon", "main": url_for("member.honor"), "rooms": [
+            {"key": "ti.t4.r1", "href": None},
+            {"key": "ti.t4.r2", "href": None},
+            {"key": "ti.t4.r3", "href": None},
+            {"key": "ti.t4.r4", "href": url_for("member.honor"), "free": True},
+            {"key": "ti.t4.r5", "href": None}]},
+    }
+    return render_template("tower/intro.html", n=num, tw=towers[num], tp=tp)
 
 
 @bp.route("/healthz")
