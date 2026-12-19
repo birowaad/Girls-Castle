@@ -1,15 +1,14 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
+{% from "partials/components.html" import tower_status_badge with context %}
 {% block content %}
-<section class="section" style="padding-bottom:0">
+<section class="section tower-page-banner" style="padding-bottom:0">
   <div class="container">
-    <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
-      <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
-        <span class="tower-badge tower-badge-1">{{ t('tower.active') }}</span>
-        <h1 style="color:#fff;margin:12px 0 8px">{{ t('tower.01.title') }}</h1>
-        <p class="lead" style="color:#fbe4e1;margin:0 0 16px">{{ t('tower.01.intro') }}</p>
-        <a class="btn btn-primary" href="{{ url_for('main.home') }}">{{ t('tower.back_to_castle') }}</a>
-      </div>
+    <div class="featured-banner-inner" style="background:var(--burgundy);color:#fff;border-radius:var(--radius);padding:40px 32px;text-align:center">
+      <span class="featured-banner-badge">{{ t('tower.active') }}</span>
+      <h1 style="color:#fff;margin:14px 0 8px">{{ t('tower.01.title') }}</h1>
+      <p class="lead" style="color:#fbe4e1;margin:0 0 20px">{{ t('tower.01.intro') }}</p>
+      <a class="featured-banner-cta" href="{{ url_for('main.home') }}" style="color:var(--burgundy);border-color:var(--burgundy);background:#fff">{{ t('tower.back_to_castle') }}</a>
     </div>
   </div>
 </section>

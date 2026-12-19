@@ -1,100 +1,19 @@
 {% extends "base.html" %}
+{% from "partials/components.html" import castle_hero, featured_tower_banner, tower_grid with context %}
 {% from "partials/icons.html" import icon with context %}
+{% set towers = [
+  {"num": 1, "name_key": "tower.01.name", "desc_key": "tower.01.desc", "card_desc_key": "tower.01.card_desc", "status_key": "tower.active", "category_key": "tower.category_paid", "cta_key": "tower.cta_01", "active": true, "endpoint": "main.tower", "params": {"num": 1}, "kind": "primary"},
+  {"num": 2, "name_key": "tower.02.name", "desc_key": "tower.02.desc", "card_desc_key": "tower.02.card_desc", "status_key": "tower.available", "category_key": "tower.category_free", "cta_key": "tower.cta_02", "active": true, "endpoint": "main.tower", "params": {"num": 2}, "kind": "glass"},
+  {"num": 3, "name_key": "tower.03.name", "desc_key": "tower.03.desc", "card_desc_key": "tower.03.card_desc", "status_key": "tower.coming_soon", "category_key": "tower.category_community", "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "minimal"},
+  {"num": 4, "name_key": "tower.04.name", "desc_key": "tower.04.desc", "card_desc_key": "tower.04.card_desc", "status_key": "tower.coming_soon", "category_key": "tower.category_growth", "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "blush"},
+] %}
 {% block content %}
 
-  <!-- Hero: castle watermark + welcome -->
-  <section class="hero" aria-label="{{ t('tower.enter_castle') }}">
-    <div class="container hero-inner">
-      <div class="hero-castle" aria-hidden="true">
-        <img
-          src="{{ url_for('static', filename='images/castle-poster.jpg', v=asset_v) }}"
-          alt=""
-          class="hero-castle-img"
-          width="1200"
-          height="800"
-          loading="lazy"
-          decoding="async">
-      </div>
-      <div class="hero-content">
-        <div class="hero-brand">
-          <img
-            src="{{ url_for('static', filename='images/brand/castle-emblem.png', v=asset_v) }}"
-            alt=""
-            class="hero-logo"
-            width="48"
-            height="48">
-          <p class="hero-eyebrow">{{ t('brand.name') }}</p>
-        </div>
-        <h1 class="hero-title">{{ t('home.welcome') }}</h1>
-        {% if lang == 'ar' %}
-        <p class="hero-lead hero-lead-ar" lang="ar" dir="rtl">{{ t('home.hero_sub_ar') }}</p>
-        {% else %}
-        <p class="hero-lead">{{ t('home.welcome_sub') }}</p>
-        {% endif %}
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#towers">{{ t('home.explore_castle') }}</a>
-        </div>
-      </div>
-    </div>
-  </section>
+  {{ castle_hero() }}
+  {{ featured_tower_banner() }}
+  {{ tower_grid(towers) }}
 
-  <!-- Four Tower Cards -->
-  <section class="towers" id="towers" aria-label="{{ t('tower.four_towers') }}">
-    <div class="container">
-      <div class="towers-header">
-        <span class="eyebrow">{{ t('tower.choose') }}</span>
-        <h2 class="towers-title">{{ t('tower.title') }}</h2>
-        <p class="towers-intro">{{ t('tower.entrance_intro') }}</p>
-      </div>
-
-      <div class="tower-grid">
-        {% set towers = [
-          {"num": 1, "name_key": "tower.01.name", "desc_key": "tower.01.desc", "card_desc_key": "tower.01.card_desc", "status_key": "tower.active", "category_key": "tower.category_paid", "cta_key": "tower.cta_01", "active": true, "endpoint": "main.tower", "params": {"num": 1}, "kind": "primary"},
-          {"num": 2, "name_key": "tower.02.name", "desc_key": "tower.02.desc", "card_desc_key": "tower.02.card_desc", "status_key": "tower.available", "category_key": "tower.category_free", "cta_key": "tower.cta_02", "active": true, "endpoint": "main.tower", "params": {"num": 2}, "kind": "glass"},
-          {"num": 3, "name_key": "tower.03.name", "desc_key": "tower.03.desc", "card_desc_key": "tower.03.card_desc", "status_key": "tower.coming_soon", "category_key": "tower.category_community", "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "minimal"},
-          {"num": 4, "name_key": "tower.04.name", "desc_key": "tower.04.desc", "card_desc_key": "tower.04.card_desc", "status_key": "tower.coming_soon", "category_key": "tower.category_growth", "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "blush"},
-        ] %}
-        {% for tw in towers %}
-        {% set label_key = 'tower.label_' ~ ('0' if tw.num < 10 else '') ~ tw.num %}
-        {% if tw.active %}
-        <a class="tower-card tower-card--{{ tw.kind }}"
-           href="{{ url_for(tw.endpoint, **tw.params) }}"
-           aria-label="{{ t(tw.name_key) }} — {{ t(tw.card_desc_key) }} — {{ t(tw.status_key) }}">
-        {% else %}
-        <div class="tower-card tower-card--{{ tw.kind }} tower-card--coming-soon"
-             aria-disabled="true"
-             aria-label="{{ t(tw.name_key) }} — {{ t(tw.card_desc_key) }} — {{ t(tw.status_key) }}">
-        {% endif %}
-          <div class="tower-card-head">
-            <span class="tower-badge">{{ t(label_key) }}</span>
-            <p class="tower-category">{{ t(tw.category_key) }}</p>
-          </div>
-          <div class="tower-visual">
-            {% if tw.num == 1 %}
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 18 v8 M32 38 v8 M18 32 h8 M38 32 h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-            {% elif tw.num == 2 %}
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="14" y="14" width="36" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 32 h36 M32 14 v36" stroke="currentColor" stroke-width="2" opacity="0.5"/></svg>
-            {% elif tw.num == 3 %}
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="22" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="42" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M28 26 Q32 22 36 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-            {% else %}
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M32 12 Q22 12 18 22 Q14 32 20 44 Q26 52 32 52" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="44" r="4" fill="currentColor"/><circle cx="26" cy="36" r="2" fill="currentColor"/><circle cx="38" cy="36" r="2" fill="currentColor"/></svg>
-            {% endif %}
-          </div>
-          <div class="tower-card-body">
-            <h3 class="tower-name">{{ t(tw.name_key) }}</h3>
-            <p class="tower-desc">{{ t(tw.card_desc_key) }}</p>
-          </div>
-          <div class="tower-card-foot">
-            <span class="tower-status">{{ t(tw.status_key) }}</span>
-            {% if tw.cta_key %}<a class="tower-cta" href="{{ url_for(tw.endpoint, **tw.params) }}">{{ t(tw.cta_key) }} →</a>{% endif %}
-          </div>
-        {% if tw.active %}</a>{% else %}</div>{% endif %}
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-
-  <!-- Brand Statement -->
+  {# Brand Statement #}
   <section class="brand-statement" aria-label="{{ t('home.tagline') }}">
     <div class="container">
       <div class="brand-content">
