@@ -1,0 +1,39 @@
+/* The weekly contest banner (Towers 1 and 2) and the admin contest page. Loaded by the partials that use it. */
+.ct-banner { position: relative; margin: 18px 0 22px; padding: 22px 24px; border-radius: var(--radius);
+  background: linear-gradient(135deg, #fff7ec 0%, #fde8e2 100%); border: 1.5px solid var(--gold);
+  box-shadow: var(--shadow); overflow: hidden; }
+.ct-banner::after { content: "🏆"; position: absolute; inset-inline-end: 16px; top: 10px; font-size: 54px; opacity: .14; }
+.ct-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.ct-head h2 { margin: 0; font-size: 1.35rem; color: var(--burgundy); }
+.ct-pct { display: inline-block; padding: 2px 12px; border-radius: 999px; background: var(--burgundy); color: #fff;
+  font-weight: 700; }
+.ct-lead { margin: 8px 0 10px; font-weight: 600; }
+.ct-rules { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.ct-rules li { display: flex; gap: 8px; align-items: flex-start; }
+.ct-rules li::before { content: "☑"; color: var(--gold-text); font-weight: 700; }
+.ct-formula { margin: 8px 0 4px; font-weight: 700; color: var(--ruby); }
+.ct-note { margin: 4px 0 0; color: var(--muted); font-size: .93em; }
+.ct-mine { margin-top: 14px; padding: 12px 14px; background: #fff; border-radius: 14px; border: 1px solid var(--line); }
+.ct-mine h3 { margin: 0 0 6px; font-size: 1rem; }
+.ct-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ct-steps li { padding: 4px 10px; border-radius: 999px; background: var(--peach); font-size: .92em; }
+.ct-steps li.ok { background: #e3f3e6; color: #1f5f2c; }
+.ct-gift { margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: var(--burgundy); color: #fff; }
+.ct-gift code { background: rgba(255,255,255,.18); color: #fff; padding: 1px 8px; border-radius: 6px; font-size: 1.02em; }
+.ct-last { margin: 10px 0 0; }
+.ct-women { display: inline-block; margin-inline-start: 6px; font-size: .85em; color: var(--gold-text); }
+/* admin */
+.ct-table { width: 100%; border-collapse: collapse; }
+.ct-table th, .ct-table td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.ct-table tr.ct-ok { background: #f4fbf5; }
+.ct-yes { color: #1f6f33; font-weight: 700; }
+.ct-no { color: var(--ruby); }
+.ct-week-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 16px; }
+.ct-answers summary { cursor: pointer; color: var(--burgundy); }
+.ct-answers p { margin: 4px 0; white-space: pre-wrap; font-size: .92em; }
+@media (max-width: 640px) {
+  .ct-banner { padding: 18px 16px; }
+  .ct-table thead { display: none; }
+  .ct-table tr { display: block; border-bottom: 1px solid var(--line); padding: 6px 0; }
+  .ct-table td { display: block; border: 0; padding: 3px 4px; }
+}

@@ -40,7 +40,8 @@ def test_review_flow_and_moderation(app, client, data):
     home = app.test_client().get("/").get_data(as_text=True)
     assert "I finally speak without fear" in home
     full = User.query.filter_by(email="member@t.dev").first().full_name
-    assert f'<strong style="color:var(--ink)">{full.split(" ")[0]}</strong>' in home   # first name only
+    assert f'<strong>{full.split(" ")[0]}</strong>' in home   # first name only
+    assert 'class="cv-marquee' in home   # shown in the moving "What members say" ribbon
 
 
 def test_private_review_not_shown_and_staff_cannot_review(app, client, data):

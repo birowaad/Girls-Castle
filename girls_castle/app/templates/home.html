@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon with context %}
+{% from "partials/icons.html" import icon, avatar with context %}
 {#
   Homepage built on the Girls' Castle Vision Blueprint:
   four towers, one castle; the moat is the shared challenge & reward pathway.
@@ -28,7 +28,6 @@
       <a class="btn cv-btn-gold" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
       {% endif %}
       <a class="btn cv-btn-ghost" href="#towers">{{ t('cv.cta_towers') }}</a>
-      <a class="cv-live" href="{{ url_for('community.index') }}"><span class="cv-live-dot" aria-hidden="true"></span>{{ t('cv.live') }}</a>
     </div>
   </div>
 
@@ -51,6 +50,21 @@
   </div>
 </section>
 
+<section class="cn" aria-label="{{ t('cn.title') }}" data-castle-now="{{ url_for('main.castle_now_strip') }}">
+  <div class="container">{% include "partials/castle_now.html" %}</div>
+</section>
+<script>
+/* refresh the strip every minute while the page is visible; one small request, nothing when hidden or offline */
+(function () {
+  var box = document.querySelector("[data-castle-now]"); if (!box || !window.fetch) return;
+  setInterval(function () {
+    if (document.hidden || navigator.onLine === false) return;
+    fetch(box.dataset.castleNow, {credentials: "same-origin"}).then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (html) { if (html) box.querySelector(".container").innerHTML = html; }).catch(function () {});
+  }, 60000);
+})();
+</script>
+
 <section class="cv-towers" id="towers" aria-labelledby="cv-towers-title">
   <div class="container">
     <div class="cv-head">
@@ -71,6 +85,40 @@
     </div>
   </div>
 </section>
+
+{# Members' voices: only reviews an admin approved AND whose author agreed to publish (PlatformReview.public).
+   A CSS-only moving ribbon (no JavaScript); it pauses on hover/focus and stands still for "reduce motion". #}
+{% if voices or rating %}
+<section class="cv-voices" id="voices" aria-labelledby="cv-voices-title">
+  <div class="container">
+    <div class="cv-head">
+      <p class="cv-eyebrow">{{ t('cv.voices_eyebrow') }}</p>
+      <h2 id="cv-voices-title">{{ t('review.home_title') }}</h2>
+      {% if rating %}<p class="cv-rating"><span class="cv-stars" aria-hidden="true">★★★★★</span> <strong>{{ rating.avg }} / 5</strong> <span>· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
+    </div>
+  </div>
+  {% if voices %}
+  <div class="cv-marquee{% if voices|length < 3 %} cv-marquee-still{% endif %}" dir="ltr">
+    <ul class="cv-track" style="--n: {{ voices|length }}">
+      {% for pass in ([0, 1] if voices|length >= 3 else [0]) %}
+      {% for r in voices %}
+      <li class="cv-voice"{% if pass %} aria-hidden="true"{% endif %}>
+        <figure>
+          <p class="cv-voice-stars" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span>{{ '★' * (5 - r.rating) }}</span></p>
+          <blockquote dir="auto">{{ r.comment|truncate(180, True, '…') }}</blockquote>
+          <figcaption dir="{{ text_dir }}">
+            <span class="cv-voice-av">{{ avatar(r.display_name(), 44, r.user) }}</span>
+            <span><strong>{{ r.display_name() }}</strong>{% if r.user and r.user.profile and r.user.profile.english_level %}<small>{{ t('level.' ~ r.user.profile.english_level) }}</small>{% endif %}</span>
+          </figcaption>
+        </figure>
+      </li>
+      {% endfor %}
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
 
 <section class="cv-moat" aria-labelledby="cv-moat-title">
   <div class="container cv-moat-in">
@@ -105,26 +153,7 @@
   </div>
 </section>
 
-{% if voices or rating %}
-<section class="section section-alt" id="voices">
-  <div class="container">
-    <div class="row" style="align-items:flex-end">
-      <div><p class="eyebrow">{{ t('home.testimonials') }}</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
-      {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
-    </div>
-    <div class="grid" style="margin-top:16px">
-      {% for r in voices %}
-      <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
-        <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
-        <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
-        <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
-          <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
-      </figure>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
+
 
 <section class="cv-start" aria-labelledby="cv-start-title">
   <div class="container">
