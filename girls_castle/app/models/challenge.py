@@ -52,7 +52,6 @@ class Challenge(TimestampMixin, BilingualMixin, db.Model):
     # the castle's collaborators). Switched per challenge in the admin form, no code change needed.
     program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_challenges_program", ondelete="SET NULL"),
                            index=True)
-    announced_at = db.Column(db.DateTime)   # when members were told it started (in-platform + team Telegram group)
     created_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenges_creator", ondelete="SET NULL"))
     trainer = db.relationship("User", foreign_keys=[trainer_id])
     room = db.relationship("PracticeRoom")

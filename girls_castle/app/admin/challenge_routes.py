@@ -98,14 +98,6 @@ def _save(c):
     return True
 
 
-def _announce(c):
-    """Tell the members as soon as a published challenge has started (otherwise the reminders loop does it on
-    its first day)."""
-    if c.is_published and c.announced_at is None:
-        from ..learning.announce import announce_challenges
-        announce_challenges(only=c.id)
-
-
 def _programs():
     from ..models import Program
     return Program.query.order_by(Program.sort_order, Program.id).all()
@@ -114,15 +106,13 @@ def _programs():
 def _page(edit=None):
     rows = Challenge.query.order_by(Challenge.ends_on.desc(), Challenge.id.desc()).all()
     today = date.today()
-    # the weekly plan: 2-3 pronunciation / shadowing challenges and 1 grammar challenge (specialist trainer) a week
-    week = [c for c in rows if c.period == "weekly" and c.starts_on <= today + timedelta(days=6) and c.ends_on >= today]
-    plan = {"speak": sum(1 for c in week if c.skill in ("pronunciation", "shadowing")),
-            "grammar": sum(1 for c in week if c.skill == "grammar")}
+    from .challenge_week import week_plan, VOICE_TARGET
     return render_template("admin/challenges.html", edit=edit, today=today, trainers=_trainers(),
+                           weeks=[] if edit else week_plan(today), voice_target=VOICE_TARGET,
                            running=[c for c in rows if c.state(today) != "ended"],
                            ended=[c for c in rows if c.state(today) == "ended"][:30],
                            skills=CHALLENGE_SKILLS, periods=CHALLENGE_PERIODS, levels=LEVELS,
-                           default_minutes=DEFAULT_MINUTES, programs=_programs(), plan=plan)
+                           default_minutes=DEFAULT_MINUTES, programs=_programs())
 
 
 @bp.route("/challenges", methods=["GET", "POST"])
@@ -135,7 +125,6 @@ def challenges():
             return _page()
         db.session.add(c)
         db.session.commit()
-        _announce(c)
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.challenges"))
     return _page()
@@ -149,7 +138,6 @@ def challenge_edit(challenge_id):
         _confirm()
         if _save(c):
             db.session.commit()
-            _announce(c)
             flash(t("flash.saved"), "success")
             return redirect(url_for("admin.challenge_edit", challenge_id=c.id))
         db.session.rollback()

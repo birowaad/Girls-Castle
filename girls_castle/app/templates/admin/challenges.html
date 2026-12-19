@@ -11,11 +11,80 @@
   <p class="muted" style="max-width:760px">{{ 'تحديات أسبوعية وشهرية تظهر أعلى صفحة مركز التعلّم. الفيديو رابط يوتيوب فقط من قناة المنصة (يُعرض مضمّنًا، ولا يُخزَّن شيء على الخادم). المسودّة لا تراها العضوات حتى تختاري «منشور».' if ar else "Weekly and monthly challenges shown at the top of the learning center. The video is a YouTube link only, from the platform's channel (embedded; nothing is stored on our server). Members don't see a draft until you tick Published." }}</p>
   <div class="split">
     <div class="main" style="display:flex;flex-direction:column;gap:16px">
-      <section class="panel card-gold"><h2 style="margin-top:0">{{ t('ch.plan_title') }}</h2>
-        <p style="margin:0">{{ t('ch.plan_speak', n=plan.speak) }} {% if plan.speak < 2 %}<span class="chip" style="background:#fdecea;color:#8a1010">{{ t('ch.plan_need', n=2 - plan.speak) }}</span>{% else %}<span class="chip chip-gold">✓</span>{% endif %}</p>
-        <p style="margin:4px 0 0">{{ t('ch.plan_grammar', n=plan.grammar) }} {% if plan.grammar < 1 %}<span class="chip" style="background:#fdecea;color:#8a1010">{{ t('ch.plan_need', n=1) }}</span>{% else %}<span class="chip chip-gold">✓</span>{% endif %}</p>
-        <p class="muted" style="margin:6px 0 0;font-size:.88rem">{{ t('ch.plan_note') }}</p>
+      {% if weeks %}
+      <section class="panel chw" id="week-plan"><h2>{{ 'الخطة الأسبوعية' if ar else 'Weekly plan' }}</h2>
+        <p class="muted" style="margin-top:0">{{ ('كل أسبوع (من الأحد إلى السبت): ' ~ voice_target[0] ~ ' أو ' ~ voice_target[1] ~ ' تحديات نطق وشادوينق، وتحدٍّ واحد للقواعد مع المدرّبة المتخصصة. جهّزي الأسبوع بضغطة من بنك موضوعات جاهز، راجعي المسودّات وأضيفي روابط الفيديو، ثم «انشري وأعلني».') if ar else ('Every week (Sunday to Saturday): ' ~ voice_target[0] ~ ' or ' ~ voice_target[1] ~ ' pronunciation / shadowing challenges and one grammar challenge with the specialist trainer. Prepare a week in one click from a ready topic bank, check the drafts and add video links, then "Publish & announce".') }}</p>
+        <div class="chw-grid">
+        {% for w in weeks %}
+          <article class="chw-week{% if w.ready %} is-ready{% endif %}" id="week-{{ w.start.isoformat() }}">
+            <header><strong>{{ w.start.strftime('%d/%m') }} – {{ w.end.strftime('%d/%m') }}</strong>
+              {% if loop.first %}<span class="chip">{{ 'هذا الأسبوع' if ar else 'This week' }}</span>{% endif %}
+              {% if w.announced %}<span class="chip chw-ok">{{ 'أُعلن' if ar else 'Announced' }}</span>{% elif w.drafts %}<span class="chip">{{ ('مسودّات: ' ~ w.drafts) if ar else (w.drafts ~ ' drafts') }}</span>{% endif %}</header>
+            <p class="chw-count">
+              <span class="{{ 'chw-ok' if w.voice|length >= voice_target[0] else 'chw-miss' }}">🗣️ {{ 'نطق وشادوينق' if ar else 'Pronunciation & shadowing' }}: {{ w.voice|length }}/{{ voice_target[0] }}–{{ voice_target[1] }}</span>
+              <span class="{{ 'chw-ok' if w.grammar else 'chw-miss' }}">📘 {{ 'قواعد' if ar else 'Grammar' }}: {{ w.grammar|length }}/1</span></p>
+            {% if w.rows %}<ul class="chw-list">{% for x in w.rows %}
+              <li><a href="{{ url_for('admin.challenge_edit', challenge_id=x.id) }}" dir="auto">{{ tr(x, 'title') }}</a>
+                <small class="muted">· {{ t('ch.skill.' ~ x.skill) }}{% if x.trainer %} · {{ x.trainer.full_name }}{% endif %}{% if not x.is_published %} · {{ 'مسودّة' if ar else 'draft' }}{% endif %}{% if not x.video_url %} · <span class="chw-miss">{{ 'بلا فيديو' if ar else 'no video' }}</span>{% endif %}</small></li>
+            {% endfor %}</ul>{% endif %}
+            {% if not w.ready %}
+            <details class="chw-act"{% if loop.first and not w.rows %} open{% endif %}><summary>{{ 'جهّزي هذا الأسبوع' if ar else 'Prepare this week' }}</summary>
+              <form method="post" action="{{ url_for('admin.challenge_week_prepare') }}" class="form" style="max-width:none">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="week" value="{{ w.start.isoformat() }}">
+                <div class="field"><label>{{ 'عدد تحديات النطق والشادوينق' if ar else 'Pronunciation / shadowing challenges' }}</label>
+                  <select name="voice_count">{% for n in voice_target %}<option value="{{ n }}">{{ n }}</option>{% endfor %}</select></div>
+                <div class="field"><label>{{ 'مدرّبة النطق والشادوينق' if ar else 'Pronunciation / shadowing trainer' }}</label>
+                  <select name="voice_trainer_id"><option value="">—</option>{% for u in trainers %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}</select></div>
+                <div class="field"><label>{{ 'مدرّبة القواعد المتخصصة' if ar else 'Specialist grammar trainer' }}</label>
+                  <select name="grammar_trainer_id"><option value="">—</option>{% for u in trainers %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}</select></div>
+                <button class="btn btn-primary btn-sm" type="submit">{{ 'أضيفي الناقص كمسودّات' if ar else 'Add what is missing as drafts' }}</button>
+              </form></details>
+            {% endif %}
+            {% if w.rows %}
+            <details class="chw-act"><summary>{{ 'انشري وأعلني' if ar else 'Publish & announce' }}</summary>
+              <form method="post" action="{{ url_for('admin.challenge_week_announce') }}" class="form chw-announce" style="max-width:none">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="week" value="{{ w.start.isoformat() }}"><input type="hidden" name="tzo" value="">
+                {% if w.grammar %}
+                <div class="grid" style="grid-template-columns:2fr 1fr;gap:8px">
+                  <div class="field"><label>{{ 'موعد درس القواعد المباشر (اختياري، بتوقيتكِ)' if ar else 'Live grammar lesson (optional, your time)' }}</label>
+                    <input type="datetime-local" name="lesson_at" min="{{ w.start.isoformat() }}T00:00" max="{{ w.end.isoformat() }}T23:59"></div>
+                  <div class="field"><label>{{ 'المدة' if ar else 'Minutes' }}</label><select name="duration">{% for m in (30, 45, 60) %}<option value="{{ m }}" {% if m == 45 %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+                </div>{% endif %}
+                <small class="muted">{{ 'تُنشر كل تحديات الأسبوع، ويُضاف درس القواعد إلى صفحة الفعاليات إن حدّدتِ موعدًا، ويظهر إعلان في صفحة المجتمع مع إشعار لكل العضوات. لا يُرسل شيء إلى تيليجرام أو واتساب.' if ar else 'Publishes all the week\'s challenges, adds the grammar lesson to the events page if you set a time, and shows an announcement on the community page with a notification to every member. Nothing is sent to Telegram or WhatsApp.' }}</small>
+                <button class="btn btn-primary btn-sm" type="submit">{{ 'انشري الأسبوع وأعلني عنه' if ar else 'Publish the week & announce' }}</button>
+              </form></details>
+            <details class="chw-act"><summary>{{ 'نص الإعلان لتيليجرام وواتساب' if ar else 'Announcement text for Telegram / WhatsApp' }}</summary>
+              <textarea class="chw-text" dir="rtl" rows="12" readonly>{{ w.text }}</textarea>
+              <button class="btn btn-ghost btn-sm chw-copy" type="button" data-done="{{ 'نُسخ ✓' if ar else 'Copied ✓' }}">{{ 'انسخي النص' if ar else 'Copy text' }}</button>
+            </details>
+            {% endif %}
+          </article>
+        {% endfor %}
+        </div>
       </section>
+      <style>
+        .chw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+        .chw-week{border:1px solid rgba(110,30,60,.18);border-radius:14px;padding:12px;background:rgba(255,255,255,.7)}
+        .chw-week.is-ready{border-color:#2e7d4f}
+        .chw-week header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+        .chw-count{display:flex;flex-direction:column;gap:2px;margin:4px 0;font-size:.92rem}
+        .chw-ok{color:#1d6b3a}.chw-miss{color:#8a1010}
+        .chip.chw-ok{background:#e3f4e9}
+        .chw-list{margin:6px 0;padding-inline-start:18px;font-size:.92rem}
+        .chw-act{margin-top:8px}.chw-act summary{cursor:pointer;font-weight:600}
+        .chw-text{width:100%;font-size:.9rem;margin:6px 0;font-family:inherit;line-height:1.6}
+      </style>
+      <script>
+        document.querySelectorAll(".chw-announce input[name=tzo]").forEach(function (i) { i.value = String(-new Date().getTimezoneOffset()); });
+        document.querySelectorAll(".chw-copy").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var ta = b.previousElementSibling;
+            (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { b.textContent = b.dataset.done; })
+              .catch(function () { ta.select(); });
+          });
+        });
+      </script>
+      {% endif %}
       <section class="panel"><h2>{{ 'الحالية والقادمة' if ar else 'Running and upcoming' }}</h2>
         <ul class="list">{% for x in running %}
           <li class="row"><span>
