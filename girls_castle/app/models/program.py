@@ -47,14 +47,14 @@ class Program(TimestampMixin, BilingualMixin, db.Model):
     # the trainer who signs certificates earned by finishing the course online
     lead_instructor_id = db.Column(db.Integer, db.ForeignKey("instructors.id", name="fk_programs_lead_instructor"))
     lead_instructor = db.relationship("Instructor", foreign_keys=[lead_instructor_id])
-    # where members ask the trainer about content / payment (Telegram, WhatsApp...); empty = TRAINER_CONTACT_URL
+    # where members ask the trainer about content / payment (Telegram, WhatsApp...); empty = the site's teacher contact (app/contact.py)
     contact_url = db.Column(db.String(500))
 
     batches = db.relationship("Batch", back_populates="program", cascade="all, delete-orphan", order_by="Batch.start_date")
 
     def contact_link(self):
-        from flask import current_app
-        url = (self.contact_url or current_app.config.get("TRAINER_CONTACT_URL") or "").strip()
+        from ..contact import trainer_contact_url
+        url = (self.contact_url or trainer_contact_url() or "").strip()
         if url and not url.startswith(("http://", "https://")):
             url = "https://" + url.lstrip("/")
         return url or None

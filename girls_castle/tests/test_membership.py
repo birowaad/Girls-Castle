@@ -92,7 +92,7 @@ def test_trainer_manages_short_reads(app, client, data):
 
 def test_membership_page_public(app, client, data):
     html = client.get("/membership").get_data(as_text=True)
-    assert "$10" in html and "$15" in html and "t.me/+dRCjMq1wELA4YmNk" in html
+    assert "$10" in html and "$15" in html and "t.me/Ibtihaaalll" in html
     assert client.get("/start").status_code == 200
 
 
