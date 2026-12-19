@@ -33,6 +33,8 @@ def tower_profile(user, num):
         card["seats"] = _seats(user)
     elif num == 2:
         card["challenges"] = _challenges(user, week_start(), month_start())
+        from .tower2 import achievement
+        card["t2"] = achievement(user)      # her achievement level as a self-learner (share of open challenges done)
     elif num == 3:
         card["community"] = {"events": stats["events"], "sessions": stats["sessions"], "talk": stats["talk"]}
     elif num == 4:

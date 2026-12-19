@@ -20,6 +20,16 @@
 
   {% include "learning/_challenges.html" %}
 
+  {# Tower 2 honour board: the most disciplined members this month (app/tower2.py) #}
+  {% if t2 %}
+  <section class="panel card-gold t2-honor" id="t2-honor" style="margin:18px 0">
+    <div class="row"><h2 style="margin:0">{{ icon('crown') }} {{ t('t2h.title') }}</h2><a class="btn btn-outline btn-sm" href="{{ url_for('learning.honor') }}">{{ t('t2h.see_board') }}</a></div>
+    {% if t2.top %}<ol class="honor-stars" style="margin:10px 0 0">{% for r in t2.top %}<li><span aria-hidden="true">{{ ['🥇','🥈','🥉'][r.place - 1] if r.place <= 3 else '⭐' }}</span><span class="sr-only">{{ t('honor.place', n=r.place) }}</span> <strong dir="auto">{{ r.name }}</strong> · <small class="muted">{{ t('t2h.row', weeks=r.weeks, done=r.done, rate=r.rate) }}</small></li>{% endfor %}</ol>
+    {% else %}<p class="muted" style="margin:10px 0 0">{{ t('t2h.board_empty') }}</p>{% endif %}
+    {% if t2.me and t2.me.in_top %}<p style="margin:8px 0 0"><strong>{{ t('honor.you_place', n=t2.me.place) }}</strong></p>{% endif %}
+  </section>
+  {% endif %}
+
   {# ================= Resources by level =================
      Miss.Ibtihal's course links: paste each link between the quotes. While empty, the button opens the Telegram channel. #}
   {% set ibtihal_phonetics_url = "" %}

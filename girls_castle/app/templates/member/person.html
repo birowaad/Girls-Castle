@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import avatar, icon with context %}
 {% from "partials/badges.html" import badge with context %}
-{% from "partials/macros.html" import member_title, meter with context %}
+{% from "partials/macros.html" import member_title, meter, progress with context %}
 {% block title %}{{ u.full_name }}{% endblock %}
 {% block content %}
 <style>
@@ -133,6 +133,23 @@
       {% if d.time %}{% include "member/_journey.html" %}{% endif %}
 
       {# ---------------- achievements ---------------- #}
+      {% if ach.t2 or ach.courses %}
+      <section class="pf-card" id="achievement-level">
+        <h2>{{ t('t2h.profile_title') }}</h2>
+        {% if ach.t2 %}
+        <h3 class="journey-sub">{{ t('t2h.tower2') }}</h3>
+        {% for period in ['week', 'month'] %}{% set a = ach.t2[period] %}
+        <p style="margin:8px 0 2px">{{ t('t2h.period.' ~ period) }}: <strong>{{ a.pct }}%</strong>{% if a.label %} <span class="chip chip-gold">{{ t('ctask.level.' ~ a.label) }}</span>{% endif %} <small class="muted">{{ t('t2h.done_of', done=a.done, total=a.open) if a.open else t('t2h.no_open') }}</small></p>
+        {{ progress(a.pct, t('t2h.period.' ~ period)) }}
+        {% endfor %}
+        {% endif %}
+        {% for c in ach.courses %}
+        <h3 class="journey-sub">{{ tr(c.program, 'name') }}</h3>
+        <p style="margin:8px 0 2px"><strong>{{ c.a.pct }}%</strong> <span class="chip chip-gold">{{ t('ctask.level.' ~ c.a.level) }}</span> <small class="muted">{{ t('course.done_of', done=c.a.done, total=c.a.total) }}{% if c.a.avg_score is not none %} · {{ t('ctask.avg_score', score=c.a.avg_score, n=c.a.checked) }}{% endif %}</small></p>
+        {{ progress(c.a.pct, tr(c.program, 'name')) }}
+        {% endfor %}
+      </section>
+      {% endif %}
       <section class="pf-card">
         <div class="pf-head"><h2>{{ t('profile.achievements') }} <small class="muted" style="font-size:.85rem;font-weight:400">{{ d.earned_n }}/{{ d.badges|length }}</small></h2>
           <a href="{{ url_for('member.achievements', user_id=u.id) }}" style="font-weight:700">{{ t('profile.see_more') }}</a></div>
