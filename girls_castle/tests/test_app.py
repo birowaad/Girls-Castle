@@ -198,7 +198,7 @@ def test_homepage_four_towers(app, client):
     assert "Way to Speak" in html or "طريق التكلّم" in html
     assert "Community" in html or "المجتمع" in html
     assert "Challenges" in html or "التنمية" in html
-    assert "Coming soon" in html or "قريبًا" in html
+    assert "coming soon" in html.lower() or "قريبًا" in html  # the moat's rewards are not live yet
 
 
 def test_tower_pages(app, client):

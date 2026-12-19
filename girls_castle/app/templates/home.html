@@ -6,17 +6,13 @@
   Slow-network budget: one hero picture (41 KB WebP on phones, 90 KB on desktop), no JavaScript.
 #}
 {% set towers = [
-  {"n": 1, "icon": "mic",    "url": url_for('main.tower', num=1), "state": "open",
-   "links": [(url_for('programs.index'), 'cv.t1.l1'), (url_for('main.tower', num=1), 'cv.t1.l2')]},
-  {"n": 2, "icon": "book",   "url": url_for('learning.index'), "state": "open",
-   "links": [(url_for('learning.index'), 'cv.t2.l1'), (url_for('placement.test'), 'cv.t2.l2')]},
-  {"n": 3, "icon": "people", "url": url_for('community.index'), "state": "open",
-   "links": [(url_for('bookclub.index'), 'cv.t3.l1'), (url_for('community.index'), 'cv.t3.l2'), (url_for('practice.index'), 'cv.t3.l3')]},
-  {"n": 4, "icon": "sprout", "url": url_for('member.honor'), "state": "partial",
-   "links": [(url_for('member.honor'), 'cv.t4.l2'), (none, 'cv.t4.l1')]},
+  {"n": 1, "url": url_for('main.tower', num=1)},
+  {"n": 2, "url": url_for('learning.index')},
+  {"n": 3, "url": url_for('community.index')},
+  {"n": 4, "url": url_for('learning.index') ~ '#challenges'},
 ] %}
-{# Where each tower's icon sits in the illustration (percent of width / height). #}
-{% set spots = {1: (18.1, 55), 2: (31.9, 51), 3: (65.5, 51), 4: (78.5, 55)} %}
+{# Where each tower's round window sits in the illustration (percent of width / height): the name plaque covers it. #}
+{% set spots = {1: (18.1, 55.3), 2: (31.9, 51.2), 3: (65.5, 51.2), 4: (78.5, 55.3)} %}
 {% block content %}
 
 <section class="cv-hero" aria-labelledby="cv-title">
@@ -36,7 +32,7 @@
     </div>
   </div>
 
-  <div class="cv-castle" dir="ltr">
+  <div class="cv-castle" dir="ltr"><div class="cv-stage">
     <picture>
       <source type="image/webp" media="(max-width: 800px)" srcset="{{ url_for('static', filename='images/vision/castle-vision-768.webp', v=asset_v) }}">
       <source type="image/webp" srcset="{{ url_for('static', filename='images/vision/castle-vision-1280.webp', v=asset_v) }}">
@@ -46,11 +42,12 @@
     </picture>
     <img class="cv-emblem" src="{{ url_for('static', filename='images/brand/castle-emblem.webp', v=asset_v) }}" alt="" width="96" height="96" decoding="async">
     {% for tw in towers %}{% set sp = spots[tw.n] %}
-    <a class="cv-spot" href="{{ tw.url }}" style="left:{{ sp[0] }}%;top:{{ sp[1] }}%">
-      <span class="cv-spot-num" aria-hidden="true">0{{ tw.n }}</span>
-      <span class="cv-spot-label" dir="auto">{{ t('tower.0' ~ tw.n ~ '.name') }}</span>
+    <a class="cv-plaque" href="{{ tw.url }}" style="left:{{ sp[0] }}%;top:{{ sp[1] }}%" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+      <span class="cv-plaque-num" aria-hidden="true">0{{ tw.n }}</span>
+      <span class="cv-plaque-name">{{ t('cv.name' ~ tw.n) }}</span>
     </a>
     {% endfor %}
+    </div>
     <p class="cv-hint">{{ t('cv.hint') }}</p>
   </div>
 </section>
@@ -64,19 +61,13 @@
     </div>
     <div class="cv-tower-grid">
       {% for tw in towers %}
-      <article class="cv-tower{% if tw.n == 1 %} cv-tower-core{% endif %}">
-        <div class="cv-tower-top">
-          <span class="cv-tower-ico">{{ icon(tw.icon) }}</span>
-          <span class="cv-tower-state cv-state-{{ tw.state }}">{{ t('cv.t' ~ tw.n ~ '.state') }}</span>
-        </div>
-        <h3><span class="cv-num">0{{ tw.n }}</span> {{ t('tower.0' ~ tw.n ~ '.name') }}</h3>
-        <p class="cv-tag">{{ t('cv.t' ~ tw.n ~ '.tag') }}</p>
-        <p class="cv-desc">{{ t('cv.t' ~ tw.n ~ '.desc') }}</p>
-        <ul class="cv-inside" aria-label="{{ t('cv.inside') }}">
-          {% for href, key in tw.links %}<li>{% if href %}<a href="{{ href }}">{{ t(key) }}</a>{% else %}<span class="cv-later">{{ t(key) }} · {{ t('tower.coming_soon') }}</span>{% endif %}</li>{% endfor %}
-        </ul>
-        <a class="cv-enter" href="{{ tw.url }}">{{ t('tower.enter') }} <span aria-hidden="true">{{ "←" if lang == "ar" else "→" }}</span></a>
-      </article>
+      <a class="cv-tower" href="{{ tw.url }}">
+        <span class="cv-tower-crown" aria-hidden="true"><svg viewBox="0 0 48 28" width="44" height="26"><path d="M4 24 7 7l9 8 8-12 8 12 9-8 3 17z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="7" cy="6" r="2" fill="currentColor"/><circle cx="24" cy="3" r="2" fill="currentColor"/><circle cx="41" cy="6" r="2" fill="currentColor"/></svg></span>
+        <span class="cv-tower-label">{{ t('tower.label_0' ~ tw.n) }}</span>
+        <span class="cv-tower-name">{{ t('cv.name' ~ tw.n) }}</span>
+        <span class="cv-tower-rule" aria-hidden="true"></span>
+        <span class="cv-tower-go">{{ t('tower.enter') }} <span aria-hidden="true">{{ "←" if lang == "ar" else "→" }}</span></span>
+      </a>
       {% endfor %}
     </div>
   </div>
