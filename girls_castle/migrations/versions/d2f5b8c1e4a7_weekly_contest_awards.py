@@ -1,7 +1,7 @@
 """weekly contest: 20% discount awards for Tower 1 and Tower 2 winners
 
 Revision ID: d2f5b8c1e4a7
-Revises: b7d1f4a9c2e5
+Revises: c8e3a5d7f1b9
 Create Date: 2026-12-19 19:00:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'd2f5b8c1e4a7'
-down_revision = 'b7d1f4a9c2e5'
+down_revision = 'c8e3a5d7f1b9'
 branch_labels = None
 depends_on = None
 
