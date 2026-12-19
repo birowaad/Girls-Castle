@@ -7,9 +7,24 @@ from .extensions import db, login_manager, migrate, csrf, limiter
 from . import i18n
 
 
+def _stamp_asset_version(app):
+    """Add a short fingerprint of the CSS and JS files to ASSET_VERSION, so every deploy that changes
+    them gives new ?v= links and a new service-worker cache. Phones then never keep an old stylesheet."""
+    import hashlib
+    import os
+    h = hashlib.sha1()
+    for folder in ("css", "js"):
+        path = os.path.join(app.static_folder, folder)
+        for name in sorted(os.listdir(path)) if os.path.isdir(path) else []:
+            with open(os.path.join(path, name), "rb") as fh:
+                h.update(name.encode() + fh.read())
+    app.config["ASSET_VERSION"] = f"{app.config.get('ASSET_VERSION', '')}.{h.hexdigest()[:8]}"
+
+
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
+    _stamp_asset_version(app)
     if app.config.get("PROXY_HOPS"):
         from werkzeug.middleware.proxy_fix import ProxyFix
         hops = app.config["PROXY_HOPS"]
