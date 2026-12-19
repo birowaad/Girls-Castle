@@ -9,6 +9,8 @@
   <p class="lead">{{ t('learning.intro') }}</p>
   </div>{{ page_icon('learning-center') }}</div>
 
+  {% include "learning/_challenges.html" %}
+
   {# ================= Resources by level =================
      Miss.Ibtihal's course links: paste each link between the quotes. While empty, the button opens the Telegram channel. #}
   {% set ibtihal_phonetics_url = "" %}

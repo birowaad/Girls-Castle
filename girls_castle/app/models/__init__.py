@@ -18,3 +18,4 @@ from .bookclub import Book, BookPart, BookReader, BookVote, BOOK_LEVELS, BOOK_KI
 from .honor import Celebration, CelebrationCheer  # noqa
 from .team import TeamGroup, TeamTopic  # noqa
 from .followup import AbsenceNudge  # noqa
+from .challenge import Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, ENTRY_STATUSES, youtube_id  # noqa

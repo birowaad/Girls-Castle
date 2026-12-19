@@ -1168,6 +1168,35 @@ html.a11y .bk-cover { box-shadow: 0 0 0 3px var(--gold); }
 html.a11y .done-card { box-shadow: none; border: 2px solid #1a0508; }
 html.a11y .done-art { display: none; }
 
+/* ---- learning-center challenges ---- */
+.ch-board { margin-block: 10px 34px; padding: 18px; border-radius: 20px; background: linear-gradient(180deg, #fff7f3, #fff); border: 1px solid #f1d9cf; }
+.ch-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }
+.ch-score { display: flex; flex-direction: column; align-items: center; min-width: 110px; padding: 10px 14px; border-radius: 16px; background: var(--burgundy); color: #fff; text-align: center; }
+.ch-score strong { font-size: 1.8rem; line-height: 1; }
+.ch-score span { font-size: .8rem; color: #fbe4e1; }
+.ch-period { margin: 16px 0 10px; font-size: 1.05rem; }
+.ch-grid { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+.ch-card { display: flex; flex-direction: column; gap: 8px; }
+.ch-card .btn { align-self: flex-start; margin-top: auto; }
+.ch-card.is-done { border-color: #bfe0c8; }
+.ch-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ch-title { display: flex; gap: 8px; align-items: center; margin: 2px 0 0; font-size: 1.05rem; }
+.ch-meta { margin: 0; font-size: .88rem; }
+.ch-live { color: #1d5a2e; }
+.ch-video { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #2a0c10; }
+.ch-video img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .75; }
+.ch-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ch-play { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; color: #fff; font-weight: 700; text-decoration: none; }
+.ch-play-ic { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--burgundy); font-size: 1.5rem; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.ch-play:focus-visible .ch-play-ic, .ch-play:hover .ch-play-ic { outline: 3px solid #f3d7a6; }
+.ch-note { font-size: .85rem; margin: 8px 4px 0; }
+.ch-room-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.ch-room-form .field { margin: 0; }
+.ch-feedback { padding: 10px 12px; border-radius: 12px; background: #f6e8d3; margin-bottom: 12px; }
+.ch-entry { padding: 12px 0; border-bottom: 1px solid #f1e3dd; }
+.ch-review { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.ch-review textarea { flex: 1 1 260px; min-height: 0; }
+.ch-who { display: flex; flex-wrap: wrap; gap: 6px; }
 /* ===== Castle tower cards (homepage) ===== */
 .tower-grid {
   display: grid;
@@ -1975,6 +2004,7 @@ html[dir="rtl"] .tower-level:not(:last-child)::after { transform: translateX(-50
     padding-top: 30px;
   }
 }
+.ch-review textarea { font: inherit; }
 
 /* ===== Vision homepage (four towers, one castle, the moat) ===== */
 .cv-hero { background: linear-gradient(180deg, #fbeee6 0%, #fae4d8 55%, #f8e0d3 100%); padding-top: 44px; text-align: center; overflow: hidden; }

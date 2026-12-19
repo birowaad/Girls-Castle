@@ -945,3 +945,4 @@ def team_group():
                            bot_username=current_app.config.get("TELEGRAM_BOT_USERNAME"),
                            groups=TeamGroup.query.order_by(TeamGroup.last_seen.desc()).all(), group=g,
                            topics=TOPICS, made=made)
+from . import challenge_routes  # noqa: E402,F401  (registers the learning-center challenge pages)
