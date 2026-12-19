@@ -25,10 +25,18 @@ def is_trainer(user):
     return user.is_staff or user.has_role("trainer")
 
 
+def paid_program_ids(user):
+    from ..models import PAID_ENROLLMENT
+    return [e.batch.program_id for e in user.enrollments if e.status in PAID_ENROLLMENT]
+
+
 def _visible(user):
+    """Published challenges she may open: every free one (Tower 2), plus the Tower 1 challenges of the paid
+    programmes where her payment is confirmed. Trainers and admins see all, drafts included."""
     q = Challenge.query
     if not is_trainer(user):
-        q = q.filter(Challenge.is_published.is_(True))
+        q = q.filter(Challenge.is_published.is_(True),
+                     (Challenge.program_id.is_(None)) | (Challenge.program_id.in_(paid_program_ids(user) or [0])))
     return q
 
 

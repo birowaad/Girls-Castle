@@ -54,6 +54,7 @@
   @media (max-width: 860px) { .pf { grid-template-columns: 1fr; } .pf-side { position: static; } .pf-sum { grid-template-columns: auto 1fr; } .pf-time { grid-column: 1 / -1; border: 0; padding: 0; } .pf-boxes { justify-content: center; } }
 </style>
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:1080px">
+  {% if state == 'self' %}{% set here = 0 %}{% include "partials/_tower_nav.html" %}{% endif %}
   <h1 style="margin:0 0 16px">{{ t('profile.mine') if state == 'self' else u.full_name }}</h1>
   <div class="pf">
     {# ---------------- left: identity card ---------------- #}
