@@ -25,8 +25,8 @@ def home():
 def tower(num):
     """A tower of the castle. Every member may enter every tower, and each one shows her profile card with the same
     achievement hours (app/towers.py). Tower 1 = paid speaking courses (the course itself opens after payment),
-    Tower 2 = Way to Speak, the free learning center with the weekly / monthly challenges; Towers 3 and 4 are
-    still being built and show her card under the "coming soon" banner."""
+    Tower 2 = Way to Speak, the free learning center with the weekly / monthly challenges, Tower 3 = the women's
+    community (discussions + Book Club), Tower 4 = still being built: her card under the "coming soon" banner."""
     from ..towers import tower_profile
     if num not in (1, 2, 3, 4):
         abort(404)
@@ -36,7 +36,11 @@ def tower(num):
     tp = tower_profile(current_user if signed_in else None, num)
     if num == 1:
         return render_template("tower/tower_01.html", tp=tp)
-    # Towers 2-4: an introduction page showing what waits inside (visitors see it before being asked to sign up)
+    if num == 3 and signed_in:
+        # members enter the women's community: discussions on topics that matter to women, and book discussions (Arabic or English)
+        rooms = [("discuss", url_for("community.index")), ("books", url_for("bookclub.index"))]
+        return render_template("tower/tower_03.html", tp=tp, rooms=rooms)
+    # Visitors to towers 2-4 (and members in tower 4): an introduction page showing what waits inside (visitors see it before being asked to sign up)
     learn = url_for("learning.index")
     towers = {
         2: {"icon": "book", "state": "open", "main": learn, "rooms": [
@@ -44,9 +48,9 @@ def tower(num):
             {"key": "ti.t2.r2", "href": learn + "#challenges", "free": True},
             {"key": "ti.t2.r3", "href": learn + "#challenges", "free": True},
             {"key": "ti.t2.r4", "href": url_for("placement.test"), "free": True}]},
-        3: {"icon": "people", "state": "open", "main": url_for("bookclub.index"), "rooms": [
-            {"key": "ti.t3.r1", "href": url_for("bookclub.index"), "free": True, "public": True},
-            {"key": "ti.t3.r2", "href": url_for("practice.index"), "free": True},
+        3: {"icon": "people", "state": "open", "main": url_for("community.index"), "rooms": [
+            {"key": "ti.t3.r1", "href": url_for("community.index"), "free": True},
+            {"key": "ti.t3.r2", "href": url_for("bookclub.index"), "free": True, "public": True},
             {"key": "ti.t3.r3", "href": None}]},
         4: {"icon": "sprout", "state": "soon", "main": url_for("member.honor"), "rooms": [
             {"key": "ti.t4.r1", "href": None},

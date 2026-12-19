@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
 {% block content %}
+{% set here = tower_num %}
 <section class="section under-dev-page" style="padding-bottom:0">
   <div class="container">
+    {% include "partials/_tower_nav.html" %}
     <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
       <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
         <span class="tower-badge tower-badge-{{ tower_num }}">{{ t('tower.available') if tower_num == 2 else t('tower.coming_soon') }}</span>

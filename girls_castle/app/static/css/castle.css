@@ -743,6 +743,28 @@ html.a11y .gc-meter-bar { height: 20px; border: 2px solid #1a0508; }
 @media (max-width: 520px) { .tp-hours div { width: 60px; } .tp-hours strong { font-size: 1.35rem; } .tp-times dd { font-size: 1rem; } .tp-list small { display: none; } }
 html.a11y .tp-card { background: #fff; color: #1a0508; }
 
+/* Switch towers from inside any tower (partials/_tower_nav.html) */
+.tw-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
+.tw-nav ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.tw-nav ul a, .tw-home { display: inline-flex; gap: 6px; align-items: center; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--burgundy); text-decoration: none; font-weight: 700; font-size: .9rem; min-height: 40px; }
+.tw-nav ul a b { color: var(--gold-text); }
+.tw-nav ul a[aria-current="page"] { background: var(--burgundy); color: #fff; border-color: var(--burgundy); }
+.tw-nav ul a[aria-current="page"] b { color: #f3d7a6; }
+.tw-home { background: #fdf3ef; }
+.tw-access { flex-basis: 100%; margin: 0; font-size: .88rem; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.tw-chip { border-radius: 99px; padding: 2px 10px; background: #fdf3ef; color: var(--burgundy); font-weight: 700; font-size: .8rem; }
+.tw-ok { background: #e5f1e3; color: #23531f; } .tw-gold { background: #f6e8d3; color: var(--gold-text); } .tw-lock { background: #fbe9d0; color: #7a4a0c; }
+@media (max-width: 560px) {
+  .tw-nav { gap: 6px; } .tw-home { min-height: 36px; padding: 4px 12px; font-size: .85rem; }
+  .tw-nav ul { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .tw-nav ul a { font-size: .82rem; padding: 6px 10px; justify-content: flex-start; line-height: 1.3; } }
+.t3-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.t3-room { display: block; background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: var(--radius); padding: 20px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow); }
+.t3-room:hover, .t3-room:focus-visible { box-shadow: var(--shadow-hover); }
+.t3-room h2 { margin: 0 0 6px; font-size: 1.25rem; color: var(--burgundy); }
+.t3-room p { margin: 0 0 10px; color: var(--muted); }
+.t3-go { font-weight: 700; color: var(--burgundy); }
+
 /* ---------------------------------------------------------------- companion */
 .cmp-launch { position: fixed; inset-inline-end: 18px; bottom: 18px; z-index: 60; display: inline-flex; align-items: center; gap: 8px; background: var(--burgundy); color: #fff; border-radius: 999px; padding: 12px 18px; text-decoration: none; font-weight: 700; box-shadow: 0 0 0 2px var(--gold), var(--shadow); }
 .cmp-launch:hover { background: var(--ruby); color: #fff; }

@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
-{# Introduction page for Towers 2-4 (Tower 1 has its own page): what waits inside, so a visitor sees the tower
+{# Introduction page for Towers 2 and 4 (Tower 1 has its own page): what waits inside, so a visitor sees the tower
    before she is asked to sign up. Rooms that need an account send a guest to sign-up, then back to that room. #}
 {% block title %}{{ t('cv.name' ~ n) }}{% endblock %}
 {% block content %}
+{% set here = n %}
 <section class="section" style="padding-bottom:0">
   <div class="container">
+    {% include "partials/_tower_nav.html" %}
     <div class="banner damask-soft hero-banner ti-hero">
       <div class="ti-hero-in">
         <span class="ti-ico" aria-hidden="true">{{ icon(tw.icon) }}</span>
@@ -56,12 +58,6 @@
     <ul class="ti-gains">
       {% for g in [1, 2, 3] %}<li><span aria-hidden="true">✦</span>{{ t('ti.t' ~ n ~ '.gain' ~ g) }}</li>{% endfor %}
     </ul>
-    <nav class="ti-next" aria-label="{{ t('nav.towers') }}">
-      {% set prev_n = n - 1 %}{% set next_n = n + 1 if n < 4 else 1 %}
-      <a href="{{ url_for('main.tower', num=prev_n) }}">{{ "→" if lang == "ar" else "←" }} {{ t('tower.label_0' ~ prev_n) }}: {{ t('cv.name' ~ prev_n) }}</a>
-      <a href="{{ url_for('main.home') }}#towers">{{ t('tower.back_to_castle') }}</a>
-      <a href="{{ url_for('main.tower', num=next_n) }}">{{ t('tower.label_0' ~ next_n) }}: {{ t('cv.name' ~ next_n) }} {{ "←" if lang == "ar" else "→" }}</a>
-    </nav>
   </div>
 </section>
 {% endblock %}
