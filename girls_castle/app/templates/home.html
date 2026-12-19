@@ -8,7 +8,7 @@
 {% set towers = [
   {"n": 1, "url": url_for('main.tower', num=1)},
   {"n": 2, "url": url_for('learning.index')},
-  {"n": 3, "url": url_for('community.index')},
+  {"n": 3, "url": url_for('bookclub.index')},
   {"n": 4, "url": url_for('learning.index') ~ '#challenges'},
 ] %}
 {# Where each tower's round window sits in the illustration (percent of width / height): the name plaque covers it. #}
@@ -40,7 +40,6 @@
       <img class="cv-castle-img" src="{{ url_for('static', filename='images/vision/castle-vision-1280.jpg', v=asset_v) }}"
            alt="{{ t('cv.castle_alt') }}" width="1280" height="853" fetchpriority="high" decoding="async">
     </picture>
-    <img class="cv-emblem" src="{{ url_for('static', filename='images/brand/castle-emblem.webp', v=asset_v) }}" alt="" width="96" height="96" decoding="async">
     {% for tw in towers %}{% set sp = spots[tw.n] %}
     <a class="cv-plaque" href="{{ tw.url }}" style="left:{{ sp[0] }}%;top:{{ sp[1] }}%" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
       <span class="cv-plaque-num" aria-hidden="true">0{{ tw.n }}</span>
@@ -54,7 +53,7 @@
 
 <section class="cv-towers" id="towers" aria-labelledby="cv-towers-title">
   <div class="container">
-    <div class="cv-head cv-head-light">
+    <div class="cv-head">
       <p class="cv-eyebrow">{{ t('cv.towers_eyebrow') }}</p>
       <h2 id="cv-towers-title">{{ t('tower.title') }}</h2>
       <p>{{ t('cv.towers_sub') }}</p>
