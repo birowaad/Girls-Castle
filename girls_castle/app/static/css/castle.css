@@ -2266,3 +2266,33 @@ html.a11y .cn-dot-live { animation: none; }
 .pts-retake form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .pts-balance strong { font-size: 1.3rem; color: #8a4b12; }
 .pts-short { color: #9b2c2c; font-weight: 600; }
+
+/* Tower introduction pages (Towers 2-4) */
+.ti-hero { padding: 44px 28px; text-align: center; }
+.ti-hero-in { flex: 1 1 560px; max-width: 760px; margin-inline: auto; color: #fff5f0; }
+.ti-ico { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #fff5f0; color: var(--burgundy); box-shadow: 0 0 0 4px #e2c07f, 0 10px 26px rgba(0,0,0,.3); }
+.ti-ico svg { width: 30px; height: 30px; }
+.ti-label { margin: 14px 0 0; color: #f3d7a6; font-weight: 800; }
+.ti-state { padding: 2px 10px; border-radius: 999px; font-size: .85rem; }
+.ti-state-open { background: #e9f5ec; color: #1d6b3a; }
+.ti-state-soon { background: #fdf0d8; color: #7a4d12; }
+.ti-hero h1 { color: #fff; margin: 6px 0 4px; font-size: clamp(1.8rem, 4vw, 2.7rem); }
+.ti-tagline { margin: 0; color: #f3d7a6; font-family: var(--serif); font-size: 1.15rem; }
+.ti-lead { margin: 12px auto 0; max-width: 620px; color: #fbe4e1; }
+.ti-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
+.ti-soon { cursor: default; opacity: .78; border-style: dashed; }
+.ti-soon:hover { transform: none; border-color: var(--line); box-shadow: var(--shadow); }
+.ti-gains { list-style: none; margin: 0 auto 26px; padding: 0; max-width: 900px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ti-gains li { display: flex; gap: 8px; align-items: center; justify-content: center; text-align: center; padding: 14px; background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 16px; font-weight: 800; color: var(--burgundy); }
+.ti-gains span { color: var(--gold); }
+.ti-next { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; max-width: 900px; margin: 0 auto; }
+.ti-next a { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--burgundy); font-weight: 700; text-decoration: none; }
+.ti-next a:hover { background: var(--burgundy); color: #fff; }
+@media (max-width: 640px) { .ti-gains { grid-template-columns: 1fr; } .ti-next { justify-content: center; } }
+/* tower rooms on phones: the text takes the full width, the chips go underneath */
+@media (max-width: 640px) {
+  .tower-level, html[dir="rtl"] .tower-level { flex-wrap: wrap; gap: 8px 10px; margin: 0; padding: 16px 18px 16px 52px; }
+  html[dir="rtl"] .tower-level { padding: 16px 52px 16px 18px; }
+  .tower-level .level-body { flex: 1 1 100%; }
+  .tower-level:hover, html[dir="rtl"] .tower-level:hover { transform: none; }
+}
