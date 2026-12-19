@@ -4,7 +4,7 @@
 {% block content %}
 <section class="section"><div class="container">
   {% include "admin/_nav.html" %}
-  <div class="row"><h1>{{ t('course.content') }} · {{ tr(program, 'name') }}</h1><a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_report', program_id=program.id) }}">{{ t('course.report') }}</a></div>
+  <div class="row"><h1>{{ t('course.content') }} · {{ tr(program, 'name') }}</h1><span class="chips"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id) }}">{{ t('daily.title') }}</a><a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_report', program_id=program.id) }}">{{ t('course.report') }}</a></span></div>
   {% set sf = sched.form if sched else {} %}
   <details class="panel card-gold" id="autoschedule" style="margin-bottom:20px" {% if sched or not program.modules %}open{% endif %}>
     <summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{ t('sched.title') }}</h2></summary>

@@ -13,6 +13,7 @@
       <h3>{{ tr(p, 'name') }}</h3>
       <div class="row" style="justify-content:flex-start;gap:8px">
         <a class="btn btn-primary btn-sm" href="{{ url_for('admin.content', program_id=p.id) }}#lesson-form">{{ icon('book') }} {{ t('teach.add_content') }}</a>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('admin.daily_tasks', program_id=p.id) }}">{{ icon('star') }} {{ t('daily.title') }}</a>
         <a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_report', program_id=p.id) }}">{{ t('course.report') }}</a>
       </div>
     </article>
