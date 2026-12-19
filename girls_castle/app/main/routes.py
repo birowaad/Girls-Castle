@@ -15,7 +15,7 @@ def home():
     from ..models import PlatformReview
     approved = (PlatformReview.query.filter_by(status="approved")
                 .order_by(PlatformReview.updated_at.desc()).all())
-    voices = [r for r in approved if r.public][:6]
+    voices = [r for r in approved if r.public][:12]
     rated = PlatformReview.query.filter(PlatformReview.status != "hidden").all()
     rating = {"avg": round(sum(r.rating for r in rated) / len(rated), 1), "n": len(rated)} if len(rated) >= 3 else None
     return render_template("home.html", voices=voices, rating=rating)
