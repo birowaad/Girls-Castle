@@ -14,7 +14,7 @@
     <h2 style="margin-top:0">{{ t('t2h.my_level') }}</h2>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
       {% for period in ['week', 'month'] %}{% set a = mine[period] %}
-      <div><p style="margin:0">{{ t('t2h.period.' ~ period) }}: <strong>{{ a.pct }}%</strong>{% if a.label %} <span class="chip chip-gold">{{ t('ctask.level.' ~ a.label) }}</span>{% endif %}</p>
+      <div><p style="margin:0">{{ t('t2h.period.' ~ period) }}: <strong>{{ a.pct }}%</strong>{% if a.label %} <span class="chip chip-gold">{{ t('t2h.level.' ~ a.label) }}</span>{% endif %}</p>
         {{ progress(a.pct, t('t2h.period.' ~ period)) }}
         <small class="muted">{{ t('t2h.done_of', done=a.done, total=a.open) if a.open else t('t2h.no_open') }}</small></div>
       {% endfor %}

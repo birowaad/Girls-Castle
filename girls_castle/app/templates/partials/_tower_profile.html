@@ -68,7 +68,7 @@
   <h3 class="tp-sub">{{ t('t2h.my_level') }}</h3>
   <dl class="tp-times tp-level">
     {% for period in ['week', 'month'] %}{% set a = tp.t2[period] %}
-    <div><dt>{{ t('t2h.period.' ~ period) }}</dt><dd>{{ a.pct }}%{% if a.label %} <small class="chip chip-gold">{{ t('ctask.level.' ~ a.label) }}</small>{% endif %}</dd></div>
+    <div><dt>{{ t('t2h.period.' ~ period) }}</dt><dd>{{ a.pct }}%{% if a.label %} <small class="chip chip-gold">{{ t('t2h.level.' ~ a.label) }}</small>{% endif %}</dd></div>
     {% endfor %}
     <div><dt>{{ t('t2h.title') }}</dt><dd><a href="{{ url_for('learning.honor') }}">{{ t('t2h.see_board') }}</a></dd></div>
   </dl>

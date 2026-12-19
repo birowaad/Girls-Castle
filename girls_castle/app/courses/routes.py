@@ -76,7 +76,7 @@ def lesson(lesson_id):
     from .tasks import lesson_questions, saved_answers, grade, pass_mark
     questions = lesson_questions(ls)
     mine = saved_answers(prog) if prog else {}
-    checked = grade(questions, mine) if questions and prog and prog.attempts else None
+    checked = grade(questions, mine) if questions and prog and prog.attempts and prog.answers else None
     return render_template("courses/lesson.html", ls=ls, program=program, prog=prog, nxt=nxt, prv=prv,
                            p=course_progress(current_user.id, program), confirm=ConfirmForm(),
                            questions=questions, mine=mine, checked=checked, need=pass_mark(ls))

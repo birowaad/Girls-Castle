@@ -139,7 +139,7 @@
         {% if ach.t2 %}
         <h3 class="journey-sub">{{ t('t2h.tower2') }}</h3>
         {% for period in ['week', 'month'] %}{% set a = ach.t2[period] %}
-        <p style="margin:8px 0 2px">{{ t('t2h.period.' ~ period) }}: <strong>{{ a.pct }}%</strong>{% if a.label %} <span class="chip chip-gold">{{ t('ctask.level.' ~ a.label) }}</span>{% endif %} <small class="muted">{{ t('t2h.done_of', done=a.done, total=a.open) if a.open else t('t2h.no_open') }}</small></p>
+        <p style="margin:8px 0 2px">{{ t('t2h.period.' ~ period) }}: <strong>{{ a.pct }}%</strong>{% if a.label %} <span class="chip chip-gold">{{ t('t2h.level.' ~ a.label) }}</span>{% endif %} <small class="muted">{{ t('t2h.done_of', done=a.done, total=a.open) if a.open else t('t2h.no_open') }}</small></p>
         {{ progress(a.pct, t('t2h.period.' ~ period)) }}
         {% endfor %}
         {% endif %}
