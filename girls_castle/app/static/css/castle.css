@@ -572,9 +572,25 @@ body { background: var(--ivory) url("../images/paper.svg") repeat; background-si
 .section-photo { background: linear-gradient(rgba(255,245,240,.88), rgba(255,245,240,.88)), url("../images/photos/photo-voices.jpg") center / cover no-repeat; }
 .section-photo { background-image: linear-gradient(rgba(255,245,240,.88), rgba(255,245,240,.88)), image-set(url("../images/photos/photo-voices.webp") type("image/webp"), url("../images/photos/photo-voices.jpg") type("image/jpeg")); }
 .ph-pill .ico, .ph-title .ico { width: 14px; height: 14px; vertical-align: -2px; }
+/* Round page icons (images/icons/): they carry their own gold ring and cream face. */
+.banner-icon-img { width: 164px; height: 164px; padding: 0; background: none; box-shadow: 0 14px 30px rgba(40,0,4,.35); overflow: hidden; }
+.banner:has(> .banner-icon-img) { flex-wrap: nowrap; }
+.banner:has(> .banner-icon-img) > div { min-width: 0; }
+.banner-icon-img picture, .banner-icon-img img { display: block; width: 100%; height: 100%; }
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.page-head > div { min-width: 0; }
+.page-head .banner-icon-img { box-shadow: 0 10px 24px rgba(40,0,4,.18); }
+/* Home: live-sessions badge beside the welcome text (above it on narrow screens). */
+.hero-live { display: block; width: 150px; margin: 0 auto 14px; border-radius: 50%; transition: transform .2s ease; }
+.hero-live img { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 26px rgba(92,0,6,.22)); }
+.hero-live:hover, .hero-live:focus-visible { transform: scale(1.04); }
+.hero-live:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+@media (min-width: 1200px) { .hero-live { position: absolute; top: 50%; inset-inline-end: -250px; width: 210px; margin: 0; translate: 0 -50%; } }
+@media (max-width: 600px) { .hero-live { width: 116px; } }
+@media (prefers-reduced-motion: reduce) { .hero-live { transition: none; } .hero-live:hover { transform: none; } }
 .app-streak .ico { width: 18px; height: 18px; color: var(--ruby); vertical-align: -3px; }
 .filters .ico, .list .ico, .btn .ico { width: 18px; height: 18px; vertical-align: -3px; }
-@media (max-width: 600px) { .banner-icon { width: 68px; height: 68px; padding: 5px; box-shadow: 0 0 0 3px var(--gold), 0 8px 18px rgba(40,0,4,.35); } .banner-photo { width: 86px; height: 102px; border-radius: 44px 44px 10px 10px; } }
+@media (max-width: 600px) { .banner-icon { width: 68px; height: 68px; padding: 5px; box-shadow: 0 0 0 3px var(--gold), 0 8px 18px rgba(40,0,4,.35); } .banner-icon-img { width: 84px; height: 84px; padding: 0; box-shadow: 0 8px 18px rgba(40,0,4,.35); } .banner-photo { width: 86px; height: 102px; border-radius: 44px 44px 10px 10px; } }
 @media (max-width: 700px) { .hero-photo img { aspect-ratio: 16 / 10; } }
 
 /* ---- Course media kept on the platform ---- */

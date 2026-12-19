@@ -16,6 +16,9 @@
           decoding="async">
       </div>
       <div class="hero-content">
+        <a class="hero-live" href="{{ url_for('community.index') }}" aria-label="{{ t('community.sessions_title') }}">
+          <picture><source type="image/webp" srcset="{{ url_for('static', filename='images/icons/live-badge.webp', v=asset_v) }}"><img src="{{ url_for('static', filename='images/icons/live-badge.png', v=asset_v) }}" alt="" width="210" height="210" decoding="async"></picture>
+        </a>
         <div class="hero-brand">
           <img
             src="{{ url_for('static', filename='images/brand/castle-emblem.png', v=asset_v) }}"

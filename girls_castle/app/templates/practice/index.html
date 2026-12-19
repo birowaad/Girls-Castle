@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon, avatar, photo with context %}
+{% from "partials/icons.html" import icon, avatar, photo, page_icon with context %}
 {% block title %}{{ t('nav.practice') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container">
   <div class="banner damask-soft" style="margin-bottom:22px">
     <div><p class="eyebrow" style="color:#f3d7a6;margin:0">Live Rooms</p><h1>{{ t('practice.title') }}{% if rooms %} <span class="lr-count">{{ rooms|length }}</span>{% endif %}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('practice.intro') }}</p></div>
-    <div class="arches" aria-hidden="true"><div class="arch">{{ photo('arch-flowers', '', '', False) }}</div><div class="arch">{{ photo('arch-ivy', '', '', False) }}</div></div>
+    {{ page_icon('practice-rooms') }}
   </div>
   <h2 class="sr-only">{{ t('practice.open_rooms') }}</h2>
   <div class="lr-grid">
