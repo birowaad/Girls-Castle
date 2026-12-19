@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon, avatar, banner_photo with context %}
+{% from "partials/icons.html" import icon, avatar, page_icon with context %}
 {% from "bookclub/_cover.html" import cover %}
 {% from "partials/macros.html" import post_button with context %}
 {% block title %}{{ t('club.title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container">
-  <div class="banner damask-soft" style="margin-bottom:22px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Book Club</p><h1>{{ t('club.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('club.intro') }}</p></div>{{ banner_photo('arch-euca') }}</div>
+  <div class="banner damask-soft" style="margin-bottom:22px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Book Club</p><h1>{{ t('club.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('club.intro') }}</p></div>{{ page_icon('book-club') }}</div>
 
   <ol class="bk-steps" aria-label="{{ t('club.how') }}">
     <li><b>1</b><span>{{ t('club.step1') }}</span></li>

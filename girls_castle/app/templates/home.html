@@ -1,137 +1,160 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
+{#
+  Homepage built on the Girls' Castle Vision Blueprint:
+  four towers, one castle; the moat is the shared challenge & reward pathway.
+  Slow-network budget: one hero picture (41 KB WebP on phones, 90 KB on desktop), no JavaScript.
+#}
+{% set towers = [
+  {"n": 1, "icon": "mic",    "url": url_for('main.tower', num=1), "state": "open",
+   "links": [(url_for('programs.index'), 'cv.t1.l1'), (url_for('main.tower', num=1), 'cv.t1.l2')]},
+  {"n": 2, "icon": "book",   "url": url_for('learning.index'), "state": "open",
+   "links": [(url_for('learning.index'), 'cv.t2.l1'), (url_for('placement.test'), 'cv.t2.l2')]},
+  {"n": 3, "icon": "people", "url": url_for('community.index'), "state": "open",
+   "links": [(url_for('bookclub.index'), 'cv.t3.l1'), (url_for('community.index'), 'cv.t3.l2'), (url_for('practice.index'), 'cv.t3.l3')]},
+  {"n": 4, "icon": "sprout", "url": url_for('member.honor'), "state": "partial",
+   "links": [(url_for('member.honor'), 'cv.t4.l2'), (none, 'cv.t4.l1')]},
+] %}
+{# Where each tower's icon sits in the illustration (percent of width / height). #}
+{% set spots = {1: (18.1, 55), 2: (31.9, 51), 3: (65.5, 51), 4: (78.5, 55)} %}
 {% block content %}
 
-  <!-- Hero: castle watermark + welcome -->
-  <section class="hero" aria-label="{{ t('tower.enter_castle') }}">
-    <div class="container hero-inner">
-      <div class="hero-castle" aria-hidden="true">
-        <img
-          src="{{ url_for('static', filename='images/castle-poster.jpg', v=asset_v) }}"
-          alt=""
-          class="hero-castle-img"
-          width="1200"
-          height="800"
-          loading="lazy"
-          decoding="async">
-      </div>
-      <div class="hero-content">
-        <div class="hero-brand">
-          <img
-            src="{{ url_for('static', filename='images/brand/castle-emblem.png', v=asset_v) }}"
-            alt=""
-            class="hero-logo"
-            width="48"
-            height="48">
-          <p class="hero-eyebrow">{{ t('brand.name') }}</p>
+<section class="cv-hero" aria-labelledby="cv-title">
+  <div class="container cv-hero-copy">
+    <p class="cv-eyebrow">{{ t('brand.name') }} · {{ t('cv.eyebrow') }}</p>
+    <h1 id="cv-title" class="cv-title">{{ t('cv.title') }}</h1>
+    {% if lang == 'ar' %}<p class="cv-title-en" lang="en" dir="ltr">Four towers. One castle. A journey beyond English.</p>{% endif %}
+    <p class="cv-lead">{{ t('cv.lead') }}</p>
+    <div class="cv-actions">
+      {% if current_user.is_authenticated %}
+      <a class="btn cv-btn-gold" href="{{ url_for('member.dashboard') }}">{{ t('cv.cta_dashboard') }}</a>
+      {% else %}
+      <a class="btn cv-btn-gold" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
+      {% endif %}
+      <a class="btn cv-btn-ghost" href="#towers">{{ t('cv.cta_towers') }}</a>
+      <a class="cv-live" href="{{ url_for('community.index') }}"><span class="cv-live-dot" aria-hidden="true"></span>{{ t('cv.live') }}</a>
+    </div>
+  </div>
+
+  <div class="cv-castle" dir="ltr">
+    <picture>
+      <source type="image/webp" media="(max-width: 800px)" srcset="{{ url_for('static', filename='images/vision/castle-vision-768.webp', v=asset_v) }}">
+      <source type="image/webp" srcset="{{ url_for('static', filename='images/vision/castle-vision-1280.webp', v=asset_v) }}">
+      <source media="(max-width: 800px)" srcset="{{ url_for('static', filename='images/vision/castle-vision-768.jpg', v=asset_v) }}">
+      <img class="cv-castle-img" src="{{ url_for('static', filename='images/vision/castle-vision-1280.jpg', v=asset_v) }}"
+           alt="{{ t('cv.castle_alt') }}" width="1280" height="853" fetchpriority="high" decoding="async">
+    </picture>
+    <img class="cv-emblem" src="{{ url_for('static', filename='images/brand/castle-emblem.webp', v=asset_v) }}" alt="" width="96" height="96" decoding="async">
+    {% for tw in towers %}{% set sp = spots[tw.n] %}
+    <a class="cv-spot" href="{{ tw.url }}" style="left:{{ sp[0] }}%;top:{{ sp[1] }}%">
+      <span class="cv-spot-num" aria-hidden="true">0{{ tw.n }}</span>
+      <span class="cv-spot-label" dir="auto">{{ t('tower.0' ~ tw.n ~ '.name') }}</span>
+    </a>
+    {% endfor %}
+    <p class="cv-hint">{{ t('cv.hint') }}</p>
+  </div>
+</section>
+
+<section class="cv-towers" id="towers" aria-labelledby="cv-towers-title">
+  <div class="container">
+    <div class="cv-head cv-head-light">
+      <p class="cv-eyebrow">{{ t('cv.towers_eyebrow') }}</p>
+      <h2 id="cv-towers-title">{{ t('tower.title') }}</h2>
+      <p>{{ t('cv.towers_sub') }}</p>
+    </div>
+    <div class="cv-tower-grid">
+      {% for tw in towers %}
+      <article class="cv-tower{% if tw.n == 1 %} cv-tower-core{% endif %}">
+        <div class="cv-tower-top">
+          <span class="cv-tower-ico">{{ icon(tw.icon) }}</span>
+          <span class="cv-tower-state cv-state-{{ tw.state }}">{{ t('cv.t' ~ tw.n ~ '.state') }}</span>
         </div>
-        <h1 class="hero-title">{{ t('home.welcome') }}</h1>
-        {% if lang == 'ar' %}
-        <p class="hero-lead hero-lead-ar" lang="ar" dir="rtl">{{ t('home.hero_sub_ar') }}</p>
-        {% else %}
-        <p class="hero-lead">{{ t('home.welcome_sub') }}</p>
-        {% endif %}
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#towers">{{ t('home.explore_castle') }}</a>
-        </div>
-      </div>
+        <h3><span class="cv-num">0{{ tw.n }}</span> {{ t('tower.0' ~ tw.n ~ '.name') }}</h3>
+        <p class="cv-tag">{{ t('cv.t' ~ tw.n ~ '.tag') }}</p>
+        <p class="cv-desc">{{ t('cv.t' ~ tw.n ~ '.desc') }}</p>
+        <ul class="cv-inside" aria-label="{{ t('cv.inside') }}">
+          {% for href, key in tw.links %}<li>{% if href %}<a href="{{ href }}">{{ t(key) }}</a>{% else %}<span class="cv-later">{{ t(key) }} · {{ t('tower.coming_soon') }}</span>{% endif %}</li>{% endfor %}
+        </ul>
+        <a class="cv-enter" href="{{ tw.url }}">{{ t('tower.enter') }} <span aria-hidden="true">{{ "←" if lang == "ar" else "→" }}</span></a>
+      </article>
+      {% endfor %}
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- Four Tower Cards -->
-  <section class="towers" id="towers" aria-label="{{ t('tower.four_towers') }}">
-    <div class="container">
-      <div class="towers-header">
-        <span class="eyebrow">{{ t('tower.choose') }}</span>
-        <h2 class="towers-title">{{ t('tower.title') }}</h2>
-        <p class="towers-intro">{{ t('tower.entrance_intro') }}</p>
-      </div>
-
-      <div class="tower-grid">
-        {% set towers = [
-          {"num": 1, "name_key": "tower.01.name", "desc_key": "tower.01.desc", "card_desc_key": "tower.01.card_desc", "status_key": "tower.active", "category_key": "tower.category_paid", "cta_key": "tower.cta_01", "active": true, "endpoint": "main.tower", "params": {"num": 1}, "kind": "primary"},
-          {"num": 2, "name_key": "tower.02.name", "desc_key": "tower.02.desc", "card_desc_key": "tower.02.card_desc", "status_key": "tower.available", "category_key": "tower.category_free", "cta_key": "tower.cta_02", "active": true, "endpoint": "main.tower", "params": {"num": 2}, "kind": "glass"},
-          {"num": 3, "name_key": "tower.03.name", "desc_key": "tower.03.desc", "card_desc_key": "tower.03.card_desc", "status_key": "tower.coming_soon", "category_key": "tower.category_community", "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "minimal"},
-          {"num": 4, "name_key": "tower.04.name", "desc_key": "tower.04.desc", "card_desc_key": "tower.04.card_desc", "status_key": "tower.coming_soon", "category_key": "tower.category_growth", "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "blush"},
-        ] %}
-        {% for tw in towers %}
-        {% set label_key = 'tower.label_' ~ ('0' if tw.num < 10 else '') ~ tw.num %}
-        {% if tw.active %}
-        <a class="tower-card tower-card--{{ tw.kind }}"
-           href="{{ url_for(tw.endpoint, **tw.params) }}"
-           aria-label="{{ t(tw.name_key) }} — {{ t(tw.card_desc_key) }} — {{ t(tw.status_key) }}">
-        {% else %}
-        <div class="tower-card tower-card--{{ tw.kind }} tower-card--coming-soon"
-             aria-disabled="true"
-             aria-label="{{ t(tw.name_key) }} — {{ t(tw.card_desc_key) }} — {{ t(tw.status_key) }}">
-        {% endif %}
-          <div class="tower-card-head">
-            <span class="tower-badge">{{ t(label_key) }}</span>
-            <p class="tower-category">{{ t(tw.category_key) }}</p>
-          </div>
-          <div class="tower-visual">
-            {% if tw.num == 1 %}
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 18 v8 M32 38 v8 M18 32 h8 M38 32 h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-            {% elif tw.num == 2 %}
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="14" y="14" width="36" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 32 h36 M32 14 v36" stroke="currentColor" stroke-width="2" opacity="0.5"/></svg>
-            {% elif tw.num == 3 %}
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="22" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="42" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M28 26 Q32 22 36 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-            {% else %}
-            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M32 12 Q22 12 18 22 Q14 32 20 44 Q26 52 32 52" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="44" r="4" fill="currentColor"/><circle cx="26" cy="36" r="2" fill="currentColor"/><circle cx="38" cy="36" r="2" fill="currentColor"/></svg>
-            {% endif %}
-          </div>
-          <div class="tower-card-body">
-            <h3 class="tower-name">{{ t(tw.name_key) }}</h3>
-            <p class="tower-desc">{{ t(tw.card_desc_key) }}</p>
-          </div>
-          <div class="tower-card-foot">
-            <span class="tower-status">{{ t(tw.status_key) }}</span>
-            {% if tw.cta_key %}<a class="tower-cta" href="{{ url_for(tw.endpoint, **tw.params) }}">{{ t(tw.cta_key) }} →</a>{% endif %}
-          </div>
-        {% if tw.active %}</a>{% else %}</div>{% endif %}
-        {% endfor %}
-      </div>
+<section class="cv-moat" aria-labelledby="cv-moat-title">
+  <div class="container cv-moat-in">
+    <div class="cv-moat-copy">
+      <p class="cv-eyebrow">{{ t('cv.moat_eyebrow') }}</p>
+      <h2 id="cv-moat-title">{{ t('cv.moat_title') }}</h2>
+      <p>{{ t('cv.moat_text') }}</p>
     </div>
-  </section>
-
-  <!-- Brand Statement -->
-  <section class="brand-statement" aria-label="{{ t('home.tagline') }}">
-    <div class="container">
-      <div class="brand-content">
-        <p class="brand-text">{{ t('home.brand_statement') }}</p>
-        <p class="brand-text-ar" lang="ar" dir="rtl">{{ t('home.brand_statement') }}</p>
-      </div>
+    <ol class="cv-path">
+      <li><span class="cv-path-ico">{{ icon('target') }}</span><strong>{{ t('cv.moat_s1') }}</strong><span>{{ t('cv.moat_s1_t') }}</span></li>
+      <li><span class="cv-path-ico">{{ icon('flame') }}</span><strong>{{ t('cv.moat_s2') }}</strong><span>{{ t('cv.moat_s2_t') }}</span></li>
+      <li><span class="cv-path-ico">{{ icon('gift') }}</span><strong>{{ t('cv.moat_s3') }}</strong><span>{{ t('cv.moat_s3_t') }}</span></li>
+    </ol>
+    <div class="cv-rewards">
+      <span class="cv-soon">{{ t('cv.rewards_soon') }}</span>
+      <span>{{ t('cv.r1') }}</span><span>{{ t('cv.r2') }}</span><span>{{ t('cv.r3') }}</span><span>{{ t('cv.r4') }}</span>
     </div>
-  </section>
+  </div>
+</section>
 
-  {% if voices or rating %}
-  <section class="section section-alt section-photo" id="voices">
-    <div class="container">
-      <div class="row" style="align-items:flex-end">
-        <div><p class="eyebrow">What members say</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
-        {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
-      </div>
-      <div class="grid" style="margin-top:16px">
-        {% for r in voices %}
-        <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
-          <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
-          <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
-          <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
-            <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
-        </figure>
-        {% endfor %}
-      </div>
+<section class="cv-principles" aria-labelledby="cv-pr-title">
+  <div class="container">
+    <div class="cv-head">
+      <p class="cv-eyebrow">{{ t('cv.pr_eyebrow') }}</p>
+      <h2 id="cv-pr-title">{{ t('cv.pr_title') }}</h2>
     </div>
-  </section>
-  {% endif %}
+    <div class="cv-pr-grid">
+      {% for k, ic in [('access', 'heart'), ('growth', 'sprout'), ('sustain', 'shield'), ('choice', 'star')] %}
+      <div class="cv-pr"><span class="cv-pr-ico">{{ icon(ic) }}</span><h3>{{ t('cv.pr.' ~ k) }}</h3><p>{{ t('cv.pr.' ~ k ~ '_t') }}</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
 
-  <section class="section section-alt">
-    <div class="container">
-      <div class="row"><h2>{{ t('home.featured') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
-      <div class="course-cards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-        <p class="muted">{{ t('programs.none') }}</p>
-      </div>
+{% if voices or rating %}
+<section class="section section-alt" id="voices">
+  <div class="container">
+    <div class="row" style="align-items:flex-end">
+      <div><p class="eyebrow">{{ t('home.testimonials') }}</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
+      {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
     </div>
-  </section>
+    <div class="grid" style="margin-top:16px">
+      {% for r in voices %}
+      <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
+        <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
+        <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
+        <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
+          <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="cv-start" aria-labelledby="cv-start-title">
+  <div class="container">
+    <div class="cv-head">
+      <h2 id="cv-start-title">{{ t('cv.start_title') }}</h2>
+    </div>
+    <ol class="cv-steps">
+      <li><span class="cv-step-n">1</span><strong>{{ t('cv.st1') }}</strong><span>{{ t('cv.st1_t') }}</span></li>
+      <li><span class="cv-step-n">2</span><strong>{{ t('cv.st2') }}</strong><span>{{ t('cv.st2_t') }}</span></li>
+      <li><span class="cv-step-n">3</span><strong>{{ t('cv.st3') }}</strong><span>{{ t('cv.st3_t') }}</span></li>
+    </ol>
+    <p class="cv-closing">{{ t('home.brand_statement') }}</p>
+    <div class="cv-actions">
+      {% if current_user.is_authenticated %}
+      <a class="btn btn-primary" href="{{ url_for('placement.test') }}">{{ t('cv.st2') }}</a>
+      {% else %}
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
 
 {% endblock %}
