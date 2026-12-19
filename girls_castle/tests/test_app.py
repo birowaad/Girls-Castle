@@ -198,7 +198,7 @@ def test_homepage_four_towers(app, client):
     assert "Way to Speak" in html or "طريق التكلّم" in html
     assert "Community" in html or "المجتمع" in html
     assert "Challenges" in html or "التنمية" in html
-    assert "Under development" in html or "قريبًا" in html
+    assert "Coming soon" in html or "قريبًا" in html
 
 
 def test_tower_pages(app, client):

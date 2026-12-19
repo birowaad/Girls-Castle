@@ -1,122 +1,99 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
 {% block content %}
-<section class="section castle-entrance" style="padding-bottom:0">
-  <div class="container">
-    <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
-      <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
-        <p class="eyebrow" style="color:#f3d7a6;margin:0">{{ t('tower.title') }}</p>
-        <h1 style="color:#fff;margin:12px 0 8px">{{ t('brand.name') }}</h1>
-        <p class="lead" style="color:#fbe4e1;margin:0 0 24px">{{ t('tower.intro') }}</p>
-        <a class="btn btn-gold-solid" href="{{ url_for('main.home') }}">{{ t('tower.back_to_castle') }}</a>
+
+  <!-- Hero: the castle entrance -->
+  <section class="hero" aria-label="{{ t('tower.enter_castle') }}">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow hero-eyebrow">{{ t('tower.title') }}</p>
+        <h1 class="hero-title">{{ t('home.welcome') }}</h1>
+        <p class="hero-lead">{{ t('home.welcome_sub') }}</p>
+        <p class="hero-tagline">{{ t('home.tagline') }}</p>
+        <a class="btn btn-primary" href="#towers">{{ t('home.explore_castle') }}</a>
+      </div>
+      <div class="hero-castle">
+        <img
+          src="{{ url_for('static', filename='images/castle-hero.svg', v=asset_v) }}"
+          alt="{{ t('tower.four_towers') }}"
+          class="hero-castle-img"
+          width="760"
+          height="420">
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="section">
-  <div class="container">
-    <div class="castle-entrance-title">
-      <span class="eyebrow">{{ t('tower.choose') }}</span>
-      <h1>{{ t('tower.enter_castle') }}</h1>
-      <p>{{ t('tower.entrance_intro') }}</p>
-    </div>
+  <!-- Four tower cards -->
+  <section class="towers" id="towers" aria-label="{{ t('tower.four_towers') }}">
+    <div class="container">
+      <div class="towers-header">
+        <span class="eyebrow">{{ t('tower.choose') }}</span>
+        <h2 class="towers-title">{{ t('tower.enter_castle') }}</h2>
+        <p class="towers-intro">{{ t('tower.entrance_intro') }}</p>
+      </div>
 
-    <div class="castle-silhouette" aria-label="{{ t('tower.four_towers') }}">
-      {% set towers = [
-        (1, 'tower.01.name', 'tower.01.desc', 'tower.active', True, 'main.tower', {'num': 1}, True),
-        (2, 'tower.02.name', 'tower.02.desc', 'tower.active', True, 'main.tower', {'num': 2}, False),
-        (3, 'tower.03.name', 'tower.03.desc', 'tower.under_dev', False, 'main.tower', {'num': 3}, False),
-        (4, 'tower.04.name', 'tower.04.desc', 'tower.under_dev', False, 'main.tower', {'num': 4}, False),
-      ] %}
-      <!-- Shared castle base/wall beneath the four towers -->
-      <div class="castle-base">
-        {% for num, name_key, desc_key, status_key, is_active, endpoint, params, is_primary in towers %}
-        <div class="castle-wall{{ ' castle-wall-primary' if is_primary else '' }}"></div>
+      <div class="tower-grid">
+        {% set towers = [
+          {"num": 1, "name_key": "tower.01.name", "desc_key": "tower.01.desc", "status_key": "tower.active", "type_key": "tower.type_paid", "cta_key": "tower.cta_01", "active": true, "endpoint": "main.tower", "params": {"num": 1}, "kind": "primary"},
+          {"num": 2, "name_key": "tower.02.name", "desc_key": "tower.02.desc", "status_key": "tower.available", "type_key": "tower.type_free", "cta_key": "tower.cta_02", "active": true, "endpoint": "main.tower", "params": {"num": 2}, "kind": "glass"},
+          {"num": 3, "name_key": "tower.03.name", "desc_key": "tower.03.desc", "status_key": "tower.coming_soon", "type_key": null, "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "minimal"},
+          {"num": 4, "name_key": "tower.04.name", "desc_key": "tower.04.desc", "status_key": "tower.coming_soon", "type_key": null, "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "blush"},
+        ] %}
+        {% for tw in towers %}
+        {% set label_key = 'tower.label_' ~ ('0' if tw.num < 10 else '') ~ tw.num %}
+        {% if tw.active %}
+        <a class="tower-card tower-card--{{ tw.kind }}"
+           href="{{ url_for(tw.endpoint, **tw.params) }}"
+           aria-label="{{ t(tw.name_key) }} — {{ t(tw.desc_key) }} — {{ t(tw.status_key) }}">
+        {% else %}
+        <div class="tower-card tower-card--{{ tw.kind }} tower-card--coming-soon"
+             aria-disabled="true"
+             aria-label="{{ t(tw.name_key) }} — {{ t(tw.desc_key) }} — {{ t(tw.status_key) }}">
+        {% endif %}
+          <span class="tower-badge">{{ t(tw.status_key) }}</span>
+          <span class="tower-number">{{ t(label_key) }}</span>
+          <h3 class="tower-name">{{ t(tw.name_key) }}</h3>
+          <p class="tower-desc">{{ t(tw.desc_key) }}</p>
+          {% if tw.type_key %}<span class="tower-type">{{ t(tw.type_key) }}</span>{% endif %}
+          {% if tw.cta_key %}<span class="tower-cta">{{ t(tw.cta_key) }}</span>{% endif %}
+        {% if tw.active %}</a>{% else %}</div>{% endif %}
         {% endfor %}
       </div>
-      {% for num, name_key, desc_key, status_key, is_active, endpoint, params, is_primary in towers %}
-      {% if is_active %}
-      <a class="castle-tower active{% if is_primary %} castle-tower--primary{% endif %}"
-         href="{{ url_for(endpoint, **params) }}"
-         aria-label="{{ t(name_key) }} — {{ t(desc_key) }} — {{ t('tower.active') }}">
-      {% else %}
-      <div class="castle-tower coming-soon" aria-disabled="true"
-           aria-label="{{ t(name_key) }} — {{ t(desc_key) }} — {{ t(status_key) }}">
-      {% endif %}
-        <span class="tower-badge">{% if is_active %}{{ t('tower.active') }}{% elif num==1 or num==2 %}{{ t('tower.available') }}{% else %}{{ t(status_key) }}{% endif %}</span>
-        <svg viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-          <!-- Tower base/walls -->
-          <rect x="30" y="170" width="60" height="50" rx="8"
-                fill="{% if is_active %}#800008{% else %}#c9c9c9{% endif %}"
-                stroke="{% if is_active %}#c89858{% else %}#b0b0b0{% endif %}" stroke-width="3"/>
-          <!-- Tower shaft -->
-          <rect x="40" y="110" width="40" height="60" rx="6"
-                fill="{% if is_active %}#fff5f0{% else %}#e8e8e8{% endif %}"
-                stroke="{% if is_active %}#800008{% else %}#b0b0b0{% endif %}" stroke-width="2"/>
-          <!-- Tower roof -->
-          <polygon points="20,170 60,90 100,170"
-                fill="{% if is_active %}#800008{% else %}#c9c9c9{% endif %}"
-                stroke="{% if is_active %}#c89858{% else %}#b0b0b0{% endif %}" stroke-width="3"/>
-          <!-- Roof trim -->
-          <path d="M 20 170 L 60 90 L 100 170"
-                fill="none" stroke="{% if is_active %}#c89858{% else %}#b0b0b0{% endif %}" stroke-width="2"/>
-          <!-- Windows -->
-          <circle cx="50" cy="130" r="4" fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"/>
-          <circle cx="50" cy="100" r="4" fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"/>
-          <circle cx="35" cy="115" r="3" fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"/>
-          <circle cx="65" cy="115" r="3" fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"/>
-          <!-- Door -->
-          <rect x="52" y="160" width="16" height="30" rx="3"
-                fill="{% if is_active %}#c89858{% else %}#d8d8d8{% endif %}"
-                stroke="{% if is_active %}#800008{% else %}#b0b0b0{% endif %}" stroke-width="2"/>
-          {% if is_primary %}
-          <!-- Tower 01 banner pennant -->
-          <path d="M 60 60 L 78 72 L 60 84 Z" fill="#c89858" stroke="#800008" stroke-width="2"/>
-          {% endif %}
-        </svg>
-        <div class="tower-label">{{ t(name_key) }}</div>
-        <div class="tower-status-tag">
-          {% if is_active %}{{ t('tower.active') }}{% elif not is_active %}{{ t(status_key) }}{% endif %}
-        </div>
-      {% if is_active %}</a>{% else %}</div>{% endif %}
-      {% endfor %}
-    </div>
 
-    <div class="castle-entrance-cta">
-      <a class="btn btn-primary" href="{{ url_for('main.tower', num=1) }}">{{ t('tower.enter_tower_01') }}</a>
+      <div class="towers-cta">
+        <a class="btn btn-primary" href="{{ url_for('main.tower', num=1) }}">{{ t('tower.enter_tower_01') }}</a>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-{% if voices or rating %}
-<section class="section section-alt section-photo" id="voices">
-  <div class="container">
-    <div class="row" style="align-items:flex-end">
-      <div><p class="eyebrow">What members say</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
-      {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
+  {% if voices or rating %}
+  <section class="section section-alt section-photo" id="voices">
+    <div class="container">
+      <div class="row" style="align-items:flex-end">
+        <div><p class="eyebrow">What members say</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
+        {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
+      </div>
+      <div class="grid" style="margin-top:16px">
+        {% for r in voices %}
+        <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
+          <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
+          <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
+          <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
+            <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
+        </figure>
+        {% endfor %}
+      </div>
     </div>
-    <div class="grid" style="margin-top:16px">
-      {% for r in voices %}
-      <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
-        <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
-        <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
-        <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
-          <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
-      </figure>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
+  </section>
+  {% endif %}
 
-<section class="section section-alt">
-  <div class="container">
-    <div class="row"><h2>{{ t('home.featured') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
-    <div class="course-cards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
-      <p class="muted">{{ t('programs.none') }}</p>
+  <section class="section section-alt">
+    <div class="container">
+      <div class="row"><h2>{{ t('home.featured') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
+      <div class="course-cards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+        <p class="muted">{{ t('programs.none') }}</p>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
 {% endblock %}
