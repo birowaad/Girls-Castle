@@ -31,6 +31,7 @@
       {% else %}
         You can retake the test to move up a level {{ retake_days }} days after your last test, from {{ fdate(wait_until) }}. Keep practising until then.
       {% endif %}</p>
+      {% if offer %}{% include "placement/_retake_points.html" %}{% endif %}
       {% if early %}
       <section class="early-retake" aria-labelledby="early-h">
         <h2 id="early-h">{{ t('placement.early.title') }}</h2>
@@ -44,6 +45,8 @@
         <a class="btn btn-outline btn-sm" href="{{ url_for('practice.index') }}">{{ t('honor.go_practise') }}</a>
       </section>
       {% endif %}
+      {% elif paid_now %}
+      <p class="early-ok" style="margin:6px 0 0">{{ t('pts.retake_ready') }}</p>
       {% elif early_now %}
       <p class="early-ok" style="margin:6px 0 0">{{ t('placement.early.ok', voice=hm(early.voice)) }}</p>
       {% else %}

@@ -1,10 +1,12 @@
 import json
 from datetime import timedelta
 
-from flask import Blueprint, render_template, request, jsonify, abort, url_for, current_app, send_from_directory, session
+from flask import Blueprint, render_template, request, jsonify, abort, url_for, current_app, send_from_directory, session, flash, redirect
 from flask_login import login_required, current_user
 
 from ..extensions import db, limiter
+from ..forms import ConfirmForm
+from ..i18n import translate as t
 from ..models import PlacementAttempt, User, Role
 from ..models.base import utcnow
 from ..services import notify
@@ -58,19 +60,39 @@ def _early_badge_names():
     return [(c, found.get(c)) for c in EARLY_BADGES]
 
 
+def paid_retake(user_id, last):
+    """She already paid castle points for a retake after her last test (and has not used it yet)."""
+    from ..models import PointSpend
+    if last is None:
+        return False
+    return PointSpend.query.filter(PointSpend.user_id == user_id, PointSpend.reason == "placement_retake",
+                                   PointSpend.created_at >= last.created_at).first() is not None
+
+
 def _next_allowed(last, early=None):
-    """When she may take the test again (None = now). Staff can always test, e.g. to try it out.
-    Members who qualify for an early retake (see early_retake) may test now as well."""
+    """When she may take the test again (None = now). The first test is free. Staff can always test, e.g. to try
+    it out. A retake is free once the 30 days are over; before that she may retake by paying castle points
+    (see unlock), or for free if she qualifies for an early retake by practising (see early_retake)."""
     from datetime import timedelta
     from ..models.base import utcnow
     if last is None or current_user.has_role("super_admin", "admin", "trainer"):
         return None
     days = int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))
     when = last.created_at + timedelta(days=days)
-    if when <= utcnow():
+    if when <= utcnow() or paid_retake(current_user.id, last):
         return None
     early = early or early_retake(current_user, last)
     return None if early["ok"] else when
+
+
+def retake_offer(user, last, wait_until):
+    """The points offer shown while she waits: {cost, balance, enough, missing}, or None when she needn't pay."""
+    if not wait_until or last is None:
+        return None
+    from ..points import setting, balance
+    cost = setting("placement_retake_points")
+    have = balance(user)["balance"]
+    return {"cost": cost, "balance": have, "enough": have >= cost, "missing": max(0, cost - have)}
 
 
 @bp.route("/")
@@ -88,10 +110,35 @@ def test():
     task_ids = draw_tasks(avoid=[t.get("tid") for t in prev.get("tasks", [])])
     session["pl_form"] = {"q": served, "t": task_ids}   # the server remembers what it served (signed cookie)
     tasks = [TASK_BY_ID[i] for i in task_ids]
+    paid_now = bool(last and paid_retake(current_user.id, last) and not wait_until and not current_user.has_role("super_admin", "admin", "trainer")
+                    and last.created_at + timedelta(days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))) > utcnow())
     return render_template("placement/test.html", questions=client_questions(served), tasks=tasks, last=last,
-                           wait_until=wait_until, current_level=current_level, early=early, early_now=early_now,
+                           wait_until=wait_until, current_level=current_level, early=early, early_now=early_now and not paid_now,
+                           offer=retake_offer(current_user, last, wait_until), paid_now=paid_now, confirm=ConfirmForm(),
                            early_badges=_early_badge_names(),
                            retake_days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS)))
+
+
+@bp.route("/unlock", methods=["POST"])
+@login_required
+@limiter.limit("10 per hour")
+def unlock():
+    """Retake before the month is up: pay castle points (the amount is set by the admin; no money is charged)."""
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    last = _last_attempt(current_user.id)
+    wait_until = _next_allowed(last)
+    if not wait_until:          # first test, month over, already paid, or early retake: nothing to pay
+        return redirect(url_for("placement.test"))
+    from ..points import setting, spend
+    cost = setting("placement_retake_points")
+    left = spend(current_user, cost, "placement_retake")
+    if left is None:
+        flash(t("pts.retake_short", need=cost), "error")
+        return redirect(url_for("placement.test"))
+    db.session.commit()
+    flash(t("pts.retake_paid", n=cost, left=left), "success")
+    return redirect(url_for("placement.test"))
 
 
 @bp.route("/submit", methods=["POST"])

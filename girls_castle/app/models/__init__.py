@@ -19,3 +19,4 @@ from .honor import Celebration, CelebrationCheer  # noqa
 from .team import TeamGroup, TeamTopic  # noqa
 from .followup import AbsenceNudge  # noqa
 from .challenge import Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, ENTRY_STATUSES, DEFAULT_MINUTES, youtube_id  # noqa
+from .points import SiteSetting, PointSpend, POINT_SPEND_REASONS  # noqa

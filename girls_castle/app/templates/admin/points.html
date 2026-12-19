@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('pts.admin_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:880px">
+  {% include "admin/_nav.html" %}
+  <h1>{{ icon('star') }} {{ t('pts.admin_title') }}</h1>
+  <p class="muted">{{ t('pts.admin_intro') }}</p>
+  <form method="post" class="panel">
+    {{ confirm.hidden_tag() }}
+    {% for key, value, rule in settings %}
+    <div class="field">
+      <label for="{{ key }}">{{ t('pts.set.' ~ key) }}</label>
+      <input id="{{ key }}" name="{{ key }}" type="number" inputmode="numeric" min="{{ rule[1] }}" max="{{ rule[2] }}" value="{{ value }}" required>
+      <small class="muted">{{ t('pts.default', n=rule[0]) }}</small>
+    </div>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+  <section class="panel" style="margin-top:16px">
+    <h2>{{ t('pts.admin_spends') }}</h2>
+    <ul class="list">
+      {% for s, u in spends %}
+      <li class="row"><span dir="auto">{{ u.full_name }}</span> <span class="chip">{{ t('pts.reason.' ~ s.reason) }}</span>
+        <strong>−{{ s.points }}</strong> <small class="muted">{{ fdate(s.created_at, True) }}</small></li>
+      {% else %}<li class="muted">{{ t('pts.admin_none') }}</li>{% endfor %}
+    </ul>
+  </section>
+</div></section>
+{% endblock %}
