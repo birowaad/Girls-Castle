@@ -41,10 +41,9 @@
           {% set ep = request.endpoint or '' %}
           <li><a href="{{ url_for('main.home') }}" {% if ep == 'main.home' %}aria-current="page"{% endif %}>{{ t('nav.home') }}</a></li>
           {% if not current_user.is_authenticated %}<li><a href="{{ url_for('main.how_it_works') }}" {% if ep == 'main.how_it_works' %}aria-current="page"{% endif %}>{{ t('nav.how') }}</a></li>{% endif %}
-          <li><a href="{{ url_for('programs.index') }}" {% if ep.startswith('programs.') %}aria-current="page"{% endif %}>{{ t('nav.programs') }}</a></li>
+          <li><a href="{{ url_for('main.tower', num=1) }}" {% if ep.startswith('programs.') or ep.startswith('coach.') or ep.startswith('courses.') %}aria-current="page"{% endif %}>{{ t('nav.programs') }}</a></li>
           <li><a href="{{ url_for('community.index') }}" {% if ep.startswith('community.') %}aria-current="page"{% endif %}>{{ t('nav.community') }}</a></li>
           <li><a href="{{ url_for('events.index') }}" {% if ep.startswith('events.') %}aria-current="page"{% endif %}>{{ t('nav.events') }}</a></li>
-          <li><a href="{{ url_for('bookclub.index') }}" {% if ep.startswith('bookclub.') %}aria-current="page"{% endif %}>{{ t('nav.bookclub') }}</a></li>
           {% if current_user.is_authenticated %}
           <li><a href="{{ url_for('member.dashboard') }}" {% if ep.startswith('member.') %}aria-current="page"{% endif %}>{{ t('nav.my_castle') }}</a></li>
           <li><a href="{{ url_for('coach.page') }}" {% if ep.startswith('coach.') %}aria-current="page"{% endif %}>{{ t('nav.coach') }}</a></li>
@@ -105,7 +104,7 @@
       <h2>{{ t('footer.explore') }}</h2>
       <ul class="list" style="color:inherit">
         <li><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a></li>
-        <li><a href="{{ url_for('programs.index') }}">{{ t('nav.programs') }}</a></li>
+        <li><a href="{{ url_for('main.tower', num=1) }}">{{ t('nav.programs') }}</a></li>
         <li><a href="{{ url_for('community.index') }}">{{ t('nav.community') }}</a></li>
         <li><a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a></li>
         <li><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></li>

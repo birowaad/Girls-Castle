@@ -9,9 +9,7 @@
     <a href="{{ url_for('events.index') }}">{{ icon('calendar') }} {{ t('nav.events') }}</a>
     <a href="{{ url_for('practice.index') }}">{{ icon('mic') }} {{ t('nav.practice') }}</a>
     <a href="{{ url_for('main.start') }}">{{ icon('crown') }} {{ t('start.title') }}</a>
-    <a href="{{ url_for('bookclub.index') }}">{{ icon('book') }} {{ t('nav.bookclub') }}</a>
     <a href="{{ url_for('main.guidelines') }}">{{ icon('heart') }} {{ t('community.welcome') }}</a>
-    <a href="{{ url_for('learning.index') }}">{{ icon('book') }} {{ t('community.resources') }}</a>
     <details class="dropdown" {% if category %}open{% endif %}>
       <summary>{{ icon('star') }} {{ t('community.topics') }}{% if category %} · {{ t('cat.' ~ category) }}{% endif %}</summary>
       <div class="dropdown-list">

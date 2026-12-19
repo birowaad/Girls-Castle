@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block content %}
+<section class="section" style="padding-bottom:0">
+  <div class="container">
+    <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
+      <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
+        <span class="tower-badge tower-badge-1">{{ t('tower.active') }}</span>
+        <h1 style="color:#fff;margin:12px 0 8px">{{ t('tower.01.title') }}</h1>
+        <p class="lead" style="color:#fbe4e1;margin:0 0 16px">{{ t('tower.01.intro') }}</p>
+        <a class="btn btn-primary" href="{{ url_for('main.home') }}">{{ t('tower.back_to_castle') }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section tower-interior-bg">
+  <div class="container">
+    <h2 style="text-align:center;margin-bottom:8px">{{ t('tower.01.chambers_title') }}</h2>
+    <p style="text-align:center;color:var(--muted);margin-bottom:32px">{{ t('tower.01.chambers_intro') }}</p>
+    <div class="tower-levels">
+      <div class="tower-roof"></div>
+      {% set chambers = [
+        (1, 'tower.01.dest.courses.name', 'tower.01.dest.courses.desc', 'programs.index', 'tower.type_paid'),
+        (2, 'tower.01.dest.events.name', 'tower.01.dest.events.desc', 'events.index', 'tower.type_platform'),
+        (3, 'tower.01.dest.training.name', 'tower.01.dest.training.desc', 'community.index', 'tower.type_platform'),
+        (4, 'tower.01.dest.members.name', 'tower.01.dest.members.desc', 'member.directory', 'tower.type_member'),
+        (5, 'tower.01.dest.coach.name', 'tower.01.dest.coach.desc', 'coach.page', 'tower.type_platform'),
+      ] %}
+      {% for num, name_key, desc_key, endpoint, type_key in chambers %}
+      <a class="tower-level" href="{{ url_for(endpoint) }}"
+         aria-label="{{ t(name_key) }} — {{ t(desc_key) }}"
+         tabindex="0">
+        <span class="level-number">{{ num }}</span>
+        <div class="level-body">
+          <h3>{{ t(name_key) }}</h3>
+          <p>{{ t(desc_key) }}</p>
+        </div>
+        <span class="level-chip">{{ t(type_key) }}</span>
+        <span class="enter-label">{{ t('tower.enter') }}</span>
+      </a>
+      {% endfor %}
+      <div class="tower-base"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

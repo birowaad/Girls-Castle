@@ -300,6 +300,8 @@ class CoachMessage(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     program_id = db.Column(db.Integer, db.ForeignKey("programs.id"))  # NULL = general coach
     day = db.Column(db.Date, nullable=False, index=True)
+    challenge_session_id = db.Column(db.String(64), nullable=True, index=True)
+    completed = db.Column(db.Boolean, default=False, nullable=False)
     role = db.Column(db.String(10), nullable=False)  # member | coach
     body = db.Column(db.Text, nullable=False)
     tip = db.Column(db.Text)

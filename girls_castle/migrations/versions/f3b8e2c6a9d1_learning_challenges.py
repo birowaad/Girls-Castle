@@ -1,7 +1,7 @@
 """learning center: weekly and monthly challenges
 
 Revision ID: f3b8e2c6a9d1
-Revises: a3f9c6e2d8b1
+Revises: 9f1e2d3c4b5a
 Create Date: 2026-12-17 16:00:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'f3b8e2c6a9d1'
-down_revision = 'a3f9c6e2d8b1'
+down_revision = '9f1e2d3c4b5a'
 branch_labels = None
 depends_on = None
 

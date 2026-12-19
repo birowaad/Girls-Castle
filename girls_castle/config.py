@@ -55,7 +55,7 @@ class Config:
     # plan for good, and a line on her certificates.
     FOUNDING_UNTIL = os.environ.get("FOUNDING_UNTIL", "2027-01-29")
     FOUNDING_VISITS = int(os.environ.get("FOUNDING_VISITS", "3"))
-    FOUNDING_DAYS = int(os.environ.get("FOUNDING_DAYS", "183"))
+    FOUNDING_DAYS = int(os.environ.get("FOUNDING_DAYS", "30"))
     FOUNDING_DISCOUNT = int(os.environ.get("FOUNDING_DISCOUNT", "20"))
     # Render (and most hosts) sit behind one proxy: trust its X-Forwarded-For so visitors and rate limits use real addresses
     PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "1" if os.environ.get("RENDER") else "0"))
@@ -97,11 +97,13 @@ class Config:
     TURN_CREDENTIAL = os.environ.get("TURN_CREDENTIAL")
     # Speaking coach bot. Without a key the coach runs in a simple built-in practice mode.
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
-    COACH_MODEL = os.environ.get("COACH_MODEL", "claude-haiku-5-5")
+    OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
+    COACH_MODEL = os.environ.get("COACH_MODEL", "openrouter/free")
     # The companion who guides members on every page (built on the coach's Claude connection). Rename freely.
     COMPANION_NAME_AR = os.environ.get("COMPANION_NAME_AR", "دليلة")
     COMPANION_NAME_EN = os.environ.get("COMPANION_NAME_EN", "Dalila")
     COACH_DAILY_LIMIT = int(os.environ.get("COACH_DAILY_LIMIT", 40))  # member messages per day
+    DEFAULT_TIMEZONE = os.environ.get("DEFAULT_TIMEZONE", "UTC")  # IANA timezone name for date boundaries
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
     RATELIMIT_HEADERS_ENABLED = True
     # default "contact the trainer" link on course pages (questions about content, payment, payment confirmation)

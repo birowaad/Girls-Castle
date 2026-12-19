@@ -88,7 +88,7 @@
           {% if current_user.founding_until %}<p class="muted" style="margin:4px 0 0">{{ t('founding.until', date=fdate(current_user.founding_until)) }}</p>{% endif %}
         {% else %}
           <h2 style="margin:0">{{ t('founding.card_title') }}</h2>
-          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months=founding.days) }}</p>
+          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months_word=format_months(founding.days)) }}</p>
           {% if founding.visits %}<p style="margin:4px 0 0;font-weight:700">{{ t('founding.progress', n=founding.visits, need=founding.need) }}</p>{% endif %}
         {% endif %}
       </div>
@@ -257,11 +257,6 @@
         <div class="chips">{% for ma in s.achievements %}<span class="chip chip-gold" title="{{ tr(ma.achievement, 'description') }}">{{ icon('crown') }} {{ tr(ma.achievement, 'name') }}</span>{% else %}<span class="muted">{{ t('member.no_achievements') }}</span>{% endfor %}</div>
         <h2 style="margin-top:18px">{{ t('member.certificates') }}</h2>
         <ul class="list">{% for c in s.certificates if not c.revoked %}<li><a href="{{ url_for('main.verify_certificate', code=c.code) }}">{{ icon('cap') }} {{ tr(c.the_program, 'name') if c.the_program else c.code }}{% if c.batch %} · {{ c.batch.name }}{% endif %}</a></li>{% else %}<li class="muted">{{ t('member.no_certificates') }}</li>{% endfor %}</ul>
-      </div>
-      <div class="panel">
-        <h2>{{ t('nav.learning') }}</h2>
-        <ul class="list">{% for r in s.resources %}<li>{{ tr(r, 'title') }} <span class="chip">{{ t('res.' ~ r.category) }}</span></li>{% else %}<li class="muted">{{ t('learning.none') }}</li>{% endfor %}</ul>
-        <a href="{{ url_for('learning.index') }}">{{ t('common.see_all') }}</a>
       </div>
     </div>
   </div>

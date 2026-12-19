@@ -1,19 +1,20 @@
 /* Girls' Castle design system — uses logical properties so one stylesheet serves LTR and RTL. */
 :root {
-  --burgundy: #800008;
-  --burgundy-dark: #5c0006;
-  --ruby: #a00018;
-  --gold: #c89858;
-  --gold-text: #7f5a1e;      /* gold dark enough for text on ivory (4.5:1+) */
-  --peach: #f8d0c8;
-  --coral: #e89888;
-  --ivory: #fff5f0;
-  --ink: #3a1418;
-  --muted: #6e4a4f;
-  --line: #efd3cb;
-  --card: #fffaf7;
-  --radius: 18px;
-  --shadow: 0 6px 22px rgba(128, 0, 8, .08);
+  --burgundy: #651522;
+  --burgundy-dark: #4A101A;
+  --ruby: #A51F32;
+  --gold: #C69A52;
+  --gold-text: #8a5a1e;
+  --peach: #F8E4DC;
+  --coral: #D98D82;
+  --ivory: #FFF9F3;
+  --ink: #5a141e;
+  --muted: #8a6a6f;
+  --line: #e8d4ca;
+  --card: #ffffff;
+  --radius: 20px;
+  --shadow: 0 10px 30px rgba(101, 21, 34, 0.08);
+  --shadow-hover: 0 20px 40px rgba(101, 21, 34, 0.14);
   --serif: "Playfair Display", Georgia, serif;
   --sans: "Inter", "Tajawal", system-ui, sans-serif;
 }
@@ -1180,3 +1181,810 @@ html.a11y .done-art { display: none; }
 .ch-review { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
 .ch-review textarea { flex: 1 1 260px; min-height: 0; }
 .ch-who { display: flex; flex-wrap: wrap; gap: 6px; }
+/* ===== Castle tower cards (homepage) ===== */
+.tower-grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  margin: 0 0 40px;
+}
+.tower-card {
+  position: relative;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 28px 22px 34px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  transition: transform .18s, box-shadow .18s, border-color .18s;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tower-card:hover { transform: translateY(-4px); box-shadow: 0 10px 32px rgba(128, 0, 8, .14); }
+.tower-card.tower-active {
+  border-color: var(--burgundy);
+  background: var(--burgundy);
+  color: #fff;
+  box-shadow: 0 10px 32px rgba(128, 0, 8, .22);
+}
+.tower-card.tower-active .tower-desc { color: #fbe4e1; }
+.tower-card.tower-active .tower-type { color: var(--gold); }
+.tower-card.tower-active .tower-status { background: rgba(255,255,255,.12); color: #fff; }
+.tower-card.tower-active .tower-status-active { background: #1d6b3a; color: #fff; }
+.tower-card.tower-active .btn-outline { background: #fff; color: var(--burgundy); border-color: #fff; }
+.tower-card.tower-active .btn-outline:hover { background: #f5f5f5; }
+.tower-number {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #fff;
+  font: 700 1.3rem var(--sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+}
+.tower-card.tower-active .tower-number { background: #fff; color: var(--burgundy); }
+.tower-card h3 { font-size: 1.35rem; margin: 0 0 8px; }
+.tower-card.tower-active h3 { color: #fff; }
+.tower-desc { font-size: .95rem; color: var(--muted); margin: 0; line-height: 1.5; }
+.tower-meta { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.tower-type, .tower-status {
+  font-size: .78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em;
+}
+.tower-type { background: #fbf3e4; color: var(--gold-text); }
+.tower-status { background: var(--ivory); color: var(--burgundy); }
+.tower-status-coming { background: #e8e8e8; color: var(--muted); }
+.tower-status-active { background: #1d6b3a; color: #fff; }
+
+/* Under-development page */
+.under-dev-page .tower-badge {
+  display: inline-block; font: 700 1rem var(--sans); padding: 6px 14px; border-radius: 999px;
+  background: #fbf3e4; color: var(--gold-text); margin-bottom: 10px;
+}
+.tower-badge-2 { background: #eef4fb; color: #1d4e89; }
+.tower-badge-3 { background: #f0e6f8; color: #6b21a8; }
+.tower-badge-4 { background: #fdf3ef; color: var(--gold-text); }
+.dev-type, .dev-status {
+  font-size: .85rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .05em;
+}
+.dev-type { background: #fbf3e4; color: var(--gold-text); }
+.dev-status { background: var(--ivory); color: var(--burgundy); }
+
+@media (max-width: 640px) {
+  .tower-grid { grid-template-columns: 1fr; }
+}
+
+/* ===== Homepage Hero: Castle Watermark Background ===== */
+.hero {
+  position: relative;
+  padding-block: 72px 48px;
+  overflow: hidden;
+}
+.hero-inner {
+  position: relative;
+  z-index: 1;
+}
+.hero-castle {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.hero-castle-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.16;
+  filter: grayscale(0.45) sepia(0.2) contrast(0.9);
+  transform: scale(1.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-castle-img { transform: none; }
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  margin-inline: auto;
+  text-align: center;
+  padding-inline: 20px;
+}
+.hero-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.hero-logo {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+.hero-eyebrow {
+  font: 700 .9rem var(--sans);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  margin: 0;
+}
+.hero-title {
+  font: 800 clamp(2.2rem, 5vw, 3.2rem) var(--serif);
+  color: var(--ink);
+  line-height: 1.1;
+  margin: 0 0 16px;
+  letter-spacing: -.02em;
+}
+.hero-lead {
+  font: 1.1rem var(--sans);
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0 0 10px;
+  max-width: 60ch;
+}
+.hero-lead-ar {
+  font: 1.05rem var(--sans);
+  color: var(--burgundy);
+  line-height: 1.8;
+  margin: 0 0 26px;
+  max-width: 60ch;
+  opacity: 0.9;
+}
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ===== Four Tower Cards ===== */
+.towers {
+  position: relative;
+  padding-block: 0 80px;
+}
+.towers-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.towers-header .eyebrow {
+  display: block;
+  font: 700 .85rem var(--sans);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  margin: 0 0 10px;
+}
+.towers-title {
+  font: 800 clamp(1.8rem, 4vw, 2.4rem) var(--serif);
+  color: var(--ink);
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+.towers-intro {
+  color: var(--muted);
+  font-size: 1.05rem;
+  max-width: 62ch;
+  margin-inline: auto;
+  line-height: 1.65;
+}
+.tower-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.tower-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
+  text-align: center;
+  transition: transform .28s, box-shadow .28s, border-color .28s;
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+}
+.tower-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: calc(var(--radius) - 3px);
+  box-shadow: var(--shadow-hover);
+}
+.tower-card:hover:not(.tower-card--coming-soon) {
+  transform: translateY(-8px);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--gold);
+}
+.tower-card--coming-soon {
+  pointer-events: none;
+  opacity: 0.78;
+  filter: grayscale(0.35);
+}
+.tower-card--coming-soon:hover { transform: none; box-shadow: var(--shadow); border-color: var(--line); }
+
+.tower-card-head {
+  padding: 22px 20px 14px;
+  position: relative;
+}
+.tower-badge {
+  font: 700 .7rem var(--sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: var(--card);
+  color: var(--burgundy);
+  display: inline-block;
+  margin-bottom: 8px;
+}
+.tower-category {
+  font: 700 .72rem var(--sans);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+.tower-visual {
+  width: 100%;
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.tower-visual svg {
+  width: 64px;
+  height: 64px;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.08));
+}
+.tower-card-body {
+  padding: 20px 20px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tower-name {
+  font: 800 1.35rem var(--serif);
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.25;
+}
+.tower-desc {
+  font: .92rem var(--sans);
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.6;
+}
+.tower-card-foot {
+  padding: 16px 20px 22px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tower-status {
+  font: 700 .72rem var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid;
+  width: fit-content;
+  margin-inline: auto;
+}
+.tower-cta {
+  font: 700 .9rem var(--sans);
+  color: var(--burgundy);
+  text-decoration: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color .2s, text-decoration-color .2s;
+}
+.tower-cta:hover { color: var(--ruby); text-decoration-color: var(--ruby); }
+.tower-card--coming-soon .tower-cta { color: var(--muted); cursor: default; text-decoration: none; }
+
+/* --- Tower 01: Speaking Courses — primary, burgundy & gold --- */
+.tower-card--primary {
+  background: var(--burgundy);
+  color: #fff;
+  border: 1.5px solid var(--gold);
+}
+.tower-card--primary .tower-category { color: #e8d4ca; }
+.tower-card--primary .tower-name { color: #fff; }
+.tower-card--primary .tower-desc { color: #f4e3d8; }
+.tower-card--primary .tower-badge {
+  border-color: rgba(255,255,255,.45);
+  color: #fff;
+  background: rgba(255,255,255,.1);
+}
+.tower-card--primary .tower-visual svg { filter: drop-shadow(0 4px 12px rgba(198,154,82,0.35)); }
+.tower-card--primary .tower-card-foot { border-top-color: rgba(255,255,255,.18); }
+.tower-card--primary .tower-cta { color: #fff; text-decoration-color: rgba(255,255,255,.5); }
+.tower-card--primary .tower-cta:hover { color: #f4e3d8; text-decoration-color: #f4e3d8; }
+.tower-card--primary .tower-status {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(198,154,82,0.12);
+}
+.tower-card--primary:hover { box-shadow: var(--shadow-hover); }
+
+/* --- Tower 02: Way to Speak — ivory & peach --- */
+.tower-card--glass {
+  background: linear-gradient(180deg, #fffaf7 0%, #fef5f0 100%);
+  border-color: var(--peach);
+}
+.tower-card--glass .tower-visual svg { filter: drop-shadow(0 4px 10px rgba(217,141,130,0.25)); }
+
+/* --- Tower 03: Community — soft coral & peach --- */
+.tower-card--minimal {
+  background: #fef7f5;
+  border-color: var(--coral);
+}
+.tower-card--minimal .tower-visual svg { filter: drop-shadow(0 4px 10px rgba(217,141,130,0.3)); }
+
+/* --- Tower 04: Growth & Challenges — warm gold & ivory --- */
+.tower-card--blush {
+  background: #fdfaf4;
+  border-color: var(--gold);
+}
+.tower-card--blush .tower-visual svg { filter: drop-shadow(0 4px 10px rgba(198,154,82,0.3)); }
+
+.tower-card--coming-soon .tower-category,
+.tower-card--coming-soon .tower-name,
+.tower-card--coming-soon .tower-desc { color: var(--muted); }
+.tower-card--coming-soon .tower-status {
+  border-color: #c9c3bd;
+  color: #a8a29a;
+  background: #f3efe9;
+}
+
+/* ===== Brand Statement ===== */
+.brand-statement {
+  position: relative;
+  padding-block: 48px 64px;
+  overflow: hidden;
+}
+.brand-statement::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -10%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 60vw;
+  height: 1px;
+  background: var(--line);
+  z-index: 0;
+}
+html[dir="rtl"] .brand-statement::before { inset-inline-start: auto; inset-inline-end: -10%; }
+.brand-content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding-inline: 20px;
+  max-width: 620px;
+  margin-inline: auto;
+}
+.brand-text {
+  font: 800 1.5rem var(--serif);
+  color: var(--ink);
+  margin: 0 0 10px;
+  line-height: 1.3;
+}
+.brand-text-ar {
+  font: 1.05rem var(--sans);
+  color: var(--burgundy);
+  margin: 0;
+  line-height: 1.7;
+  opacity: 0.85;
+}
+
+@media (max-width: 1024px) {
+  .tower-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .hero { padding-block: 60px 40px; }
+}
+@media (max-width: 640px) {
+  .tower-grid { grid-template-columns: 1fr; gap: 16px; }
+  .hero { padding-block: 48px 32px; }
+  .hero-title { font-size: clamp(1.9rem, 10vw, 2.6rem); }
+  .brand-statement { padding-block: 36px 48px; }
+}
+
+/* ===== Tower 01: Architectural Tower Interior (levels, not cards) ===== */
+.tower-levels {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin-top: 40px;
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+/* Central tower shaft running through every floor level */
+.tower-levels::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 46px;
+  bottom: 36px;
+  transform: translateX(-50%);
+  width: 118px;
+  background: #e8dccf;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: inset 0 2px 10px rgba(128,0,8,.08);
+  z-index: 0;
+}
+
+/* Roof cap */
+.tower-roof {
+  position: relative;
+  width: 168px;
+  height: 46px;
+  clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+  background: var(--burgundy);
+  border: 2px solid var(--gold);
+  box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  z-index: 2;
+  margin-bottom: 6px;
+}
+
+/* Foundation base */
+.tower-base {
+  position: relative;
+  width: 168px;
+  height: 32px;
+  background: #800008;
+  border: 2px solid var(--gold);
+  border-radius: 10px 10px 0 0;
+  box-shadow: 0 -4px 14px rgba(0,0,0,.18);
+  z-index: 2;
+  margin-top: 6px;
+}
+
+/* Each floor level = one chamber, integrated into the tower */
+.tower-level {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 18px 26px 18px 64px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  z-index: 1;
+  margin: 0 -14px;
+  transition: transform .18s, border-color .18s, box-shadow .18s;
+  /* Anchor as the interactive element */
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+.tower-level:hover {
+  border-color: var(--burgundy);
+  box-shadow: 0 10px 28px rgba(128,0,8,.12);
+  transform: translateX(10px);
+}
+.tower-level:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 4px rgba(200, 152, 88, 0.2);
+  z-index: 2;
+}
+html[dir="rtl"] .tower-level:hover { transform: translateX(-10px); }
+html[dir="rtl"] .tower-level { padding: 18px 64px 18px 26px; }
+
+/* Floor number badge on the shaft edge */
+.level-number {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--burgundy);
+  color: #fff;
+  font: 800 1.3rem var(--sans);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  position: absolute;
+  inset-inline-start: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 3px solid var(--card);
+  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+}
+html[dir="rtl"] .level-number { inset-inline-start: auto; inset-inline-end: -16px; }
+
+.level-body { flex: 1; min-width: 0; }
+.level-body h3 { font-size: 1.2rem; margin: 0 0 4px; color: var(--burgundy); }
+.level-body p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+
+.level-chip {
+  font: 700 .78rem var(--sans);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3e7d8;
+  color: #7a4a1e;
+  border: 1px solid #d9b476;
+  flex: none;
+  white-space: nowrap;
+}
+
+.enter-label {
+  font: 700 .78rem var(--sans);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f3e7d8;
+  color: #7a4a1e;
+  border: 1px solid #d9b476;
+  flex: none;
+  white-space: nowrap;
+}
+
+.tower-level .enter-label { margin-inline-start: auto; }
+html[dir="rtl"] .tower-level .enter-label { margin-inline-start: 0; margin-inline-end: auto; }
+
+/* Floor separator slab between levels */
+.tower-level:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 2px;
+  background: #d9c4a8;
+  z-index: 0;
+  border-radius: 2px;
+}
+html[dir="rtl"] .tower-level:not(:last-child)::after { transform: translateX(-50%); }
+
+.tower-interior-bg {
+  position: relative;
+  background: linear-gradient(180deg, #fffaf7 0%, #fbf3e4 100%);
+  border-radius: 30px;
+  padding: 40px 20px;
+  box-shadow: inset 0 4px 20px rgba(128,0,8,.06);
+}
+
+/* ===== Tower badges on Tower 01 page ===== */
+.tower-badge-1 { background: var(--burgundy); color: #fff; }
+
+/* ===== Homepage Hero: Castle Entrance ===== */
+.hero {
+  position: relative;
+  padding-block: 64px 28px;
+  overflow: hidden;
+}
+.hero-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: center;
+  position: relative;
+}
+.hero-copy { max-width: 560px; }
+.hero-eyebrow {
+  font: 700 .9rem var(--sans);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  display: block;
+  margin: 0 0 12px;
+}
+.hero-title {
+  font: 800 clamp(2.4rem, 5.5vw, 4rem) var(--serif);
+  color: var(--ink);
+  line-height: 1.08;
+  margin: 0 0 14px;
+  letter-spacing: -.01em;
+}
+.hero-lead {
+  font: 1.12rem var(--sans);
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0 0 16px;
+  max-width: 52ch;
+}
+.hero-tagline {
+  font: italic 700 1.05rem var(--sans);
+  color: var(--burgundy);
+  margin: 0 0 26px;
+}
+.hero-castle { text-align: center; }
+.hero-castle-img {
+  width: min(560px, 94vw);
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 24px 48px rgba(0,0,0,.10));
+}
+
+@media (max-width: 900px) {
+  .hero-inner { grid-template-columns: 1fr; gap: 34px; }
+  .hero { padding-block: 48px 20px; }
+  .hero-copy { max-width: none; }
+  .hero-castle-img { width: min(420px, 90vw); }
+}
+
+/* ===== Four Tower Cards ===== */
+.towers { position: relative; }
+.towers-header {
+  text-align: center;
+  margin-bottom: 10px;
+}
+.towers-header .eyebrow { display: block; margin: 0 0 6px; }
+.towers-title {
+  font: 800 clamp(1.9rem, 4vw, 2.6rem) var(--serif);
+  color: var(--ink);
+  margin: 0 0 8px;
+  line-height: 1.15;
+}
+.towers-intro {
+  color: var(--muted);
+  font-size: 1.1rem;
+  max-width: 62ch;
+  margin-inline: auto;
+  line-height: 1.6;
+}
+.tower-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+.tower-card--primary {
+  grid-column: 1;
+  grid-row: 1 / 4;
+}
+.tower-card {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 30px 24px 26px;
+  border-radius: 26px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  text-align: center;
+  transition: transform .28s, box-shadow .28s, border-color .28s;
+}
+.tower-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 24px;
+}
+.tower-card:hover:not(.tower-card--coming-soon) {
+  transform: translateY(-7px);
+  box-shadow: var(--shadow);
+  border-color: var(--gold);
+}
+.tower-badge {
+  font: 700 .72rem var(--sans);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: var(--card);
+  color: var(--burgundy);
+  display: inline-block;
+}
+.tower-number {
+  font: 700 .95rem var(--sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 2px 0 6px;
+}
+.tower-name {
+  font: 800 1.55rem var(--serif);
+  color: var(--ink);
+  margin: 0 0 8px;
+  line-height: 1.2;
+}
+.tower-desc {
+  font: 1rem var(--sans);
+  color: var(--muted);
+  margin: 0 0 10px;
+  line-height: 1.6;
+}
+.tower-type {
+  font: 700 .78rem var(--sans);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fbf3e4;
+  color: var(--gold-text);
+  display: inline-block;
+  margin-top: auto;
+}
+.tower-cta {
+  font: 700 .92rem var(--sans);
+  color: var(--burgundy);
+}
+
+/* --- Tower 01: primary, arch-shaped, premium burgundy --- */
+.tower-card--primary {
+  background: var(--burgundy);
+  color: #fff;
+  border: 2.5px solid var(--gold);
+  border-radius: 48px 48px 0 0 / 80px 80px 0 0;
+  padding-top: 52px;
+}
+.tower-card--primary .tower-badge {
+  border-color: rgba(255,255,255,.55);
+  color: #fff;
+  background: rgba(255,255,255,.12);
+}
+.tower-card--primary .tower-number { color: #f3d7a6; }
+.tower-card--primary .tower-name { color: #fff; }
+.tower-card--primary .tower-desc { color: #fbe4e1; }
+.tower-card--primary .tower-type {
+  background: rgba(200,152,88,.22);
+  color: #f3d7a6;
+}
+.tower-card--primary .tower-cta { color: #fff; }
+.tower-card--primary:hover { box-shadow: 0 24px 48px rgba(128,0,8,.22); }
+
+/* --- Tower 02: glassmorphism, ivory/peach --- */
+.tower-card--glass {
+  background: rgba(255,245,240,.68);
+  backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(200,152,88,.42);
+}
+.tower-card--glass .tower-badge { background: rgba(255,255,255,.75); }
+
+/* --- Tower 03: minimal ivory --- */
+.tower-card--minimal {
+  background: var(--ivory);
+  border-color: var(--line);
+}
+
+/* --- Tower 04: soft blush with understated gold --- */
+.tower-card--blush {
+  background: #fdf4f1;
+  border-color: var(--coral);
+}
+.tower-card--blush .tower-badge { border-color: var(--coral); color: var(--gold-text); }
+
+/* Coming-soon towers: unavailable and non-clickable */
+.tower-card--coming-soon {
+  opacity: .72;
+  pointer-events: none;
+}
+.tower-card--coming-soon .tower-badge {
+  border-color: #c7c7c7;
+  color: #b2b2b2;
+  background: #f5f5f5;
+}
+.tower-card--coming-soon .tower-name { color: var(--muted); }
+.tower-card--coming-soon .tower-desc { color: #9a9a9a; }
+.tower-card--coming-soon .tower-cta { color: #9a9a9a; }
+
+.towers-cta {
+  text-align: center;
+  margin-top: 42px;
+}
+
+@media (max-width: 900px) {
+  .tower-grid { grid-template-columns: 1fr; }
+  .tower-card--primary {
+    grid-column: 1;
+    grid-row: auto;
+    border-radius: 30px;
+    padding-top: 30px;
+  }
+}

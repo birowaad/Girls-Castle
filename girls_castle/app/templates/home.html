@@ -1,124 +1,137 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import illus, icon, photo with context %}
+{% from "partials/icons.html" import icon with context %}
 {% block content %}
-<section class="section" style="padding-bottom:0">
-  <div class="container">
-    <div class="banner damask-soft hero-banner" style="padding:40px 36px">
-      <div style="flex:1 1 440px;max-width:640px">
-        <p class="eyebrow" style="color:#f3d7a6;margin:0">{{ t('home.eyebrow') }}</p>
-        <h1 style="color:#fff;margin:8px 0">{{ t('home.title') }}</h1>
-        <p class="slogan" lang="en" dir="ltr" style="color:#fff;margin:0 0 8px">Speak with confidence. <em style="color:#f3d7a6">Shine with every word.</em></p>
-        <p style="color:#fbe4e1;margin:0">{{ t('home.intro') }}</p>
-        <div class="row" style="justify-content:flex-start;margin-top:20px">
-          <a class="btn btn-gold-solid" href="{{ url_for('auth.register') }}">{{ t('home.cta_member') }}</a>
-          <a class="btn btn-outline" style="color:#fff;border-color:#f3d7a6" href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a>
-          <a class="btn btn-outline" style="color:#fff;border-color:#f3d7a6" href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a>
+
+  <!-- Hero: castle watermark + welcome -->
+  <section class="hero" aria-label="{{ t('tower.enter_castle') }}">
+    <div class="container hero-inner">
+      <div class="hero-castle" aria-hidden="true">
+        <img
+          src="{{ url_for('static', filename='images/castle-poster.jpg', v=asset_v) }}"
+          alt=""
+          class="hero-castle-img"
+          width="1200"
+          height="800"
+          loading="lazy"
+          decoding="async">
+      </div>
+      <div class="hero-content">
+        <div class="hero-brand">
+          <img
+            src="{{ url_for('static', filename='images/brand/castle-emblem.png', v=asset_v) }}"
+            alt=""
+            class="hero-logo"
+            width="48"
+            height="48">
+          <p class="hero-eyebrow">{{ t('brand.name') }}</p>
+        </div>
+        <h1 class="hero-title">{{ t('home.welcome') }}</h1>
+        {% if lang == 'ar' %}
+        <p class="hero-lead hero-lead-ar" lang="ar" dir="rtl">{{ t('home.hero_sub_ar') }}</p>
+        {% else %}
+        <p class="hero-lead">{{ t('home.welcome_sub') }}</p>
+        {% endif %}
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#towers">{{ t('home.explore_castle') }}</a>
         </div>
       </div>
-      <div class="hero-art hero-photo" aria-hidden="true">{{ photo("photo-hero", "", "", False) }}</div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="section">
-  <div class="container">
-    <h2>{{ t('home.highlights') }}</h2>
-    <div class="grid">
-      {% for key, ic in [('safe','shield'), ('live','mic'), ('levels','crown'), ('telegram','chat')] %}
-      <div class="card"><span class="avatar" style="width:46px;height:46px">{{ icon(ic) }}</span><h3 style="margin-top:12px">{{ t('home.hl.' ~ key) }}</h3><p class="muted">{{ t('home.hl.' ~ key ~ '.text') }}</p></div>
-      {% endfor %}
-    </div>
-  </div>
-</section>
+  <!-- Four Tower Cards -->
+  <section class="towers" id="towers" aria-label="{{ t('tower.four_towers') }}">
+    <div class="container">
+      <div class="towers-header">
+        <span class="eyebrow">{{ t('tower.choose') }}</span>
+        <h2 class="towers-title">{{ t('tower.title') }}</h2>
+        <p class="towers-intro">{{ t('tower.entrance_intro') }}</p>
+      </div>
 
-<section class="section section-alt">
-  <div class="container">
-    <p class="eyebrow">{{ t('home.experience') }}</p>
-    <div class="grid">
-      {% for key in ['speak', 'connect', 'grow'] %}
-      <article class="card">
-        {{ illus(key, t('home.exp.' ~ key)) }}
-        <h3 style="margin-top:16px">{{ t('home.exp.' ~ key) }}</h3>
-        <p class="muted">{{ t('home.exp.' ~ key ~ '.text') }}</p>
-      </article>
-      {% endfor %}
+      <div class="tower-grid">
+        {% set towers = [
+          {"num": 1, "name_key": "tower.01.name", "desc_key": "tower.01.desc", "card_desc_key": "tower.01.card_desc", "status_key": "tower.active", "category_key": "tower.category_paid", "cta_key": "tower.cta_01", "active": true, "endpoint": "main.tower", "params": {"num": 1}, "kind": "primary"},
+          {"num": 2, "name_key": "tower.02.name", "desc_key": "tower.02.desc", "card_desc_key": "tower.02.card_desc", "status_key": "tower.available", "category_key": "tower.category_free", "cta_key": "tower.cta_02", "active": true, "endpoint": "main.tower", "params": {"num": 2}, "kind": "glass"},
+          {"num": 3, "name_key": "tower.03.name", "desc_key": "tower.03.desc", "card_desc_key": "tower.03.card_desc", "status_key": "tower.coming_soon", "category_key": "tower.category_community", "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "minimal"},
+          {"num": 4, "name_key": "tower.04.name", "desc_key": "tower.04.desc", "card_desc_key": "tower.04.card_desc", "status_key": "tower.coming_soon", "category_key": "tower.category_growth", "cta_key": null, "active": false, "endpoint": none, "params": {}, "kind": "blush"},
+        ] %}
+        {% for tw in towers %}
+        {% set label_key = 'tower.label_' ~ ('0' if tw.num < 10 else '') ~ tw.num %}
+        {% if tw.active %}
+        <a class="tower-card tower-card--{{ tw.kind }}"
+           href="{{ url_for(tw.endpoint, **tw.params) }}"
+           aria-label="{{ t(tw.name_key) }} — {{ t(tw.card_desc_key) }} — {{ t(tw.status_key) }}">
+        {% else %}
+        <div class="tower-card tower-card--{{ tw.kind }} tower-card--coming-soon"
+             aria-disabled="true"
+             aria-label="{{ t(tw.name_key) }} — {{ t(tw.card_desc_key) }} — {{ t(tw.status_key) }}">
+        {% endif %}
+          <div class="tower-card-head">
+            <span class="tower-badge">{{ t(label_key) }}</span>
+            <p class="tower-category">{{ t(tw.category_key) }}</p>
+          </div>
+          <div class="tower-visual">
+            {% if tw.num == 1 %}
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 18 v8 M32 38 v8 M18 32 h8 M38 32 h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            {% elif tw.num == 2 %}
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="14" y="14" width="36" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 32 h36 M32 14 v36" stroke="currentColor" stroke-width="2" opacity="0.5"/></svg>
+            {% elif tw.num == 3 %}
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="22" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="42" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M28 26 Q32 22 36 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+            {% else %}
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M32 12 Q22 12 18 22 Q14 32 20 44 Q26 52 32 52" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="44" r="4" fill="currentColor"/><circle cx="26" cy="36" r="2" fill="currentColor"/><circle cx="38" cy="36" r="2" fill="currentColor"/></svg>
+            {% endif %}
+          </div>
+          <div class="tower-card-body">
+            <h3 class="tower-name">{{ t(tw.name_key) }}</h3>
+            <p class="tower-desc">{{ t(tw.card_desc_key) }}</p>
+          </div>
+          <div class="tower-card-foot">
+            <span class="tower-status">{{ t(tw.status_key) }}</span>
+            {% if tw.cta_key %}<a class="tower-cta" href="{{ url_for(tw.endpoint, **tw.params) }}">{{ t(tw.cta_key) }} →</a>{% endif %}
+          </div>
+        {% if tw.active %}</a>{% else %}</div>{% endif %}
+        {% endfor %}
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="section">
-  <div class="container">
-    <div class="row"><h2>{{ t('home.featured') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
-    <div class="course-cards">
-      {% for p in programs %}
-      <article class="course-card">
-        <span class="tag">{% for lv in p.level_list() %}{{ t('level.' ~ lv) }}{% if not loop.last %} · {% endif %}{% endfor %}</span>
-        <h3>{{ tr(p, 'name') }}</h3>
-        <p class="muted" style="margin:0">{{ tr(p, 'summary') }}</p>
-        <a class="btn btn-outline btn-sm" style="align-self:flex-start" href="{{ url_for('programs.detail', slug=p.slug) }}">{{ t('programs.details') }}</a>
-      </article>
-      {% else %}<p class="muted">{{ t('programs.none') }}</p>{% endfor %}
+  <!-- Brand Statement -->
+  <section class="brand-statement" aria-label="{{ t('home.tagline') }}">
+    <div class="container">
+      <div class="brand-content">
+        <p class="brand-text">{{ t('home.brand_statement') }}</p>
+        <p class="brand-text-ar" lang="ar" dir="rtl">{{ t('home.brand_statement') }}</p>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="section section-alt">
-  <div class="container">
-    <h2>{{ t('home.activities') }}</h2>
-    <div class="grid" style="align-items:center;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
-      <a href="{{ url_for('programs.index') }}" style="display:block"><picture><source type="image/webp" srcset="{{ url_for('static', filename='images/castle-poster.webp') }}"><img class="poster" src="{{ url_for('static', filename='images/castle-poster.jpg') }}" alt="{{ t('home.poster_alt') }}" loading="lazy" style="max-width:420px;margin-inline:auto;display:block"></picture></a>
-      <picture><source type="image/webp" srcset="{{ url_for('static', filename='images/english-club.webp') }}"><img class="poster" src="{{ url_for('static', filename='images/english-club.jpg') }}" alt="English Club — {{ t('home.club_alt') }}" loading="lazy" style="max-width:420px;margin-inline:auto"></picture>
-      <picture><source type="image/webp" srcset="{{ url_for('static', filename='images/knowledge-to-use.webp') }}"><img class="poster" src="{{ url_for('static', filename='images/knowledge-to-use.jpg') }}" alt="From Knowledge to Use" loading="lazy" style="max-width:420px;margin-inline:auto"></picture>
+  {% if voices or rating %}
+  <section class="section section-alt section-photo" id="voices">
+    <div class="container">
+      <div class="row" style="align-items:flex-end">
+        <div><p class="eyebrow">What members say</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
+        {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
+      </div>
+      <div class="grid" style="margin-top:16px">
+        {% for r in voices %}
+        <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
+          <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
+          <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
+          <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
+            <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
+        </figure>
+        {% endfor %}
+      </div>
     </div>
-  </div>
-</section>
+  </section>
+  {% endif %}
 
-<section class="section">
-  <div class="container split">
-    <div class="main">
-      <h2>{{ t('home.events') }}</h2>
-      {% for s in events %}
-      <div class="event" style="margin-bottom:12px"><div class="datetile"><b>{{ s.starts_at.day }}</b><span>{{ fdate(s.starts_at).split(' ')[1] }}</span></div>
-        <div><strong>{{ s.title }}</strong><div class="muted">{{ tr(s.batch.program, 'name') }} · {{ s.batch.name }} · {{ s.starts_at.strftime('%H:%M') }}</div></div></div>
-      {% else %}<p class="muted">{{ t('home.no_events') }}</p>{% endfor %}
+  <section class="section section-alt">
+    <div class="container">
+      <div class="row"><h2>{{ t('home.featured') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
+      <div class="course-cards" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+        <p class="muted">{{ t('programs.none') }}</p>
+      </div>
     </div>
-    {% if challenge %}
-    <aside class="side panel-dark" style="align-self:flex-start">
-      <p class="eyebrow" style="color:#f3d7a6">{{ t('community.challenge') }}</p>
-      <h3>{{ tr(challenge, 'title') }}</h3>
-      <p>{{ tr(challenge, 'prompt') }}</p>
-      <a style="color:#f3d7a6" href="{{ url_for('community.topic', topic_id=challenge.id) }}">{{ t('community.join_in') }}</a>
-    </aside>
-    {% endif %}
-  </div>
-</section>
+  </section>
 
-{% if voices or rating %}
-<section class="section section-alt section-photo" id="voices">
-  <div class="container">
-    <div class="row" style="align-items:flex-end">
-      <div><p class="eyebrow">What members say</p><h2 style="margin:0">{{ t('review.home_title') }}</h2></div>
-      {% if rating %}<p style="margin:0;font-weight:800"><span style="color:var(--gold);font-size:1.4rem">★</span> {{ rating.avg }} / 5 <span class="muted" style="font-weight:400">· {{ t('review.count', n=rating.n) }}</span></p>{% endif %}
-    </div>
-    <div class="grid" style="margin-top:16px">
-      {% for r in voices %}
-      <figure class="card" style="margin:0;display:flex;flex-direction:column;gap:10px">
-        <p style="margin:0;color:var(--gold);font-size:1.15rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
-        <blockquote dir="auto" style="margin:0;flex:1">“{{ r.comment }}”</blockquote>
-        <figcaption class="who muted"><span class="avatar" style="width:38px;height:38px;font-weight:800;color:var(--burgundy)">{{ r.display_name()[:1] }}</span>
-          <span><strong style="color:var(--ink)">{{ r.display_name() }}</strong>{% if r.user.profile %} · {{ t('level.' ~ (r.user.profile.english_level or 'A1-A2')) }}{% endif %}</span></figcaption>
-      </figure>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
-
-<section class="section">
-  <div class="container damask-soft" style="border-radius:28px;padding:44px 24px;text-align:center">
-    <h2 style="color:#fff">{{ t('home.cta_title') }}</h2>
-    <p class="lead" style="margin-inline:auto;color:#fbe4e1">{{ t('home.cta_text') }}</p>
-    <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('home.cta_member') }}</a>
-  </div>
-</section>
 {% endblock %}

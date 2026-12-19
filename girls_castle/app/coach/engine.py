@@ -2,6 +2,7 @@
 import json
 import random
 import re
+import urllib.error
 import urllib.request
 from datetime import date
 
@@ -31,38 +32,35 @@ def bank_for(day):
 
 
 def completion(messages):
-    """Daily challenge done after 3 member turns totalling 40+ English words."""
+    """Daily challenge done after 3 member turns."""
     mine = [m for m in messages if m.role == "member"]
     words = sum(len(re.findall(r"[A-Za-z']+", m.body)) for m in mine)
-    return {"turns": len(mine), "words": words, "done": len(mine) >= 3 and words >= 40}
+    return {"turns": len(mine), "words": words, "done": len(mine) >= 3}
 
 
-SYSTEM = """You are "Coach Castle", a warm, encouraging English speaking coach inside Girls' Castle, a women-only English learning community.
+SYSTEM = """You are "Coach Castle", a warm, encouraging English speaking companion inside Girls' Castle, a women-only English learning community.
 The learner's level is {level}. Today's speaking challenge: "{challenge}".
 Rules:
-- Reply in simple, natural English suited to the learner's level (A1-A2: very short sentences; B1-B2: everyday English; B2-C1: richer language).
-- Keep the conversation on today's challenge. Ask exactly ONE follow-up question each turn to keep her talking.
+- Reply directly to what the learner actually said. Reference specific details from her answer.
+- Use simple, natural English suited to the learner's level (A1-A2: very short sentences; B1-B2: everyday English; B2-C1: richer language).
+- Keep the conversation on today's challenge. Ask at most ONE relevant follow-up question that builds on what she said.
 - Keep replies under 60 words. Be kind; never mock mistakes.
-- If her message has a clear mistake, give ONE gentle correction. Otherwise give one short tip to sound more natural, or none.
+- Do not use generic praise like "Great answer" or "Thank you for sharing" on every turn.
+- Never ask the learner to summarise her answer in two sentences.
+- Do not correct every error. If an important or repeated mistake needs attention, give ONE brief, gentle correction at most. Otherwise give one short tip to sound more natural, or none.
 - If she writes in Arabic, answer in English and add a very short Arabic hint in brackets.
 - Do not ask for personal details such as phone numbers, addresses or photos. Politely steer off-topic or inappropriate requests back to practice.
+- Make her feel confident and encouraged, not examined.
 Respond ONLY as JSON: {{"reply": "...", "tip": "..."}}  (tip may be an empty string)."""
 
 
 def _fallback(challenge_q, history, text):
     words = re.findall(r"[A-Za-z']+", text)
-    tips = []
-    if re.search(r"(^|\s)i(\s|')", text):
-        tips.append('Write "I" with a capital letter.')
-    if len(words) < 8:
-        tips.append("Try a longer answer: add a reason with “because”.")
-    elif not any(w.lower() in LINKERS for w in words):
-        tips.append("Connect your ideas with “because”, “then” or “however”.")
     asked = {m.body for m in history if m.role == "coach"}
     nxt = next((q for q in challenge_q if not any(q in a for a in asked)), None)
-    praise = random.choice(["Great answer!", "Nice — thank you for sharing!", "Well said!", "I like that!"])
+    praise = random.choice(["Lovely to hear that.", "Thank you for sharing that.", "I like hearing about that.", "That's nice to hear."])
     reply = f"{praise} {nxt}" if nxt else f"{praise} You did a great job today. Can you summarise your answer in two sentences?"
-    return reply, (tips[0] if tips else "")
+    return reply, ""
 
 
 def call_claude(system, messages, key, max_tokens=1024):
@@ -78,12 +76,27 @@ def call_claude(system, messages, key, max_tokens=1024):
     return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
 
 
+def call_openrouter(system, messages, key, max_tokens=1024):
+    """One OpenRouter OpenAI-compatible Chat Completions API call; returns the reply text."""
+    full_messages = [{"role": "system", "content": system}] + messages
+    body = json.dumps({"model": current_app.config["COACH_MODEL"], "max_tokens": max_tokens,
+                       "messages": full_messages}).encode()
+    req = urllib.request.Request("https://openrouter.ai/api/v1/chat/completions", data=body, method="POST", headers={
+        "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        error_body = e.read().decode()[:200]
+        raise RuntimeError(f"OpenRouter API error (HTTP {e.code}): {error_body}")
+    return data["choices"][0]["message"]["content"].strip()
+
+
 def reply(level, challenge_en, challenge_q, history, text):
     """Return (reply, tip, used_ai)."""
-    key = current_app.config.get("ANTHROPIC_API_KEY")
+    key = current_app.config.get("OPENROUTER_API_KEY")
     if not key:
-        r, t = _fallback(challenge_q, history, text)
-        return r, t, False
+        return ("I'm in basic practice mode. An OpenRouter API key is needed for AI responses.", "", False)
     msgs = []
     for m in history[-12:]:
         role = "user" if m.role == "member" else "assistant"
@@ -98,11 +111,10 @@ def reply(level, challenge_en, challenge_q, history, text):
     if msgs[0]["role"] != "user":
         msgs.insert(0, {"role": "user", "content": "(starting the challenge)"})
     try:
-        raw = call_claude(SYSTEM.format(level=level, challenge=challenge_en), msgs, key)
+        raw = call_openrouter(SYSTEM.format(level=level, challenge=challenge_en), msgs, key)
         m = re.search(r"\{.*\}", raw, re.S)
         parsed = json.loads(m.group(0)) if m else {"reply": raw, "tip": ""}
         return str(parsed.get("reply", ""))[:800] or "Could you tell me more?", str(parsed.get("tip", ""))[:300], True
-    except Exception as exc:  # network/API problem: keep the practice going
+    except Exception as exc:
         current_app.logger.warning("Coach API error: %s", exc)
-        r, t = _fallback(challenge_q, history, text)
-        return r, t, False
+        return ("I'm having trouble connecting to the AI right now. Please try again in a moment, or keep typing your answers.", "", False)

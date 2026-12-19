@@ -26,7 +26,7 @@
     <article class="course-card plan-founding" id="founding">
       <span class="tag">{{ t('founding.limited', date=fdate(founding_last)) }}</span>
       <h2 style="margin:0">{{ t('founding.plan_name') }}</h2>
-      <p style="margin:0"><span class="stat">{{ t('founding.free') }}</span> <span class="muted">/ {{ t('founding.months', n=(founding_cfg.FOUNDING_DAYS // 30)) }}</span></p>
+      <p style="margin:0"><span class="stat">{{ t('founding.free') }}</span> <span class="muted">/ {{ t('founding.months', months_word=format_months(founding_cfg.FOUNDING_DAYS // 30)) }}</span></p>
       <p style="margin:0" class="muted">{{ t('founding.how_short', need=founding_cfg.FOUNDING_VISITS) }}</p>
       <ul style="margin:0;padding-inline-start:20px">
         <li>{{ t('founding.perk_all') }}</li>

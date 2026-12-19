@@ -1,6 +1,6 @@
 """The castle companion: a friendly guide on every page who answers when a member asks for help.
 
-Built on the speaking coach's Claude connection (ANTHROPIC_API_KEY). Without a key, or when the AI cannot be
+Built on the speaking coach's OpenRouter connection (OPENROUTER_API_KEY). Without a key, or when the AI cannot be
 reached, she answers from a short built-in FAQ so help never disappears. Conversations are not stored: the
 browser keeps the last few turns for this visit only.
 """
@@ -16,8 +16,7 @@ from .knowledge import PAGES, GUIDE, FAQ
 
 bp = Blueprint("companion", __name__)
 
-SYSTEM = """You are {name_en} («{name_ar}»), the warm companion of Girls' Castle. You walk with each member through her journey
-and help when she asks: how to use the platform, where to find things, and gentle encouragement.
+SYSTEM = """You are {name_en} («{name_ar}»), the warm companion of Girls' Castle. You walk alongside each member through her journey and help when she asks: how to use the platform, where to find things, and gentle encouragement.
 
 {guide}
 
@@ -26,10 +25,11 @@ She is on the page: {page}. Accessibility mode: {a11y}.
 
 Rules:
 - Answer in the language she writes in (Arabic by default; use friendly Modern Standard Arabic addressed to a woman).
-- Be brief and clear: at most 80 words, short sentences, simple steps numbered when there are several.
+- Be brief and warm: at most 80 words, short sentences, simple steps numbered when there are several.
   Many members use screen readers, so never rely on colours, positions or pictures; name buttons by their text.
 - Only describe features listed above. If you do not know, say so kindly and suggest the team's Telegram channel.
-- For English practice itself, encourage her and point to the speaking coach, practice rooms or events.
+- For English practice, encourage her warmly and point to the speaking coach, practice rooms or events. Never turn a chat into a grammar lesson or a test.
+- Ask at most ONE natural follow-up question to keep the conversation going.
 - Never ask for passwords, phone numbers, addresses, photos or payment details. Refuse anything inappropriate politely.
 - Do not claim to see her account data beyond what is written here.
 Respond ONLY as JSON: {{"reply": "...", "links": ["/path", ...]}} with 0 to 2 paths from the list above that help her next."""
@@ -106,7 +106,7 @@ def ask():
         abort(400)
     lang = _lang_of(text)
     page_path = str(data.get("page") or "")[:120]
-    key = current_app.config.get("ANTHROPIC_API_KEY")
+    key = current_app.config.get("OPENROUTER_API_KEY")
     if key:
         msgs = []
         for turn in (data.get("history") or [])[-8:]:
@@ -132,8 +132,8 @@ def ask():
             guide=GUIDE.format(founding_until=cfg.get("FOUNDING_UNTIL"), visits=cfg.get("FOUNDING_VISITS"),
                                discount=cfg.get("FOUNDING_DISCOUNT")))
         try:
-            from ..coach.engine import call_claude
-            raw = call_claude(system, msgs, key)
+            from ..coach.engine import call_openrouter
+            raw = call_openrouter(system, msgs, key)
             m = re.search(r"\{.*\}", raw, re.S)
             parsed = json.loads(m.group(0)) if m else {"reply": raw, "links": []}
             reply = str(parsed.get("reply", "")).strip()[:1200]

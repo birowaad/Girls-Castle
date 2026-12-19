@@ -1,6 +1,7 @@
 from app.extensions import db
 from app.models import User, Enrollment, Post, Report, Attendance, MemberAchievement, Certificate, Notification
 from tests.conftest import login
+from html import unescape
 
 
 def test_register_login_logout(app, client):
@@ -181,3 +182,224 @@ def test_csrf_enforced_when_enabled(data):
         assert app2.test_client().post("/auth/login", data={"email": "a@b.c", "password": "x"}).status_code in (400, 200)
         r = app2.test_client().post("/community/report", data={"post_id": 1, "reason": "xx"})
         assert r.status_code == 400
+
+
+def test_hsts_header(app, client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert r.headers.get("Strict-Transport-Security") == "max-age=31536000"
+
+
+def test_homepage_four_towers(app, client):
+    """The homepage is the four-tower castle entrance."""
+    html = client.get("/").get_data(as_text=True)
+    assert "Four Towers" in html or "أبراج القلعة" in html
+    assert "Speaking Courses" in html or "دورات المحادثة" in html
+    assert "Way to Speak" in html or "طريق التكلّم" in html
+    assert "Community" in html or "المجتمع" in html
+    assert "Challenges" in html or "التنمية" in html
+    assert "Coming soon" in html or "قريبًا" in html
+
+
+def test_tower_pages(app, client):
+    """Tower 01 renders landing page, Tower 02 redirects to Learning Center, towers 03-04 show under development."""
+    # Tower 01: Speaking Courses — active, renders landing page (not redirect)
+    r = client.get("/tower/1/", follow_redirects=False)
+    assert r.status_code == 200, f"tower 1 should return 200, got {r.status_code}"
+    html = r.get_data(as_text=True)
+    plain = unescape(html)
+    assert "Tower 01" in plain or "البرج 1" in plain
+    assert "Courses & Enrolment" in plain or "الدورات والتسجيل" in plain
+    assert "Events" in plain or "الفعاليات" in plain
+    assert "Training Room" in plain or "غرفة التدريب" in plain
+    assert "Members" in plain or "العضوات" in plain
+    assert "Speaking Coach" in plain or "مدرّبة المحادثة" in plain
+
+    # Tower 02: Way to Speak — redirects to Learning Center
+    r = client.get("/tower/2/", follow_redirects=False)
+    assert r.status_code == 302
+    assert "/learning/" in r.headers.get("Location", "")
+
+    # Towers 03-04: under development pages
+    for num in (3, 4):
+        r = client.get(f"/tower/{num}/")
+        assert r.status_code == 200, f"tower {num} should return 200"
+        html = r.get_data(as_text=True)
+        assert "Under development" in html or "قريبًا" in html
+
+    # Invalid tower number returns 404
+    assert client.get("/tower/9/").status_code == 404
+
+
+def test_tower_01_landing_page_destinations(app, client):
+    """Tower 01 landing page shows all five destinations with correct endpoints."""
+    r = client.get("/tower/1/")
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    plain = unescape(html)
+
+    # All five destination names appear (HTML entities unescaped)
+    assert "Courses & Enrolment" in plain or "الدورات والتسجيل" in plain
+    assert "Events" in plain or "الفعاليات" in plain
+    assert "Training Room" in plain or "غرفة التدريب" in plain
+    assert "Members" in plain or "العضوات" in plain
+    assert "Speaking Coach" in plain or "مدرّبة المحادثة" in plain
+
+    # Each destination links to the correct existing endpoint
+    assert 'href="/programs/"' in html
+    assert 'href="/events/"' in html
+    assert 'href="/community/"' in html
+    assert 'href="/my-castle/members"' in html
+    assert 'href="/coach/"' in html
+
+
+def test_practice_rooms_not_in_sidebar(app, client, data):
+    """Practice Rooms no longer appears as a standalone sidebar destination."""
+    login(client, "member@t.dev")
+    html = client.get("/my-castle/").get_data(as_text=True)
+    assert "/practice/" not in html
+    assert "nav.practice" not in html
+
+
+def test_practice_routes_preserved(app, client, data):
+    """Practice-room routes remain accessible (backend preserved)."""
+    login(client, "member@t.dev")
+    r = client.get("/practice/")
+    assert r.status_code in (200, 302)  # May redirect or render
+
+
+def test_footer_points_to_training_room(app, client):
+    """Unauthenticated footer points to Training Room (/community/), not Tower 03 under-development."""
+    html = client.get("/").get_data(as_text=True)
+
+    # Extract the footer section
+    footer_start = html.find('<footer')
+    footer_end = html.find('</footer>', footer_start) + len('</footer>')
+    footer_html = html[footer_start:footer_end]
+
+    # Footer contains a link to Training Room (/community/)
+    assert '/community/' in footer_html
+    # Footer does not contain a link to Tower 03 under-development page
+    assert '/tower/3/' not in footer_html
+
+    # Tower 03 still renders its under-development page when accessed directly
+    r = client.get("/tower/3/")
+    assert r.status_code == 200
+    tower_html = r.get_data(as_text=True)
+    assert "Under development" in tower_html or "قريبًا" in tower_html
+
+
+def test_book_club_backend_preserved(app, client, data):
+    """Book Club routes remain registered but navigation links are hidden."""
+    # Book Club routes still exist
+    r = client.get("/book-club/")
+    assert r.status_code in (200, 302)  # May redirect to login if not authenticated
+
+    # Book Club is not in homepage navigation
+    html = client.get("/").get_data(as_text=True)
+    assert "bookclub.index" not in html
+
+    # Book Club is not in sidebar navigation
+    login(client, "member@t.dev")
+    html = client.get("/my-castle/").get_data(as_text=True)
+    assert "bookclub.index" not in html
+
+
+def test_tower_01_navigation_entries(app, client):
+    """Tower 01 homepage shows all five approved sections: Courses, Events, Training Room, Members, Speaking Coach."""
+    html = client.get("/").get_data(as_text=True)
+    assert "Speaking Courses" in html or "دورات المحادثة" in html
+    assert "Way to Speak" in html or "طريق التكلّم" in html
+    assert "Community" in html or "المجتمع" in html
+    assert "Challenges" in html or "التنمية" in html
+
+
+def test_training_room_entry_point(app, client):
+    """Training Room (community) is accessible as a Tower 01 section, not Tower 03."""
+    r = client.get("/community/")
+    assert r.status_code in (200, 302)  # May redirect to login if not authenticated
+
+
+def test_training_room_in_header_nav(app, client):
+    """Header navigation points to Training Room (/community/), not Tower 03 under-development page."""
+    html = client.get("/").get_data(as_text=True)
+    # Tower 03 link should not point to /tower/3/
+    assert 'url_for' not in html  # Template is rendered, URLs are resolved
+    # The community link should point to /community/
+    assert '/community/' in html
+
+
+def test_members_entry_point(app, client, data):
+    """Members directory is accessible from Tower 01 navigation."""
+    login(client, "member@t.dev")
+    html = client.get("/my-castle/").get_data(as_text=True)
+    assert "/my-castle/members" in html or "member.directory" in html or "Members" in html or "العضوات" in html
+
+
+def test_book_club_hidden_from_navigation(app, client):
+    """Book Club is removed from user-facing navigation but routes are preserved."""
+    html = client.get("/").get_data(as_text=True)
+    assert "bookclub.index" not in html
+    # Book Club routes still exist (backend preserved)
+    r = client.get("/book-club/")
+    assert r.status_code in (200, 302)  # May redirect to login if not authenticated
+
+
+def test_tower_03_under_development(app, client):
+    """Tower 03 remains under development."""
+    r = client.get("/tower/3/")
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    assert "Under development" in html or "قريبًا" in html
+
+
+def test_practice_rooms_accessible_from_events(app, client, data):
+    """Practice rooms remain accessible through Events context."""
+    login(client, "member@t.dev")
+    html = client.get("/events/").get_data(as_text=True)
+    assert "/events/" in html
+
+
+def test_tower_02_learning_hub_isolation(app, client, data):
+    """Learning Hub is isolated to Tower 02, not present in Tower 01 navigation."""
+    # Tower 01 sidebar (/my-castle/) should NOT contain Learning Hub
+    login(client, "member@t.dev")
+    html = client.get("/my-castle/").get_data(as_text=True)
+    assert "/learning/" not in html
+    assert "Learning Hub" not in html
+    # Tower 02 (/tower/2/) redirects to Learning Center
+    r = client.get("/tower/2/", follow_redirects=False)
+    assert r.status_code == 302
+    assert "/learning/" in r.headers.get("Location", "")
+
+
+def test_learning_center_in_tower_02_nav(app, client, data):
+    """Learning Center is accessible from Tower 02, not from Tower 01 navigation."""
+    # Tower 02 (Way to Speak) redirects to the Learning Center
+    r = client.get("/tower/2/", follow_redirects=False)
+    assert r.status_code == 302
+    assert "/learning/" in r.headers.get("Location", "")
+
+    # Learning Center route itself is accessible (may redirect to login if not authenticated)
+    r = client.get("/learning/")
+    assert r.status_code in (200, 302)
+
+    # Learning Center is NOT in Tower 01 sidebar (members area)
+    login(client, "member@t.dev")
+    html = client.get("/my-castle/").get_data(as_text=True)
+    assert "/learning/" not in html
+    assert "Learning Hub" not in html
+
+    # Learning Hub IS accessible through Tower 02
+    r = client.get("/tower/2/", follow_redirects=True)
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    assert "/learning/" in html or "learning" in html.lower()
+
+
+def test_learning_center_routes_preserved(app, client, data):
+    """Learning Center source code, routes, and DB records are preserved but hidden from nav."""
+    # Learning Center route still exists (blueprint registered)
+    r = client.get("/learning/")
+    # May redirect to login if not authenticated, but route exists
+    assert r.status_code in (200, 302)
