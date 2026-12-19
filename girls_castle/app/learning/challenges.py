@@ -128,6 +128,10 @@ def challenge_submit(challenge_id):
                    name=current_user.full_name, title=c.title_en, title_ar=c.title_ar)
     db.session.commit()
     flash(t("ch.flash_done") if first_time else t("flash.saved"), "success")
+    if first_time:
+        from ..points import setting
+        if setting("points_challenge"):
+            flash(t("pts.earned", n=setting("points_challenge")), "success")
     return redirect(url_for("learning.challenge", challenge_id=c.id))
 
 

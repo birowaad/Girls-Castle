@@ -25,6 +25,10 @@ def tower_profile(user, num):
     card = {"tower": num, "user": user, "time": practice_time(user), "minutes": stats["minutes"],
             "rank": rank_for(stats) if shows_rank(user) else None,
             "level": user.profile.english_level if user.profile else None}
+    from .points import balance
+    card["points"] = balance(user, stats)
+    if num in (1, 2):      # the English towers: her placement test, free the first time and once a month
+        card["placement"] = _placement(user, card["points"]["balance"])
     if num == 1:
         card["seats"] = _seats(user)
     elif num == 2:
@@ -63,3 +67,23 @@ def _challenges(user, ws, ms):
             "week_minutes": sum(r["minutes"] for r in rows if r["when"] >= ws),
             "month_minutes": sum(r["minutes"] for r in rows if r["when"] >= ms),
             "open": open_n, "now": utcnow()}
+
+
+def _placement(user, have):
+    """Her placement test in Towers 1 and 2: {last, level, free_from, paid, cost, balance, enough}.
+    free_from is None when she can take it now for free (first time, or 30 days since her last test)."""
+    from datetime import timedelta
+    from flask import current_app
+    from .placement.routes import RETAKE_DAYS, paid_retake, early_retake
+    from .models import PlacementAttempt
+    from .points import setting
+    last = (PlacementAttempt.query.filter_by(user_id=user.id)
+            .order_by(PlacementAttempt.created_at.desc()).first())
+    free_from = None
+    if last is not None and not user.has_role("super_admin", "admin", "trainer"):
+        when = last.created_at + timedelta(days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS)))
+        if when > utcnow() and not early_retake(user, last)["ok"]:
+            free_from = when
+    cost = setting("placement_retake_points")
+    return {"last": last, "level": user.profile.english_level if user.profile else None, "free_from": free_from,
+            "paid": bool(free_from and paid_retake(user.id, last)), "cost": cost, "balance": have, "enough": have >= cost}

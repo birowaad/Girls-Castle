@@ -82,8 +82,10 @@ def _save_progress(ls, status, seconds=0, submission=None):
     prog.watched_seconds = max(prog.watched_seconds or 0, int(seconds or 0))
     if submission is not None:
         prog.submission = submission
+    prog.just_done = False
     if status == "completed" and prog.status != "completed":
         prog.status, prog.completed_at = "completed", utcnow()
+        prog.just_done = True
         db.session.add(ProgressRecord(user_id=current_user.id, kind="activity", note=f"Lesson: {ls.title_en}"))
         db.session.flush()
         check_achievements(current_user)
@@ -95,6 +97,12 @@ def _save_progress(ls, status, seconds=0, submission=None):
                    program=program.name_en, program_ar=program.name_ar)
     db.session.commit()
     return prog
+
+
+def _lesson_points(ls):
+    """Castle points a completed lesson adds (set by the admin, see app/points.py)."""
+    from ..points import setting
+    return setting("points_task" if ls.kind == "task" else "points_lesson")
 
 
 @bp.route("/lesson/<int:lesson_id>/progress", methods=["POST"])
@@ -111,8 +119,11 @@ def progress(lesson_id):
     if status == "completed" and ls.kind == "task":
         abort(400)  # tasks are completed by submitting work
     prog = _save_progress(ls, status, data.get("seconds", 0))
+    earned = _lesson_points(ls) if prog.just_done else 0
     if request.is_json:
-        return jsonify({"status": prog.status})
+        return jsonify({"status": prog.status, "points": earned})
+    if earned:
+        flash(t("pts.earned", n=earned), "success")
     return redirect(url_for("courses.lesson", lesson_id=ls.id))
 
 
@@ -126,8 +137,10 @@ def submit(lesson_id):
     if len(text) < 2:
         flash(t("v.required"), "error")
     else:
-        _save_progress(ls, "completed", submission=text)
+        prog = _save_progress(ls, "completed", submission=text)
         flash(t("course.submitted"), "success")
+        if prog.just_done and _lesson_points(ls):
+            flash(t("pts.earned", n=_lesson_points(ls)), "success")
     return redirect(url_for("courses.lesson", lesson_id=ls.id))
 
 

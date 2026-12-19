@@ -1,0 +1,16 @@
+{# Retake before the month is up by paying castle points (placement.unlock). Needs `offer` (routes.retake_offer). #}
+<section class="pts-retake" aria-labelledby="pts-retake-h">
+  <h2 id="pts-retake-h">{{ t('pts.retake_title') }}</h2>
+  <p>{{ t('pts.retake_intro', n=offer.cost) }}</p>
+  <p class="pts-balance"><span>{{ t('pts.your_balance') }}</span> <strong>{{ offer.balance }}</strong> <small>{{ t('pts.points') }}</small></p>
+  {% if offer.enough %}
+  <form method="post" action="{{ url_for('placement.unlock') }}">
+    {{ confirm.hidden_tag() }}
+    <button class="btn btn-primary btn-sm" type="submit">{{ t('pts.retake_btn', n=offer.cost) }}</button>
+    <small class="muted">{{ t('pts.retake_after', left=offer.balance - offer.cost) }}</small>
+  </form>
+  {% else %}
+  <p class="pts-short" role="status">{{ t('pts.retake_missing', n=offer.missing) }}</p>
+  <p class="muted">{{ t('pts.how_earn', lesson=point_value("points_lesson"), task=point_value("points_task"), ch=point_value("points_challenge")) }}</p>
+  {% endif %}
+</section>
