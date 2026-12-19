@@ -77,20 +77,17 @@ def test_coach_http_error_with_status_code(app, client, data):
     assert "trouble connecting" in d["reply"].lower()
 
 
-def test_coach_rejects_message_after_challenge_done(app, client, data):
+def test_free_practice_has_no_reply_limit(app, client, data):
+    """Free practice: after today's 3 answers she can keep talking; nothing is rejected or hidden."""
     _enroll(data)
     login(client, "member@t.dev")
-    answers = ["i wake up at six", "Then I drink coffee", "After that I go to work"]
-    last = None
-    for a in answers:
-        last = client.post("/courses/speaking-course/coach/message", json={"text": a, "spoken": True}).json
-    assert last["done"] is True
-    # Try a 4th message - should be rejected, challenge already done
-    d4 = client.post("/courses/speaking-course/coach/message", json={"text": "A fourth answer"}).json
-    assert d4["done"] is True
-    assert d4["just_done"] is False
-    # No new member message should have been saved
-    assert CoachMessage.query.filter_by(role="member").count() == 3
+    for i in range(45):     # more than the old limit of 40 a day
+        d = client.post("/courses/speaking-course/coach/message", json={"text": f"Answer number {i} about my day"}).json
+        assert d["reply"]
+    assert CoachMessage.query.filter_by(role="member").count() == 45
+    assert ProgressRecord.query.filter(ProgressRecord.note.like("Daily challenge %")).count() == 1
+    html = client.get("/courses/speaking-course/coach").get_data(as_text=True)
+    assert 'data-form' in html and 'data-form style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" hidden' not in html
 
 
 def test_coach_short_answers_complete_after_3_turns(app, client, data):
@@ -192,7 +189,8 @@ def test_coach_completion_survives_refresh(app, client, data):
     # Refresh the page (GET) — should still show completion state
     r = client.get("/courses/speaking-course/coach")
     html = r.get_data(as_text=True)
-    assert "Come back tomorrow for a new challenge" in html or "عودي غدًا لتحدٍّ جديد" in html
+    assert ("a new challenge comes tomorrow" in html or "وغدًا تحدٍّ جديد" in html)
+    assert 'data-done class="flash flash-success" style="margin:10px 0 0" hidden' not in html
 
 
 def test_coach_next_day_new_challenge_available(app, client, data):
@@ -215,7 +213,7 @@ def test_coach_next_day_new_challenge_available(app, client, data):
         # Page should show fresh challenge (not done)
         r = client.get("/courses/speaking-course/coach")
         html = r.get_data(as_text=True)
-        assert "Come back tomorrow for a new challenge" not in html and "عودي غدًا لتحدٍّ جديد" not in html
+        assert 'data-done class="flash flash-success" style="margin:10px 0 0" hidden' in html
         # Submitting an answer should work (new challenge)
         d = client.post("/courses/speaking-course/coach/message", json={"text": "A fresh start tomorrow"}).json
         assert d["done"] is False  # Only 1 answer so far, not done yet
@@ -245,3 +243,37 @@ def test_coach_duplicate_submission_not_counted(app, client, data):
 
     # Total member messages should be 3, not 4
     assert CoachMessage.query.filter_by(role="member").count() == 3
+
+
+def test_model_names_are_normalised(app):
+    from app.coach.engine import openrouter_model, anthropic_model
+    assert openrouter_model("claude-haiku-5-5") == "anthropic/claude-haiku-5.5"
+    assert openrouter_model("anthropic/claude-haiku-5.5") == "anthropic/claude-haiku-5.5"
+    assert openrouter_model("") == "openrouter/free"
+    assert anthropic_model("anthropic/claude-haiku-5.5") == "claude-haiku-5-5"
+
+
+def test_openrouter_request_has_fallback_and_low_effort(app, client, data):
+    _enroll(data)
+    app.config.update(OPENROUTER_API_KEY="k", COACH_MODEL="claude-haiku-5-5")
+    login(client, "member@t.dev")
+    fake = mock.MagicMock()
+    fake.__enter__.return_value.read.return_value = json.dumps({"choices": [{"message": {"content": '{"reply": "Nice!", "tip": ""}'}}]}).encode()
+    with mock.patch("urllib.request.urlopen", return_value=fake) as call:
+        client.post("/courses/speaking-course/coach/message", json={"text": "Hello"})
+    sent = json.loads(call.call_args[0][0].data)
+    assert sent["model"] == "anthropic/claude-haiku-5.5" and sent["models"] == ["anthropic/claude-haiku-5.5", "openrouter/free"]
+    assert sent["reasoning"] == {"effort": "low"}
+
+
+def test_direct_anthropic_key_is_used_without_openrouter(app, client, data):
+    _enroll(data)
+    app.config.update(OPENROUTER_API_KEY=None, ANTHROPIC_API_KEY="a", COACH_MODEL="anthropic/claude-haiku-5.5")
+    login(client, "member@t.dev")
+    fake = mock.MagicMock()
+    fake.__enter__.return_value.read.return_value = json.dumps({"content": [{"type": "text", "text": '{"reply": "Hi there!", "tip": ""}'}]}).encode()
+    with mock.patch("urllib.request.urlopen", return_value=fake) as call:
+        d = client.post("/courses/speaking-course/coach/message", json={"text": "Hello"}).json
+    assert d["ai"] and d["reply"] == "Hi there!"
+    req = call.call_args[0][0]
+    assert req.full_url.startswith("https://api.anthropic.com/") and json.loads(req.data)["model"] == "claude-haiku-5-5"

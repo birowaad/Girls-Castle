@@ -47,6 +47,10 @@ class Challenge(TimestampMixin, BilingualMixin, db.Model):
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_challenges_room", ondelete="SET NULL"))
     is_published = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     minutes = db.Column(db.Integer)          # practice time it adds to her hours once finished; NULL = DEFAULT_MINUTES
+    # Practice with the speaking coach inside this challenge, limited to this many minutes (set by the admin / trainer
+    # per challenge). NULL = no coach practice in this challenge. When her time is up the conversation is sent to the
+    # trainer at once and the challenge counts as finished.
+    coach_minutes = db.Column(db.Integer)
     # NULL = a free challenge in Tower 2 (Way to Speak) for every member. Set to a paid programme = a Tower 1
     # challenge, open only to students whose payment for that programme is confirmed (e.g. a future paid track for
     # the castle's collaborators). Switched per challenge in the admin form, no code change needed.
@@ -63,8 +67,9 @@ class Challenge(TimestampMixin, BilingualMixin, db.Model):
         return youtube_id(self.video_url)
 
     def practice_minutes(self):
-        """Minutes added to a member's practice hours when she finishes this challenge."""
-        return self.minutes or DEFAULT_MINUTES.get(self.period, 30)
+        """Minutes added to a member's practice hours when she finishes this challenge (a coach challenge without a
+        fixed number counts her real coach time instead; see ChallengeEntry.practice_minutes)."""
+        return self.minutes or self.coach_minutes or DEFAULT_MINUTES.get(self.period, 30)
 
     def state(self, today=None):
         today = today or date.today()
@@ -101,6 +106,11 @@ class ChallengeEntry(TimestampMixin, db.Model):
     feedback = db.Column(db.Text)
     reviewed_at = db.Column(db.DateTime)
     reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_challenge_entries_reviewer", ondelete="SET NULL"))
+    # Practice with the speaking coach (challenges with coach_minutes): when she started, the seconds counted once it
+    # ended (NULL while running / never started), and the conversation that was sent to the trainer.
+    coach_started_at = db.Column(db.DateTime)
+    coach_seconds = db.Column(db.Integer)
+    coach_transcript = db.Column(db.Text)
     challenge = db.relationship("Challenge", back_populates="entries")
     user = db.relationship("User", foreign_keys=[user_id])
     reviewer = db.relationship("User", foreign_keys=[reviewed_by_id])
@@ -108,3 +118,15 @@ class ChallengeEntry(TimestampMixin, db.Model):
     @property
     def finished(self):
         return self.status in ("done", "reviewed")
+
+    @property
+    def coach_running(self):
+        return self.coach_started_at is not None and self.coach_seconds is None
+
+    def practice_minutes(self):
+        """Minutes this finished challenge adds to her practice hours: the trainer's fixed number when set, otherwise
+        her real time with the coach (coach challenges), otherwise the default for the period."""
+        c = self.challenge
+        if not c.minutes and self.coach_seconds:
+            return max(1, int(round(self.coach_seconds / 60)))
+        return c.practice_minutes()

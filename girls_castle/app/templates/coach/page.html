@@ -3,43 +3,49 @@
 {% from "partials/icons.html" import icon, crown with context %}
 {% block title %}{{ t('coach.title') }}{% endblock %}
 {% block content %}
-{% if state.done %}
-<section class="section" style="padding-top:24px"><div class="container" style="max-width:960px">
-  <div class="damask-soft" style="border-radius:24px;padding:36px;text-align:center;margin-top:24px">
-    <div style="font-size:3rem;margin-bottom:16px">🎉</div>
-    <h1 style="color:#fff;margin:0 0 12px">{{ t('coach.done_title') }}</h1>
-    <p style="color:#fbe4e1;margin:0">{{ t('coach.done_message') }}</p>
-    <p class="muted" style="font-size:.9rem;margin-top:16px">{{ t('coach.completed_date', date=today.strftime('%d %b')) }}</p>
-  </div>
-  <div style="text-align:center;margin-top:24px">
-    <a href="{{ url_for('member.dashboard') }}" class="btn btn-primary">{{ t('nav.my_castle') }}</a>
-  </div>
-</div></section>
-{% else %}
+{% set cc = cc if cc is defined else None %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="coach" data-me="{{ current_user.first_name }}"
-  data-send="{{ url_for('coach.message', slug=program.slug) if program else url_for('coach.message') }}"
+  data-send="{{ url_for('coach.challenge_message', challenge_id=cc.id) if cc else (url_for('coach.message', slug=program.slug) if program else url_for('coach.message')) }}"
+  {% if cc %}data-left="{{ seconds_left }}" data-finish="{{ url_for('coach.challenge_finish', challenge_id=cc.id) }}"{% endif %}
   data-i18n='{{ {"tip": t("coach.tip"), "listening": t("coach.listening"), "no_sr": t("coach.no_sr"), "done": t("coach.done_now"),
      "error": t("error.500"), "thinking": t("coach.thinking"), "streak": t("coach.streak"),
      "mic_error": t("coach.mic_error"), "mic_not_allowed": t("coach.mic_not_allowed"),
      "mic_service_not_allowed": t("coach.mic_service_not_allowed"), "mic_no_speech": t("coach.mic_no_speech"),
-     "mic_no_mic": t("coach.mic_no_mic"), "mic_network": t("coach.mic_network"), "mic_aborted": t("coach.mic_aborted")}|tojson }}'>
-  {% if program %}<a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }}</a>{% else %}<a href="{{ url_for('member.dashboard') }}">← {{ t('nav.my_castle') }}</a>{% endif %}
+     "mic_no_mic": t("coach.mic_no_mic"), "mic_network": t("coach.mic_network"), "mic_aborted": t("coach.mic_aborted"),
+     "time_up": t("coach.time_up"), "sending": t("coach.sending")}|tojson }}'>
+  {% if cc %}<a href="{{ url_for('learning.challenge', challenge_id=cc.id) }}">← {{ tr(cc, 'title') }}</a>
+  {% elif program %}<a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }}</a>{% else %}<a href="{{ url_for('member.dashboard') }}">← {{ t('nav.my_castle') }}</a>{% endif %}
   <div class="damask-soft" style="border-radius:24px;padding:26px;margin-top:12px;display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center">
     <div style="flex:1 1 420px">
-      <p class="eyebrow" style="color:#f3d7a6;margin:0">{{ t('coach.daily') }} · {{ fdate(today) }}</p>
+      <p class="eyebrow" style="color:#f3d7a6;margin:0">{% if cc %}{{ t('coach.in_challenge') }}{% else %}{{ t('coach.daily') }} · {{ fdate(today) }}{% endif %}</p>
       <h1 dir="ltr" lang="en" style="color:#fff;text-align:start;margin:6px 0;font-size:clamp(1.5rem,3vw,2.2rem)">{{ challenge_en }}</h1>
       <p style="color:#fbe4e1;margin:0">{{ challenge_ar }}</p>
     </div>
+    {% if cc %}
+    <div style="text-align:center;color:#fff" role="timer" aria-live="off">
+      <div class="stat" style="color:#f3d7a6;direction:ltr" data-clock>{{ '%d:%02d'|format(seconds_left // 60, seconds_left % 60) }}</div><div>{{ t('coach.time_left') }}</div>
+    </div>
+    {% else %}
     <div style="text-align:center;color:#fff">
       <div class="stat" style="color:#f3d7a6" data-streak>{{ streak }}</div><div>{{ t('coach.streak_label') }}</div>
     </div>
+    {% endif %}
   </div>
 
+  {% if cc %}
+  <div class="panel" style="margin-top:16px">
+    <p style="margin:0">{{ t('coach.challenge_rules', n=cc.coach_minutes) }}</p>
+    <form method="post" action="{{ url_for('coach.challenge_finish', challenge_id=cc.id) }}" style="margin-top:10px" data-finish-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline btn-sm" type="submit">{{ t('coach.finish_now') }}</button></form>
+  </div>
+  {% else %}
   <div class="panel" style="margin-top:16px">
     <div class="row"><strong>{{ t('coach.goal') }}</strong><span data-progress-label>{{ t('coach.progress', turns=state.turns, words=state.words) }}</span></div>
     <div class="bar" style="margin-top:8px"><span data-bar style="width: {{ [((state.turns / 3 * 50) + (state.words / 40 * 50))|round|int, 100]|min }}%"></span></div>
     <p data-done class="flash flash-success" style="margin:10px 0 0" {% if not state.done %}hidden{% endif %}>{{ t('coach.done') }}</p>
   </div>
+  {% endif %}
 
   <div class="panel" style="margin-top:16px">
     <div class="row"><h2 style="margin:0">{{ icon('chat') }} {{ t('coach.title') }}</h2>
@@ -48,7 +54,7 @@
       <select data-voice-pick data-auto="{{ t('tts.auto') }}" data-test="Hello! I'm Coach Castle. Let's practise together."></select></label>
     {% if not ai %}<p class="muted" style="font-size:.9rem;margin:6px 0 0">{{ t('coach.basic_mode') }}</p>{% endif %}
     <div data-log aria-live="polite" style="height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:#fdf6f3;border-radius:14px;margin-top:12px">
-      <div class="post" style="align-self:flex-start;max-width:85%"><div class="post-meta">Coach Castle</div><div dir="ltr" lang="en">{{ t('coach.hello', name=current_user.first_name) }}</div></div>
+      <div class="post" style="align-self:flex-start;max-width:85%"><div class="post-meta">Coach Castle</div><div dir="ltr" lang="en">{{ t('coach.hello_challenge', name=current_user.first_name) if cc else t('coach.hello', name=current_user.first_name) }}</div></div>
       {% for m in msgs %}
       <div class="post" style="align-self:{{ 'flex-end' if m.role == 'member' else 'flex-start' }};max-width:85%;{% if m.role == 'member' %}background:#fbd9d1{% endif %}">
         <div class="post-meta">{{ current_user.first_name if m.role == 'member' else 'Coach Castle' }}{% if m.spoken %} · {{ icon('mic') }}{% endif %}</div>
@@ -57,7 +63,7 @@
       </div>
       {% endfor %}
     </div>
-    <form data-form style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" {% if state.done %}hidden{% endif %}>
+    <form data-form style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
       <button class="btn btn-outline" type="button" data-mic aria-label="{{ t('coach.speak') }}">{{ icon('mic') }} <span>{{ t('coach.speak') }}</span></button>
       <label for="coach-text" class="skip">{{ t('coach.type') }}</label>
       <input id="coach-text" dir="auto" maxlength="1200" autocomplete="off" placeholder="{{ t('coach.type') }}" style="flex:1;min-width:200px;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
@@ -66,6 +72,5 @@
     <p class="muted" style="font-size:.88rem;margin:8px 0 0">{{ t('coach.privacy') }}</p>
   </div>
 </div></section>
-{% endif %}
 <script src="{{ url_for('static', filename='js/coach.js', v=asset_v) }}" defer></script>
 {% endblock %}

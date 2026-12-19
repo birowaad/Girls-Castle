@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, current_app, make_response
 from flask import session as cookie
 from flask_login import login_required, current_user
 
@@ -294,7 +294,7 @@ def hide_message(msg_id):
 # The server only relays the short handshake messages; the audio itself goes directly between phones
 # (or through the TURN relay when a mobile network blocks direct connections). Nothing is recorded.
 PEER_TIMEOUT = 20  # seconds without a poll before someone is considered gone
-SIGNAL_KINDS = {"offer", "answer", "ice", "bye"}
+SIGNAL_KINDS = {"offer", "answer", "ice", "bye", "reset"}  # reset = rebuild a broken connection
 
 
 def _voice_room(room_id):
@@ -317,9 +317,12 @@ def _peer_json(p):
 
 
 def _me(room_id, sid):
+    """Her voice connection. 409 tells the browser what happened: "replaced" = she joined again from another tab or
+    phone (this one stops); "gone" = the server no longer has it (e.g. after a long network drop): it joins again."""
     p = VoicePeer.query.filter_by(room_id=room_id, user_id=current_user.id).first()
     if not p or not sid or p.sid != sid:
-        abort(409)  # this session was replaced (e.g. opened in another tab) or timed out
+        replaced = bool(p and sid and p.sid != sid)
+        abort(make_response(jsonify({"error": "replaced" if replaced else "gone"}), 409))
     return p
 
 

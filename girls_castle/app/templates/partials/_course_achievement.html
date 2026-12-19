@@ -1,0 +1,24 @@
+{# Her achievement in one course. Pass `progress` = app.achievement.course_progress(user, program_id).
+   Shared partial: the course page, the teacher's dashboard or a profile can include it too. #}
+{% if progress and progress.total %}
+<section class="card ach-card" id="achievement" style="margin-bottom:16px">
+  <h2 style="margin-top:0">{{ t('ach.title') }}</h2>
+  <p style="margin:0 0 6px">{{ t('ach.progress', done=progress.done, total=progress.total, percent=progress.percent) }}</p>
+  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.percent }}"><span style="width:{{ progress.percent }}%"></span></div>
+  <p class="muted" style="margin:8px 0 0;font-size:.92rem">{{ t('ach.parts', l=progress.lessons.done ~ '/' ~ progress.lessons.total, t=progress.tasks.done ~ '/' ~ progress.tasks.total, c=progress.challenges.done ~ '/' ~ progress.challenges.total) }}
+    {% if progress.coach_minutes %} · {{ t('ach.coach', n=progress.coach_minutes) }}{% endif %}</p>
+  {% if progress.complete %}
+    <div class="ach-level ach-{{ progress.level }}" role="status">
+      <span class="ach-medal" aria-hidden="true">{{ {'gold': '🥇', 'silver': '🥈', 'bronze': '🥉'}[progress.level] }}</span>
+      <div><strong>{{ t('ach.complete') }}</strong><br>{{ t('ach.your_level') }}: {{ t('ach.level.' ~ progress.level) }}</div>
+    </div>
+  {% else %}
+    <p class="muted" style="margin:8px 0 0;font-size:.9rem">{{ t('ach.locked') }}</p>
+  {% endif %}
+  <style>
+    .ach-level{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:14px;background:#fff7e6;border:1px solid #e8c27a}
+    .ach-level.ach-silver{background:#f3f4f6;border-color:#c5c9d1}.ach-level.ach-bronze{background:#fbefe6;border-color:#d9a57c}
+    .ach-medal{font-size:2rem;line-height:1}
+  </style>
+</section>
+{% endif %}
