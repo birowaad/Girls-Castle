@@ -53,7 +53,8 @@ def test_language_saved_to_account(app, client, data):
 
 def test_program_level_filter(app, client, data):
     html = client.get("/programs/?level=B2-C1").get_data(as_text=True)
-    assert "Debate Club" in html and "Speaking Course" not in html
+    # the header's towers menu says "Speaking Courses" on every page, so check the programme's own link
+    assert "Debate Club" in html and "/programs/speaking-course" not in html
 
 
 def test_enroll_capacity_and_duplicates(app, client, data):
@@ -268,8 +269,9 @@ def test_practice_routes_preserved(app, client, data):
     assert r.status_code in (200, 302)  # May redirect or render
 
 
-def test_footer_points_to_training_room(app, client):
-    """Unauthenticated footer points to Training Room (/community/), not Tower 03 under-development."""
+def test_footer_points_to_castle_pages(app, client):
+    """Unauthenticated footer points to How the Castle works and the towers, not Tower 03 under-development.
+    (Community sessions and events now sit inside Tower 01, reached from the header's towers menu.)"""
     html = client.get("/").get_data(as_text=True)
 
     # Extract the footer section
@@ -277,8 +279,9 @@ def test_footer_points_to_training_room(app, client):
     footer_end = html.find('</footer>', footer_start) + len('</footer>')
     footer_html = html[footer_start:footer_end]
 
-    # Footer contains a link to Training Room (/community/)
-    assert '/community/' in footer_html
+    assert '/how-it-works' in footer_html and '#towers' in footer_html
+    # Header: one towers menu; Tower 01 (which holds community sessions and events) is in it
+    assert 'class="nav-drop' in html and '/tower/1/' in html
     # Footer does not contain a link to Tower 03 under-development page
     assert '/tower/3/' not in footer_html
 

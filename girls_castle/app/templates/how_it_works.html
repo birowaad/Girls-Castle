@@ -3,24 +3,86 @@
 {% block title %}{{ t('hiw.title') }}{% endblock %}
 {% block content %}
 
-{# ---------- hero ---------- #}
+{# ---------- hero: the whole castle at a glance ---------- #}
 <section class="damask hiw-hero">
   <div class="container hiw-hero-in">
     <div>
       <p class="eyebrow" style="color:#f3d7a6">{{ t('hiw.eyebrow') }}</p>
       <h1 style="color:#fff">{{ t('hiw.title') }}</h1>
-      <p class="hiw-lead">{{ t('hiw.lead') }}</p>
+      <p class="hiw-lead">{{ t('hw.lead') }}</p>
       <div class="chips" style="margin-top:18px">
         {% if not current_user.is_authenticated %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('hiw.cta_trial') }}</a>{% endif %}
-        <a class="btn btn-outline hiw-btn-light" href="#map">{{ t('hiw.see_map') }} ↓</a>
+        <a class="btn btn-outline hiw-btn-light" href="#towers">{{ t('hw.see_towers') }} ↓</a>
       </div>
     </div>
-    {# mini overview map #}
-    <ol class="hiw-overview" aria-label="{{ t('hiw.overview') }}">
-      {% for k, ic in [('1','user'),('2','mic'),('3','book'),('4','chat'),('5','heart'),('6','calendar'),('7','crown')] %}
-      <li><a href="#step{{ k }}"><span class="hiw-dot">{{ icon(ic) }}</span><span>{{ t('hiw.s' ~ k ~ '.short') }}</span></a></li>
+    <ol class="hiw-overview hw-overview" aria-label="{{ t('hw.overview') }}">
+      {% for n, ic in [(1, 'mic'), (2, 'book'), (3, 'people'), (4, 'sprout')] %}
+      <li><a href="#tower{{ n }}"><span class="hiw-dot">{{ icon(ic) }}</span><span>0{{ n }} · {{ t('cv.name' ~ n) }}</span></a></li>
       {% endfor %}
+      <li class="hw-overview-moat"><a href="#moat"><span class="hiw-dot">{{ icon('gift') }}</span><span>{{ t('hw.moat_short') }}</span></a></li>
     </ol>
+  </div>
+</section>
+
+{# ---------- the four towers: what each one holds ---------- #}
+<section class="section" id="towers">
+  <div class="container">
+    <div class="center" style="max-width:680px;margin:0 auto 30px">
+      <p class="eyebrow">{{ t('cv.towers_eyebrow') }}</p>
+      <h2>{{ t('hw.towers_title') }}</h2>
+      <p class="muted">{{ t('hw.towers_text') }}</p>
+    </div>
+    {% set tw = [
+      (1, 'mic', [(url_for('main.tower', num=1), 'hw.t1.l1'), (url_for('community.index'), 'hw.t1.l2'), (url_for('events.index'), 'hw.t1.l3')]),
+      (2, 'book', [(url_for('learning.index'), 'cv.t2.l1'), (url_for('placement.test'), 'cv.t2.l2')]),
+      (3, 'people', [(url_for('bookclub.index'), 'cv.t3.l1'), (url_for('practice.index'), 'cv.t3.l3')]),
+      (4, 'sprout', [(url_for('learning.index') ~ '#challenges', 'cv.t4.l1'), (url_for('member.honor'), 'cv.t4.l2')]),
+    ] %}
+    <div class="hw-towers">
+      {% for n, ic, links in tw %}
+      <article class="hw-tower" id="tower{{ n }}">
+        <header>
+          <span class="hw-tower-ico">{{ icon(ic) }}</span>
+          <div><p class="hw-tower-num">{{ t('tower.label_0' ~ n) }}</p><h3>{{ t('cv.name' ~ n) }}</h3></div>
+          <span class="hw-tag">{{ t('cv.t' ~ n ~ '.tag') }}</span>
+        </header>
+        <p>{{ t('cv.t' ~ n ~ '.desc') }}</p>
+        <ul class="hw-inside">{% for href, key in links %}<li><a href="{{ href }}">{{ t(key) }}</a></li>{% endfor %}</ul>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ---------- the moat ---------- #}
+<section class="section hw-moat" id="moat">
+  <div class="container" style="max-width:900px">
+    <div class="center">
+      <p class="eyebrow">{{ t('cv.moat_eyebrow') }}</p>
+      <h2>{{ t('cv.moat_title') }}</h2>
+      <p class="muted">{{ t('cv.moat_text') }}</p>
+    </div>
+    <ol class="cv-path" style="margin-top:22px">
+      <li><span class="cv-path-ico">{{ icon('target') }}</span><strong>{{ t('cv.moat_s1') }}</strong><span>{{ t('cv.moat_s1_t') }}</span></li>
+      <li><span class="cv-path-ico">{{ icon('flame') }}</span><strong>{{ t('cv.moat_s2') }}</strong><span>{{ t('cv.moat_s2_t') }}</span></li>
+      <li><span class="cv-path-ico">{{ icon('gift') }}</span><strong>{{ t('cv.moat_s3') }}</strong><span>{{ t('cv.moat_s3_t') }}</span></li>
+    </ol>
+    <div class="cv-rewards" style="margin-top:18px">
+      <span class="cv-soon">{{ t('cv.rewards_soon') }}</span>
+      <span>{{ t('cv.r1') }}</span><span>{{ t('cv.r2') }}</span><span>{{ t('cv.r3') }}</span><span>{{ t('cv.r4') }}</span>
+    </div>
+  </div>
+</section>
+
+{# ---------- principles ---------- #}
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="center" style="margin-bottom:18px"><p class="eyebrow">{{ t('cv.pr_eyebrow') }}</p><h2>{{ t('cv.pr_title') }}</h2></div>
+    <div class="cv-pr-grid">
+      {% for k, ic in [('access', 'heart'), ('growth', 'sprout'), ('sustain', 'shield'), ('choice', 'star')] %}
+      <div class="cv-pr"><span class="cv-pr-ico">{{ icon(ic) }}</span><h3>{{ t('cv.pr.' ~ k) }}</h3><p>{{ t('cv.pr.' ~ k ~ '_t') }}</p></div>
+      {% endfor %}
+    </div>
   </div>
 </section>
 
@@ -28,7 +90,7 @@
 <section class="section" id="map">
   <div class="container">
     <div class="center" style="max-width:640px;margin:0 auto 36px">
-      <p class="eyebrow">{{ t('hiw.map_eyebrow') }}</p>
+      <p class="eyebrow">{{ t('hw.inside_t1') }}</p>
       <h2>{{ t('hiw.map_title') }}</h2>
       <p class="muted">{{ t('hiw.map_text') }}</p>
       <div class="chips" style="justify-content:center"><span class="chip chip-gold">{{ t('hiw.for_guests') }}</span><span class="chip">{{ t('hiw.for_members') }}</span></div>
