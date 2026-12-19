@@ -221,12 +221,15 @@ def test_tower_pages(app, client):
     assert r.status_code == 302
     assert "/learning/" in r.headers.get("Location", "")
 
-    # Towers 03-04: under development pages
-    for num in (3, 4):
-        r = client.get(f"/tower/{num}/")
-        assert r.status_code == 200, f"tower {num} should return 200"
-        html = r.get_data(as_text=True)
-        assert "Under development" in html or "قريبًا" in html
+    # Tower 03: the women's community (discussions + book discussions); Tower 04: under development
+    r = client.get("/tower/3/")
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    assert 'href="/community/"' in html and 'href="/book-club/"' in html
+    r = client.get("/tower/4/")
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    assert "Under development" in html or "قريبًا" in html
 
     # Invalid tower number returns 404
     assert client.get("/tower/9/").status_code == 404
@@ -282,14 +285,11 @@ def test_footer_points_to_castle_pages(app, client):
     assert '/how-it-works' in footer_html and '#towers' in footer_html
     # Header: one towers menu; Tower 01 (which holds community sessions and events) is in it
     assert 'class="nav-drop' in html and '/tower/1/' in html
-    # Footer does not contain a link to Tower 03 under-development page
-    assert '/tower/3/' not in footer_html
-
-    # Tower 03 still renders its under-development page when accessed directly
+    # Tower 03 is the community tower: discussions and book discussions
     r = client.get("/tower/3/")
     assert r.status_code == 200
     tower_html = r.get_data(as_text=True)
-    assert "Under development" in tower_html or "قريبًا" in tower_html
+    assert 'href="/community/"' in tower_html
 
 
 def test_book_club_backend_preserved(app, client, data):
@@ -348,13 +348,12 @@ def test_book_club_hidden_from_navigation(app, client):
     assert r.status_code in (200, 302)  # May redirect to login if not authenticated
 
 
-def test_tower_03_under_development(app, client):
-    """Tower 03 remains under development."""
+def test_tower_03_community(app, client):
+    """Tower 03 is the women's community: topic discussions and book discussions, Arabic or English."""
     r = client.get("/tower/3/")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    assert "Under development" in html or "قريبًا" in html
-
+    assert "Community discussions" in html and "Book discussions" in html
 
 def test_practice_rooms_accessible_from_events(app, client, data):
     """Practice rooms remain accessible through Events context."""

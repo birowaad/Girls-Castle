@@ -25,8 +25,8 @@ def home():
 def tower(num):
     """A tower of the castle. Every member may enter every tower, and each one shows her profile card with the same
     achievement hours (app/towers.py). Tower 1 = paid speaking courses (the course itself opens after payment),
-    Tower 2 = Way to Speak, the free learning center with the weekly / monthly challenges; Towers 3 and 4 are
-    still being built and show her card under the "coming soon" banner."""
+    Tower 2 = Way to Speak, the free learning center with the weekly / monthly challenges, Tower 3 = the women's
+    community (discussions + Book Club), Tower 4 = still being built: her card under the "coming soon" banner."""
     from ..towers import tower_profile
     if num == 2:
         return redirect(url_for("learning.index"))
@@ -35,8 +35,11 @@ def tower(num):
     tp = tower_profile(current_user if current_user.is_authenticated else None, num)
     if num == 1:
         return render_template("tower/tower_01.html", tp=tp)
-    name_key, desc_key, type_key = {3: ("tower.03.name", "tower.03.desc", "tower.type_free"),
-                                    4: ("tower.04.name", "tower.04.desc", "tower.type_challenges")}[num]
+    if num == 3:
+        # the women's community: discussions on topics that matter to women, and book discussions (Arabic or English)
+        rooms = [("discuss", url_for("community.index")), ("books", url_for("bookclub.index"))]
+        return render_template("tower/tower_03.html", tp=tp, rooms=rooms)
+    name_key, desc_key, type_key = {4: ("tower.04.name", "tower.04.desc", "tower.type_challenges")}[num]
     return render_template("tower/under_development.html", tower_num=num, tower_name=t(name_key),
                            tower_desc=t(desc_key), tower_type=t(type_key), tower_status=t("tower.under_dev"), tp=tp)
 

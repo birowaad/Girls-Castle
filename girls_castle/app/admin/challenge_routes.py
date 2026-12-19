@@ -38,11 +38,11 @@ STARTERS = [
                         "اليوم 3-5: تكلّمي مع المتحدثة في الوقت نفسه. اليوم 6-7: سجّلي صوتكِ وقارني.",
          task_en="On your last day, send a recording of you shadowing the clip, and one sentence you found hard.",
          task_ar="في آخر يوم، أرسلي تسجيلًا لكِ وأنتِ تقلّدين المقطع، وجملة واحدة وجدتِها صعبة."),
-    dict(skill="grammar", period="monthly", level=None,
-         title_en="Present perfect month: have you ever...?", title_ar="شهر المضارع التام: ?...Have you ever",
-         description_en="Every week a short lesson on the present perfect (experiences, \"just / already / yet\", "
+    dict(skill="grammar", period="weekly", level=None,
+         title_en="Present perfect week: have you ever...?", title_ar="أسبوع المضارع التام: ?...Have you ever",
+         description_en="A short lesson from the grammar trainer on the present perfect (experiences, \"just / already / yet\", "
                         "\"for / since\"), then a live practice room with the trainer where you split into small groups.",
-         description_ar="كل أسبوع درس قصير عن المضارع التام (التجارب، just / already / yet، for / since)، "
+         description_ar="درس قصير من مدرّبة القواعد عن المضارع التام (التجارب، just / already / yet، for / since)، "
                         "ثم غرفة تدريب مباشرة مع المدرّبة تنقسمن فيها إلى مجموعات صغيرة.",
          task_en="Write 5 true sentences about your life with the present perfect (e.g. \"I have never been to Japan.\").",
          task_ar="اكتبي 5 جمل صحيحة عن حياتكِ بالمضارع التام (مثل: \"I have never been to Japan.\")."),
@@ -88,12 +88,19 @@ def _save(c):
     if not end or end < start:
         end = start + timedelta(days=PERIOD_DAYS[c.period] - 1)
     c.starts_on, c.ends_on = start, end
+    program_id = f.get("program_id", type=int)   # empty = free (Tower 2); a programme = Tower 1, confirmed seats only
+    c.program_id = program_id if program_id in {p.id for p in _programs()} else None
     minutes = f.get("minutes", type=int)   # practice time a finished challenge adds to her hours; empty = default
     c.minutes = min(max(minutes, 5), 600) if minutes else None
     trainer_id = f.get("trainer_id", type=int)
     c.trainer_id = trainer_id if trainer_id in {u.id for u in _trainers()} else None
     c.is_published = bool(f.get("is_published"))
     return True
+
+
+def _programs():
+    from ..models import Program
+    return Program.query.order_by(Program.sort_order, Program.id).all()
 
 
 def _page(edit=None):
@@ -105,7 +112,7 @@ def _page(edit=None):
                            running=[c for c in rows if c.state(today) != "ended"],
                            ended=[c for c in rows if c.state(today) == "ended"][:30],
                            skills=CHALLENGE_SKILLS, periods=CHALLENGE_PERIODS, levels=LEVELS,
-                           default_minutes=DEFAULT_MINUTES)
+                           default_minutes=DEFAULT_MINUTES, programs=_programs())
 
 
 @bp.route("/challenges", methods=["GET", "POST"])

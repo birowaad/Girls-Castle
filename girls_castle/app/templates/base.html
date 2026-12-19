@@ -48,8 +48,8 @@
             <ul class="nav-drop-body">
               <li><a href="{{ url_for('main.tower', num=1) }}"><b>01</b> {{ t('cv.name1') }}<small>{{ t('nav.tower1_sub') }}</small></a></li>
               <li><a href="{{ url_for('learning.index') }}"><b>02</b> {{ t('cv.name2') }}</a></li>
-              <li><a href="{{ url_for('bookclub.index') }}"><b>03</b> {{ t('cv.name3') }}</a></li>
-              <li><a href="{{ url_for('learning.index') }}#challenges"><b>04</b> {{ t('cv.name4') }}</a></li>
+              <li><a href="{{ url_for('main.tower', num=3) }}"><b>03</b> {{ t('cv.name3') }}</a></li>
+              <li><a href="{{ url_for('main.tower', num=4) }}"><b>04</b> {{ t('cv.name4') }}</a></li>
             </ul>
           </details></li>
           <li><a href="{{ url_for('main.how_it_works') }}" {% if ep == 'main.how_it_works' %}aria-current="page"{% endif %}>{{ t('nav.how') }}</a></li>

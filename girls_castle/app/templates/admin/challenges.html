@@ -102,6 +102,7 @@
             <strong dir="auto">{{ tr(x, 'title') }}</strong>
             <small class="muted">· {{ t('level.' ~ x.level) if x.level else t('ch.all_levels') }} · {{ x.starts_on.strftime('%d/%m') }}–{{ x.ends_on.strftime('%d/%m') }}{% if x.trainer %} · {{ x.trainer.full_name }}{% endif %} · {{ ('مشاركات ' ~ x.count() ~ '، أكملت ' ~ x.count('done', 'reviewed')) if ar else (x.count() ~ ' in, ' ~ x.count('done', 'reviewed') ~ ' finished') }}</small>
             {% if not x.is_published %}<span class="chip">{{ 'مسودّة' if ar else 'Draft' }}</span>{% endif %}
+            {% if x.program %}<span class="chip chip-gold">{{ t('ch.tower1_chip', name=tr(x.program, 'name')) }}</span>{% endif %}
             {% if not x.video_url %}<span class="chip" style="background:#fdecea;color:#8a1010">{{ 'بلا فيديو' if ar else 'no video' }}</span>{% endif %}
           </span>
           <span><a href="{{ url_for('admin.challenge_edit', challenge_id=x.id) }}">{{ t('common.edit') }}</a> · <a href="{{ url_for('learning.challenge', challenge_id=x.id) }}">{{ 'المشاركات' if ar else 'Entries' }}</a></span></li>
@@ -140,6 +141,10 @@
         <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
           <div class="field"><label for="c-start">{{ 'يبدأ' if ar else 'Starts' }}</label><input id="c-start" type="date" name="starts_on" value="{{ c.starts_on.isoformat() if c else today.isoformat() }}"></div>
           <div class="field"><label for="c-end">{{ 'ينتهي (تلقائي إن تُرك فارغًا)' if ar else 'Ends (automatic if empty)' }}</label><input id="c-end" type="date" name="ends_on" value="{{ c.ends_on.isoformat() if c else '' }}"></div>
+          <div class="field"><label for="c-prog">{{ t('ch.admin_tower') }}</label><select id="c-prog" name="program_id">
+            <option value="">{{ t('ch.admin_tower_free') }}</option>
+            {% for p in programs %}<option value="{{ p.id }}" {% if c and c.program_id == p.id %}selected{% endif %}>{{ t('ch.admin_tower_paid', name=tr(p, 'name')) }}</option>{% endfor %}
+          </select></div>
           <div class="field"><label for="c-min">{{ t('ch.admin_minutes', weekly=default_minutes.weekly, monthly=default_minutes.monthly) }}</label><input id="c-min" type="number" name="minutes" min="5" max="600" step="5" inputmode="numeric" value="{{ c.minutes if c and c.minutes else '' }}"></div>
         </div>
         <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px"><input type="checkbox" name="is_published" value="1" {% if c and c.is_published %}checked{% endif %}> {{ 'منشور (تراه العضوات)' if ar else 'Published (members can see it)' }}</label>

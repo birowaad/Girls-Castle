@@ -32,7 +32,7 @@
     <article class="card ch-card{% if e and e.finished %} is-done{% endif %}">
       <div class="ch-chips">
         <span class="chip">{{ t('ch.skill.' ~ c.skill) }}</span>
-        <span class="chip chip-gold">{{ t('level.' ~ c.level) if c.level else t('ch.all_levels') }}</span>
+        <span class="chip chip-gold">{{ t('level.' ~ c.level) if c.level else t('ch.all_levels') }}</span>{% if c.program %} <span class="chip">{{ t('ch.tower1_chip', name=tr(c.program, 'name')) }}</span>{% endif %}
         {% if e and e.finished %}<span class="chip chip-ok">✓ {{ 'أكملتِه' if ar else 'Finished' }}</span>{% elif e %}<span class="chip chip-ok">{{ 'مشتركة' if ar else 'Joined' }}</span>{% endif %}
       </div>
       <h4 class="ch-title"><span class="avatar" style="width:34px;height:34px;flex:none">{{ icon(skill_icon.get(c.skill, 'star')) }}</span><span dir="auto">{{ tr(c, 'title') }}</span></h4>

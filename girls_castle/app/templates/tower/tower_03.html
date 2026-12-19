@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ t('cv.name3') }}{% endblock %}
+{% block content %}
+{% set here = 3 %}
+<section class="section" style="padding-bottom:0">
+  <div class="container">
+    {% include "partials/_tower_nav.html" %}
+    <div class="banner damask-soft hero-banner" style="padding:40px 32px;text-align:center">
+      <div style="flex:1 1 560px;max-width:760px;margin-inline:auto">
+        <span class="tower-badge tower-badge-3">{{ t('tower.active') }}</span>
+        <h1 style="color:#fff;margin:12px 0 8px">{{ t('t3.title') }}</h1>
+        <p class="lead" style="color:#fbe4e1;margin:0">{{ t('t3.intro') }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section tp-wrap"><div class="container">{% include "partials/_tower_profile.html" %}</div></section>
+<section class="section tower-interior-bg" style="padding-top:8px">
+  <div class="container">
+    <div class="t3-rooms">
+      {% for key, href in rooms %}
+      <a class="t3-room" href="{{ href }}">
+        <h2>{{ t('t3.' ~ key ~ '.name') }}</h2>
+        <p>{{ t('t3.' ~ key ~ '.desc') }}</p>
+        <span class="t3-go">{{ t('tower.enter') }} <span aria-hidden="true">{{ "←" if lang == "ar" else "→" }}</span></span>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="muted" style="text-align:center;margin-top:18px">{{ t('t3.lang_note') }}</p>
+  </div>
+</section>
+{% endblock %}

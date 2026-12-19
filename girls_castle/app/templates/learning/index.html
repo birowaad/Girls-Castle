@@ -2,7 +2,9 @@
 {% from "partials/icons.html" import icon, banner_photo, page_icon with context %}
 {% block title %}{{ t('nav.learning') }}{% endblock %}
 {% block content %}
+{% set here = 2 %}
 <section class="section"><div class="container">
+  {% include "partials/_tower_nav.html" %}
   <div class="page-head"><div>
   <p class="eyebrow">{{ 'برج 2 — طريق التكلّم' if ar else 'Tower 02 — Way to Speak' }}</p>
   <h1>{{ t('learning.title') }}</h1>

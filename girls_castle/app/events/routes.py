@@ -21,7 +21,8 @@ from .timing import (member_offset, parse_offset, to_local, to_utc, offset_label
 bp = Blueprint("events", __name__)
 
 # Category chips on the events page. Speaking events are split by length, like "15-30 min" and "45+ min".
-CHIPS = ["new_member", "speak_short", "listening", "book_club", "study", "speak_long", "coach", "club"]
+# Book Club reading/discussion sessions belong to Tower 3 (community): they are listed on the Book Club pages, not here.
+CHIPS = ["new_member", "speak_short", "listening", "study", "speak_long", "coach", "club"]
 # A light picture per type (all a few KB, so cards stay fast on slow networks).
 TYPE_PHOTO = {"speaking": "photo-speak", "study": "arch-desk", "new_member": "arch-flowers", "coach": "arch-vase",
               "book_club": "arch-ivy", "club": "photo-connect", "listening": "arch-euca"}
@@ -80,7 +81,7 @@ def index():
               .filter(Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=4),
                       Event.starts_at <= now + timedelta(days=DAYS_AHEAD))
               .order_by(Event.starts_at).all())
-    events = [e for e in events if e.ends_at >= now]
+    events = [e for e in events if e.ends_at >= now and not e.book_id and e.event_type != "book_club"]
 
     going, saved = set(), set()
     if current_user.is_authenticated:
