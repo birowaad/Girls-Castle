@@ -1,19 +1,20 @@
 /* Girls' Castle design system — uses logical properties so one stylesheet serves LTR and RTL. */
 :root {
-  --burgundy: #800008;
-  --burgundy-dark: #5c0006;
-  --ruby: #a00018;
-  --gold: #c89858;
-  --gold-text: #7f5a1e;      /* gold dark enough for text on ivory (4.5:1+) */
-  --peach: #f8d0c8;
-  --coral: #e89888;
-  --ivory: #fff5f0;
-  --ink: #3a1418;
-  --muted: #6e4a4f;
-  --line: #efd3cb;
-  --card: #fffaf7;
-  --radius: 18px;
-  --shadow: 0 6px 22px rgba(128, 0, 8, .08);
+  --burgundy: #651522;
+  --burgundy-dark: #4A101A;
+  --ruby: #A51F32;
+  --gold: #C69A52;
+  --gold-text: #8a5a1e;
+  --peach: #F8E4DC;
+  --coral: #D98D82;
+  --ivory: #FFF9F3;
+  --ink: #5a141e;
+  --muted: #8a6a6f;
+  --line: #e8d4ca;
+  --card: #ffffff;
+  --radius: 20px;
+  --shadow: 0 10px 30px rgba(101, 21, 34, 0.08);
+  --shadow-hover: 0 20px 40px rgba(101, 21, 34, 0.14);
   --serif: "Playfair Display", Georgia, serif;
   --sans: "Inter", "Tajawal", system-ui, sans-serif;
 }
@@ -1226,150 +1227,347 @@ html.a11y .done-art { display: none; }
   .tower-grid { grid-template-columns: 1fr; }
 }
 
-/* ===== Architectural Castle Entrance ===== */
-.castle-silhouette {
+/* ===== Homepage Hero: Castle Watermark Background ===== */
+.hero {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 14px;
-  padding-block: 40px;
-  min-height: 420px;
+  padding-block: 72px 48px;
+  overflow: hidden;
 }
-.castle-tower {
+.hero-inner {
   position: relative;
+  z-index: 1;
+}
+.hero-castle {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.hero-castle-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.16;
+  filter: grayscale(0.45) sepia(0.2) contrast(0.9);
+  transform: scale(1.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-castle-img { transform: none; }
+}
+.hero-content {
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  margin-inline: auto;
+  text-align: center;
+  padding-inline: 20px;
+}
+.hero-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.hero-logo {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+.hero-eyebrow {
+  font: 700 .9rem var(--sans);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  margin: 0;
+}
+.hero-title {
+  font: 800 clamp(2.2rem, 5vw, 3.2rem) var(--serif);
+  color: var(--ink);
+  line-height: 1.1;
+  margin: 0 0 16px;
+  letter-spacing: -.02em;
+}
+.hero-lead {
+  font: 1.1rem var(--sans);
+  color: var(--muted);
+  line-height: 1.7;
+  margin: 0 0 10px;
+  max-width: 60ch;
+}
+.hero-lead-ar {
+  font: 1.05rem var(--sans);
+  color: var(--burgundy);
+  line-height: 1.8;
+  margin: 0 0 26px;
+  max-width: 60ch;
+  opacity: 0.9;
+}
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ===== Four Tower Cards ===== */
+.towers {
+  position: relative;
+  padding-block: 0 80px;
+}
+.towers-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.towers-header .eyebrow {
+  display: block;
+  font: 700 .85rem var(--sans);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+  margin: 0 0 10px;
+}
+.towers-title {
+  font: 800 clamp(1.8rem, 4vw, 2.4rem) var(--serif);
+  color: var(--ink);
+  line-height: 1.2;
+  margin: 0 0 12px;
+}
+.towers-intro {
+  color: var(--muted);
+  font-size: 1.05rem;
+  max-width: 62ch;
+  margin-inline: auto;
+  line-height: 1.65;
+}
+.tower-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.tower-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  transition: transform .2s, filter .2s, opacity .2s;
-  width: min(170px, 28vw);
-}
-.castle-tower svg { display: block; width: 100%; height: 220px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.12)); }
-.castle-tower--primary svg { height: 260px; }
-.castle-tower:hover { transform: translateY(-8px); }
-.castle-tower:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
-.castle-tower .tower-label {
-  margin-top: 8px;
-  font: 700 1rem var(--sans);
-  color: var(--ink);
+  gap: 0;
+  padding: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--card);
   text-align: center;
-  line-height: 1.3;
+  transition: transform .28s, box-shadow .28s, border-color .28s;
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
 }
-.castle-tower.active .tower-label { color: var(--burgundy); font-weight: 800; }
-.castle-tower.coming-soon { opacity: .55; filter: grayscale(.6); pointer-events: none; }
-.castle-tower.coming-soon .tower-label { color: var(--muted); }
-.castle-tower .tower-badge {
-  position: absolute;
-  top: -10px;
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
-  font: 700 .75rem var(--sans);
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 2px solid var(--gold);
-  background: #fff;
-  color: var(--burgundy);
-  box-shadow: 0 2px 8px rgba(0,0,0,.15);
+.tower-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: calc(var(--radius) - 3px);
+  box-shadow: var(--shadow-hover);
 }
-.castle-tower.active .tower-badge { border-color: #fff; color: #fff; background: var(--burgundy); }
-.castle-tower.coming-soon .tower-badge { border-color: #c7c7c7; color: #999; background: #f5f5f5; }
-.castle-tower .tower-status-tag {
-  font: 700 .72rem var(--sans);
-  padding: 4px 10px;
-  border-radius: 999px;
-  margin-top: 4px;
-  text-transform: uppercase;
-  letter-spacing: .05em;
-}
-.castle-tower.active .tower-status-tag { background: #1d6b3a; color: #fff; }
-.castle-tower.coming-soon .tower-status-tag { background: #e8e8e8; color: var(--muted); }
-
-/* Tower 01 (primary) prominence */
-.castle-tower--primary {
-  width: min(220px, 36vw);
-  z-index: 2;
-}
-.castle-tower--primary .tower-label { font-size: 1.1rem; }
-.castle-wall-primary {
-  background: var(--burgundy);
+.tower-card:hover:not(.tower-card--coming-soon) {
+  transform: translateY(-8px);
+  box-shadow: var(--shadow-hover);
   border-color: var(--gold);
-  box-shadow: inset 0 0 12px rgba(128,0,8,.2);
 }
-
-/* Responsive castle entrance — no horizontal overflow on narrow screens */
-@media (max-width: 640px) {
-  .castle-silhouette {
-    gap: 10px;
-    padding-block: 24px;
-    min-height: auto;
-  }
-  .castle-tower {
-    width: min(140px, 42vw);
-  }
-  .castle-tower--primary {
-    width: min(170px, 48vw);
-  }
-  .castle-tower svg { height: 170px; }
-  .castle-tower--primary svg { height: 190px; }
-  .castle-tower .tower-label { font-size: .95rem; }
-  .castle-tower .tower-badge { font-size: .7rem; padding: 3px 8px; }
+.tower-card--coming-soon {
+  pointer-events: none;
+  opacity: 0.78;
+  filter: grayscale(0.35);
 }
+.tower-card--coming-soon:hover { transform: none; box-shadow: var(--shadow); border-color: var(--line); }
 
-@media (max-width: 480px) {
-  .castle-silhouette {
-    gap: 8px;
-    padding-block: 16px;
-  }
-  .castle-tower { width: min(120px, 90vw); }
-  .castle-tower--primary { width: min(140px, 92vw); }
-  .castle-tower svg { height: 150px; }
-  .castle-tower--primary svg { height: 170px; }
+.tower-card-head {
+  padding: 22px 20px 14px;
+  position: relative;
 }
-
-.castle-entrance-title {
-  text-align: center;
-  margin-bottom: 32px;
+.tower-badge {
+  font: 700 .7rem var(--sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--gold);
+  background: var(--card);
+  color: var(--burgundy);
+  display: inline-block;
+  margin-bottom: 8px;
 }
-.castle-entrance-title .eyebrow { display: block; margin-bottom: 8px; }
-.castle-entrance-title h1 { font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 10px; }
-.castle-entrance-title p { max-width: 62ch; margin-inline: auto; color: var(--muted); font-size: 1.1rem; }
-
-.castle-base {
+.tower-category {
+  font: 700 .72rem var(--sans);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+.tower-visual {
+  width: 100%;
+  height: 150px;
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  align-items: flex-end;
-  gap: 2px;
-  padding-block: 24px;
-  position: relative;
+  overflow: hidden;
 }
-.castle-wall {
+.tower-visual svg {
+  width: 64px;
+  height: 64px;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,0.08));
+}
+.tower-card-body {
+  padding: 20px 20px 16px;
   flex: 1;
-  max-width: 150px;
-  height: 90px;
-  background: var(--burgundy);
-  border-inline-start: 1px solid rgba(255,255,255,.3);
-  border-inline-end: 1px solid rgba(255,255,255,.3);
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.castle-wall::after {
+.tower-name {
+  font: 800 1.35rem var(--serif);
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.25;
+}
+.tower-desc {
+  font: .92rem var(--sans);
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.6;
+}
+.tower-card-foot {
+  padding: 16px 20px 22px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tower-status {
+  font: 700 .72rem var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid;
+  width: fit-content;
+  margin-inline: auto;
+}
+.tower-cta {
+  font: 700 .9rem var(--sans);
+  color: var(--burgundy);
+  text-decoration: none;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color .2s, text-decoration-color .2s;
+}
+.tower-cta:hover { color: var(--ruby); text-decoration-color: var(--ruby); }
+.tower-card--coming-soon .tower-cta { color: var(--muted); cursor: default; text-decoration: none; }
+
+/* --- Tower 01: Speaking Courses — primary, burgundy & gold --- */
+.tower-card--primary {
+  background: var(--burgundy);
+  color: #fff;
+  border: 1.5px solid var(--gold);
+}
+.tower-card--primary .tower-category { color: #e8d4ca; }
+.tower-card--primary .tower-name { color: #fff; }
+.tower-card--primary .tower-desc { color: #f4e3d8; }
+.tower-card--primary .tower-badge {
+  border-color: rgba(255,255,255,.45);
+  color: #fff;
+  background: rgba(255,255,255,.1);
+}
+.tower-card--primary .tower-visual svg { filter: drop-shadow(0 4px 12px rgba(198,154,82,0.35)); }
+.tower-card--primary .tower-card-foot { border-top-color: rgba(255,255,255,.18); }
+.tower-card--primary .tower-cta { color: #fff; text-decoration-color: rgba(255,255,255,.5); }
+.tower-card--primary .tower-cta:hover { color: #f4e3d8; text-decoration-color: #f4e3d8; }
+.tower-card--primary .tower-status {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(198,154,82,0.12);
+}
+.tower-card--primary:hover { box-shadow: var(--shadow-hover); }
+
+/* --- Tower 02: Way to Speak — ivory & peach --- */
+.tower-card--glass {
+  background: linear-gradient(180deg, #fffaf7 0%, #fef5f0 100%);
+  border-color: var(--peach);
+}
+.tower-card--glass .tower-visual svg { filter: drop-shadow(0 4px 10px rgba(217,141,130,0.25)); }
+
+/* --- Tower 03: Community — soft coral & peach --- */
+.tower-card--minimal {
+  background: #fef7f5;
+  border-color: var(--coral);
+}
+.tower-card--minimal .tower-visual svg { filter: drop-shadow(0 4px 10px rgba(217,141,130,0.3)); }
+
+/* --- Tower 04: Growth & Challenges — warm gold & ivory --- */
+.tower-card--blush {
+  background: #fdfaf4;
+  border-color: var(--gold);
+}
+.tower-card--blush .tower-visual svg { filter: drop-shadow(0 4px 10px rgba(198,154,82,0.3)); }
+
+.tower-card--coming-soon .tower-category,
+.tower-card--coming-soon .tower-name,
+.tower-card--coming-soon .tower-desc { color: var(--muted); }
+.tower-card--coming-soon .tower-status {
+  border-color: #c9c3bd;
+  color: #a8a29a;
+  background: #f3efe9;
+}
+
+/* ===== Brand Statement ===== */
+.brand-statement {
+  position: relative;
+  padding-block: 48px 64px;
+  overflow: hidden;
+}
+.brand-statement::before {
   content: "";
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 14px;
-  background: repeating-linear-gradient(90deg, #fff 0, #fff 14px, transparent 14px, transparent 28px);
-  opacity: .85;
+  inset-inline-start: -10%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 60vw;
+  height: 1px;
+  background: var(--line);
+  z-index: 0;
 }
-html[dir="rtl"] .castle-wall::after { transform: scaleX(-1); }
-
-.castle-entrance-cta {
+html[dir="rtl"] .brand-statement::before { inset-inline-start: auto; inset-inline-end: -10%; }
+.brand-content {
+  position: relative;
+  z-index: 1;
   text-align: center;
-  margin-top: 40px;
+  padding-inline: 20px;
+  max-width: 620px;
+  margin-inline: auto;
+}
+.brand-text {
+  font: 800 1.5rem var(--serif);
+  color: var(--ink);
+  margin: 0 0 10px;
+  line-height: 1.3;
+}
+.brand-text-ar {
+  font: 1.05rem var(--sans);
+  color: var(--burgundy);
+  margin: 0;
+  line-height: 1.7;
+  opacity: 0.85;
+}
+
+@media (max-width: 1024px) {
+  .tower-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .hero { padding-block: 60px 40px; }
+}
+@media (max-width: 640px) {
+  .tower-grid { grid-template-columns: 1fr; gap: 16px; }
+  .hero { padding-block: 48px 32px; }
+  .hero-title { font-size: clamp(1.9rem, 10vw, 2.6rem); }
+  .brand-statement { padding-block: 36px 48px; }
 }
 
 /* ===== Tower 01: Architectural Tower Interior (levels, not cards) ===== */
