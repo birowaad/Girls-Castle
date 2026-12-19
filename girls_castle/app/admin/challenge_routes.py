@@ -99,7 +99,9 @@ def _save(c):
 def _page(edit=None):
     rows = Challenge.query.order_by(Challenge.ends_on.desc(), Challenge.id.desc()).all()
     today = date.today()
+    from .challenge_week import week_plan, VOICE_TARGET
     return render_template("admin/challenges.html", edit=edit, today=today, trainers=_trainers(),
+                           weeks=[] if edit else week_plan(today), voice_target=VOICE_TARGET,
                            running=[c for c in rows if c.state(today) != "ended"],
                            ended=[c for c in rows if c.state(today) == "ended"][:30],
                            skills=CHALLENGE_SKILLS, periods=CHALLENGE_PERIODS, levels=LEVELS,
