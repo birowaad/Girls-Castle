@@ -203,7 +203,7 @@ def test_homepage_four_towers(app, client):
 
 
 def test_tower_pages(app, client):
-    """Tower 01 renders landing page, Tower 02 redirects to Learning Center, towers 03-04 show under development."""
+    """Tower 01 renders its landing page; towers 02-04 show an introduction page to visitors (what waits inside)."""
     # Tower 01: Speaking Courses — active, renders landing page (not redirect)
     r = client.get("/tower/1/", follow_redirects=False)
     assert r.status_code == 200, f"tower 1 should return 200, got {r.status_code}"
@@ -216,20 +216,17 @@ def test_tower_pages(app, client):
     assert "Members" in plain or "العضوات" in plain
     assert "Speaking Coach" in plain or "مدرّبة المحادثة" in plain
 
-    # Tower 02: Way to Speak — redirects to Learning Center
-    r = client.get("/tower/2/", follow_redirects=False)
-    assert r.status_code == 302
-    assert "/learning/" in r.headers.get("Location", "")
+    # Towers 02-04: introduction pages for visitors, not the sign-in page
+    for num, room in ((2, "Weekly challenges"), (3, "Community discussions"), (4, "Honor board")):
+        r = client.get(f"/tower/{num}/", follow_redirects=False)
+        assert r.status_code == 200, f"tower {num} should return 200"
+        html = unescape(r.get_data(as_text=True))
+        assert room in html and "/auth/register?next=/tower/" in html
+    assert "Coming soon" in unescape(client.get("/tower/4/").get_data(as_text=True))
 
-    # Tower 03: the women's community (discussions + book discussions); Tower 04: under development
-    r = client.get("/tower/3/")
-    assert r.status_code == 200
-    html = r.get_data(as_text=True)
-    assert 'href="/community/"' in html and 'href="/book-club/"' in html
-    r = client.get("/tower/4/")
-    assert r.status_code == 200
-    html = r.get_data(as_text=True)
-    assert "Under development" in html or "قريبًا" in html
+    # Tower 03 intro links the community and the (public) Book Club
+    html = client.get("/tower/3/").get_data(as_text=True)
+    assert "/community/" in html and 'href="/book-club/"' in html
 
     # Invalid tower number returns 404
     assert client.get("/tower/9/").status_code == 404
@@ -285,11 +282,11 @@ def test_footer_points_to_castle_pages(app, client):
     assert '/how-it-works' in footer_html and '#towers' in footer_html
     # Header: one towers menu; Tower 01 (which holds community sessions and events) is in it
     assert 'class="nav-drop' in html and '/tower/1/' in html
-    # Tower 03 is the community tower: discussions and book discussions
+    # Tower 03 is the community tower: visitors see its introduction, which leads to the community
     r = client.get("/tower/3/")
     assert r.status_code == 200
     tower_html = r.get_data(as_text=True)
-    assert 'href="/community/"' in tower_html
+    assert '/community/' in tower_html
 
 
 def test_book_club_backend_preserved(app, client, data):
@@ -324,12 +321,13 @@ def test_training_room_entry_point(app, client):
 
 
 def test_training_room_in_header_nav(app, client):
-    """Header navigation points to Training Room (/community/), not Tower 03 under-development page."""
+    """Header navigation reaches the Training Room through Tower 01 (community sessions and events live inside it);
+    the towers menu also links every tower's page (Tower 03 is the community introduction, no longer under development)."""
     html = client.get("/").get_data(as_text=True)
-    # Tower 03 link should not point to /tower/3/
     assert 'url_for' not in html  # Template is rendered, URLs are resolved
-    # The community link should point to /community/
-    assert '/community/' in html
+    header = html[html.find('<header'):html.find('</header>')]
+    assert '/tower/1/' in header and '/tower/3/' in header
+    assert '/community/' in client.get("/tower/1/").get_data(as_text=True)
 
 
 def test_members_entry_point(app, client, data):
@@ -348,8 +346,9 @@ def test_book_club_hidden_from_navigation(app, client):
     assert r.status_code in (200, 302)  # May redirect to login if not authenticated
 
 
-def test_tower_03_community(app, client):
-    """Tower 03 is the women's community: topic discussions and book discussions, Arabic or English."""
+def test_tower_03_community(app, client, data):
+    """Inside, Tower 03 is the women's community: topic discussions and book discussions, Arabic or English."""
+    login(client, "member@t.dev")
     r = client.get("/tower/3/")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
@@ -377,10 +376,10 @@ def test_tower_02_learning_hub_isolation(app, client, data):
 
 def test_learning_center_in_tower_02_nav(app, client, data):
     """Learning Center is accessible from Tower 02, not from Tower 01 navigation."""
-    # Tower 02 (Way to Speak) redirects to the Learning Center
+    # Tower 02 (Way to Speak): visitors see its introduction page, which leads to the Learning Center
     r = client.get("/tower/2/", follow_redirects=False)
-    assert r.status_code == 302
-    assert "/learning/" in r.headers.get("Location", "")
+    assert r.status_code == 200
+    assert "/learning/" in r.get_data(as_text=True)
 
     # Learning Center route itself is accessible (may redirect to login if not authenticated)
     r = client.get("/learning/")

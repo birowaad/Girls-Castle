@@ -20,6 +20,7 @@ GROUPS = [
         ("admin.programs", "admin.programs", True,
          ("admin.program_form", "admin.content", "admin.course_report", "admin.telegram_preview", "admin.telegram_media")),
         ("admin.instructors", "admin.instructors", True, ()),
+        ("admin.contest_week", "contest.admin_title", True, ()),
     ]),
     ("adminnav.content", [
         ("admin.featured", "featured.title", False, ()),

@@ -262,6 +262,8 @@ def set_enrollment(enrollment_id, status):
     if status not in ("active", "withdrawn", "completed"):
         abort(400)
     e.status = status
+    from ..contest import enrollment_changed
+    enrollment_changed(e)      # a contest discount on this seat: used once paid, back to her if withdrawn
     if status == "active":
         notify(e.user_id, "notif.enrollment_active", url_for("member.dashboard"),
                program=e.batch.program.name_en, program_ar=e.batch.program.name_ar, batch=e.batch.name)
@@ -905,6 +907,7 @@ def reviews():
 
 from . import media_routes  # noqa: E402,F401  (registers upload, Telegram import and signature routes)
 from . import book_routes  # noqa: E402,F401  (registers the Book Club admin pages)
+from . import contest_routes  # noqa: E402,F401  (the weekly contest and its 20% discounts)
 
 
 # ---------------- team Telegram group ----------------

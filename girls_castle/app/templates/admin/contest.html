@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ t('contest.admin_title') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contest.css', v=asset_v) }}">
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <h1>🏆 {{ t('contest.admin_title') }}</h1>
+  <p class="muted">{{ t('contest.admin_intro', pct=pct, n=max_winners) }}</p>
+
+  <div class="ct-week-nav">
+    <a class="btn {{ 'btn-primary' if tower == 1 else 'btn-ghost' }} btn-sm" href="{{ url_for('admin.contest_week', tower=1, week=sunday.isoformat()) }}">{{ t('contest.tab_t1') }}</a>
+    <a class="btn {{ 'btn-primary' if tower == 2 else 'btn-ghost' }} btn-sm" href="{{ url_for('admin.contest_week', tower=2, week=sunday.isoformat()) }}">{{ t('contest.tab_t2') }}</a>
+  </div>
+
+  <form method="get" class="ct-week-nav">
+    <input type="hidden" name="tower" value="{{ tower }}">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.contest_week', tower=tower, week=prev.isoformat(), batch=batch.id if batch else None) }}">‹ {{ t('contest.prev_week') }}</a>
+    <strong>{{ t('contest.week_of', start=fdate(sunday), end=fdate(end)) }}</strong>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.contest_week', tower=tower, week=next.isoformat(), batch=batch.id if batch else None) }}">{{ t('contest.next_week') }} ›</a>
+    <input type="hidden" name="week" value="{{ sunday.isoformat() }}">
+    {% if tower == 1 %}
+      <label for="ct-batch" class="sr-only">{{ t('admin.batch') }}</label>
+      <select id="ct-batch" name="batch" onchange="this.form.submit()">
+        {% for b in batches %}<option value="{{ b.id }}" {% if batch and b.id == batch.id %}selected{% endif %}>{{ tr(b.program, 'name') }} · {{ b.name }} ({{ t('status.' ~ b.status) }})</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-ghost btn-sm" type="submit">{{ t('contest.show') }}</button></noscript>
+    {% endif %}
+  </form>
+
+  {% if not week %}
+    <p class="panel muted">{{ t('contest.no_batch') }}</p>
+  {% else %}
+  <section class="panel">
+    {% if tower == 1 %}
+      <p>{{ t('contest.t1_counted', lessons=week.lessons|length, sessions=week.sessions|length) }}
+        {% if not week.dated %}<br><small class="muted">{{ t('contest.t1_undated') }}</small>{% endif %}</p>
+    {% else %}
+      <p>{{ t('contest.t2_counted', ch=week.challenges|length, lives=week.lives|length, m=on_time) }}</p>
+    {% endif %}
+    <p class="muted" style="margin:0">{{ t('contest.judge_note') }}</p>
+  </section>
+
+  <form method="post" action="{{ url_for('admin.contest_award') }}" class="panel" style="margin-top:14px">
+    {{ confirm.hidden_tag() }}
+    <input type="hidden" name="tower" value="{{ tower }}">
+    <input type="hidden" name="week" value="{{ sunday.isoformat() }}">
+    {% if batch %}<input type="hidden" name="batch" value="{{ batch.id }}">{% endif %}
+    <div style="overflow-x:auto">
+    <table class="ct-table">
+      <thead><tr>
+        <th>{{ t('contest.col_pick') }}</th><th>{{ t('contest.col_member') }}</th>
+        <th>{{ t('contest.col_ex_t' ~ tower) }}</th><th>{{ t('contest.col_finished') }}</th>
+        <th>{{ t('contest.col_live') }}</th><th>{{ t('contest.col_quality') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for r in week.rows %}
+        <tr class="{{ 'ct-ok' if r.eligible }}">
+          <td>{% if r.user.id in won %}<span class="chip chip-gold">🏆 {{ t('contest.winner') }}</span>
+              {% else %}<label><input type="checkbox" name="winner" value="{{ r.user.id }}"> {% if r.place %}#{{ r.place }}{% endif %}</label>{% endif %}</td>
+          <td><a href="{{ url_for('admin.member_detail', user_id=r.user.id) }}" dir="auto">{{ r.user.full_name }}</a>
+            {% if r.eligible %}<br><small class="ct-yes">{{ t('contest.eligible') }}</small>{% endif %}</td>
+          <td class="{{ 'ct-yes' if r.exercises_ok else 'ct-no' }}">{{ r.done }} / {{ r.total }}</td>
+          <td>{{ fdate(r.finished_at, True) if r.finished_at else '—' }}</td>
+          <td class="{{ 'ct-yes' if r.live_ok == r.live_total else 'ct-no' }}">{{ r.live_ok }} / {{ r.live_total }}
+            {% if r.late %}<br><small class="muted">{{ t('contest.late_n', n=r.late) }}</small>{% endif %}</td>
+          <td>
+            {% if tower == 1 %}
+              {% if r.tasks %}<details class="ct-answers"><summary>{{ t('contest.see_answers', n=r.tasks|length) }}</summary>
+                {% for p in r.tasks %}<p><strong dir="auto">{{ tr(p.lesson, 'title') }}:</strong> <span dir="auto">{{ p.submission|truncate(400) }}</span></p>{% endfor %}</details>
+              {% else %}<span class="muted">—</span>{% endif %}
+            {% else %}
+              <small>{{ t('contest.reviewed_n', n=r.reviewed, total=r.done) }}</small>
+              {% if r.entries %}<details class="ct-answers"><summary>{{ t('contest.see_answers', n=r.entries|length) }}</summary>
+                {% for e in r.entries %}<p><strong dir="auto">{{ tr(e.challenge, 'title') }}:</strong> <span dir="auto">{{ (e.answer or '')|truncate(300) }}</span>
+                  {% if e.link %}<a href="{{ e.link }}" target="_blank" rel="noopener nofollow">{{ t('contest.link') }}</a>{% endif %}</p>{% endfor %}</details>{% endif %}
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">{{ t('contest.nobody') }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if week.rows %}
+    <p style="margin-top:12px"><label><input type="checkbox" name="judged" value="y" required> {{ t('contest.judged') }}</label></p>
+    <button class="btn btn-primary" type="submit">🏆 {{ t('contest.award_btn', pct=pct, n=max_winners) }}</button>
+    {% endif %}
+  </form>
+  {% endif %}
+
+  <section class="panel" style="margin-top:16px">
+    <h2>{{ t('contest.awards') }}</h2>
+    <div style="overflow-x:auto">
+    <table class="ct-table">
+      <thead><tr><th>{{ t('contest.col_member') }}</th><th>{{ t('contest.col_code') }}</th><th>{{ t('contest.col_from') }}</th><th>{{ t('contest.col_status') }}</th><th></th></tr></thead>
+      <tbody>
+      {% for a in awards %}
+        <tr>
+          <td dir="auto">{{ a.user.full_name if a.user else '—' }}</td>
+          <td><code dir="ltr">{{ a.code }}</code> · {{ a.percent }}%</td>
+          <td>{{ t('contest.tab_t' ~ a.tower) }}{% if a.batch %} · {{ tr(a.batch.program, 'name') }} {{ a.batch.name }}{% endif %}<br><small class="muted">{{ fdate(a.week_start) }}</small></td>
+          <td>{{ t('contest.status.' ~ a.status) }}{% if a.enrollment %}<br><small class="muted">{{ tr(a.enrollment.batch.program, 'name') }} · {{ a.enrollment.batch.name }}</small>{% endif %}</td>
+          <td>{% if a.status in ('issued', 'reserved') %}
+            <form method="post" action="{{ url_for('admin.contest_cancel', award_id=a.id) }}">{{ confirm.hidden_tag() }}
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <button class="btn btn-ghost btn-sm" type="submit">{{ t('contest.cancel') }}</button></form>{% endif %}</td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="muted">{{ t('contest.no_awards') }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div></section>
+{% endblock %}
