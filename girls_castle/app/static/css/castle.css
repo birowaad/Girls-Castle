@@ -1988,3 +1988,4 @@ html[dir="rtl"] .tower-level:not(:last-child)::after { transform: translateX(-50
     padding-top: 30px;
   }
 }
+.ch-review textarea { font: inherit; }
