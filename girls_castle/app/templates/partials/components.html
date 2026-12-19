@@ -1,0 +1,137 @@
+{# Reusable UI components for the Girls' Castle platform layout #}
+{% from "partials/macros.html" import post_button with context %}
+{% from "partials/icons.html" import icon with context %}
+
+{%- macro sidebar_navigation() %}
+<aside class="platform-sidebar" id="platform-sidebar" aria-label="{{ t('nav.main') }}">
+  <div class="platform-brand">
+    <a class="platform-brand-mark" href="{{ url_for('main.home') }}" aria-label="Girls' Castle — {{ t('nav.home') }}">
+      <img src="{{ url_for('static', filename='images/brand/castle-emblem.png', v=asset_v) }}" alt="" width="64" height="64">
+    </a>
+    <div class="platform-brand-name"><b>Girls'</b><i>Castle</i></div>
+  </div>
+  <nav>
+    <ul class="platform-nav">
+      {% set ep = request.endpoint or '' %}
+      <li><a href="{{ url_for('main.home') }}" {% if ep == 'main.home' %}aria-current="page"{% endif %}>{{ t('nav.home') }}</a></li>
+      {% if not current_user.is_authenticated %}<li><a href="{{ url_for('main.how_it_works') }}" {% if ep == 'main.how_it_works' %}aria-current="page"{% endif %}>{{ t('nav.how') }}</a></li>{% endif %}
+      <li><a href="{{ url_for('main.tower', num=1) }}" {% if ep.startswith('programs.') or ep.startswith('coach.') or ep.startswith('courses.') %}aria-current="page"{% endif %}>{{ t('nav.programs') }}</a></li>
+      <li><a href="{{ url_for('community.index') }}" {% if ep.startswith('community.') %}aria-current="page"{% endif %}>{{ t('nav.community') }}</a></li>
+      <li><a href="{{ url_for('events.index') }}" {% if ep.startswith('events.') %}aria-current="page"{% endif %}>{{ t('nav.events') }}</a></li>
+      {% if current_user.is_authenticated %}
+      <li><a href="{{ url_for('member.dashboard') }}" {% if ep.startswith('member.') %}aria-current="page"{% endif %}>{{ t('nav.my_castle') }}</a></li>
+      <li><a href="{{ url_for('coach.page') }}" {% if ep.startswith('coach.') %}aria-current="page"{% endif %}>{{ t('nav.coach') }}</a></li>
+      {% if current_user.has_role('super_admin', 'admin', 'trainer') %}<li><a href="{{ url_for('admin.dashboard') }}" {% if ep.startswith('admin.') %}aria-current="page"{% endif %}>{{ t('nav.admin') }}</a></li>{% endif %}
+      {% endif %}
+    </ul>
+  </nav>
+</aside>
+{%- endmacro %}
+
+{%- macro top_navigation() %}
+<header class="platform-top-nav">
+  <a class="top-nav-brand" href="{{ url_for('main.home') }}" aria-label="Girls' Castle — {{ t('nav.home') }}">
+    <svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="27" fill="#fff" stroke="#750D20" stroke-width="3"/><path d="M32 13 V5 M32 5 l8 2.6 l-8 2.6" stroke="#C69A52" stroke-width="1.6" fill="#C69A52"/><path d="M23 21 l3 -6 l6 4 l6 -4 l3 6 z" fill="#C69A52"/><path d="M21 31 V23 h4 v4 h4 v-4 h6 v4 h4 v-4 h4 v8 h-2 v20 H23 V31 Z" fill="#750D20"/><path d="M29 51 v-7 a3 3 0 0 1 6 0 v7z" fill="#fff"/></svg>
+    <span>Girls' Castle</span>
+  </a>
+  <form class="top-nav-search" role="search" action="{{ url_for('main.search') }}" method="get">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="top-q" name="q" type="search" placeholder="{{ t('shell.search') }}" value="{{ request.args.get('q', '') if request.endpoint == 'main.search' else '' }}" autocomplete="off">
+  </form>
+  <div class="top-nav-actions">
+    <a class="top-nav-lang" href="{{ url_for('main.set_language', code='en') }}" hreflang="en" lang="en" {% if lang == 'en' %}aria-current="true"{% endif %}>English</a>
+    <a class="top-nav-lang" href="{{ url_for('main.set_language', code='ar') }}" hreflang="ar" lang="ar" {% if lang == 'ar' %}aria-current="true"{% endif %}>العربية</a>
+    {% if current_user.is_authenticated %}
+    <a class="btn-ghost" href="{{ url_for('auth.profile') }}">{{ current_user.first_name }}</a>
+    {{ post_button(url_for('auth.logout'), t('nav.logout')) }}
+    {% else %}
+    <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('nav.join') }}</a>
+    {% endif %}
+  </div>
+</header>
+{%- endmacro %}
+
+{%- macro castle_hero() %}
+<section class="castle-hero" aria-label="{{ t('tower.enter_castle') }}" style="--castle-bg: url('{{ url_for('static', filename='images/castle-poster.jpg', v=asset_v) }}')">
+  <div class="castle-hero-inner">
+    <div class="castle-hero-brand">
+      <img src="{{ url_for('static', filename='images/brand/castle-emblem.png', v=asset_v) }}" alt="" class="castle-hero-logo" width="44" height="44">
+      <p class="castle-hero-eyebrow">{{ t('brand.name') }}</p>
+    </div>
+    <h1 class="castle-hero-title">{{ t('home.welcome') }}</h1>
+    {% if lang == 'ar' %}
+    <p class="castle-hero-lead" lang="ar" dir="rtl">{{ t('home.hero_sub_ar') }}</p>
+    {% else %}
+    <p class="castle-hero-lead">{{ t('home.welcome_sub') }}</p>
+    {% endif %}
+    <div class="castle-hero-actions">
+      <a class="btn btn-primary" href="#towers">{{ t('home.explore_castle') }}</a>
+    </div>
+  </div>
+</section>
+{%- endmacro %}
+
+{%- macro featured_tower_banner() %}
+<section class="featured-banner" aria-label="{{ t('home.featured') }}">
+  <div class="featured-banner-inner">
+    <span class="featured-banner-badge">{{ t('home.featured') }}</span>
+    <h2 class="featured-banner-title">{{ t('tower.01.title') }}</h2>
+    <p class="featured-banner-desc">{{ t('tower.01.intro') }}</p>
+    <div class="featured-banner-art" aria-hidden="true">
+      <img src="{{ url_for('static', filename='images/speaking-course.jpg', v=asset_v) }}" alt="">
+    </div>
+    <a class="featured-banner-cta" href="{{ url_for('main.tower', num=1) }}">{{ t('tower.cta_01') }} →</a>
+  </div>
+</section>
+{%- endmacro %}
+
+{%- macro tower_card(tower) %}
+{% set label_key = 'tower.label_' ~ ('0' if tower.num < 10 else '') ~ tower.num %}
+{% if tower.active %}
+<a class="tower-card tower-card--{{ tower.kind }}" href="{{ url_for(tower.endpoint, **tower.params) }}" aria-label="{{ t(tower.name_key) }} — {{ t(tower.card_desc_key) }} — {{ t(tower.status_key) }}">
+{% else %}
+<div class="tower-card tower-card--{{ tower.kind }} tower-card--coming-soon" aria-disabled="true" aria-label="{{ t(tower.name_key) }} — {{ t(tower.card_desc_key) }} — {{ t(tower.status_key) }}">
+{% endif %}
+  <div class="tower-card-head">
+    <span class="tower-badge">{{ t(label_key) }}</span>
+    <p class="tower-category">{{ t(tower.category_key) }}</p>
+  </div>
+  <div class="tower-visual">
+    {% if tower.num == 1 %}
+    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 18 v8 M32 38 v8 M18 32 h8 M38 32 h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    {% elif tower.num == 2 %}
+    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><rect x="14" y="14" width="36" height="36" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 32 h36 M32 14 v36" stroke="currentColor" stroke-width="2" opacity="0.5"/></svg>
+    {% elif tower.num == 3 %}
+    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><circle cx="22" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="42" cy="32" r="10" fill="none" stroke="currentColor" stroke-width="3"/><path d="M28 26 Q32 22 36 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+    {% else %}
+    <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M32 12 Q22 12 18 22 Q14 32 20 44 Q26 52 32 52" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="44" r="4" fill="currentColor"/><circle cx="26" cy="36" r="2" fill="currentColor"/><circle cx="38" cy="36" r="2" fill="currentColor"/></svg>
+    {% endif %}
+  </div>
+  <div class="tower-card-body">
+    <h3 class="tower-name">{{ t(tower.name_key) }}</h3>
+    <p class="tower-desc">{{ t(tower.card_desc_key) }}</p>
+  </div>
+  <div class="tower-card-foot">
+    {{ tower_status_badge(tower.status_key) }}
+    {% if tower.cta_key %}<a class="tower-cta" href="{{ url_for(tower.endpoint, **tower.params) }}">{{ t(tower.cta_key) }} →</a>{% endif %}
+  </div>
+{% if tower.active %}</a>{% else %}</div>{% endif %}
+{%- endmacro %}
+
+{%- macro tower_grid(towers) %}
+<div class="tower-grid" id="towers" aria-label="{{ t('tower.four_towers') }}">
+  <div class="towers-header">
+    <span class="eyebrow">{{ t('tower.choose') }}</span>
+    <h2 class="towers-title">{{ t('tower.title') }}</h2>
+    <p class="towers-intro">{{ t('tower.entrance_intro') }}</p>
+  </div>
+  {% for tw in towers %}
+  {{ tower_card(tw) }}
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{%- macro tower_status_badge(status_key) %}
+<span class="tower-status-badge">{{ t(status_key) }}</span>
+{%- endmacro %}
