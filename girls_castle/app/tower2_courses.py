@@ -77,18 +77,26 @@ def ensure_starter_courses():
 
 
 def course_cards(user):
-    """Cards for the learning center: each free course with her progress and its next session."""
+    """Cards for the learning center: the free courses she started (progress, next session) first, then the other
+    free courses with a "Start" button (app/my_courses.py). Each card says whether she joined it."""
     from .courses.routes import course_progress
     from .events.timing import member_offset, to_local
+    from .my_courses import joined_ids, sees_everything
     off = member_offset()
     out = []
-    for p in free_courses():
+    mine = joined_ids(user)
+    staff = sees_everything(user)
+    # she may take several free courses together (e.g. Phonetics and Shadowing on alternate days): the ones she
+    # started come first, each other free course keeps its "Start" button
+    courses = sorted(free_courses(), key=lambda p: p.id not in mine)
+    for p in courses:
         prog = course_progress(user.id, p)
         lessons = [ls for m in p.modules for ls in m.lessons if ls.is_released()]
         nxt = next((ls for ls in lessons if prog["status"].get(ls.id) != "completed"), None)
         sessions = upcoming_sessions(p, limit=1)
         s = sessions[0] if sessions else None
         out.append({"program": p, "p": prog, "next": nxt, "session": s, "lessons": len(lessons),
+                    "joined": staff or p.id in mine,
                     "session_local": to_local(s.starts_at, off) if s else None})
     return out
 

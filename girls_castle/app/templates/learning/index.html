@@ -71,7 +71,7 @@
     </div>
     <div class="grid" id="t2-courses" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
       {% if t2_courses %}
-      {# Tower 2 free courses inside the platform (app/tower2_courses.py): open to every member, study alone or with classmates #}
+      {# Tower 2 free courses (app/tower2_courses.py): only the ones she started; all of them, with "Start", until she starts one #}
       {% for c in t2_courses %}
       <article class="card card-gold t2-course-card">
         <span class="avatar" style="width:44px;height:44px">{{ icon('heart' if 'shadow' in c.program.slug else 'mic') }}</span>
@@ -83,8 +83,16 @@
         {% else %}<p class="meta muted">{{ t('t2c.lessons_soon') }}</p>{% endif %}
         {% if c.session %}<p class="meta" style="margin:6px 0 0">{{ icon('people') }} {{ t('t2c.next_session') }}: <a href="{{ url_for('events.detail', event_id=c.session.id) }}">{{ fdate(c.session_local, True) }}</a></p>{% endif %}
         <div class="actions">
+          {% if c.joined %}
           {% if c.next %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.lesson', lesson_id=c.next.id) }}">{{ t('t2c.continue') if c.p.done else t('t2c.start') }}</a>{% endif %}
           <a class="btn btn-outline btn-sm" href="{{ url_for('courses.course', slug=c.program.slug) }}#together">{{ t('t2c.together') }}</a>
+          {% else %}
+          <form method="post" action="{{ url_for('courses.join', slug=c.program.slug) }}" style="display:inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-primary btn-sm" type="submit">{{ t('mine.start') }}</button>
+          </form>
+          <a class="btn btn-outline btn-sm" href="{{ url_for('courses.course', slug=c.program.slug) }}">{{ t('tp.t1.details') }}</a>
+          {% endif %}
         </div>
       </article>
       {% endfor %}

@@ -175,7 +175,7 @@
     {% include "member/_honor_card.html" %}
 
     <div>
-      <div class="row"><h2 style="margin:0">{{ t('member.my_programs') }}</h2><a href="{{ url_for('programs.index') }}">{{ t('common.see_all') }}</a></div>
+      <div class="row"><h2 style="margin:0">{{ t('member.my_programs') }}</h2>{% if s.batches %}<a href="{{ url_for('courses.mine') }}">{{ t('mine.title') }}</a>{% endif %}</div>
       <div class="course-cards" style="margin-top:12px">
         {% for b in s.batches %}
         <article class="course-card">
@@ -184,7 +184,7 @@
           <div class="row" style="font-size:.9rem"><span>{{ t('member.progress') }}</span><span>{{ t('member.sessions_done', done=b.done, total=b.total) }}</span></div>
           {{ progress(b.pct, tr(b.batch.program, 'name')) }}
           <div class="row"><span class="who">{{ avatar(b.batch.instructor.display_name if b.batch.instructor else '?', 30) }}<small>{{ b.batch.instructor.display_name if b.batch.instructor else '—' }}</small></span>
-            <a class="btn btn-primary btn-sm" href="{{ url_for('programs.detail', slug=b.batch.program.slug) }}">{{ t('member.continue') }}</a></div>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('courses.course', slug=b.batch.program.slug) if b.enrollment.paid and b.batch.program.modules else url_for('programs.detail', slug=b.batch.program.slug) }}">{{ t('member.continue') }}</a></div>
         </article>
         {% else %}<div class="panel"><p class="muted" style="margin:0">{{ t('member.no_programs') }} <a href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a></p></div>{% endfor %}
       </div>
