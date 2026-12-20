@@ -59,3 +59,14 @@
   .pg-confirm-actions .btn, .pg-confirm-actions form { width: 100%; }
 }
 html.a11y .pg-act { font-size: .95rem; }
+
+/* Admin > Members: account actions (edit, deactivate, delete) on her page and in the list */
+.acct-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 18px; padding: 8px; border-radius: var(--radius);
+  background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); width: fit-content; }
+.acct-bar::before { display: none; }
+.acct-bar form { margin: 0; display: contents; }
+.acct-bar .pg-act { min-width: 84px; }
+.acct-row { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.acct-row form { margin: 0; }
+.acct-row .pg-act { padding: 4px; font-size: .72rem; }
+.acct-row .pg-act .aico { width: 32px; height: 32px; padding: 7px; }

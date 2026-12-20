@@ -218,6 +218,19 @@ class InstructorForm(FlaskForm):
     bio_ar = TextAreaField("admin.bio_ar", validators=[Optional()])
 
 
+class AdminMemberForm(FlaskForm):
+    """Admin > Members: add a member by hand or correct her details. The password is optional: left empty, the
+    team gets a 48-hour link to send her so she chooses it herself."""
+    full_name = StringField("auth.full_name", validators=[REQ, Length(2, 120, message="v.length")])
+    email = StringField("auth.email", validators=[REQ, Email(message="v.email"), Length(max=255)])
+    telegram_username = StringField("auth.telegram", validators=[Optional(), Length(max=64), telegram_handle])
+    country = SelectField("auth.country", choices=[(c, f"country.{c}") for c in COUNTRIES])
+    english_level = SelectField("auth.level", choices=[(lv, f"level.{lv}") for lv in LEVELS])
+    preferred_language = SelectField("auth.pref_lang", choices=[("ar", "العربية"), ("en", "English")])
+    role = SelectField("admin.role", choices=[(r, f"role.{r}") for r in ROLE_NAMES], default="member")
+    password = PasswordField("acct.password_optional", validators=[Optional(), strong_password])
+
+
 class ConfirmForm(FlaskForm):
     """Empty form used for CSRF-protected POST buttons."""
     submit = SubmitField("ok")

@@ -1,10 +1,20 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import field with context %}
+{% from "admin/_icons.html" import aicon %}
 {% block title %}{{ user.full_name }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
   {% include "admin/_nav.html" %}
-  <h1>{{ user.full_name }}</h1>
+  <h1>{{ user.full_name }}{% if not user.is_active_account %} <span class="chip chip-wait">{{ t('admin.inactive') }}</span>{% endif %}</h1>
+  {% if can_edit or can_remove %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-cards.css', v=asset_v) }}">
+  <nav class="acct-bar" aria-label="{{ t('admin.actions') }}: {{ user.full_name }}">
+    {% if can_edit %}<a class="pg-act" href="{{ url_for('admin.member_edit', user_id=user.id) }}">{{ aicon('edit') }}<span>{{ t('acct.edit') }}</span></a>{% endif %}
+    {% if can_remove or not user.is_active_account %}<form method="post" action="{{ url_for('admin.member_deactivate', user_id=user.id) }}">{{ confirm.hidden_tag() }}
+      <button class="pg-act" type="submit">{% if user.is_active_account %}{{ aicon('user-off') }}<span>{{ t('acct.deactivate') }}</span>{% else %}{{ aicon('user-on') }}<span>{{ t('acct.reactivate') }}</span>{% endif %}</button></form>{% endif %}
+    {% if can_remove %}<a class="pg-act pg-del" href="{{ url_for('admin.member_delete', user_id=user.id) }}">{{ aicon('trash') }}<span>{{ t('acct.delete') }}</span></a>{% endif %}
+  </nav>
+  {% endif %}
   <div class="split">
     <div class="main">
       <div class="card" style="margin-bottom:20px">
