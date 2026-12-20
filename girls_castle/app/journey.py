@@ -242,11 +242,14 @@ def profile_items(user):
             "placement": PlacementAttempt.query.filter_by(user_id=user.id).first() is not None}
 
 
-def _completed_lessons(user_id, task):
-    """Course lessons she completed: tasks (she sent in her work) or the others (video / reading)."""
+def _completed_lessons(user_id, task, late=False):
+    """Course lessons she completed: tasks (she sent in her work) or the others (video / reading). late=True counts
+    only the tasks she sent after their due date."""
     from .models import LessonProgress, Lesson
     q = (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
          .filter(LessonProgress.user_id == user_id, LessonProgress.status == "completed"))
+    if late:
+        return q.filter(Lesson.kind == "task", LessonProgress.is_late.is_(True)).count()
     return q.filter(Lesson.kind == "task").count() if task else q.filter(Lesson.kind != "task").count()
 
 
@@ -276,6 +279,7 @@ def contribution(user):
             "study_minutes": study_total(user.id),
             "activities": ProgressRecord.query.filter_by(user_id=user.id).count(),
             "lessons": _completed_lessons(user.id, task=False), "tasks": _completed_lessons(user.id, task=True),
+            "late_tasks": _completed_lessons(user.id, task=True, late=True),
             "challenges": ChallengeEntry.query.filter(ChallengeEntry.user_id == user.id,
                                                       ChallengeEntry.status.in_(("done", "reviewed"))).count()}
 
@@ -351,12 +355,14 @@ def points(stats):
     Spent points (placement retake) are taken off her balance in app/points.py, not here: titles use what she earned."""
     from .points import setting
     lessons, tasks = stats.get("lessons", 0), stats.get("tasks", 0)
+    late = min(tasks, stats.get("late_tasks", 0))   # tasks sent after their due date earn the smaller value
     # every completed lesson / task also wrote one "activity" record: count it once, at the lesson / task value
     other = max(0, stats["activities"] - lessons - tasks)
     # Tower 2 self-study minutes count in her hours but earn no points (the lesson itself does, see app/study.py)
     practice = max(0, stats["minutes"] - stats.get("study_minutes", 0))
     return (5 * stats["attended"] + practice // 10 + 2 * stats["posts"] + stats["comments"]
-            + other + setting("points_lesson") * lessons + setting("points_task") * tasks
+            + other + setting("points_lesson") * lessons + setting("points_task") * (tasks - late)
+            + setting("points_task_late") * late
             + setting("points_challenge") * stats.get("challenges", 0) + min(stats["days"] // 7, 52))
 
 

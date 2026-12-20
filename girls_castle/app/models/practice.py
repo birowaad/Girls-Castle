@@ -261,6 +261,16 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
     # Who checks a task: NULL = the platform (it counts as done once she sends it in), "teacher" = the trainer listens
     # and gives a mark (presentations, corrections). It still counts as done for her day when she sends it in.
     review_mode = db.Column(db.String(10))
+    # Weekly plan (app/courses/week_plan.py): the lesson's place in the course week, set when the trainer fills a week.
+    # week_no 1.. · weekday 0-6 (Python, 0 = Monday) · slot: presentation | shadowing | challenge. NULL = a lesson
+    # added by hand. Its open date (publish_at) and due date are worked out from the batch's start date.
+    week_no = db.Column(db.Integer)
+    weekday = db.Column(db.Integer)
+    slot = db.Column(db.String(12))
+    # Last moment to send it on time (UTC). After it she can still send it, marked late, for LATE_GRACE more days.
+    due_at = db.Column(db.DateTime)
+    # Voice recording task: NULL = no recording; 0 = any length; N = at least N seconds (the daily challenge minutes).
+    record_seconds = db.Column(db.Integer)
     module = db.relationship("CourseModule", back_populates="lessons")
 
     def is_released(self):
@@ -269,6 +279,30 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
     @property
     def teacher_checked(self):
         return self.kind == "task" and self.review_mode == "teacher"
+
+    @property
+    def records(self):
+        return self.record_seconds is not None
+
+    def close_at(self):
+        """After this moment nothing more can be sent (due date + the late grace). None = always open."""
+        if not self.due_at:
+            return None
+        from ..courses.week_plan import LATE_GRACE
+        return self.due_at + LATE_GRACE
+
+    def is_closed(self, now=None):
+        c = self.close_at()
+        return bool(c and (now or utcnow()) > c)
+
+    def local(self, field):
+        """publish_at / due_at / close_at on the platform's clock (Riyadh), for showing."""
+        from ..courses.tasks import LOCAL_OFFSET
+        value = self.close_at() if field == "close_at" else getattr(self, field)
+        return value + LOCAL_OFFSET if value else None
+
+    def is_late(self, now=None):
+        return bool(self.due_at and (now or utcnow()) > self.due_at)
 
     def is_held(self):
         """Imported and waiting for the trainer to schedule it (see telegram_import.HOLD_DATE)."""
@@ -318,6 +352,13 @@ class LessonProgress(TimestampMixin, db.Model):
     teacher_feedback = db.Column(db.Text)
     graded_at = db.Column(db.DateTime)
     graded_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_lesson_progress_grader", ondelete="SET NULL"))
+    # Her voice recording (lessons with record_seconds): stored object name + backend ("local" / "r2") and its length.
+    # The file is deleted 30 days after her batch ends (courses/recording.purge_old); the length stays.
+    audio_key = db.Column(db.String(80))
+    audio_store = db.Column(db.String(8))
+    audio_seconds = db.Column(db.Integer)
+    # Sent after the lesson's due date: still counts as done, with fewer points and not "on time".
+    is_late = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     lesson = db.relationship("Lesson")
     user = db.relationship("User", foreign_keys=[user_id])
     grader = db.relationship("User", foreign_keys=[graded_by_id])

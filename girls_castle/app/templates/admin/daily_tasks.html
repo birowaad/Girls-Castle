@@ -40,6 +40,8 @@
           {% if g and g.score is not none %} <small {% if g.score < b.pass[ls.id] %}style="color:#8a1010"{% endif %}>{{ g.score }}%{% if g.attempts > 1 %} · {{ t('daily.tries', n=g.attempts) }}{% endif %}</small>{% endif %}
           {% if g and g.teacher_score is not none %} <span class="chip chip-gold">{{ g.teacher_score }}/100</span>
           {% elif g and g.awaiting_grade %} <a class="chip chip-wait" href="{{ url_for('admin.grading', program_id=program.id) }}#p{{ g.id }}">{{ t('today.awaiting') }}</a>{% endif %}
+          {% if g and g.is_late %} <small class="chip">{{ t('due.sent_late') }}</small>{% endif %}
+          {% if g and g.audio_key %}<details><summary>🎙 {{ '%d:%02d' % ((g.audio_seconds or 0) // 60, (g.audio_seconds or 0) % 60) }}</summary><audio controls preload="none" src="{{ url_for('courses.recording_file', progress_id=g.id) }}" style="width:240px"></audio></details>{% endif %}
           {% if g and g.submission %}<details><summary>{{ t('lesson.view_work') }}</summary><p dir="auto" style="white-space:pre-line;max-width:260px">{{ g.submission }}</p></details>{% endif %}</td>
         {% endfor %}</tr>
     {% else %}<tr><td colspan="{{ b.lessons|length + 2 }}" class="muted">{{ t('admin.no_enrolled') }}</td></tr>{% endfor %}</tbody>

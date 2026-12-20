@@ -107,6 +107,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Event templates error: %s", str(exc)[:300])
+                        try:  # course voice recordings 30 days after the batch ended
+                            from ..courses.recording import purge_old
+                            purge_old()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Recording clean-up error: %s", str(exc)[:300])
                         try:  # this week's and next week's challenge drafts from the fixed schedule
                             from ..challenge_schedule import ensure_upcoming
                             ensure_upcoming()

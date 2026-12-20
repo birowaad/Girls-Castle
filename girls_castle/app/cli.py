@@ -171,6 +171,12 @@ def register_cli(app):
         from .challenge_schedule import ensure_upcoming
         click.echo(f"Created {ensure_upcoming()} challenge drafts.")
 
+    @app.cli.command("purge-recordings")
+    def purge_recordings():
+        """Delete course voice recordings 30 days after the student's batch ended."""
+        from .courses.recording import purge_old
+        click.echo(f"Deleted {purge_old()} recordings.")
+
     @app.cli.command("telegram-webhook")
     def telegram_webhook():
         """Register the bot webhook with Telegram (also done automatically by the web workers)."""
