@@ -323,6 +323,8 @@ def test_training_room_entry_point(app, client):
 def test_training_room_in_header_nav(app, client):
     """Header navigation reaches the Training Room through Tower 01 (community sessions and events live inside it);
     the towers menu also links every tower's page (Tower 03 is the community introduction, no longer under development)."""
+    from app.towers import save_open_towers
+    save_open_towers((1, 2, 3, 4)); db.session.commit()      # towers 2-4 start closed (app/towers.py); open them all here
     html = client.get("/").get_data(as_text=True)
     assert 'url_for' not in html  # Template is rendered, URLs are resolved
     header = html[html.find('<header'):html.find('</header>')]

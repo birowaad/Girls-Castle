@@ -46,10 +46,10 @@
           <li><details class="nav-drop{% if tower_eps %} is-current{% endif %}">
             <summary>{{ t('nav.towers') }}</summary>
             <ul class="nav-drop-body">
-              <li><a href="{{ url_for('main.tower', num=1) }}"><b>01</b> {{ t('cv.name1') }}<small>{{ t('nav.tower1_sub') }}</small></a></li>
-              <li><a href="{{ url_for('main.tower', num=2) }}"><b>02</b> {{ t('cv.name2') }}</a></li>
-              <li><a href="{{ url_for('main.tower', num=3) }}"><b>03</b> {{ t('cv.name3') }}</a></li>
-              <li><a href="{{ url_for('main.tower', num=4) }}"><b>04</b> {{ t('cv.name4') }}</a></li>
+              <li>{% if tower_link_on(1, current_user) %}<a href="{{ url_for('main.tower', num=1) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>01</b> {{ t('cv.name1') }}{% if not tower_open(1) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}<small>{{ t('nav.tower1_sub') }}</small>{% if tower_link_on(1, current_user) %}</a>{% else %}</span>{% endif %}</li>
+              <li>{% if tower_link_on(2, current_user) %}<a href="{{ url_for('main.tower', num=2) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>02</b> {{ t('cv.name2') }}{% if not tower_open(2) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}{% if tower_link_on(2, current_user) %}</a>{% else %}</span>{% endif %}</li>
+              <li>{% if tower_link_on(3, current_user) %}<a href="{{ url_for('main.tower', num=3) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>03</b> {{ t('cv.name3') }}{% if not tower_open(3) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}{% if tower_link_on(3, current_user) %}</a>{% else %}</span>{% endif %}</li>
+              <li>{% if tower_link_on(4, current_user) %}<a href="{{ url_for('main.tower', num=4) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>04</b> {{ t('cv.name4') }}{% if not tower_open(4) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}{% if tower_link_on(4, current_user) %}</a>{% else %}</span>{% endif %}</li>
             </ul>
           </details></li>
           <li><a href="{{ url_for('main.how_it_works') }}" {% if ep == 'main.how_it_works' %}aria-current="page"{% endif %}>{{ t('nav.how') }}</a></li>
