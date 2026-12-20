@@ -142,3 +142,17 @@ class Enrollment(TimestampMixin, db.Model):
     def paid(self):
         """Payment confirmed by the team: the course and its resources are open to her."""
         return self.status in PAID_ENROLLMENT
+
+
+class CourseJoin(TimestampMixin, db.Model):
+    """She pressed "Start this course" on a free Tower 2 course. Free courses have no seats or payment, so this is
+    how the platform knows which free courses are hers: only those show in her learning center, and the trainer's
+    daily board lists the members who joined."""
+    __tablename__ = "course_joins"
+    __table_args__ = (db.UniqueConstraint("user_id", "program_id", name="uq_course_join_user_program"),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    program_id = db.Column(db.Integer, db.ForeignKey("programs.id", ondelete="CASCADE"), nullable=False, index=True)
+
+    user = db.relationship("User", backref=db.backref("course_joins", cascade="all, delete-orphan"))
+    program = db.relationship("Program", backref=db.backref("joins", cascade="all, delete-orphan"))

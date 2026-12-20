@@ -26,6 +26,10 @@ def _free_course(slug="phonetics"):
 def test_free_course_opens_without_a_seat_and_leaves_tower1_list(app, data):
     p, ls1, _ = _free_course()
     c = Fresh(app.test_client()); login(c, "member@t.dev")
+    first = c.get(f"/courses/{p.slug}?lang=en").get_data(as_text=True)
+    assert "Start this course" in first and "How would you like to study?" not in first   # she starts it first
+    assert c.get(f"/courses/lesson/{ls1.id}").status_code == 302
+    c.post(f"/courses/{p.slug}/join")
     html = c.get(f"/courses/{p.slug}?lang=en").get_data(as_text=True)
     assert "Phonetics course" in html and "How would you like to study?" in html and "Study it alone" in html
     assert c.get(f"/courses/lesson/{ls1.id}").status_code == 200
@@ -40,6 +44,7 @@ def test_free_course_opens_without_a_seat_and_leaves_tower1_list(app, data):
 def test_lesson_done_shows_congratulations_and_tower_in_profile(app, data):
     p, ls1, ls2 = _free_course()
     c = Fresh(app.test_client()); login(c, "member@t.dev")
+    c.post(f"/courses/{p.slug}/join")
     r = c.post(f"/courses/lesson/{ls1.id}/progress", data={"status": "completed"})
     assert "/courses/well-done?lesson=" in r.headers["Location"]
     html = c.get(r.headers["Location"] + "&lang=en").get_data(as_text=True)
@@ -69,6 +74,7 @@ def test_only_the_trainer_schedules_a_25_minute_session(app, data):
     assert ev.duration_minutes == 25 and ev.lesson_id == ls1.id and ev.room_id and ev.event_type == "study"
     assert len(ev.rsvps) == 1
     other = Fresh(app.test_client()); login(other, "member2@t.dev")
+    other.post(f"/courses/{p.slug}/join")
     html = other.get(f"/courses/lesson/{ls1.id}?lang=en").get_data(as_text=True)
     assert f"/events/{ev.id}" in html and "Upcoming sessions with the trainer" in html
     detail = other.get(f"/events/{ev.id}?lang=en").get_data(as_text=True)

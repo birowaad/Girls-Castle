@@ -39,6 +39,8 @@ def test_no_telegram_link_before_the_courses_exist(app, data):
 def test_self_study_minutes_go_to_profile_without_points(app, data):
     p, ls1, _ = _free_course()
     c = Fresh(app.test_client()); login(c, "member@t.dev")
+    assert c.post(f"/courses/lesson/{ls1.id}/study/start", json={}).status_code == 403   # "Start this course" first
+    c.post(f"/courses/{p.slug}/join")
     html = c.get(f"/courses/lesson/{ls1.id}?lang=en").get_data(as_text=True)
     assert 'id="study-timer"' in html and "Start studying now" in html
     user = db.session.get(User, data["member"])
@@ -64,6 +66,7 @@ def test_self_study_minutes_go_to_profile_without_points(app, data):
 def test_timer_rules(app, data):
     p, ls1, ls2 = _free_course()
     c = Fresh(app.test_client()); login(c, "member@t.dev")
+    c.post(f"/courses/{p.slug}/join")
     # the browser cannot claim more than the real time on the server
     sid = c.post(f"/courses/lesson/{ls1.id}/study/start", json={}).get_json()["sid"]
     _back(sid, 4)
@@ -85,6 +88,7 @@ def test_timer_rules(app, data):
     # someone else's timer cannot be finished
     sid = c.post(f"/courses/lesson/{ls1.id}/study/start", json={}).get_json()["sid"]
     o = Fresh(app.test_client()); login(o, "member2@t.dev")
+    o.post(f"/courses/{p.slug}/join")
     assert o.post(f"/courses/study/{sid}/finish", json={"seconds": 600}).get_json()["reason"] == "closed"
     # Tower 1 lessons have no self-study timer
     from app.models import Lesson, Program, CourseModule

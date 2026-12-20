@@ -9,6 +9,7 @@
   <div class="page-actions" role="group" aria-label="{{ t('adminnav.batch_actions') }}">
     <span class="page-actions-label">{{ t('adminnav.batch_actions') }}</span>
     <a class="btn btn-primary btn-sm" href="{{ url_for('admin.session_form', batch_id=batch.id) }}">＋ {{ t('admin.new_session') }}</a>
+    {% if not batch.program.is_free %}<a class="btn btn-gold-solid btn-sm" href="{{ url_for('admin.add_students', batch_id=batch.id) }}">＋ {{ t('addst.button') }}</a>{% endif %}
     <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=batch.program_id) }}">{{ t('course.content') }}</a>
     {% if current_user.is_staff %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.batch_form', batch_id=batch.id) }}">{{ t('adminnav.edit_batch') }}</a>{% endif %}
   </div>

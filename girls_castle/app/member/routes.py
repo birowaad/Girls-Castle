@@ -23,16 +23,21 @@ def dashboard():
     from datetime import datetime
     from ..models import Program
     level = current_user.profile.english_level if current_user.profile else "A1-A2"
-    mine = {b["batch"].program_id for b in stats["batches"]}
-    suggestion = next((p for p in Program.query.filter_by(is_published=True).order_by(Program.sort_order)
-                       if level in p.level_list() and p.id not in mine and p.open_batches()), None)
+    # only her own current courses (app/my_courses.py): no list or suggestion of other courses once she has one
+    from ..my_courses import tower1
+    m1 = tower1(current_user)
+    now_ids = {c["e"].id for c in m1["current"] + m1["waiting"]}
+    stats["batches"] = [b for b in stats["batches"] if b["enrollment"].id in now_ids]
+    suggestion = None if now_ids else next(
+        (p for p in Program.query.filter_by(is_published=True).filter(Program.tower != 2).order_by(Program.sort_order)
+         if level in p.level_list() and p.open_batches()), None)
     hour = datetime.now().hour
     greeting = "member.morning" if hour < 12 else "member.afternoon" if hour < 18 else "member.evening"
     from ..models import PlacementAttempt, EventRSVP, Event
     from ..models.base import utcnow
     from ..courses.routes import course_progress
     courses = []
-    paid = {b["batch"].program_id for b in stats["batches"] if b["enrollment"].paid}   # Tower 1: open after payment
+    paid = {c["program"].id for c in m1["current"]}   # Tower 1: open after payment, while the batch runs
     for pid in sorted(paid):
         prog = db.session.get(Program, pid)
         if prog and prog.modules:

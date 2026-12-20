@@ -1,5 +1,5 @@
 from .user import Role, User, MemberProfile, UserAvatar, Friendship, ReferralVisit, ROLE_NAMES, LEVELS, SUPER_ADMIN, ADMIN, TRAINER, MEMBER  # noqa
-from .program import Instructor, Program, Batch, Enrollment, BATCH_STATUSES, PAID_ENROLLMENT  # noqa
+from .program import Instructor, Program, Batch, Enrollment, CourseJoin, BATCH_STATUSES, PAID_ENROLLMENT  # noqa
 from .session import Session, Attendance, ATTENDANCE_STATUSES, CLINIC_KINDS  # noqa
 from .community import DiscussionTopic, Post, Comment, Reaction, Report, TOPIC_CATEGORIES, REACTIONS  # noqa
 from .progress import (  # noqa

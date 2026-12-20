@@ -1,7 +1,7 @@
 """Tower 2 self-study timer and the first-visit "how studying works" card
 
 Revision ID: c4e7a2d9f5b3
-Revises: a9d4f2c7e3b1
+Revises: b1c5e8a3d7f2
 Create Date: 2026-12-20 10:30:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'c4e7a2d9f5b3'
-down_revision = 'a9d4f2c7e3b1'
+down_revision = 'b1c5e8a3d7f2'
 branch_labels = None
 depends_on = None
 

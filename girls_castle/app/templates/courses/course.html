@@ -15,6 +15,11 @@
     <a class="btn btn-primary" style="margin-top:14px" href="{{ url_for('coach.page', slug=program.slug) }}">{{ icon('chat') }} {{ t('coach.open') }}</a>
     {% if p.total and p.done >= p.total %}<a class="btn btn-gold-solid" style="margin-top:14px" href="{{ url_for('courses.certificate', slug=program.slug) }}">{{ icon('cap') }} {{ t('cert.get') }}</a>
     {% else %}<p style="color:#f3d7a6;margin:12px 0 0;font-size:.92rem">{{ icon('cap') }} {{ t('cert.after_all', n=p.total - p.done) }}</p>{% endif %}
+    {% if program.is_free and not (current_user.is_staff or current_user.has_role('trainer')) %}
+    <form method="post" action="{{ url_for('courses.leave', slug=program.slug) }}" style="margin-top:10px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" type="submit" style="color:#fbe4e1">{{ t('mine.leave') }}</button>
+    </form>{% endif %}
   </div>
   <div class="grid course-today" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:18px">
     <div class="panel card-gold" id="today">

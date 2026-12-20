@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ t('addst.button') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:900px">
+  {% include "admin/_nav.html" %}
+  <p class="admin-crumb"><a href="{{ url_for('admin.batches') }}">{{ t('admin.batches') }}</a> · <a href="{{ url_for('admin.batch_detail', batch_id=batch.id) }}">{{ tr(batch.program, 'name') }} · {{ batch.name }}</a></p>
+  <h1>{{ t('addst.button') }}</h1>
+  <p class="muted">{{ t('addst.intro') }}</p>
+  <p class="muted">{{ t('admin.seats_taken', taken=batch.taken_count(), cap=batch.capacity) }} · {{ t('programs.seats_left', n=batch.seats_left(), cap=batch.capacity) }}</p>
+
+  <form method="get" class="row" style="gap:8px;margin:14px 0" role="search">
+    <label class="sr-only" for="q">{{ t('addst.search') }}</label>
+    <input id="q" name="q" value="{{ q }}" placeholder="{{ t('addst.search') }}" style="flex:1">
+    <button class="btn btn-outline btn-sm" type="submit">{{ t('addst.search_btn') }}</button>
+  </form>
+
+  <form method="post" id="add-students">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    {% if rows %}
+    <div class="card">
+      <label style="display:block;margin-bottom:8px"><input type="checkbox" id="all" onclick="document.querySelectorAll('input[name=user_id]').forEach(function(c){c.checked=this.checked}.bind(this))"> <strong>{{ t('addst.all') }}</strong></label>
+      <ul class="list">{% for u in rows %}
+        <li><label class="row" style="justify-content:flex-start;gap:10px">
+          <input type="checkbox" name="user_id" value="{{ u.id }}">
+          <span><strong dir="auto">{{ u.full_name }}</strong> <small class="muted">{{ u.email }}{% if u.profile and u.profile.telegram_username %} · @{{ u.profile.telegram_username }}{% endif %}{% if u.profile and u.profile.english_level %} · {{ u.profile.english_level }}{% endif %}</small></span>
+        </label></li>{% endfor %}</ul>
+      {% if rows|length >= limit %}<p class="muted">{{ t('addst.more', n=limit) }}</p>{% endif %}
+    </div>
+    <fieldset class="card" style="margin-top:12px">
+      <legend>{{ t('addst.seat') }}</legend>
+      <label style="display:block"><input type="radio" name="status" value="active" checked> {{ t('addst.active') }}</label>
+      <label style="display:block"><input type="radio" name="status" value="pending"> {{ t('addst.pending') }}</label>
+    </fieldset>
+    <button class="btn btn-primary" type="submit" style="margin-top:12px">{{ t('addst.submit') }}</button>
+    {% else %}<p class="panel muted">{{ t('addst.none') }}</p>{% endif %}
+  </form>
+</div></section>
+{% endblock %}
