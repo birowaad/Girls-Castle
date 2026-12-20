@@ -28,7 +28,11 @@ def notify_batch(batch, message_key, link=None, **params):
             notify(e.user_id, message_key, link, **params)
 
 
-def send_mail(to, subject, body):
+def mail_enabled():
+    return bool(current_app.config.get("MAIL_SERVER"))
+
+
+def send_mail(to, subject, body, reply_to=None, headers=None):
     """Send mail if SMTP is configured; otherwise log (development)."""
     cfg = current_app.config
     if not cfg.get("MAIL_SERVER"):
@@ -38,6 +42,10 @@ def send_mail(to, subject, body):
     from email.message import EmailMessage
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = cfg["MAIL_FROM"], to, subject
+    if reply_to:
+        msg["Reply-To"] = reply_to
+    for k, v in (headers or {}).items():
+        msg[k] = v
     msg.set_content(body)
     try:   # a slow or broken mail server must not hang or crash the page
         with smtplib.SMTP(cfg["MAIL_SERVER"], cfg["MAIL_PORT"], timeout=20) as smtp:
@@ -74,8 +82,9 @@ def member_stats(user):
                 .order_by(Session.starts_at).limit(5).all())
     batches = []
     for e in active:
-        total = len(e.batch.sessions)
-        done = sum(1 for s in e.batch.sessions if s.starts_at <= now)
+        lessons = [s for s in e.batch.sessions if (s.kind or "lesson") == "lesson"]   # clinics are extra
+        total = len(lessons)
+        done = sum(1 for s in lessons if s.starts_at <= now)
         batches.append({"enrollment": e, "batch": e.batch, "done": done, "total": total,
                         "pct": round(done / total * 100) if total else 0})
     program_ids = [e.batch.program_id for e in active if e.paid]

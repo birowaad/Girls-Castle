@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ t('clinic.admin_title') }}{% endblock %}
+{% block content %}
+<style>
+  .req { border-top: 1px solid var(--line); padding: 10px 0; display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+  .req.stale { background: #fdf1f1; }
+  .req details { grid-column: 2; }
+  .clin-grid label { display: block; margin-bottom: 4px; }
+  .clin-grid input, .clin-grid select { width: 100%; }
+</style>
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <div class="row"><h1>🩺 {{ t('clinic.admin_title') }}</h1></div>
+  <p class="muted">{{ t('clinic.admin_intro') }}</p>
+  <div class="chips" style="margin:10px 0 14px">
+    <span class="chip chip-gold">{{ t('clinic.open_n', n=view.open) }}</span>
+    {% if view.stale %}<span class="chip" style="background:#f9dede;color:#8c1d2c">{{ t('clinic.stale_n', n=view.stale, d=stale_days) }}</span>{% endif %}
+    <span class="chip">{{ t('clinic.planned_n', n=view.planned|length) }}</span>
+  </div>
+
+  {% if not batches %}<div class="alert alert-info">{{ t('clinic.no_batches') }}</div>{% else %}
+  <form method="post" class="panel form" id="schedule">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for skill in skills %}
+      <h2 style="margin-top:{{ '0' if loop.first else '18px' }}">{{ t('clinic.skill.' ~ skill) }} ({{ view.groups[skill]|length }})</h2>
+      {% for r in view.groups[skill] %}
+      <div class="req {{ 'stale' if r.age_days(now) >= stale_days }}">
+        <input type="checkbox" name="req" value="{{ r.id }}" id="req{{ r.id }}" aria-label="{{ r.user.full_name }}">
+        <label for="req{{ r.id }}" style="font-weight:400">
+          <strong>{{ r.user.full_name }}</strong>
+          {% if r.batch %}<span class="muted"> · {{ tr(r.batch.program, 'name') }} · {{ r.batch.name }}</span>{% endif %}
+          <span class="muted"> · {{ t('fu.days', n=r.age_days(now)) if r.age_days(now) else t('fu.today') }}</span>
+          <span dir="auto" style="display:block;margin-top:4px">{{ r.body }}</span>
+        </label>
+        <details><summary class="muted" style="cursor:pointer">{{ t('clinic.answer_written') }}</summary>
+          <textarea name="note_{{ r.id }}" form="ans{{ r.id }}" rows="3" dir="auto" style="width:100%"></textarea>
+          <button class="btn btn-outline btn-sm" form="ans{{ r.id }}">{{ t('clinic.answer_send') }}</button>
+        </details>
+      </div>
+      {% else %}<p class="muted">{{ t('clinic.none') }}</p>{% endfor %}
+    {% endfor %}
+
+    <h2 style="margin-top:22px">{{ t('clinic.schedule_title') }}</h2>
+    <p class="muted">{{ t('clinic.schedule_hint') }}</p>
+    <div class="clin-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+      <div><label for="c-batch">{{ t('fu.batch') }}</label>
+        <select id="c-batch" name="batch">{% for b in batches %}<option value="{{ b.id }}">{{ tr(b.program, 'name') }} · {{ b.name }}</option>{% endfor %}</select></div>
+      <div><label for="c-skill">{{ t('clinic.which') }}</label>
+        <select id="c-skill" name="skill">{% for s in skills %}<option value="{{ s }}">{{ t('clinic.skill.' ~ s) }}</option>{% endfor %}</select></div>
+      <div><label for="c-start">{{ t('admin.starts_at') }}</label><input id="c-start" type="datetime-local" name="starts_at" required></div>
+      <div><label for="c-min">{{ t('admin.duration_min') }}</label><input id="c-min" type="number" name="minutes" min="10" max="120" value="{{ minutes }}"></div>
+      <div><label for="c-title">{{ t('admin.session_title') }}</label><input id="c-title" name="title" maxlength="160" placeholder="{{ t('clinic.title_ph') }}"></div>
+      <div><label for="c-url">{{ t('admin.meet_link') }}</label><input id="c-url" name="meeting_url" type="url" placeholder="{{ t('clinic.url_ph') }}"></div>
+    </div>
+    <button class="btn btn-primary" name="action" value="schedule" style="margin-top:12px">{{ t('clinic.schedule_btn') }}</button>
+  </form>
+  {% for skill in skills %}{% for r in view.groups[skill] %}
+    <form method="post" id="ans{{ r.id }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="answer">
+      <input type="hidden" name="req_id" value="{{ r.id }}"></form>
+  {% endfor %}{% endfor %}
+
+  {% if upcoming %}
+  <div class="panel" style="margin-top:18px">
+    <h2 style="margin-top:0">{{ t('clinic.upcoming') }}</h2>
+    <div class="table-wrap"><table><tbody>{% for s in upcoming %}
+      <tr><td><strong dir="auto">{{ s.title }}</strong></td><td>{{ tr(s.batch.program, 'name') }} · {{ s.batch.name }}</td>
+        <td>{{ fdate(s.starts_at, True) }}</td>
+        <td>{{ t('clinic.covered', n=(view.planned|selectattr('session_id', 'equalto', s.id)|list|length)) }}</td>
+        <td><a href="{{ url_for('admin.attendance', session_id=s.id) }}">{{ t('admin.attendance') }}</a></td></tr>
+    {% endfor %}</tbody></table></div>
+  </div>
+  {% endif %}
+  {% endif %}
+  <p class="muted" style="margin-top:12px">{{ t('clinic.rhythm') }}</p>
+</div></section>
+{% endblock %}

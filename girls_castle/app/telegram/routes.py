@@ -2,7 +2,7 @@
 import hmac
 import secrets
 
-from flask import Blueprint, abort, current_app, flash, jsonify, redirect, request, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import csrf, db, limiter
@@ -53,6 +53,8 @@ def settings():
         pr.telegram_link_token = None
     elif action == "toggle":
         pr.telegram_reminders = not pr.telegram_reminders
+    elif action == "email_toggle":
+        pr.email_reminders = not pr.email_reminders
     else:
         abort(400)
     db.session.commit()
@@ -102,3 +104,23 @@ def webhook():
         else:
             bot.send(chat_id, REPLIES["unknown"])
     return jsonify(ok=True)
+
+
+@bp.route("/reminders/email/stop/<token>", methods=["GET", "POST"])
+@limiter.limit("30 per hour")
+def email_stop(token):
+    """The stop link at the bottom of every absence email: works without signing in. GET only shows the page
+    (mail scanners open links), the button POSTs."""
+    from .absence import user_from_token
+    user = user_from_token(token)
+    if user is None or user.profile is None:
+        abort(404)
+    done = False
+    if request.method == "POST":
+        if not ConfirmForm().validate_on_submit():
+            abort(400)
+        user.profile.email_reminders = request.form.get("action") == "resume"
+        db.session.commit()
+        done = True
+    return render_template("telegram/email_stop.html", user=user, token=token, done=done,
+                           on=user.profile.email_reminders)
