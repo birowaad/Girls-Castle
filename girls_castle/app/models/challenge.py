@@ -51,6 +51,9 @@ class Challenge(TimestampMixin, BilingualMixin, db.Model):
     # per challenge). NULL = no coach practice in this challenge. When her time is up the conversation is sent to the
     # trainer at once and the challenge counts as finished.
     coach_minutes = db.Column(db.Integer)
+    # A picture shown during the challenge and above the coach conversation (e.g. "describe this picture"). Stored
+    # with uploads.save_upload, already made small for slow networks; NULL = none.
+    image_key = db.Column(db.String(120))
     # NULL = a free challenge in Tower 2 (Way to Speak) for every member. Set to a paid programme = a Tower 1
     # challenge, open only to students whose payment for that programme is confirmed (e.g. a future paid track for
     # the castle's collaborators). Switched per challenge in the admin form, no code change needed.
@@ -111,6 +114,9 @@ class ChallengeEntry(TimestampMixin, db.Model):
     coach_started_at = db.Column(db.DateTime)
     coach_seconds = db.Column(db.Integer)
     coach_transcript = db.Column(db.Text)
+    # The coach goal (Challenge.coach_minutes) only marks the achievement; she may keep talking afterwards. The session
+    # ends when she presses "End" (or leaves it idle); until then coach_closed_at is NULL.
+    coach_closed_at = db.Column(db.DateTime)
     challenge = db.relationship("Challenge", back_populates="entries")
     user = db.relationship("User", foreign_keys=[user_id])
     reviewer = db.relationship("User", foreign_keys=[reviewed_by_id])
@@ -121,7 +127,12 @@ class ChallengeEntry(TimestampMixin, db.Model):
 
     @property
     def coach_running(self):
-        return self.coach_started_at is not None and self.coach_seconds is None
+        return self.coach_started_at is not None and self.coach_closed_at is None
+
+    @property
+    def coach_achieved(self):
+        """She reached the coach goal (or ended early with at least one answer): the challenge counts as done."""
+        return self.coach_seconds is not None
 
     def practice_minutes(self):
         """Minutes this finished challenge adds to her practice hours: the trainer's fixed number when set, otherwise

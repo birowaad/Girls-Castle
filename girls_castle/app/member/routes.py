@@ -309,9 +309,10 @@ def person(user_id):
         update_rank(user)
     db.session.commit()
     from ..tower2 import profile_achievements
+    from ..achievement import today_done
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
                            together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private,
-                           ach=profile_achievements(user, private))
+                           ach=profile_achievements(user, private), today_list=today_done(user) if private else None)
 
 
 @bp.route("/members/<int:user_id>/achievements")

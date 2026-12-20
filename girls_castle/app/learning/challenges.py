@@ -105,6 +105,19 @@ def challenge(challenge_id):
                            progress=progress, coach_left=coach_left)
 
 
+@bp.route("/challenges/<int:challenge_id>/image")
+@member_access_required
+def challenge_image(challenge_id):
+    """The task picture (e.g. picture description), for members who can see the challenge and for staff."""
+    from ..uploads import serve_upload
+    c = _get(challenge_id)
+    if not c.image_key:
+        abort(404)
+    resp = serve_upload(c.image_key, as_attachment=False)
+    resp.headers["Cache-Control"] = "private, max-age=86400"
+    return resp
+
+
 @bp.route("/challenges/<int:challenge_id>/join", methods=["POST"])
 @member_access_required
 def challenge_join(challenge_id):
@@ -152,11 +165,9 @@ def challenge_submit(challenge_id):
             notify(c.trainer_id, "notif.challenge_entry", url_for("learning.challenge", challenge_id=c.id),
                    name=current_user.full_name, title=c.title_en, title_ar=c.title_ar)
     db.session.commit()
-    flash(t("ch.flash_done") if first_time else t("flash.saved"), "success")
-    if first_time:
-        from ..points import setting
-        if setting("points_challenge"):
-            flash(t("pts.earned", n=setting("points_challenge")), "success")
+    if first_time:      # the congratulation screen (points, today's achievements, course progress)
+        return redirect(url_for("courses.well_done", challenge=c.id))
+    flash(t("flash.saved"), "success")
     return redirect(url_for("learning.challenge", challenge_id=c.id))
 
 

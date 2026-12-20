@@ -37,6 +37,7 @@
       .then(function (d) {
         wait.remove(); bubble("Coach Castle", d.reply, d.tip, false); say(d.reply);
         if (d.time_up) { finish(); return; }
+        if (d.achieved) showWin(d);
         var label = root.querySelector("[data-progress-label]");
         if (label) {
           label.textContent = label.textContent.replace(/\d+/, d.turns).replace(/(\d+)(?!.*\d)/, d.words);
@@ -52,29 +53,60 @@
       .catch(function (err) { wait.remove(); bubble("Girls' Castle", err.message || L.error, "", false); });
   });
 
-  // Coach practice inside a challenge: a countdown; when it reaches zero her conversation is sent to the trainer.
-  var finishing = false;
+  // Coach practice inside a challenge: a countdown to her goal. At the goal her achievement counts (congratulation
+  // screen); she then keeps talking with no limit, or ends the conversation.
+  var finishing = false, won = !!root.dataset.achieved;
   function finish() {
     if (finishing || !root.dataset.finish) return;
     finishing = true;
     form.hidden = true; if (rec && listening) { try { rec.stop(); } catch (e) {} }
-    bubble("Girls' Castle", L.time_up + " " + L.sending, "", false);
+    bubble("Girls' Castle", L.sending, "", false);
     var fd = new FormData(); fd.append("csrf_token", csrf);
     fetch(root.dataset.finish, { method: "POST", credentials: "same-origin", body: fd, headers: { "X-CSRFToken": csrf, "Accept": "application/json" } })
       .then(function (r) { return r.json(); })
       .then(function (d) { location.href = d.next || location.href; })
       .catch(function () { finishing = false; setTimeout(finish, 3000); });   // weak network: try again
   }
-  if (root.dataset.left) {
-    var endAt = Date.now() + parseInt(root.dataset.left, 10) * 1000, clock = root.querySelector("[data-clock]");
-    var tick = function () {
-      var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
-      if (clock) clock.textContent = Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2);
-      if (left <= 0) { finish(); return; }
-      setTimeout(tick, 1000);
-    };
-    tick();
+  var win = document.querySelector("[data-win]");
+  function goalDone() {
+    var q = function (s) { return root.querySelector(s); };
+    if (q("[data-clock]")) { q("[data-clock]").hidden = true; q("[data-clock-label]").hidden = true; q("[data-goal-done]").hidden = false; }
   }
+  function showWin(d) {
+    goalDone();
+    if (won || !win) return;
+    won = true;
+    var m = win.querySelector("[data-win-min]"); if (m) m.textContent = d.minutes;
+    win.querySelector("[data-win-today]").textContent = L.win_today.replace("{n}", d.today);
+    var pts = win.querySelector("[data-win-points]");
+    if (d.points) { pts.textContent = L.win_points.replace("{n}", d.points); pts.hidden = false; }
+    win.hidden = false;
+    var h = win.querySelector("h2"); if (h) h.focus();
+  }
+  if (win) {
+    win.querySelector("[data-win-continue]").addEventListener("click", function () { win.hidden = true; input.focus(); });
+    win.querySelector("[data-win-end]").addEventListener("click", function () { win.hidden = true; finish(); });
+    var endForm = root.querySelector("[data-finish-form]");
+    if (endForm) endForm.addEventListener("submit", function (e) { e.preventDefault(); finish(); });
+  }
+  function reachGoal() {
+    fetch(root.dataset.goal, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf, "Accept": "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.achieved) showWin(d);
+        else if (d.need_answer) { goalDone(); bubble("Girls' Castle", L.need_answer, "", false); }
+        else if (d.left) { endAt = Date.now() + d.left * 1000; setTimeout(tick, 1000); }
+      })
+      .catch(function () { setTimeout(reachGoal, 4000); });   // weak network: try again
+  }
+  var endAt = 0, clock = root.querySelector("[data-clock]");
+  function tick() {
+    var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
+    if (clock) clock.textContent = Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2);
+    if (left <= 0) { reachGoal(); return; }
+    setTimeout(tick, 1000);
+  }
+  if (root.dataset.goal && !won) { endAt = Date.now() + parseInt(root.dataset.left || "0", 10) * 1000; tick(); }
 
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, listening = false;
   micBtn.addEventListener("click", function () {

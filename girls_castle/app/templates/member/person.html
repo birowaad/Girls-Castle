@@ -129,6 +129,9 @@
         <div data-panel="posts" hidden><ul class="pf-list">{% for x in d.posts[:6] %}<li><span dir="auto">{{ (x.body or '')|truncate(70) }}</span><small class="muted">{{ fdate(x.created_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
       </section>
 
+      {# ---------------- today's achievements, with the tower of each (private: she and the team) ---------------- #}
+      {% if today_list is not none %}<div class="pf-card" style="padding:0;border:0;background:none;box-shadow:none">{% with done=today_list, who=(None if state == 'self' else u.first_name) %}{% include "partials/_today_done.html" %}{% endwith %}</div>{% endif %}
+
       {# ---------------- practice time, goal and title (private: only she and her trainers see it) ---------------- #}
       {% if d.time %}{% include "member/_journey.html" %}{% endif %}
 

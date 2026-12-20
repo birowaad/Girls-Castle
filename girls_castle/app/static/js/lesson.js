@@ -18,6 +18,11 @@
             var p = document.createElement("span"); p.className = "chip chip-gold"; p.setAttribute("role", "status");
             p.textContent = root.dataset.pointsLabel.replace("{n}", d.points); chip.insertAdjacentElement("afterend", p);
           }
+          if (d.done_url && root.dataset.wellDone) {   // the congratulation screen, without cutting the video short
+            var a = document.createElement("a"); a.className = "btn btn-primary btn-sm"; a.href = d.done_url;
+            a.textContent = root.dataset.wellDone; a.style.marginInlineStart = "8px"; a.setAttribute("role", "status");
+            chip.parentNode.appendChild(a);
+          }
         }
       }).catch(function () {});
   }
