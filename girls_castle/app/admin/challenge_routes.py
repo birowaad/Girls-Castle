@@ -14,7 +14,32 @@ from ..models.base import utcnow
 from ..services import notify
 from .routes import bp, _confirm
 
+from ..coach.challenge import COACH_CHOICES
+
 ALL_STAFF = (SUPER_ADMIN, ADMIN, TRAINER)
+IMAGE_MAX_SIDE = 1280      # a task picture is made this small (JPEG ~80-150 KB) so it opens on slow networks
+IMAGE_MAX_BYTES = 8 * 1024 * 1024
+
+
+def save_task_image(file_storage):
+    """Resize a task picture, drop its metadata, store it with save_upload. Returns the stored name or None."""
+    import io
+    from PIL import Image, ImageOps, UnidentifiedImageError
+    from werkzeug.datastructures import FileStorage
+    from ..uploads import save_upload
+    raw = file_storage.read(IMAGE_MAX_BYTES + 1)
+    if not raw or len(raw) > IMAGE_MAX_BYTES:
+        return None
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img = ImageOps.exif_transpose(img).convert("RGB")
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        return None
+    img.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE), Image.LANCZOS)
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=72, optimize=True, progressive=True)
+    out.seek(0)
+    return save_upload(FileStorage(stream=out, filename="task.jpg", content_type="image/jpeg"))
 PERIOD_DAYS = {"weekly": 7, "monthly": 30}
 
 # The first three challenges (pronunciation, shadowing, grammar), added as drafts: the trainer adds the
@@ -92,8 +117,17 @@ def _save(c):
     c.program_id = program_id if program_id in {p.id for p in _programs()} else None
     minutes = f.get("minutes", type=int)   # practice time a finished challenge adds to her hours; empty = default
     c.minutes = min(max(minutes, 5), 600) if minutes else None
-    coach = f.get("coach_minutes", type=int)   # minutes of speaking-coach practice in this challenge; empty = none
+    coach = f.get("coach_minutes", type=int)   # coach goal (minutes) for the achievement; empty = no coach practice
     c.coach_minutes = min(max(coach, 1), 60) if coach else None
+    if f.get("remove_image"):
+        c.image_key = None
+    pic = request.files.get("image")
+    if pic and pic.filename:
+        key = save_task_image(pic)
+        if not key:
+            flash(t("ch.admin_image_bad"), "error")
+            return False
+        c.image_key = key
     trainer_id = f.get("trainer_id", type=int)
     c.trainer_id = trainer_id if trainer_id in {u.id for u in _trainers()} else None
     c.is_published = bool(f.get("is_published"))
@@ -114,7 +148,7 @@ def _page(edit=None):
                            running=[c for c in rows if c.state(today) != "ended"],
                            ended=[c for c in rows if c.state(today) == "ended"][:30],
                            skills=CHALLENGE_SKILLS, periods=CHALLENGE_PERIODS, levels=LEVELS,
-                           default_minutes=DEFAULT_MINUTES, programs=_programs())
+                           default_minutes=DEFAULT_MINUTES, programs=_programs(), coach_choices=COACH_CHOICES)
 
 
 @bp.route("/challenges", methods=["GET", "POST"])

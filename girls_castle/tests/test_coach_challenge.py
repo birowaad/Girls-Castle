@@ -1,6 +1,7 @@
-"""Speaking-coach practice inside a challenge: limited by the minutes the admin set, the conversation is sent to the
-trainer when time is up, her real minutes go into her hours, and the course achievement level appears once every
-task of the course is done. Free practice with the coach stays unlimited (tests/test_coach.py)."""
+"""Speaking-coach practice inside a challenge: the minutes the admin set are the GOAL. Reaching it (or ending earlier)
+counts the achievement and sends the conversation to the trainer; she may keep talking, with no reply limit, until she
+ends. Her real minutes go into her hours, and the course achievement level appears once every task of the course is
+done. Free practice with the coach stays unlimited (tests/test_coach.py)."""
 from datetime import date, timedelta
 from unittest import mock
 
@@ -52,7 +53,7 @@ def test_coach_challenge_flow_sends_transcript_and_counts_minutes(app, data):
     # three minutes later she presses "Finish and send now"
     e.coach_started_at = utcnow() - timedelta(minutes=3); db.session.commit()
     r = m.post(f"/learning/challenges/{c.id}/coach/finish", headers={"Accept": "application/json"})
-    assert r.json["next"].endswith("#coach")
+    assert r.json["next"] == f"/courses/well-done?challenge={c.id}"     # the congratulation screen
     e = ChallengeEntry.query.one()
     assert e.status == "done" and e.done_at and 170 <= e.coach_seconds <= 190
     assert "Khartoum" in e.coach_transcript and "Coach:" in e.coach_transcript
@@ -68,20 +69,104 @@ def test_coach_challenge_flow_sends_transcript_and_counts_minutes(app, data):
     assert "Khartoum" in t.get(f"/learning/challenges/{c.id}").get_data(as_text=True)
 
 
-def test_time_limit_is_enforced_on_the_server(app, data):
+def test_goal_counts_then_she_keeps_talking_until_she_ends(app, data):
+    c = _coach_challenge(data, coach_minutes=3)
+    m = _member(app)
+    m.post(f"/learning/challenges/{c.id}/coach/start")
+    d = m.post(f"/learning/challenges/{c.id}/coach/message", json={"text": "Hello coach, I am ready."}).json
+    assert not d.get("achieved") and d["left"] > 0
+    e = ChallengeEntry.query.one()
+    e.coach_started_at = utcnow() - timedelta(minutes=3, seconds=5); db.session.commit()
+    # the goal is reached with this answer: achievement + congratulation data, but the chat stays open
+    d = m.post(f"/learning/challenges/{c.id}/coach/message", json={"text": "One more answer after the goal"}).json
+    assert d["achieved"] and d["minutes"] == 3 and d["today"] >= 1 and d["reply"]
+    assert d["summary_url"] == f"/courses/well-done?challenge={c.id}"
+    e = ChallengeEntry.query.one()
+    assert e.status == "done" and e.coach_achieved and e.coach_running and e.coach_seconds >= 180
+    assert Notification.query.filter_by(user_id=data["trainer"], message_key="notif.challenge_entry").count() == 1
+    # no reply limit after the goal
+    for i in range(6):
+        d = m.post(f"/learning/challenges/{c.id}/coach/message", json={"text": f"Extra answer number {i}"}).json
+        assert d["reply"] and not d.get("achieved") and not d.get("time_up")
+    assert CoachMessage.query.filter_by(role="member").count() == 8
+    # the page reopens in "goal reached" mode, the challenge card offers to continue
+    html = m.get(f"/learning/challenges/{c.id}/coach").get_data(as_text=True)
+    assert 'data-achieved="1"' in html
+    assert f"/learning/challenges/{c.id}/coach\"" in m.get(f"/learning/challenges/{c.id}").get_data(as_text=True)
+    # she ends after 9 minutes: her real minutes are counted, the transcript is up to date, no second notification
+    e.coach_started_at = utcnow() - timedelta(minutes=9); db.session.commit()
+    m.post(f"/learning/challenges/{c.id}/coach/finish")
+    e = ChallengeEntry.query.one()
+    assert not e.coach_running and 530 <= e.coach_seconds <= 550 and e.practice_minutes() == 9
+    assert "Extra answer number 5" in e.coach_transcript
+    assert Notification.query.filter_by(user_id=data["trainer"], message_key="notif.challenge_entry").count() == 1
+
+
+def test_clock_reaching_goal_counts_achievement(app, data):
+    c = _coach_challenge(data, coach_minutes=2)
+    m = _member(app)
+    m.post(f"/learning/challenges/{c.id}/coach/start")
+    assert m.post(f"/learning/challenges/{c.id}/coach/goal").json["achieved"] is False   # too early
+    e = ChallengeEntry.query.one()
+    e.coach_started_at = utcnow() - timedelta(minutes=2, seconds=1); db.session.commit()
+    d = m.post(f"/learning/challenges/{c.id}/coach/goal").json
+    assert d["achieved"] is False and d["need_answer"]             # nothing said yet: one sentence first
+    m.post(f"/learning/challenges/{c.id}/coach/message", json={"text": "I see a market with many people."})
+    assert ChallengeEntry.query.one().coach_achieved                # that sentence reached the goal
+    assert m.post(f"/learning/challenges/{c.id}/coach/goal").json["achieved"] is True
+
+
+def test_walked_away_after_goal_is_counted_and_closed(app, data):
     c = _coach_challenge(data, coach_minutes=3)
     m = _member(app)
     m.post(f"/learning/challenges/{c.id}/coach/start")
     m.post(f"/learning/challenges/{c.id}/coach/message", json={"text": "Hello coach, I am ready."})
     e = ChallengeEntry.query.one()
-    e.coach_started_at = utcnow() - timedelta(minutes=4); db.session.commit()
-    d = m.post(f"/learning/challenges/{c.id}/coach/message", json={"text": "One more answer after the time"}).json
-    assert d["time_up"]
-    assert CoachMessage.query.filter_by(role="member").count() == 1
-    # she left the page: opening the challenge sends what she said and counts the full 3 minutes
+    e.coach_started_at = utcnow() - timedelta(minutes=30)
+    CoachMessage.query.update({CoachMessage.created_at: utcnow() - timedelta(minutes=29)})
+    db.session.commit()
     m.get(f"/learning/challenges/{c.id}")
     e = ChallengeEntry.query.one()
-    assert e.coach_seconds == 180 and e.status == "done"
+    assert e.status == "done" and e.coach_seconds == 180 and not e.coach_running
+
+
+def test_session_has_an_upper_bound(app, data):
+    c = _coach_challenge(data, coach_minutes=3)
+    m = _member(app)
+    m.post(f"/learning/challenges/{c.id}/coach/start")
+    m.post(f"/learning/challenges/{c.id}/coach/message", json={"text": "Hello coach, I am ready."})
+    e = ChallengeEntry.query.one()
+    e.coach_started_at = utcnow() - timedelta(minutes=61); db.session.commit()
+    d = m.post(f"/learning/challenges/{c.id}/coach/message", json={"text": "Still here"}).json
+    assert d["time_up"]
+    e = ChallengeEntry.query.one()
+    assert e.coach_seconds == 3600 and not e.coach_running
+
+
+def test_task_picture_shown_in_challenge_and_coach(app, data):
+    import io
+    from PIL import Image
+    a = Fresh(app.test_client()); login(a, "admin@t.dev")
+    buf = io.BytesIO(); Image.new("RGB", (3000, 2000), "#c89858").save(buf, "PNG"); buf.seek(0)
+    a.post("/admin/challenges", data={"skill": "vocabulary", "period": "weekly", "title_ar": "صفي الصورة",
+                                      "title_en": "Describe the picture", "starts_on": date.today().isoformat(),
+                                      "coach_minutes": "3", "is_published": "1", "image": (buf, "market.png")},
+           content_type="multipart/form-data")
+    c = Challenge.query.one()
+    assert c.image_key and c.image_key.endswith(".jpg")
+    m = _member(app)
+    r = m.get(f"/learning/challenges/{c.id}/image")
+    assert r.status_code == 200 and r.mimetype == "image/jpeg"
+    img = Image.open(io.BytesIO(r.data))
+    assert max(img.size) <= 1280                                     # made small for slow networks
+    assert f"/learning/challenges/{c.id}/image" in m.get(f"/learning/challenges/{c.id}").get_data(as_text=True)
+    m.post(f"/learning/challenges/{c.id}/coach/start")
+    assert f"/learning/challenges/{c.id}/image" in m.get(f"/learning/challenges/{c.id}/coach").get_data(as_text=True)
+    # a bad file is refused, removing works
+    a.post(f"/admin/challenges/{c.id}", data={"skill": "vocabulary", "period": "weekly", "title_ar": "صفي الصورة",
+                                             "title_en": "Describe", "starts_on": date.today().isoformat(),
+                                             "remove_image": "1", "is_published": "1"})
+    assert Challenge.query.one().image_key is None
 
 
 def test_no_answer_means_nothing_sent(app, data):

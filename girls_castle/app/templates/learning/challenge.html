@@ -26,6 +26,12 @@
   <section class="panel" style="padding:10px;margin-bottom:16px">{{ challenge_video(c.youtube_id(), tr(c, 'title')) }}</section>
   {% endif %}
 
+  {% if c.image_key %}
+  <figure class="panel" style="padding:10px;margin:0 0 16px;text-align:center">
+    <img src="{{ url_for('learning.challenge_image', challenge_id=c.id) }}" alt="{{ t('ch.image_alt') }}: {{ tr(c, 'title') }}" loading="lazy" decoding="async" style="max-width:100%;max-height:420px;border-radius:12px;object-fit:contain">
+  </figure>
+  {% endif %}
+
   {% if tr(c, 'description') %}
   <section class="card" style="margin-bottom:16px"><h2 style="margin-top:0">{{ 'عن التحدي' if ar else 'About the challenge' }}</h2>
     <p style="white-space:pre-line" dir="auto">{{ tr(c, 'description') }}</p></section>
@@ -54,8 +60,9 @@
   {% if c.coach_minutes %}
   <section class="card" style="margin-bottom:16px" id="coach">
     <h2 style="margin-top:0">{{ icon('chat') }} {{ t('coach.card_title') }}</h2>
-    {% if entry and entry.coach_seconds is not none %}
+    {% if entry and entry.coach_achieved %}
       <p class="flash flash-success" style="margin:0">{{ t('coach.card_done', minutes=entry.practice_minutes()) }}</p>
+      {% if entry.coach_running and st == 'running' %}<p style="margin:10px 0 0"><a class="btn btn-primary" href="{{ url_for('coach.challenge_page', challenge_id=c.id) }}">{{ t('coach.card_continue_done') }}</a></p>{% endif %}
     {% elif teacher %}
       <p class="muted" style="margin:0">{{ t('coach.card_text', n=c.coach_minutes) }}</p>
     {% elif st == 'running' %}

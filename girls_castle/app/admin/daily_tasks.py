@@ -97,4 +97,57 @@ def daily_tasks(program_id):
     board = daily_board(program, day, batch_id)
     return render_template("admin/daily_tasks.html", program=program, b=board, batch_id=batch_id,
                            prev_day=day - timedelta(days=1), next_day=day + timedelta(days=1),
-                           today=local_day(utcnow()))
+                           today=local_day(utcnow()), to_grade_n=len(to_grade(program)))
+
+
+# ---------------------------------------------------------------- tasks the trainer marks herself
+def to_grade(program):
+    """Sent-in tasks of this course that wait for the trainer's mark (Lesson.review_mode == "teacher"), oldest first."""
+    return (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
+            .join(CourseModule, CourseModule.id == Lesson.module_id)
+            .filter(CourseModule.program_id == program.id, Lesson.review_mode == "teacher",
+                    LessonProgress.status == "completed", LessonProgress.teacher_score.is_(None))
+            .order_by(LessonProgress.completed_at).all())
+
+
+def _graded(program, limit=20):
+    return (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
+            .join(CourseModule, CourseModule.id == Lesson.module_id)
+            .filter(CourseModule.program_id == program.id, LessonProgress.teacher_score.isnot(None))
+            .order_by(LessonProgress.graded_at.desc()).limit(limit).all())
+
+
+@bp.route("/programs/<int:program_id>/grading", methods=["GET", "POST"])
+@role_required(*ALL_STAFF)
+def grading(program_id):
+    """Presentations and corrections: the trainer listens to what each student sent and gives a mark (0-100) and a
+    short note. The student counted the task for her day when she sent it; the mark is added to it and she is told."""
+    from flask import redirect, url_for, flash
+    from flask_login import current_user
+    from ..i18n import translate as t
+    from ..services import notify
+    from .routes import _confirm
+    program = db.get_or_404(Program, program_id)
+    if not _can_manage_program(program):
+        abort(403)
+    if request.method == "POST":
+        _confirm()
+        prog = db.get_or_404(LessonProgress, request.form.get("progress_id", type=int))
+        if prog.lesson.module.program_id != program.id:
+            abort(404)
+        score = request.form.get("score", type=int)
+        if score is None or not 0 <= score <= 100:
+            flash(t("grade.bad_score"), "error")
+            return redirect(url_for("admin.grading", program_id=program.id) + f"#p{prog.id}")
+        first = prog.teacher_score is None
+        prog.teacher_score = score
+        prog.teacher_feedback = (request.form.get("feedback") or "").strip()[:2000] or None
+        prog.graded_at, prog.graded_by_id = utcnow(), current_user.id
+        if first:
+            notify(prog.user_id, "notif.task_graded", url_for("courses.lesson", lesson_id=prog.lesson_id),
+                   title=prog.lesson.title_en, title_ar=prog.lesson.title_ar)
+        db.session.commit()
+        flash(t("grade.saved", name=prog.user.first_name, score=score), "success")
+        return redirect(url_for("admin.grading", program_id=program.id))
+    return render_template("admin/grading.html", program=program, pending=to_grade(program), graded=_graded(program),
+                           edit_id=request.args.get("edit", type=int))

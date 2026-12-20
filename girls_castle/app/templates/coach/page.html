@@ -6,13 +6,15 @@
 {% set cc = cc if cc is defined else None %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="coach" data-me="{{ current_user.first_name }}"
   data-send="{{ url_for('coach.challenge_message', challenge_id=cc.id) if cc else (url_for('coach.message', slug=program.slug) if program else url_for('coach.message')) }}"
-  {% if cc %}data-left="{{ seconds_left }}" data-finish="{{ url_for('coach.challenge_finish', challenge_id=cc.id) }}"{% endif %}
+  {% if cc %}data-left="{{ seconds_left }}" data-finish="{{ url_for('coach.challenge_finish', challenge_id=cc.id) }}"
+    data-goal="{{ url_for('coach.challenge_goal', challenge_id=cc.id) }}" {% if achieved %}data-achieved="1"{% endif %}{% endif %}
   data-i18n='{{ {"tip": t("coach.tip"), "listening": t("coach.listening"), "no_sr": t("coach.no_sr"), "done": t("coach.done_now"),
      "error": t("error.500"), "thinking": t("coach.thinking"), "streak": t("coach.streak"),
      "mic_error": t("coach.mic_error"), "mic_not_allowed": t("coach.mic_not_allowed"),
      "mic_service_not_allowed": t("coach.mic_service_not_allowed"), "mic_no_speech": t("coach.mic_no_speech"),
      "mic_no_mic": t("coach.mic_no_mic"), "mic_network": t("coach.mic_network"), "mic_aborted": t("coach.mic_aborted"),
-     "time_up": t("coach.time_up"), "sending": t("coach.sending")}|tojson }}'>
+     "time_up": t("coach.time_up"), "sending": t("coach.sending"), "need_answer": t("coach.need_answer"),
+     "win_today": t("coach.win_today", n="{n}"), "win_points": t("coach.win_points", n="{n}")}|tojson }}'>
   {% if cc %}<a href="{{ url_for('learning.challenge', challenge_id=cc.id) }}">← {{ tr(cc, 'title') }}</a>
   {% elif program %}<a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }}</a>{% else %}<a href="{{ url_for('member.dashboard') }}">← {{ t('nav.my_castle') }}</a>{% endif %}
   <div class="damask-soft" style="border-radius:24px;padding:26px;margin-top:12px;display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:center">
@@ -22,8 +24,9 @@
       <p style="color:#fbe4e1;margin:0">{{ challenge_ar }}</p>
     </div>
     {% if cc %}
-    <div style="text-align:center;color:#fff" role="timer" aria-live="off">
-      <div class="stat" style="color:#f3d7a6;direction:ltr" data-clock>{{ '%d:%02d'|format(seconds_left // 60, seconds_left % 60) }}</div><div>{{ t('coach.time_left') }}</div>
+    <div style="text-align:center;color:#fff" role="timer" aria-live="off" data-clock-box>
+      <div class="stat" style="color:#f3d7a6;direction:ltr" data-clock {% if achieved %}hidden{% endif %}>{{ '%d:%02d'|format(seconds_left // 60, seconds_left % 60) }}</div><div data-clock-label {% if achieved %}hidden{% endif %}>{{ t('coach.time_left') }}</div>
+      <div data-goal-done {% if not achieved %}hidden{% endif %}><div class="stat" style="color:#f3d7a6;font-size:1.5rem">{{ t('coach.goal_reached') }}</div><div>{{ t('coach.goal_reached_sub') }}</div></div>
     </div>
     {% else %}
     <div style="text-align:center;color:#fff">
@@ -33,6 +36,12 @@
   </div>
 
   {% if cc %}
+  {% if image_url %}
+  <figure class="panel coach-pic" style="margin:16px 0 0;padding:10px;text-align:center">
+    <img src="{{ image_url }}" alt="{{ t('ch.image_alt') }}: {{ tr(cc, 'title') }}" decoding="async" style="max-width:100%;max-height:340px;border-radius:12px;object-fit:contain">
+    <figcaption class="muted" style="margin-top:6px">{{ t('coach.describe_pic') }}</figcaption>
+  </figure>
+  {% endif %}
   <div class="panel" style="margin-top:16px">
     <p style="margin:0">{{ t('coach.challenge_rules', n=cc.coach_minutes) }}</p>
     <form method="post" action="{{ url_for('coach.challenge_finish', challenge_id=cc.id) }}" style="margin-top:10px" data-finish-form>
@@ -72,5 +81,19 @@
     <p class="muted" style="font-size:.88rem;margin:8px 0 0">{{ t('coach.privacy') }}</p>
   </div>
 </div></section>
+{% if cc %}
+<div class="coach-win" data-win hidden>
+  <div class="done-card coach-win-card" role="dialog" aria-modal="true" aria-labelledby="win-h">
+    <p class="coach-win-art" aria-hidden="true">✦ 🏆 ✦</p>
+    <h2 id="win-h" tabindex="-1">{{ t('coach.win_title', name=current_user.first_name) }}</h2>
+    <p>{{ t('coach.win_text', minutes=0)|safe }}</p>
+    <p class="chips" style="justify-content:center"><span class="chip chip-gold" data-win-today></span> <span class="chip chip-gold" data-win-points hidden></span></p>
+    <div class="done-actions">
+      <button class="btn btn-primary" type="button" data-win-continue>{{ t('coach.win_continue') }}</button>
+      <button class="btn btn-outline" type="button" data-win-end>{{ t('coach.win_end') }}</button>
+    </div>
+  </div>
+</div>
+{% endif %}
 <script src="{{ url_for('static', filename='js/coach.js', v=asset_v) }}" defer></script>
 {% endblock %}

@@ -81,6 +81,8 @@ def create_app(config_class=Config):
         return {"photo_exists": lambda name: os.path.isfile(os.path.join(folder, name)),
                 "google_signin": bool(app.config.get("GOOGLE_CLIENT_ID") and app.config.get("GOOGLE_CLIENT_SECRET"))}
 
+    from .courses.tasks import LOCAL_OFFSET as _local_offset
+
     @app.context_processor
     def journey_helpers():
         from .journey import RANKS
@@ -95,7 +97,7 @@ def create_app(config_class=Config):
             return f"{ms[d.month - 1]} {d.year}"
         from .honor import describe
         return {"hm": hm, "ranks": RANKS, "companion_name": name_ar if i18n.get_locale() == "ar" else name_en,
-                "fmonth": fmonth, "describe": describe}
+                "fmonth": fmonth, "describe": describe, "local_offset": _local_offset}
 
     from .main.routes import bp as main_bp
     from .auth.routes import bp as auth_bp

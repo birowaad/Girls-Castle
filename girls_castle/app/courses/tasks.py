@@ -125,6 +125,10 @@ def achievement(user_id, program, p=None):
     scores = [r.score for r in LessonProgress.query.filter(LessonProgress.user_id == user_id,
                                                            LessonProgress.lesson_id.in_(ids or [0]),
                                                            LessonProgress.score.isnot(None))]
+    marks = [r.teacher_score for r in LessonProgress.query.filter(
+        LessonProgress.user_id == user_id, LessonProgress.teacher_score.isnot(None),
+        LessonProgress.lesson_id.in_([ls.id for m in program.modules for ls in m.lessons] or [0]))]
     level = next(code for floor, code in LEVELS if p["pct"] >= floor)
     return {"pct": p["pct"], "done": p["done"], "total": p["total"], "level": level,
-            "avg_score": round(sum(scores) / len(scores)) if scores else None, "checked": len(scores)}
+            "avg_score": round(sum(scores) / len(scores)) if scores else None, "checked": len(scores),
+            "teacher_avg": round(sum(marks) / len(marks)) if marks else None, "marked": len(marks)}

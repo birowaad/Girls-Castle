@@ -1231,6 +1231,21 @@ html.a11y .bk-cover { box-shadow: 0 0 0 3px var(--gold); }
 @media (max-width: 520px) { .done-card { padding: 16px 16px 22px; border-radius: 22px; } .done-added b { font-size: 2rem; } }
 html.a11y .done-card { box-shadow: none; border: 2px solid #1a0508; }
 html.a11y .done-art { display: none; }
+/* Congratulation over the coach chat once she reaches her goal (coach/page.html) */
+.coach-win { position: fixed; inset: 0; z-index: 90; background: rgba(40, 6, 10, .55); display: flex; align-items: center;
+  justify-content: center; padding: 16px; }
+.coach-win[hidden] { display: none; }
+.coach-win-card { width: 100%; }
+.coach-win-card h2 { font-family: var(--serif); color: var(--burgundy); margin: 0 0 6px; }
+.coach-win-card h2:focus { outline: none; }
+.coach-win-art { font-size: 2.4rem; color: var(--gold); margin: 0; }
+/* Today's achievements (profile, course page, admin) and the task congratulation screen */
+.today-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.today-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; background: var(--ivory);
+  border-radius: 14px; padding: 8px 12px; }
+.today-list .today-t { flex: 1 1 180px; font-weight: 700; }
+.chip-tower { background: var(--burgundy); color: #fff; border-color: var(--burgundy); }
+.chip-wait { background: #fff4dc; border-color: #e0b85c; color: #6b4a00; }
 
 /* ---- learning-center challenges ---- */
 .ch-board { margin-block: 10px 34px; padding: 18px; border-radius: 20px; background: linear-gradient(180deg, #fff7f3, #fff); border: 1px solid #f1d9cf; }
