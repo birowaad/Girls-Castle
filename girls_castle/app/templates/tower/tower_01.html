@@ -3,6 +3,7 @@
 {# Tower 1, short and clear (Abeer 2026-12-20): the five chambers, then straight to the course she enrolled in,
    then the course contest. No profile card here (it lives on her profile and in the other towers). #}
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tower1.css', v=asset_v) }}">
 {% set here = 1 %}
 {% set paid = seats | selectattr('paid') | list %}
 {% set first = seats[0] if seats else None %}
