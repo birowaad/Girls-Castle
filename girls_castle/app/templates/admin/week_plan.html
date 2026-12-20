@@ -65,39 +65,68 @@
 
   {# 3. one week #}
   <h2 id="week">{{ t('wp.step_weeks') }}</h2>
+  {% if not batch %}<p class="flash flash-info">{{ t('wp.pick_batch_first') }}</p>{% endif %}
   <nav class="chips wp-weeks" aria-label="{{ t('wp.step_weeks') }}" style="margin-bottom:12px">
     {% for w in weeks %}<a class="chip {% if w.week == week %}chip-gold{% endif %}" href="{{ url_for('admin.week_plan', program_id=program.id, week=w.week) }}#week" {% if w.week == week %}aria-current="page"{% endif %}>
-      {{ t('wp.week_n', n=w.week) }} <small>{{ w.filled }}/{{ w.slots }}</small></a>{% endfor %}
+      {{ t('wp.week_n', n=w.week) }}{% if w.starts %} · {{ fdate(w.starts) }}{% endif %} <small>{{ w.filled }}/{{ w.slots }}</small></a>{% endfor %}
   </nav>
-  <form class="form" method="post" style="max-width:none">
+  <p class="muted">{{ t('wp.week_help', minutes=minutes) }}</p>
+  <form class="form" method="post" id="wp-week-form" style="max-width:none">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="week"><input type="hidden" name="week" value="{{ week }}">
-    <p class="muted">{{ t('wp.week_help', minutes=minutes) }}</p>
     {% for day in days %}
-    <article class="panel wp-day" style="margin-bottom:12px">
-      <h3 style="margin-top:0">{{ t('day.' ~ day.weekday) }}{% if day.date %} <small class="muted">· {{ fdate(day.date) }}</small>{% endif %}</h3>
+    <article class="panel wp-day" style="margin-bottom:14px">
+      <h3 class="wp-day-head">📅 {{ t('day.' ~ day.weekday) }}{% if day.date %} <small class="muted">· {{ fdate(day.date) }}</small>{% endif %}</h3>
       {% for slot in day.slots %}{% set key = slot ~ '_' ~ day.weekday %}{% set ls = have.get((slot, day.weekday)) %}
       {% set given = (ls.title_en.split(': ', 1)[1] if ls and ': ' in ls.title_en else '') %}
-      <fieldset class="field wp-slot" style="border-top:1px solid var(--line, #eee);padding-top:8px">
-        <legend><span class="chip {% if ls %}chip-gold{% endif %}">{{ t('slot.' ~ slot) }}{% if slot == 'challenge' %} · {{ t('wp.minutes', n=minutes) }}{% endif %}{% if slot == 'presentation' %} · {{ t('wp.due_on', day=t('day.' ~ plan.pres_due)) }}{% endif %}{% if slot == 'partner' %} · {{ t('wp.minutes', n=plan.partner_minutes) }}{% endif %}{% if slot == 'live' %} · {{ plan.live_at }}{% endif %}</span>
-          {% if slot == 'partner' and ls and batch %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.partner_pairs', program_id=program.id, lesson=ls.id) }}">{{ t('pp.see_pairs') }}</a>{% endif %}
-          {% if slot == 'live' and ls and ls.session_id %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.attendance', session_id=ls.session_id) }}">{{ t('pp.attendance') }}</a>{% endif %}
-          {% if ls and ls.publish_at and not ls.is_held() %}<small class="muted">{{ t('wp.opens', when=fdate(ls.local('publish_at'), True)) }}</small>{% endif %}</legend>
+      <section class="wp-task wp-{{ slot }}" id="task-{{ key }}">
+        <input type="hidden" name="{{ key }}_keep" value="">
+        <div class="row" style="align-items:flex-start;gap:8px;flex-wrap:wrap">
+          <div><span class="chip {% if ls %}chip-gold{% endif %}">{{ t('slot.' ~ slot) }}{% if slot == 'challenge' %} · {{ t('wp.minutes', n=minutes) }}{% endif %}{% if slot == 'presentation' %} · {{ t('wp.due_on', day=t('day.' ~ plan.pres_due)) }}{% endif %}{% if slot == 'partner' %} · {{ t('wp.minutes', n=plan.partner_minutes) }}{% endif %}{% if slot == 'live' %} · {{ plan.live_at }}{% endif %}</span>
+            {% if ls %}<span class="chip">{{ t('wp.state_saved') }}</span>{% else %}<span class="chip">{{ t('wp.state_empty') }}</span>{% endif %}
+            {% if ls and ls.publish_at and not ls.is_held() %}<small class="muted">{{ t('wp.opens', when=fdate(ls.local('publish_at'), True)) }}</small>{% endif %}</div>
+          <span class="chips">
+            {% if slot == 'partner' and ls and batch %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.partner_pairs', program_id=program.id, lesson=ls.id) }}">{{ t('pp.see_pairs') }}</a>{% endif %}
+            {% if slot == 'live' and ls and ls.session_id %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.attendance', session_id=ls.session_id) }}">{{ t('pp.attendance') }}</a>{% endif %}
+            {% if ls %}<a class="btn btn-ghost btn-sm" href="{{ url_for('courses.lesson', lesson_id=ls.id) }}" target="_blank" rel="noopener">{{ t('wp.preview') }}</a>{% endif %}</span>
+        </div>
+        <p class="muted wp-does" style="margin:4px 0 8px">{{ t('wp.does.' ~ slot) }}</p>
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
           <div class="field" style="margin:0"><label for="{{ key }}_title">{{ t('wp.f_title') }}</label>
             <input id="{{ key }}_title" type="text" name="{{ key }}_title" dir="auto" maxlength="120" value="{{ given }}" placeholder="{{ t('wp.ph_title.' ~ slot) }}"></div>
-          {% if slot in ('presentation', 'shadowing', 'live') %}
-          <div class="field" style="margin:0"><label for="{{ key }}_url">{{ t('wp.f_link_live') if slot == 'live' else t('wp.f_video') }}{% if slot == 'shadowing' %} *{% endif %}</label>
-            <input id="{{ key }}_url" name="{{ key }}_url" type="url" dir="ltr" placeholder="{{ 'https://zoom.us/j/…' if slot == 'live' else 'https://youtu.be/…' }}" value="{{ ls.video_url if ls and ls.video_url else '' }}"></div>
-          {% endif %}
+          <div class="field" style="margin:0"><label for="{{ key }}_url">🔗 {{ t('wp.f_link.' ~ slot) }}{% if slot == 'shadowing' %} *{% endif %}</label>
+            <input id="{{ key }}_url" name="{{ key }}_url" type="url" dir="ltr" placeholder="{{ 'https://zoom.us/j/…' if slot == 'live' else 'https://…' }}" value="{{ ls.video_url if ls and ls.video_url else '' }}"></div>
         </div>
         <div class="field" style="margin:8px 0 0"><label for="{{ key }}_text">{{ t('wp.f_text.' ~ slot) }}</label>
           <textarea id="{{ key }}_text" name="{{ key }}_text" rows="2" dir="auto" maxlength="4000" placeholder="{{ t('wp.ph_text.' ~ slot) }}">{{ ls.body_en if ls and ls.body_en else '' }}</textarea></div>
-      </fieldset>
+        <div class="wp-files" data-uploader data-prepare="wpPrepare" data-key="{{ key }}" data-lesson="{{ ls.id if ls else '' }}"
+             data-init="{{ url_for('admin.media_init') }}" data-up="{{ url_for('admin.media_status', uid='UID') }}"
+             data-status="{{ url_for('admin.media_file_status', file_id=0) }}" data-max-mb="{{ upload_mb }}"
+             data-msg-done="{{ t('media.done') }}" data-msg-failed="{{ t('media.failed') }}" data-msg-processing="{{ t('media.processing') }}"
+             data-msg-retry="{{ t('media.retrying') }}" data-msg-big="{{ t('wp.file_too_big', mb=upload_mb) }}">
+          {% if ls and ls.files %}<ul class="list wp-file-list">{% for f in ls.files %}
+            <li class="row"><span>{% if f.kind == 'image' and f.status == 'ready' %}<img src="{{ url_for('courses.media', file_id=f.id) }}" alt="" width="44" height="44" style="object-fit:cover;border-radius:8px;vertical-align:middle"> {% else %}<span class="chip">{{ t('media.kind.' ~ f.kind) }}</span> {% endif %}{{ f.original_name or ('#' ~ f.id) }}
+              {% if f.status != 'ready' %}<small class="chip">{{ t('media.status.' ~ f.status) }}</small>{% endif %}</span>
+              <button class="btn btn-ghost btn-sm" type="submit" form="del-{{ f.id }}">{{ t('media.act.delete') }}</button></li>{% endfor %}</ul>{% endif %}
+          <div class="chips" style="margin-top:6px">
+            <label class="btn btn-outline btn-sm">🖼️ {{ t('wp.add_image') }}<input type="file" hidden multiple data-file-input accept=".jpg,.jpeg,.png,.webp"></label>
+            <label class="btn btn-outline btn-sm">📎 {{ t('wp.add_file') }}<input type="file" hidden multiple data-file-input accept=".pdf,.docx,.pptx,.xlsx,.txt,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.mp4,.m4v,.mov,.webm"></label>
+          </div>
+          <ul class="upload-list" data-progress-list></ul>
+        </div>
+      </section>
       {% endfor %}
     </article>
     {% endfor %}
-    <button class="btn btn-primary" type="submit">{{ t('wp.save_week', n=week) }}</button>
-    <small class="muted" style="display:block;margin-top:6px">{{ t('wp.empty_help') }}</small>
+    <div class="wp-save-bar"><button class="btn btn-primary" type="submit">💾 {{ t('wp.save_week', n=week) }}</button>
+      <small class="muted">{{ t('wp.empty_help') }}</small></div>
   </form>
+  {# file delete forms live outside the week form (forms cannot be nested) #}
+  {% for ls in have.values() %}{% for f in ls.files %}
+  <form id="del-{{ f.id }}" method="post" action="{{ url_for('admin.lesson_file_action', file_id=f.id, action='delete') }}" hidden
+        onsubmit="return confirm('{{ t('wp.confirm_delete_file') }}')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ url_for('admin.week_plan', program_id=program.id, week=week) }}#task-{{ ls.slot }}_{{ ls.weekday }}"></form>
+  {% endfor %}{% endfor %}
+  <script src="{{ url_for('static', filename='js/week-plan.js', v=asset_v) }}" defer></script>
+  <script src="{{ url_for('static', filename='js/media-upload.js', v=asset_v) }}" defer></script>
 </div></section>
 {% endblock %}

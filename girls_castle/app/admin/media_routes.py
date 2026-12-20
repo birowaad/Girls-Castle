@@ -308,6 +308,9 @@ def lesson_file_action(file_id, action):
     else:
         abort(400)
     flash(t("flash.saved"), "success")
+    back = request.form.get("back") or ""
+    if back.startswith("/admin/programs/") and "//" not in back:    # the weekly plan sends people back to itself
+        return redirect(back)
     return redirect(url_for("admin.content", program_id=program.id, edit=ls.id) + "#lesson-files")
 
 

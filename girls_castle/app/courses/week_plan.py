@@ -26,6 +26,7 @@ SAT_FIRST = [5, 6, 0, 1, 2, 3, 4]          # Python weekday numbers, Saturday fi
 SLOTS = ("live", "presentation", "shadowing", "challenge", "partner")
 LATE_GRACE = timedelta(days=7)             # a late task can still be sent this long after its due date
 MAX_WEEKS = 16
+UPLOAD_MB = 200                            # pictures / files added to a task in the week form (videos: use YouTube)
 MIN_RECORD = 5                             # seconds: shorter recordings are refused (an accidental tap)
 
 DEFAULT = {
@@ -291,7 +292,7 @@ def save_week(program, week_no, form):
     plan = load(program)
     have = week_lessons(program, week_no)
     minutes = ladder_minutes(plan, week_no)
-    saved, errors, module = 0, [], None
+    saved, errors, module, done = 0, [], None, {}
     for weekday in SAT_FIRST:
         for slot in day_slots(plan, weekday):
             key = f"{slot}_{weekday}"
@@ -299,7 +300,8 @@ def save_week(program, week_no, form):
             text = (form.get(f"{key}_text") or "").strip()[:4000]
             url = (form.get(f"{key}_url") or "").strip()[:500]
             ls = have.get((slot, weekday))
-            if not (title or text or url):
+            keep = form.get(f"{key}_keep") == "1" or bool(ls and ls.files)   # a picture / file was added to it
+            if not (title or text or url or keep):
                 if ls and not LessonProgress.query.filter_by(lesson_id=ls.id).first():
                     if ls.live_session is not None and not ls.live_session.attendance:
                         db.session.delete(ls.live_session)
@@ -308,7 +310,7 @@ def save_week(program, week_no, form):
             if url and not url.startswith("https://"):
                 errors.append("v.url")
                 continue
-            if slot == "shadowing" and not url:
+            if slot == "shadowing" and not url and not keep:
                 errors.append("wp.need_video")
                 continue
             if module is None:
@@ -331,12 +333,13 @@ def save_week(program, week_no, form):
                 ls.publish_at = HOLD_DATE
             db.session.add(ls)
             saved += 1
+            done[key] = ls
     db.session.flush()
     batch = plan_batch(program, plan)
     if batch:
         for ls in week_lessons(program, week_no).values():
             _date_lesson(plan, batch, ls, _now())
-    return {"saved": saved, "errors": sorted(set(errors))}
+    return {"saved": saved, "errors": sorted(set(errors)), "ids": {k: ls.id for k, ls in done.items()}}
 
 
 def _now():
