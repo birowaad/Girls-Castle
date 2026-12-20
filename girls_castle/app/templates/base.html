@@ -91,6 +91,7 @@
 {% with messages = get_flashed_messages(with_categories=true) %}
 {% if messages %}<div role="{{ 'alert' if messages|selectattr(0, 'equalto', 'error')|list else 'status' }}"><ul class="flashes container">{% for cat, msg in messages %}<li class="flash flash-{{ cat }}">{{ msg }}</li>{% endfor %}</ul></div>{% endif %}
 {% endwith %}
+{% if shows_tower_bar(request.endpoint, current_user, request.view_args) %}{% include "partials/_tower_bar.html" %}{% endif %}
 <main id="main">{% block content %}{% endblock %}</main>
 {% if shell %}
 <footer class="app-foot">

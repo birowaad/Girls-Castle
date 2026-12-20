@@ -72,6 +72,9 @@ def create_app(config_class=Config):
     app.jinja_env.globals["admin_menu"] = admin_menu
     from .events.timing import ev_local
     app.jinja_env.globals["ev_local"] = ev_local  # an event's UTC time in the member's own time zone
+    from .towers import tower_for, shows_tower_bar
+    app.jinja_env.globals["tower_for"] = tower_for            # which tower a page belongs to (0 = none)
+    app.jinja_env.globals["shows_tower_bar"] = shows_tower_bar  # slim tower cards at the top of member pages
 
     import os
 

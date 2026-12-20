@@ -1,0 +1,16 @@
+{# Slim tower cards at the top of every member page (base.html), so she can switch towers from anywhere.
+   Same burgundy royal cards as partials/_tower_nav.html, smaller: no pictures, only an inline crown, so it stays light
+   on slow networks. The tower the page belongs to (app/towers.py tower_for) wears the gold frame and "أنتِ هنا". #}
+{% set bar_here = tower_for(request.endpoint, program if program is defined else None) %}
+<nav class="tw-bar" aria-label="{{ t('tw.nav_label') }}">
+  <div class="container"><ul class="tw-cards tw-cards-sm">
+    {% for n in (1, 2, 3, 4) %}
+    <li><a class="tw-card" href="{{ url_for('main.tower', num=n) }}" {% if n == bar_here %}aria-current="true"{% endif %}>
+      <svg class="tw-crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14h20l1-10-6 4-5-7-5 7-6-4z" fill="currentColor"/></svg>
+      <strong>{{ t('tw.tower_n', n=n) }}</strong>
+      <span>{{ t('cv.name' ~ n) }}</span>
+      {% if n == bar_here %}<em class="tw-here">{{ t('tw.here') }}</em>{% endif %}
+    </a></li>
+    {% endfor %}
+  </ul></div>
+</nav>

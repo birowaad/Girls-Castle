@@ -89,3 +89,39 @@ def _placement(user, have):
     cost = setting("placement_retake_points")
     return {"last": last, "level": user.profile.english_level if user.profile else None, "free_from": free_from,
             "paid": bool(free_from and paid_retake(user.id, last)), "cost": cost, "balance": have, "enough": have >= cost}
+
+
+# ---- which tower a page belongs to (for the tower cards shown at the top of every member page) ----
+_TOWER_OF = (
+    (1, ("programs.", "courses.", "events.", "member.clinic")),
+    (2, ("learning.", "placement.", "practice.", "coach.")),
+    (3, ("community.", "bookclub.")),
+)
+# Pages that already show the large tower cards themselves, or where a bar would get in the way
+# (live voice rooms / calls, the companion pop-up, sign-in pages, the admin area).
+_NO_BAR = ("admin.", "auth.", "companion.", "telegram.", "main.tower", "learning.index", "member.dashboard",
+           "member.clinic", "practice.room")
+
+
+def tower_for(endpoint, program=None):
+    """The tower (1-4) a page belongs to, or 0 for pages that sit outside the towers (home, profile, search...).
+    A course page follows its programme's tower (Tower 2 hosts the free Phonetics / Shadowing courses)."""
+    ep = endpoint or ""
+    if program is not None and getattr(program, "tower", None) and ep.startswith(("courses.", "programs.", "coach.")):
+        return program.tower
+    for num, prefixes in _TOWER_OF:
+        if ep.startswith(prefixes):
+            return num
+    return 0
+
+
+def shows_tower_bar(endpoint, user, view_args=None):
+    """True when the slim tower cards go at the top of the page: signed-in members, on every page except the ones above.
+    Her own profile page already shows the large cards."""
+    if not getattr(user, "is_authenticated", False) or not endpoint:
+        return False
+    if endpoint.startswith(_NO_BAR) or endpoint in ("static", "main.healthz"):
+        return False
+    if endpoint == "member.person" and (view_args or {}).get("user_id") == user.id:
+        return False
+    return True
