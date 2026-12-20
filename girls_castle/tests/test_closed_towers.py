@@ -1,6 +1,6 @@
 """Towers 2-4 are closed for now (Abeer 2026-12-20: a real Tower 1 course batch first, Tower 2 a month later, then 3 and 4).
 A closed tower keeps its card with a "Closed" badge and no link, for members and visitors; the team keeps the link.
-Direct URLs still open (only the cards are closed). The admin opens a tower at Admin > Members > Open towers."""
+A signed-in member who opens a closed tower's URL goes to her own page; deeper pages still open. The admin opens a tower at Admin > Members > Open towers."""
 from app.extensions import db
 from app.towers import open_towers, save_open_towers
 from tests.conftest import login
@@ -23,7 +23,9 @@ def test_default_only_tower_1_open(app, data):
         assert _links(html, 1), url
         assert not any(_links(html, n) for n in (2, 3, 4)), url
         assert 'class="tw-closed">Closed<' in html, url
-    assert m.get("/tower/3/").status_code == 200          # direct links still work
+    r = m.get("/tower/3/")                                 # a closed tower sends her to her own page
+    assert r.status_code == 302 and r.headers["Location"].endswith("/my-castle/")
+    assert m.get("/community/").status_code == 200         # deeper direct links still work
 
 
 def test_team_keeps_links_on_closed_cards(app, data):

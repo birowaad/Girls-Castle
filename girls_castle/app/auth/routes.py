@@ -118,7 +118,7 @@ def login():
                 user.last_login_at = utcnow()
                 db.session.commit()
                 session["lang"] = user.preferred_language
-                return redirect(_safe_next(request.args.get("next")) or url_for("member.dashboard"))
+                return redirect(_landing(request.args.get("next")))
         else:
             flash(t("flash.bad_login"), "error")
     return render_template("auth/login.html", form=form)
@@ -129,10 +129,23 @@ def _after_signup():
     """Where a new member lands: the live session she picked on the homepage (if any); otherwise the
     founding-member offer (while it is open), then her dashboard."""
     target = _safe_next(session.pop("after_signup", None))
-    if target:
+    if target and not _closed_tower(target):
         return target
     from ..founding import is_open
     return url_for("member.founding", welcome=1) if is_open() else url_for("member.dashboard")
+
+
+def _closed_tower(target):
+    """True when the page she was heading to sits in a tower that is still closed (app/towers.py): a new member
+    must not land in Tower 2 while only Tower 1 is open, so she goes to her own page instead."""
+    from ..towers import leads_to_closed_tower
+    return leads_to_closed_tower(target, current_user)
+
+
+def _landing(target):
+    """Where to send her after signing in: the page she asked for, unless it is missing or inside a closed tower."""
+    target = _safe_next(target)
+    return target if target and not _closed_tower(target) else url_for("member.dashboard")
 
 
 def _finish_login(user, remember=True):
@@ -191,7 +204,7 @@ def google_callback():
             flash(t("flash.account_inactive"), "error")
             return redirect(url_for("auth.login"))
         _finish_login(user)
-        return redirect(saved.get("next") or url_for("member.dashboard"))
+        return redirect(_landing(saved.get("next")))
     # New member: keep what Google told us (signed in the session cookie) and ask for the rest.
     session["g_pending"] = {"sub": ident["sub"], "email": ident["email"], "name": ident["name"],
                             "exp": int(utcnow().timestamp()) + 1800}

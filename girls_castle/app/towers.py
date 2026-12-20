@@ -180,3 +180,30 @@ def save_open_towers(nums):
     else:
         row.value = value
     g.pop("_open_towers", None)
+
+
+def tower_of_path(target):
+    """The tower (1-4) a local link such as "/tower/2/" or "/learning/#challenges" leads into, or 0."""
+    from urllib.parse import urlsplit
+    from flask import current_app
+    from werkzeug.exceptions import HTTPException
+    parts = urlsplit(target or "")
+    if parts.scheme or parts.netloc or not parts.path.startswith("/"):
+        return 0
+    try:
+        endpoint, args = current_app.url_map.bind("localhost").match(parts.path, method="GET")
+    except HTTPException:     # 404, or a redirect such as a missing trailing slash
+        try:
+            endpoint, args = current_app.url_map.bind("localhost").match(parts.path.rstrip("/") + "/", method="GET")
+        except HTTPException:
+            return 0
+    if endpoint == "main.tower":
+        return args.get("num", 0) if args.get("num") in TOWERS else 0
+    return tower_for(endpoint)
+
+
+def leads_to_closed_tower(target, user=None):
+    """True when a link would take this member into a tower that is still closed (the team may always go in).
+    Used after sign-up / sign-in so that a new member is never dropped inside a closed tower (Abeer 2026-12-20)."""
+    num = tower_of_path(target)
+    return bool(num) and not tower_link_on(num, user)

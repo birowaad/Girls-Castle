@@ -350,6 +350,8 @@ def test_book_club_hidden_from_navigation(app, client):
 
 def test_tower_03_community(app, client, data):
     """Inside, Tower 03 is the women's community: topic discussions and book discussions, Arabic or English."""
+    from app.towers import save_open_towers
+    save_open_towers((1, 2, 3, 4)); db.session.commit()
     login(client, "member@t.dev")
     r = client.get("/tower/3/")
     assert r.status_code == 200
@@ -370,7 +372,9 @@ def test_tower_02_learning_hub_isolation(app, client, data):
     html = client.get("/my-castle/").get_data(as_text=True)
     assert "/learning/" not in html
     assert "Learning Hub" not in html
-    # Tower 02 (/tower/2/) redirects to Learning Center
+    # Tower 02 (/tower/2/), once open, redirects to Learning Center
+    from app.towers import save_open_towers
+    save_open_towers((1, 2)); db.session.commit()
     r = client.get("/tower/2/", follow_redirects=False)
     assert r.status_code == 302
     assert "/learning/" in r.headers.get("Location", "")

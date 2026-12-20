@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response, abort
+from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response, abort, flash
 from flask_login import current_user
 
 from ..extensions import db, limiter
@@ -41,6 +41,11 @@ def tower(num):
     if num not in (1, 2, 3, 4):
         abort(404)
     signed_in = current_user.is_authenticated
+    from ..towers import tower_link_on
+    if signed_in and not tower_link_on(num, current_user):
+        # a closed tower (Abeer 2026-12-20): members go to their own page, never into Tower 2's learning pages
+        flash(t("tw.closed_soon"), "info")
+        return redirect(url_for("member.dashboard"))
     if num == 2 and signed_in:
         return redirect(url_for("learning.index"))   # members go straight into the learning center
     if num == 1:

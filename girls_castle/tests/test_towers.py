@@ -42,6 +42,8 @@ def test_finished_challenge_adds_minutes_to_hours(app, data):
 
 
 def test_profile_card_in_every_tower_same_hours(app, data):
+    from app.towers import save_open_towers
+    save_open_towers((1, 2, 3, 4)); db.session.commit()
     c = _challenge()
     db.session.add(ChallengeEntry(challenge_id=c.id, user_id=data["member"], status="done", done_at=utcnow()))
     db.session.commit()
@@ -108,6 +110,8 @@ def test_switch_towers_from_any_tower_and_profile(app, data):
 
 
 def test_founding_month_then_locked_with_founder_title(app, data):
+    from app.towers import save_open_towers
+    save_open_towers((1, 2, 3, 4)); db.session.commit()
     from datetime import timedelta
     u = db.session.get(User, data["member"])
     u.founding_at = utcnow() - timedelta(days=3)
