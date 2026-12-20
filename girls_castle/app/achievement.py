@@ -79,3 +79,67 @@ def coach_practice(user, program_id=None):
         q = q.filter(Challenge.program_id == program_id)
     rows = q.all()
     return {"sessions": len(rows), "minutes": sum(int(round(e.coach_seconds / 60)) for e in rows)}
+
+
+# ---------------------------------------------------------------- today's achievements
+def day_window(day=None):
+    """(start, end) in UTC of a platform day (Riyadh, like the course's "today's tasks")."""
+    from datetime import datetime, timedelta
+    from .courses.tasks import LOCAL_OFFSET, local_day
+    from .models.base import utcnow
+    day = day or local_day(utcnow())
+    start = datetime.combine(day, datetime.min.time()) - LOCAL_OFFSET
+    return start, start + timedelta(days=1)
+
+
+def today_done(user, day=None):
+    """Everything she finished on one platform day, newest first, each marked with the tower it belongs to:
+    [{"kind", "title", "tower": 1|2|None, "program", "at", "minutes", "score", "teacher_score", "awaiting",
+      "url"}]
+    kind: lesson | task (course, Tower 1) · challenge | coach (a challenge, Tower 1 when it belongs to a paid course,
+    otherwise Tower 2) · daily_coach (the coach's daily challenge) · room (practice with other members, e.g. the
+    companion call). Shown on her profile, on the course page, to the admin and on the congratulation screens."""
+    from flask import url_for as _url_for
+    from sqlalchemy import func
+
+    def url_for(endpoint, **kw):
+        try:
+            return _url_for(endpoint, **kw)
+        except RuntimeError:     # outside a request (scripts, tests)
+            return None
+    from .extensions import db
+    from .models import (Lesson, LessonProgress, ChallengeEntry, ProgressRecord, VoiceSession, PracticeRoom)
+    start, end = day_window(day)
+    out = []
+    rows = (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
+            .filter(LessonProgress.user_id == user.id, LessonProgress.status == "completed",
+                    LessonProgress.completed_at >= start, LessonProgress.completed_at < end).all())
+    for r in rows:
+        ls = r.lesson
+        out.append({"kind": "task" if ls.kind == "task" else "lesson", "title": ls, "tower": ls.module.program.tower or 1,
+                    "program": ls.module.program, "at": r.completed_at, "minutes": None, "score": r.score,
+                    "teacher_score": r.teacher_score, "awaiting": r.awaiting_grade,
+                    "url": url_for("courses.lesson", lesson_id=ls.id)})
+    for e in ChallengeEntry.query.filter(ChallengeEntry.user_id == user.id, ChallengeEntry.status.in_(("done", "reviewed")),
+                                         ChallengeEntry.done_at >= start, ChallengeEntry.done_at < end):
+        c = e.challenge
+        out.append({"kind": "coach" if e.coach_seconds else "challenge", "title": c, "tower": 1 if c.program_id else 2,
+                    "program": c.program, "at": e.done_at, "minutes": e.practice_minutes(), "score": None,
+                    "teacher_score": None, "awaiting": False, "url": url_for("learning.challenge", challenge_id=c.id)})
+    for p in ProgressRecord.query.filter(ProgressRecord.user_id == user.id, ProgressRecord.note.like("Daily challenge %"),
+                                         ProgressRecord.created_at >= start, ProgressRecord.created_at < end):
+        out.append({"kind": "daily_coach", "title": None, "tower": None, "program": None, "at": p.created_at,
+                    "minutes": None, "score": None, "teacher_score": None, "awaiting": False,
+                    "url": url_for("coach.page")})
+    voice = (db.session.query(VoiceSession.room_id, func.sum(VoiceSession.seconds), func.min(VoiceSession.started_at))
+             .filter(VoiceSession.user_id == user.id, VoiceSession.started_at >= start, VoiceSession.started_at < end,
+                     VoiceSession.seconds > 0).group_by(VoiceSession.room_id).all())
+    rooms = {r.id: r for r in PracticeRoom.query.filter(PracticeRoom.id.in_([v[0] for v in voice] or [0]))}
+    for room_id, seconds, at in voice:
+        if (seconds or 0) >= 60:
+            room = rooms.get(room_id)
+            out.append({"kind": "room", "title": room.title if room else "", "tower": None, "program": None, "at": at,
+                        "minutes": int(seconds // 60), "score": None, "teacher_score": None, "awaiting": False,
+                        "url": url_for("practice.index")})
+    out.sort(key=lambda x: x["at"], reverse=True)
+    return out

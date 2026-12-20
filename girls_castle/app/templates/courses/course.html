@@ -3,7 +3,6 @@
 {% from "partials/icons.html" import icon with context %}
 {% block title %}{{ tr(program, 'name') }}{% endblock %}
 {% block content %}
-{% if together %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">{% endif %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:960px">
   {% if program.is_free %}<a href="{{ url_for('learning.index') }}#t2-courses">← {{ t('t2c.back_tower') }}</a>
   {% else %}<a href="{{ url_for('member.dashboard') }}">← {{ t('nav.my_castle') }}</a>{% endif %}

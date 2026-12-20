@@ -1,0 +1,22 @@
+{# Today's achievements: everything she finished today (Riyadh day), each with its tower.
+   Needs: done (list from app.achievement.today_done), optional heading_id, optional who (her first name, for staff). #}
+<section class="panel today-done" aria-labelledby="{{ heading_id|default('today-h') }}">
+  <div class="row"><h2 id="{{ heading_id|default('today-h') }}" style="margin:0">✦ {{ t('today.title') }}{% if who %} · {{ who }}{% endif %}</h2>
+    <span class="chip chip-gold">{{ t('today.count', n=done|length) }}</span></div>
+  {% if done %}
+  <ul class="today-list" style="margin-top:10px">
+    {% for d in done %}
+    <li>
+      <span class="chip chip-tower">{{ t('tw.tower_n', n=d.tower) if d.tower else t('today.castle') }}</span>
+      <span class="chip">{{ t('today.kind.' ~ d.kind) }}</span>
+      <a class="today-t" href="{{ d.url or '#' }}" dir="auto">{% if d.title is string %}{{ d.title }}{% elif d.title %}{{ tr(d.title, 'title') }}{% else %}{{ t('coach.daily') }}{% endif %}{% if d.program %} <small class="muted">· {{ tr(d.program, 'name') }}</small>{% endif %}</a>
+      {% if d.minutes %}<span class="chip chip-gold">+{{ hm(d.minutes) }}</span>{% endif %}
+      {% if d.score is not none %}<span class="chip">{{ t('today.score', n=d.score) }}</span>{% endif %}
+      {% if d.teacher_score is not none %}<span class="chip chip-gold">{{ t('today.teacher_score', n=d.teacher_score) }}</span>
+      {% elif d.awaiting %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span>{% endif %}
+      <small class="muted" dir="ltr">{{ (d.at + local_offset).strftime('%H:%M') }}</small>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted" style="margin:10px 0 0">{{ t('today.empty') }}</p>{% endif %}
+</section>

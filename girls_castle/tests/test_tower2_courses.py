@@ -41,15 +41,12 @@ def test_lesson_done_shows_congratulations_and_tower_in_profile(app, data):
     p, ls1, ls2 = _free_course()
     c = Fresh(app.test_client()); login(c, "member@t.dev")
     r = c.post(f"/courses/lesson/{ls1.id}/progress", data={"status": "completed"})
-    assert r.headers["Location"].endswith(f"/courses/lesson/{ls1.id}?done=1")
-    html = c.get(f"/courses/lesson/{ls1.id}?done=1&lang=en").get_data(as_text=True)
-    assert 'id="lesson-done"' in html and 'id="lesson-done" role="dialog" aria-modal="true" aria-labelledby="lesson-done-h" hidden' not in html
-    assert "Tower 2" in html and "added to your profile" in html and "Next lesson" in html
-    plain = c.get(f"/courses/lesson/{ls1.id}?lang=en").get_data(as_text=True)
-    assert 'aria-labelledby="lesson-done-h" hidden' in plain                  # only right after finishing
+    assert "/courses/well-done?lesson=" in r.headers["Location"]
+    html = c.get(r.headers["Location"] + "&lang=en").get_data(as_text=True)
+    assert "Tower 2" in html and "#together" in html                         # the free course's tower, and "discuss it"
     j = c.post(f"/courses/lesson/{ls2.id}/progress", json={"status": "completed"}).get_json()
-    assert j["just_done"] is True
-    assert c.post(f"/courses/lesson/{ls2.id}/progress", json={"status": "completed"}).get_json()["just_done"] is False
+    assert "done_url" in j
+    assert "done_url" not in c.post(f"/courses/lesson/{ls2.id}/progress", json={"status": "completed"}).get_json()
     from app.models import User
     log = t2c.achievement_log(db.session.get(User, data["member"]))
     assert [r["tower"] for r in log[:2]] == [2, 2] and {r["title"] for r in log[:2]} == {"The schwa", "Long vowels"}

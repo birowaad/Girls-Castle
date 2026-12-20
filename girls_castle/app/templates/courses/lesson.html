@@ -4,7 +4,7 @@
 {% block title %}{{ tr(ls, 'title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="lesson"
-  data-progress="{{ url_for('courses.progress', lesson_id=ls.id) }}" data-done-label="{{ t('lesson.status.completed') }}" data-points-label="{{ t('pts.earned_short') }}">
+  data-progress="{{ url_for('courses.progress', lesson_id=ls.id) }}" data-done-label="{{ t('lesson.status.completed') }}" data-points-label="{{ t('pts.earned_short') }}" data-well-done="🎉 {{ t('wd.see_done') }}">
   <a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }} · {{ p.pct }}%</a>
   <p style="margin:12px 0 0"><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span> <span class="chip {% if prog and prog.status == 'completed' %}chip-gold{% endif %}" data-status>{{ t('lesson.status.' ~ (prog.status if prog else 'new')) }}</span></p>
   <h1 style="margin-top:8px" id="lesson-top">{{ tr(ls, 'title') }}</h1>
@@ -81,9 +81,17 @@
   {% if ls.kind == 'task' %}
   <div class="panel" style="margin-top:14px">
     <h2>{{ t('lesson.your_work') }}</h2>
+    {% if ls.teacher_checked %}
+      <p class="muted" style="margin-top:0"><span class="chip chip-gold">{{ t('lesson.review.teacher') }}</span> {{ t('lesson.teacher_note') }}</p>
+      {% if prog and prog.teacher_score is not none %}
+      <div class="done-new" role="status"><span class="done-crown" aria-hidden="true">✦</span>
+        <p><small>{{ t('lesson.grade_mark') }}</small><b>{{ prog.teacher_score }}/100</b>
+          {% if prog.teacher_feedback %}<span dir="auto" style="white-space:pre-line">{{ prog.teacher_feedback }}</span>{% endif %}</p></div>
+      {% elif prog and prog.status == 'completed' %}<p><span class="chip chip-wait">{{ t('today.awaiting') }}</span></p>{% endif %}
+    {% endif %}
     <form class="form" method="post" action="{{ url_for('courses.submit', lesson_id=ls.id) }}" style="max-width:none">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="field"><label for="submission">{{ t('lesson.submission') }}</label><textarea id="submission" name="submission" required maxlength="5000">{{ prog.submission if prog and prog.submission else '' }}</textarea></div>
+      <div class="field"><label for="submission">{{ t('lesson.submission') }}</label><small class="muted" id="sub-hint">{{ t('lesson.submission_hint') }}</small><textarea id="submission" name="submission" required maxlength="5000" aria-describedby="sub-hint">{{ prog.submission if prog and prog.submission else '' }}</textarea></div>
       <button class="btn btn-primary" type="submit">{{ t('lesson.submit') }}</button>
     </form>
   </div>
@@ -98,6 +106,5 @@
     {% if nxt %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.lesson', lesson_id=nxt.id) }}">{{ tr(nxt, 'title') }} →</a>{% endif %}
   </div>
 </div></section>
-{% include "courses/_lesson_done.html" %}
 <script src="{{ url_for('static', filename='js/lesson.js', v=asset_v) }}" defer></script>
 {% endblock %}

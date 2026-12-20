@@ -258,10 +258,17 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
     # questions the platform marks by itself, one per line (see courses/tasks.py); NULL = none
     quiz = db.Column(db.Text)
     pass_pct = db.Column(db.Integer)       # pass mark for those questions; NULL = tasks.DEFAULT_PASS (60%)
+    # Who checks a task: NULL = the platform (it counts as done once she sends it in), "teacher" = the trainer listens
+    # and gives a mark (presentations, corrections). It still counts as done for her day when she sends it in.
+    review_mode = db.Column(db.String(10))
     module = db.relationship("CourseModule", back_populates="lessons")
 
     def is_released(self):
         return self.publish_at is None or self.publish_at <= utcnow()
+
+    @property
+    def teacher_checked(self):
+        return self.kind == "task" and self.review_mode == "teacher"
 
     def is_held(self):
         """Imported and waiting for the trainer to schedule it (see telegram_import.HOLD_DATE)."""
@@ -291,8 +298,19 @@ class LessonProgress(TimestampMixin, db.Model):
     score = db.Column(db.Integer)           # best score (0-100) on the lesson's auto-checked questions
     attempts = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     answers = db.Column(db.Text)            # her last answers as JSON {question index: text}
+    # The trainer's mark for a task she checks herself (Lesson.review_mode == "teacher"): 0-100 and a short note.
+    teacher_score = db.Column(db.Integer)
+    teacher_feedback = db.Column(db.Text)
+    graded_at = db.Column(db.DateTime)
+    graded_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_lesson_progress_grader", ondelete="SET NULL"))
     lesson = db.relationship("Lesson")
-    user = db.relationship("User")
+    user = db.relationship("User", foreign_keys=[user_id])
+    grader = db.relationship("User", foreign_keys=[graded_by_id])
+
+    @property
+    def awaiting_grade(self):
+        return (self.status == "completed" and self.teacher_score is None and self.lesson is not None
+                and self.lesson.review_mode == "teacher")
 
 
 class DailyChallenge(TimestampMixin, BilingualMixin, db.Model):

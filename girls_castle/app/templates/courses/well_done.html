@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import meter with context %}
+{# Congratulation screen after a lesson, a task or a challenge. Light on purpose (inline drawing, no images or
+   scripts) for members on slow networks. #}
+{% block title %}{{ t('wd.title') }}{% endblock %}
+{% block content %}
+<section class="section done-wrap"><div class="container">
+  <article class="done-card" aria-labelledby="done-h">
+    <svg class="done-art" viewBox="0 0 320 150" role="img" aria-label="{{ t('wd.art') }}">
+      <circle cx="160" cy="78" r="58" fill="#fbe4e1"/>
+      <path d="M118 52h84v22a42 42 0 0 1-84 0z" fill="#c89858"/>
+      <path d="M118 58H96a22 22 0 0 0 26 30M202 58h22a22 22 0 0 1-26 30" fill="none" stroke="#c89858" stroke-width="7"/>
+      <rect x="150" y="114" width="20" height="14" fill="#a87a3e"/><rect x="132" y="128" width="56" height="10" rx="4" fill="#800008"/>
+      <path d="M160 64l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff5f0"/>
+      <g fill="#c89858"><path d="M52 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M270 96l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+        <path d="M262 18l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g>
+      <g fill="#e89888"><path d="M74 104l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M40 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+    </svg>
+    <h1 id="done-h" tabindex="-1">{{ t('wd.hello', name=current_user.first_name) }}</h1>
+    <p class="done-sub"><span class="chip chip-tower">{{ t('tw.tower_n', n=tower) }}</span> {{ t('wd.done_' ~ kind) }} «<bdi>{{ tr(item, 'title') }}</bdi>»</p>
+
+    <div class="done-added" role="status">
+      {% if minutes %}<b>+{{ hm(minutes) }}</b><span>{{ t('done.added') }}</span>
+      {% else %}<b>✓</b><span>{{ t('wd.added_profile') }}</span>{% endif %}
+    </div>
+    {% if points %}<p><span class="chip chip-gold">{{ t('coach.win_points', n=points) }}</span></p>{% endif %}
+    {% if awaiting %}<p class="flash flash-info" style="text-align:start">{{ t('wd.awaiting') }}</p>{% endif %}
+
+    <dl class="done-stats">
+      <div><dt>{{ t('today.title') }}</dt><dd>{{ done|length }}</dd></div>
+      <div><dt>{{ t('done.total') }}</dt><dd>{{ hm(tm.total) }}</dd></div>
+    </dl>
+    {% if pct is not none %}<div class="done-goal">{{ meter(pct, t('wd.course_progress', name=tr(program, 'name')), t('wd.course_progress', name=tr(program, 'name')) ~ ' · ' ~ pct ~ '%') }}</div>{% endif %}
+
+    {% if done %}
+    <details class="done-today" style="text-align:start;margin:6px 0 12px" open>
+      <summary><strong>{{ t('wd.today_list') }}</strong></summary>
+      <ul class="today-list" style="margin-top:8px">{% for d in done[:6] %}
+        <li><span class="chip chip-tower">{{ t('tw.tower_n', n=d.tower) if d.tower else t('today.castle') }}</span>
+          <span class="today-t" dir="auto">{% if d.title is string %}{{ d.title }}{% elif d.title %}{{ tr(d.title, 'title') }}{% else %}{{ t('coach.daily') }}{% endif %}</span>
+          {% if d.awaiting %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span>{% endif %}</li>
+      {% endfor %}</ul>
+    </details>
+    {% endif %}
+
+    <div class="done-actions">
+      {% if nxt %}<a class="btn btn-primary" href="{{ url_for('courses.lesson', lesson_id=nxt.id) }}">✦ {{ t('wd.next', title=tr(nxt, 'title')) }} ✦</a>
+      {% elif program and kind in ('lesson', 'task') %}<a class="btn btn-primary" href="{{ url_for('courses.course', slug=program.slug) }}">✦ {{ t('wd.back_course') }} ✦</a>
+      {% elif kind in ('challenge', 'coach') %}<a class="btn btn-primary" href="{{ url_for('learning.challenge', challenge_id=item.id) }}">✦ {{ t('wd.back_challenge') }} ✦</a>{% endif %}
+      {% if program and program.is_free and kind in ('lesson', 'task') %}<a class="done-link" href="{{ url_for('courses.lesson', lesson_id=item.id) }}#together">{{ t('t2c.discuss_it') }}</a>{% endif %}
+      <a class="done-link" href="{{ url_for('member.person', user_id=current_user.id) }}#today-h">{{ t('wd.my_profile') }}</a>
+      {% if kind in ('lesson', 'task') %}<a class="done-link" href="{{ url_for('courses.lesson', lesson_id=item.id) }}">{{ t('wd.back_lesson') }}</a>{% endif %}
+    </div>
+  </article>
+</div></section>
+{% endblock %}

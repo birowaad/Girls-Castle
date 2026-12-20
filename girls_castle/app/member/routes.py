@@ -310,12 +310,13 @@ def person(user_id):
     db.session.commit()
     from ..tower2 import profile_achievements
     from ..honor import opted_in
+    from ..achievement import today_done
     from ..tower2_courses import achievement_log, tower_totals
     log = achievement_log(user, limit=12) if (private or opted_in(user)) else None
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
                            together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private,
-                           ach=profile_achievements(user, private), ach_log=log,
-                           ach_totals=tower_totals(log) if log else {})
+                           ach=profile_achievements(user, private), today_list=today_done(user) if private else None,
+                           ach_log=log, ach_totals=tower_totals(log) if log else {})
 
 
 @bp.route("/members/<int:user_id>/achievements")

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('grade.title') }} · {{ tr(program, 'name') }}{% endblock %}
+{% macro grade_form(g) %}
+  <form class="form grade-form" method="post" style="max-width:none;margin-top:8px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="progress_id" value="{{ g.id }}">
+    <div class="grid" style="grid-template-columns:120px 1fr;gap:10px;align-items:end">
+      <div class="field" style="margin:0"><label for="s{{ g.id }}">{{ t('grade.score') }}</label>
+        <input id="s{{ g.id }}" type="number" name="score" min="0" max="100" step="1" inputmode="numeric" required value="{{ g.teacher_score if g.teacher_score is not none else '' }}"></div>
+      <div class="field" style="margin:0"><label for="f{{ g.id }}">{{ t('grade.feedback') }}</label>
+        <textarea id="f{{ g.id }}" name="feedback" rows="2" dir="auto" maxlength="2000">{{ g.teacher_feedback or '' }}</textarea></div>
+    </div>
+    <button class="btn btn-primary btn-sm" type="submit" style="margin-top:8px">{{ t('grade.save') }}</button>
+  </form>
+{% endmacro %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:980px">
+  {% include "admin/_nav.html" %}
+  <div class="row"><a href="{{ url_for('admin.daily_tasks', program_id=program.id) }}">← {{ t('daily.title') }}</a>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=program.id) }}">{{ t('course.content') }}</a></div>
+  <h1 style="margin-top:10px">{{ icon('star') }} {{ t('grade.title') }} · {{ tr(program, 'name') }}</h1>
+  <p class="lead">{{ t('grade.intro') }}</p>
+
+  <h2>{{ t('grade.pending', n=pending|length) }}</h2>
+  {% for g in pending %}
+  <article class="panel" id="p{{ g.id }}" style="margin-bottom:12px">
+    <div class="row"><strong>{{ g.user.full_name }}</strong><span class="chip chip-wait">{{ t('today.awaiting') }}</span></div>
+    <p class="muted" style="margin:4px 0">{{ tr(g.lesson, 'title') }} · {{ fdate(g.completed_at, True) }}</p>
+    <div class="panel" dir="auto" style="white-space:pre-line;background:var(--ivory);margin:6px 0">{{ g.submission|urlize(60, true, target='_blank') if g.submission else '—' }}</div>
+    {{ grade_form(g) }}
+  </article>
+  {% else %}<p class="panel muted">{{ t('grade.none') }}</p>{% endfor %}
+
+  {% if graded %}
+  <h2 style="margin-top:24px">{{ t('grade.recent') }}</h2>
+  <ul class="list">{% for g in graded %}
+    <li id="p{{ g.id }}"><div class="row"><span><strong>{{ g.user.full_name }}</strong> · {{ tr(g.lesson, 'title') }}</span>
+      <span class="chip chip-gold">{{ g.teacher_score }}/100</span></div>
+      {% if g.teacher_feedback %}<p class="muted" dir="auto" style="margin:4px 0;white-space:pre-line">{{ g.teacher_feedback }}</p>{% endif %}
+      <details {% if edit_id == g.id %}open{% endif %}><summary>{{ t('grade.change') }}</summary>
+        <div dir="auto" style="white-space:pre-line;margin:6px 0">{{ g.submission|urlize(60, true, target='_blank') if g.submission else '—' }}</div>{{ grade_form(g) }}</details></li>
+  {% endfor %}</ul>
+  {% endif %}
+</div></section>
+{% endblock %}

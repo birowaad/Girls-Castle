@@ -115,8 +115,10 @@ def member_detail(user_id):
 
 def _member_page(user, form=None, reset_url=None):
     feedback = Feedback.query.filter_by(user_id=user.id).order_by(Feedback.created_at.desc()).all()
+    from ..achievement import today_done
     return render_template("admin/member_detail.html", user=user, form=form or FeedbackForm(), feedback=feedback,
-                           confirm=ConfirmForm(), reset_url=reset_url, can_reset=_can_reset(user))
+                           confirm=ConfirmForm(), reset_url=reset_url, can_reset=_can_reset(user),
+                           today_list=today_done(user))
 
 
 def _can_reset(user):
@@ -608,6 +610,8 @@ def content(program_id):
             lesson.quiz = quiz_text if questions else None
             pass_pct = f.get("pass_pct", type=int)
             lesson.pass_pct = max(10, min(100, pass_pct)) if pass_pct else None
+            # who checks a task: the platform (default) or the trainer (presentations, corrections)
+            lesson.review_mode = "teacher" if (f.get("review_mode") == "teacher" and lesson.kind == "task") else None
             lesson.position = f.get("position", type=int) or len(module.lessons) + 1
             from datetime import datetime as _dt
             try:

@@ -1,7 +1,7 @@
 """Tower 2 free courses, course practice sessions, light screen sharing
 
 Revision ID: a9d4f2c7e3b1
-Revises: a9d3e7c1f5b2
+Revises: a9d3f6c2e8b4
 Create Date: 2026-12-20 06:00:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'a9d4f2c7e3b1'
-down_revision = 'a9d3e7c1f5b2'
+down_revision = 'a9d3f6c2e8b4'
 branch_labels = None
 depends_on = None
 

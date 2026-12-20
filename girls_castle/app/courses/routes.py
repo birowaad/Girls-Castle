@@ -125,11 +125,10 @@ def lesson(lesson_id):
     questions = lesson_questions(ls)
     mine = saved_answers(prog) if prog else {}
     checked = grade(questions, mine) if questions and prog and prog.attempts and prog.answers else None
-    lesson_done = request.args.get("done") == "1" and prog is not None and prog.status == "completed"
     return render_template("courses/lesson.html", ls=ls, program=program, prog=prog, nxt=nxt, prv=prv,
                            p=course_progress(current_user.id, program), confirm=ConfirmForm(),
                            questions=questions, mine=mine, checked=checked, need=pass_mark(ls),
-                           lesson_done=lesson_done, lesson_points=_lesson_points(ls), **_together(program, ls))
+                           **_together(program, ls))
 
 
 def _save_progress(ls, status, seconds=0, submission=None):
@@ -181,8 +180,13 @@ def progress(lesson_id):
     prog = _save_progress(ls, status, data.get("seconds", 0))
     earned = _lesson_points(ls) if prog.just_done else 0
     if request.is_json:
-        return jsonify({"status": prog.status, "points": earned, "just_done": bool(prog.just_done)})
-    return redirect(url_for("courses.lesson", lesson_id=ls.id, **({"done": 1} if prog.just_done else {})))
+        out = {"status": prog.status, "points": earned}
+        if prog.just_done:
+            out["done_url"] = url_for("courses.well_done", lesson=ls.id)
+        return jsonify(out)
+    if prog.just_done:
+        return redirect(url_for("courses.well_done", lesson=ls.id))
+    return redirect(url_for("courses.lesson", lesson_id=ls.id))
 
 
 @bp.route("/lesson/<int:lesson_id>/submit", methods=["POST"])
@@ -197,10 +201,26 @@ def submit(lesson_id):
     else:
         passed = not ls.quiz or _passed(ls)
         prog = _save_progress(ls, "completed" if passed else "started", submission=text)
-        flash(t("course.submitted") if passed else t("quiz.answer_too"), "success" if passed else "info")
         if prog.just_done:
-            return redirect(url_for("courses.lesson", lesson_id=ls.id, done=1))
+            if ls.teacher_checked:
+                _tell_trainers(ls, prog)
+            return redirect(url_for("courses.well_done", lesson=ls.id))
+        if passed and ls.teacher_checked and prog.teacher_score is None:
+            _tell_trainers(ls, prog)      # she sent a new version before the trainer marked it
+        flash(t("course.submitted") if passed else t("quiz.answer_too"), "success" if passed else "info")
     return redirect(url_for("courses.lesson", lesson_id=ls.id))
+
+
+def _tell_trainers(ls, prog):
+    """A task the trainer marks herself was sent in: tell the course's trainers (once per sending)."""
+    program = ls.module.program
+    trainers = {b.instructor.user_id for b in program.batches if b.instructor and b.instructor.user_id}
+    if program.lead_instructor and program.lead_instructor.user_id:
+        trainers.add(program.lead_instructor.user_id)
+    for uid in trainers - {current_user.id}:
+        notify(uid, "notif.task_to_grade", url_for("admin.grading", program_id=program.id) + f"#p{prog.id}",
+               name=current_user.full_name, title=ls.title_en, title_ar=ls.title_ar)
+    db.session.commit()
 
 
 def _passed(ls):
@@ -234,13 +254,52 @@ def quiz(lesson_id):
     prog.answers = json.dumps({str(k): v for k, v in answers.items()}, ensure_ascii=False)
     db.session.commit()
     passed = res["score"] >= pass_mark(ls)
-    just = False
     if passed:
         prog = _save_progress(ls, "completed")
-        just = bool(prog.just_done)
+        if prog.just_done:
+            return redirect(url_for("courses.well_done", lesson=ls.id))
     flash(t("quiz.result_pass" if passed else "quiz.result_try", right=res["right"], total=res["total"],
             score=res["score"], need=pass_mark(ls)), "success" if passed else "info")
-    return redirect(url_for("courses.lesson", lesson_id=ls.id, checked=1, **({"done": 1} if just else {})) + "#quiz")
+    return redirect(url_for("courses.lesson", lesson_id=ls.id, checked=1) + "#quiz")
+
+
+@bp.route("/well-done")
+@member_access_required
+def well_done():
+    """The congratulation screen after a lesson, a task or a challenge (Tower 1 or 2) is done: what she finished,
+    the castle points, what she has done today (with the tower of each), how far she is in the course and what is
+    next. Opens only for something she has really finished."""
+    from ..achievement import today_done, course_progress as course_ach
+    from ..journey import practice_time
+    from ..points import setting
+    from ..models import Challenge, ChallengeEntry
+    item = tower = program = nxt = None
+    kind, points, minutes, awaiting = "lesson", 0, None, False
+    lesson_id, challenge_id = request.args.get("lesson", type=int), request.args.get("challenge", type=int)
+    if lesson_id:
+        ls = db.get_or_404(Lesson, lesson_id)
+        prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id, status="completed").first()
+        if not prog or not can_view_course(ls.module.program):
+            return redirect(url_for("courses.lesson", lesson_id=ls.id))
+        item, program, tower, kind = ls, ls.module.program, (ls.module.program.tower or 1), ("task" if ls.kind == "task" else "lesson")
+        points, awaiting = _lesson_points(ls), prog.awaiting_grade
+        p = course_progress(current_user.id, program)
+        flat = [x for m in program.modules for x in m.lessons if x.is_released()]
+        nxt = next((x for x in flat if p["status"].get(x.id) != "completed"), None)
+        pct = p["pct"]
+    elif challenge_id:
+        c = db.get_or_404(Challenge, challenge_id)
+        e = ChallengeEntry.query.filter_by(challenge_id=c.id, user_id=current_user.id).first()
+        if not e or not e.finished:
+            return redirect(url_for("learning.challenge", challenge_id=c.id))
+        item, program, tower = c, c.program, (1 if c.program_id else 2)
+        kind, points, minutes = ("coach" if e.coach_seconds else "challenge"), setting("points_challenge"), e.practice_minutes()
+        pct = course_ach(current_user, c.program_id)["percent"] if c.program_id else None
+    else:
+        return redirect(url_for("member.dashboard"))
+    return render_template("courses/well_done.html", item=item, kind=kind, tower=tower, program=program, nxt=nxt,
+                           points=points, minutes=minutes, awaiting=awaiting, pct=pct, done=today_done(current_user),
+                           tm=practice_time(current_user))
 
 
 @bp.route("/<slug>/certificate", methods=["GET", "POST"])
