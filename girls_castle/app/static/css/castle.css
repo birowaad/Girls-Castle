@@ -768,6 +768,26 @@ html.a11y .tw-card { background: var(--burgundy-dark); }
   .tw-nav { gap: 8px; } .tw-home { min-height: 36px; padding: 4px 12px; font-size: .85rem; }
   .tw-cards { grid-template-columns: 1fr 1fr; gap: 10px; }
   .tw-card { min-height: 86px; padding: 12px 8px 10px; } .tw-card strong { font-size: 1.05rem; } .tw-card span { font-size: .78rem; } .tw-crown { width: 22px; height: 14px; } }
+/* Slim tower cards at the top of every member page (partials/_tower_bar.html) */
+.tw-bar { padding: 16px 0 2px; }
+.tw-cards-sm { gap: 10px; }
+.tw-cards-sm .tw-card { min-height: 0; padding: 9px 8px 8px; border-radius: 16px 16px 12px 12px; flex-direction: row; flex-wrap: wrap; gap: 2px 8px; }
+.tw-cards-sm .tw-card strong { font-size: 1rem; }
+.tw-cards-sm .tw-card span { flex-basis: 100%; font-size: .76rem; }
+.tw-cards-sm .tw-crown { width: 20px; height: 13px; margin: 0; }
+.tw-cards-sm .tw-card[aria-current] { background: radial-gradient(120% 80% at 50% 0%, rgba(255,240,210,.35), transparent 60%), linear-gradient(160deg, #8f2234, #6f1726 55%, var(--burgundy-dark)); border: 2px solid #e2c07f; box-shadow: 0 6px 16px rgba(198,154,82,.35), inset 0 0 0 4px rgba(226,192,127,.45); }
+.tw-cards-sm .tw-here { top: -9px; font-size: .64rem; padding: 0 8px; }
+.tw-bar + main .section:first-child { padding-top: 22px; }
+@media (max-width: 560px) {
+  .tw-bar { padding-top: 14px; }
+  .tw-cards-sm { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .tw-cards-sm .tw-card { padding: 8px 2px 6px; flex-direction: column; gap: 1px; }
+  .tw-cards-sm .tw-card strong { font-size: .82rem; white-space: nowrap; }
+  .tw-cards-sm .tw-card span { display: none; }
+  .tw-cards-sm .tw-crown { width: 16px; height: 11px; }
+  .tw-cards-sm .tw-here { font-size: .58rem; padding: 0 5px; } }
+html.a11y .tw-cards-sm .tw-card span { display: block; }
+@media print { .tw-bar { display: none; } }
 .t3-rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .t3-room { display: block; background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--gold); border-radius: var(--radius); padding: 20px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow); }
 .t3-room:hover, .t3-room:focus-visible { box-shadow: var(--shadow-hover); }
