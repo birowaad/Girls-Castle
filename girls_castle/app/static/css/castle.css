@@ -2366,3 +2366,14 @@ div.cv-tower.cv-closed:hover { transform: none; }
 .recorder .rec-time { font-variant-numeric: tabular-nums; font-size: 1.3rem; }
 @keyframes rec-blink { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .recorder .rec-dot { animation: none; } }
+
+/* ---------------------------------------------------------------- weekly plan (admin) */
+.wp-day-head { margin: 0 0 10px; }
+.wp-task { border: 1px solid #f0dcd5; border-inline-start: 5px solid var(--gold); border-radius: 14px; padding: 12px 14px; margin-top: 10px; background: #fffdfb; }
+.wp-task.wp-presentation { border-inline-start-color: var(--burgundy); }
+.wp-task.wp-shadowing { border-inline-start-color: #6b8f71; }
+.wp-task.wp-partner { border-inline-start-color: #c26b7a; }
+.wp-task.wp-live { border-inline-start-color: #3f6e9c; }
+.wp-file-list { margin: 8px 0 0; }
+.wp-file-list li { padding: 4px 0; }
+.wp-save-bar { position: sticky; bottom: 0; z-index: 5; background: rgba(255, 250, 247, .96); padding: 10px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-top: 1px solid #f0dcd5; }

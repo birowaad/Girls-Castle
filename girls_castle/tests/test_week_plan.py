@@ -230,3 +230,32 @@ def test_old_auto_schedule_leaves_planned_lessons_alone(app, client, data, tmp_p
                                                          "start": (date.today() + timedelta(days=40)).isoformat(),
                                                          "at": "08:00", "days": ["sat"]})
     assert db.session.get(Lesson, ls.id).publish_at == when
+
+
+def test_links_pictures_and_files_on_any_task(app, client, data, tmp_path):
+    from app.models import LessonFile
+    p, b = _setup(app, data, tmp_path)
+    login(client, "trainer@t.dev")
+    page = client.get(f"/admin/programs/{p.id}/weeks?week=1").get_data(as_text=True)
+    assert 'data-prepare="wpPrepare"' in page and f'name="challenge_{SAT}_url"' in page and f'name="partner_{SAT}_url"' in page
+    # adding a file to an empty task: the page saves the week first (JSON) and gets the task to attach to
+    r = client.post(f"/admin/programs/{p.id}/weeks", data={"action": "week", "week": 1, f"challenge_{MON}_keep": "1",
+                                                         f"challenge_{SAT}_url": "https://example.org/words.pdf"},
+                    headers={"Accept": "application/json"})
+    assert r.json["ok"]
+    ch_id = r.json["ids"][f"challenge_{MON}"]
+    assert db.session.get(Lesson, ch_id).slot == "challenge"
+    assert Lesson.query.filter_by(week_no=1, slot="challenge", weekday=SAT).one().video_url == "https://example.org/words.pdf"
+    lf = LessonFile(lesson_id=ch_id, kind="image", status="ready", storage="local", key="a" * 32 + ".jpg", original_name="map.jpg")
+    db.session.add(lf)
+    db.session.commit()
+    # saving again with the boxes empty keeps a task that has a file
+    client.post(f"/admin/programs/{p.id}/weeks", data={"action": "week", "week": 1})
+    assert db.session.get(Lesson, ch_id) is not None
+    page = client.get(f"/admin/programs/{p.id}/weeks?week=1").get_data(as_text=True)
+    assert "map.jpg" in page and f'id="del-{lf.id}"' in page
+    back = f"/admin/programs/{p.id}/weeks?week=1#task-challenge_{MON}"
+    r = client.post(f"/admin/lesson-files/{lf.id}/delete", data={"back": back})
+    assert r.headers["Location"].endswith(back) and db.session.get(LessonFile, lf.id) is None
+    r = client.post(f"/admin/lesson-files/999/delete", data={"back": "https://evil.example/"})
+    assert r.status_code == 404

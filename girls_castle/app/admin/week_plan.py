@@ -1,6 +1,6 @@
 """Admin > Programs > a course > Weekly plan: the template (which day holds which task), the batch the dates follow,
 and one form per week to fill its content. Logic in app/courses/week_plan.py."""
-from flask import render_template, request, abort, redirect, url_for, flash
+from flask import render_template, request, abort, redirect, url_for, flash, current_app
 
 from ..decorators import role_required
 from ..extensions import db
@@ -45,6 +45,9 @@ def week_plan(program_id):
         if action == "week" and week and 1 <= week <= wp.MAX_WEEKS:
             res = wp.save_week(program, week, request.form)
             db.session.commit()
+            if request.accept_mimetypes.best == "application/json":    # week-plan.js before adding a file
+                from flask import jsonify
+                return jsonify({"ok": True, "ids": res["ids"], "errors": [t(e) for e in res["errors"]]})
             for e in res["errors"]:
                 flash(t(e), "error")
             flash(t("wp.week_saved", n=week, count=res["saved"]), "success")
@@ -59,6 +62,7 @@ def week_plan(program_id):
     return render_template("admin/week_plan.html", program=program, plan=plan, week=week, batch=batch, have=have,
                            days=[d for d in days if d["slots"]], weeks=wp.overview(program, plan),
                            minutes=wp.ladder_minutes(plan, week), sat_first=wp.SAT_FIRST,
+                           upload_mb=min(current_app.config["MEDIA_MAX_MB"], wp.UPLOAD_MB),
                            batches=sorted(program.batches, key=lambda b: b.start_date, reverse=True))
 
 

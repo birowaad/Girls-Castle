@@ -135,7 +135,19 @@
           jobs.push({ cfg: cfgFrom(root), file: file, fileId: input.dataset.fileId || null, li: li });
         });
         input.value = "";
-        runQueue(jobs, root, function (ok) { if (ok) setTimeout(function () { location.reload(); }, 900); });
+        function start(lesson) {
+          jobs.forEach(function (j) { if (lesson) j.cfg.lesson = lesson; });
+          runQueue(jobs, root, function (ok) { if (ok) setTimeout(function () { location.reload(); }, 900); });
+        }
+        // a page can save its form first and give the lesson to attach to (weekly plan: week-plan.js)
+        var prepare = root.dataset.prepare && window[root.dataset.prepare];
+        if (prepare && jobs.length) {
+          prepare(root).then(start).catch(function () {
+            jobs.forEach(function (j) { j.li.querySelector(".up-msg").textContent = root.dataset.msgFailed; j.li.classList.add("up-bad"); });
+          });
+        } else {
+          start();
+        }
       });
     });
   });
