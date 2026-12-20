@@ -198,7 +198,7 @@ def test_homepage_four_towers(app, client):
     assert "Speaking Courses" in html or "دورات المحادثة" in html
     assert "Way to Speak" in html or "طريق التكلّم" in html
     assert "Community" in html or "المجتمع" in html
-    assert "Challenges" in html or "التنمية" in html
+    assert "Growth" in html or "النمو" in html
     assert "coming soon" in html.lower() or "قريبًا" in html  # the moat's rewards are not live yet
 
 
@@ -311,7 +311,7 @@ def test_tower_01_navigation_entries(app, client):
     assert "Speaking Courses" in html or "دورات المحادثة" in html
     assert "Way to Speak" in html or "طريق التكلّم" in html
     assert "Community" in html or "المجتمع" in html
-    assert "Challenges" in html or "التنمية" in html
+    assert "Growth" in html or "النمو" in html
 
 
 def test_training_room_entry_point(app, client):
