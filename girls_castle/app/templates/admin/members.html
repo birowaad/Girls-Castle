@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import post_button with context %}
+{% from "admin/_icons.html" import aicon %}
 {% block title %}{{ t('admin.members') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin-cards.css', v=asset_v) }}">
   {% include "admin/_nav.html" %}
-  <h1>{{ t('admin.members') }}</h1>
+  <div class="row"><h1>{{ t('admin.members') }}</h1><a class="btn btn-primary" href="{{ url_for('admin.member_new') }}">{{ aicon('user-plus') }} {{ t('acct.new_title') }}</a></div>
   <form method="get" class="row" style="justify-content:flex-start;margin-bottom:16px" role="search">
     <label for="q" class="muted">{{ t('admin.search') }}</label>
     <input id="q" name="q" value="{{ q }}" style="padding:10px;border:1.5px solid var(--coral);border-radius:12px">
@@ -41,7 +42,13 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ 'unfounding' if u.is_founding else 'founding' }}">
             <button class="btn btn-ghost btn-sm" type="submit">{{ t('founding.revoke') if u.is_founding else t('founding.grant') }}</button></form>
           {% endif %}</td>
-        <td>{% if u.id != current_user.id %}{{ post_button(url_for('admin.toggle_member', user_id=u.id), t('admin.deactivate') if u.is_active_account else t('admin.activate'), 'btn btn-ghost') }}{% endif %}</td>
+        <td><div class="acct-row">
+          {% set editable = current_user.has_role('super_admin') or u.role.name not in ('super_admin', 'admin') %}
+          {% if editable %}<a class="pg-act" href="{{ url_for('admin.member_edit', user_id=u.id) }}" title="{{ t('acct.edit') }}">{{ aicon('edit', 18) }}<span>{{ t('acct.edit') }}</span></a>{% endif %}
+          {% if u.id != current_user.id %}<form method="post" action="{{ url_for('admin.toggle_member', user_id=u.id) }}">{{ confirm.hidden_tag() }}
+            <button class="pg-act" type="submit">{% if u.is_active_account %}{{ aicon('user-off', 18) }}<span>{{ t('admin.deactivate') }}</span>{% else %}{{ aicon('user-on', 18) }}<span>{{ t('admin.activate') }}</span>{% endif %}</button></form>{% endif %}
+          {% if editable and u.id != current_user.id %}<a class="pg-act pg-del" href="{{ url_for('admin.member_delete', user_id=u.id) }}" title="{{ t('acct.delete') }}">{{ aicon('trash', 18) }}<span>{{ t('acct.delete') }}</span></a>{% endif %}
+        </div></td>
       </tr>
     {% endfor %}
     </tbody></table></div>

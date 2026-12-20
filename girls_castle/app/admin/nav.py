@@ -32,7 +32,8 @@ GROUPS = [
         ("admin.resources", "admin.resources", False, ()),
     ]),
     ("adminnav.members", [
-        ("admin.members", "admin.members", True, ("admin.member_detail",)),
+        ("admin.members", "admin.members", True, ("admin.member_detail", "admin.member_new", "admin.member_edit",
+                                                 "admin.member_delete")),
         ("admin.placements", "admin.placements", False, ()),
         ("admin.points", "pts.admin_title", True, ()),
         ("admin.contact", "contact.admin_title", True, ()),

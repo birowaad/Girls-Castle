@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import field with context %}
+{% from "admin/_icons.html" import aicon %}
+{% block title %}{{ t('acct.edit_title') if user else t('acct.new_title') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-cards.css', v=asset_v) }}">
+<section class="section"><div class="container pg-narrow">
+  <a href="{{ url_for('admin.member_detail', user_id=user.id) if user else url_for('admin.members') }}">← {{ t('common.back') }}</a>
+  <article class="pg-card pg-confirm">
+    <header class="pg-head">
+      <span class="pg-crest">{{ aicon('edit' if user else 'user-plus', 22) }}</span>
+      <div class="pg-title"><h1>{{ t('acct.edit_title') if user else t('acct.new_title') }}</h1>
+        {% if user %}<p class="pg-name">{{ user.full_name }}</p>{% else %}<p class="muted" style="margin:0">{{ t('acct.new_help') }}</p>{% endif %}</div>
+    </header>
+    <form class="form" method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.full_name) }}
+      {{ field(form.email, type='email') }}
+      {{ field(form.telegram_username, help=t('acct.telegram_help')) }}
+      {{ field(form.country) }}
+      {{ field(form.english_level) }}
+      {{ field(form.preferred_language) }}
+      {% if form.role %}{{ field(form.role) }}{% endif %}
+      {% if form.password %}{{ field(form.password, type='password', help=t('acct.password_help')) }}{% endif %}
+      <div class="pg-confirm-actions">
+        <button class="btn btn-primary" type="submit">{{ aicon('user-plus' if not user else 'edit') }} {{ t('common.save') if user else t('acct.create') }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin.member_detail', user_id=user.id) if user else url_for('admin.members') }}">{{ t('acct.cancel') }}</a>
+      </div>
+    </form>
+  </article>
+</div></section>
+{% endblock %}

@@ -74,6 +74,10 @@ def toggle_member(user_id):
     user = db.get_or_404(User, user_id)
     if user.id == current_user.id or (user.has_role(SUPER_ADMIN) and not current_user.has_role(SUPER_ADMIN)):
         abort(403)
+    if user.is_active_account:
+        from .member_routes import remove_block   # never switch off the last active admin
+        if remove_block(user) in ("acct.block_last_admin", "acct.block_last_super"):
+            abort(403)
     user.is_active_account = not user.is_active_account
     db.session.commit()
     flash(t("flash.saved"), "success")
@@ -116,9 +120,12 @@ def member_detail(user_id):
 def _member_page(user, form=None, reset_url=None):
     feedback = Feedback.query.filter_by(user_id=user.id).order_by(Feedback.created_at.desc()).all()
     from ..achievement import today_done
+    from .member_routes import can_edit, remove_block
+    staff = current_user.has_role(*STAFF)
     return render_template("admin/member_detail.html", user=user, form=form or FeedbackForm(), feedback=feedback,
                            confirm=ConfirmForm(), reset_url=reset_url, can_reset=_can_reset(user),
-                           today_list=today_done(user))
+                           today_list=today_done(user), can_edit=staff and can_edit(user),
+                           can_remove=staff and not remove_block(user))
 
 
 def _can_reset(user):

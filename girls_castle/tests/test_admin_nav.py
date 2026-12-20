@@ -47,7 +47,7 @@ def test_menu_lists_only_existing_pages(app):
     simple = {r.endpoint for r in app.url_map.iter_rules()
               if r.endpoint.startswith("admin.") and "GET" in r.methods and not r.arguments}
     # every parameter-free admin page is reachable from the menu
-    missing = simple - set(names) - {"admin.batch_form", "admin.program_form", "admin.stories"}  # stories: old address, redirects
+    missing = simple - set(names) - {"admin.batch_form", "admin.program_form", "admin.member_new", "admin.stories"}  # stories: old address, redirects
     assert not missing, missing
 
 

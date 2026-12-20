@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "admin/_icons.html" import aicon %}
+{% block title %}{{ t('acct.delete_title') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-cards.css', v=asset_v) }}">
+<section class="section"><div class="container pg-narrow">
+  <a href="{{ url_for('admin.member_detail', user_id=user.id) }}">← {{ t('common.back') }}</a>
+  <article class="pg-card pg-confirm">
+    <header class="pg-head">
+      <span class="pg-crest pg-crest-warn">{{ aicon('trash', 22) }}</span>
+      <div class="pg-title"><h1>{{ t('acct.delete_title') }}</h1>
+        <p class="pg-name">{{ user.full_name }} · <span dir="ltr">{{ user.email }}</span></p>
+        <div class="chips"><span class="chip">{{ t('role.' ~ user.role.name) }}</span>
+          {% if not user.is_active_account %}<span class="chip chip-wait">{{ t('admin.inactive') }}</span>{% endif %}</div></div>
+    </header>
+    {% if block %}
+      <div class="pg-note pg-note-warn">{{ aicon('warn') }}<p>{{ t(block) }}</p></div>
+      <div class="pg-confirm-actions"><a class="btn btn-ghost" href="{{ url_for('admin.member_detail', user_id=user.id) }}">{{ t('common.back') }}</a></div>
+    {% else %}
+    <p>{{ t('acct.delete_ties') }}</p>
+    <ul class="pg-counts">
+      {% for key in keep_keys %}<li class="{% if usage[key] %}pg-hot{% else %}pg-zero{% endif %}"><strong>{{ usage[key] }}</strong><span>{{ t('acct.count_' ~ key) }}</span></li>{% endfor %}
+      {% for key in info_keys %}<li class="{% if not usage[key] %}pg-zero{% endif %}"><strong>{{ usage[key] }}</strong><span>{{ t('acct.count_' ~ key) }}</span></li>{% endfor %}
+    </ul>
+    {% if usage.can_delete %}
+      <div class="pg-note pg-note-warn">{{ aicon('warn') }}<p>{{ t('acct.delete_forever_note') }}</p></div>
+      <div class="pg-confirm-actions">
+        <form method="post">{{ confirm.hidden_tag() }}
+          <button class="btn pg-btn-del" type="submit">{{ aicon('trash') }} {{ t('acct.delete_forever') }}</button></form>
+        {% if user.is_active_account %}<form method="post" action="{{ url_for('admin.member_deactivate', user_id=user.id) }}">{{ confirm.hidden_tag() }}
+          <button class="btn btn-outline" type="submit">{{ aicon('user-off') }} {{ t('acct.deactivate_instead') }}</button></form>{% endif %}
+        <a class="btn btn-ghost" href="{{ url_for('admin.member_detail', user_id=user.id) }}">{{ t('acct.keep') }}</a>
+      </div>
+    {% else %}
+      <div class="pg-note">{{ aicon('people') }}<p>{{ t('acct.delete_blocked') }}</p></div>
+      <div class="pg-confirm-actions">
+        {% if user.is_active_account %}<form method="post" action="{{ url_for('admin.member_deactivate', user_id=user.id) }}">{{ confirm.hidden_tag() }}
+          <button class="btn btn-primary" type="submit">{{ aicon('user-off') }} {{ t('acct.deactivate') }}</button></form>
+        {% else %}<p class="muted">{{ t('acct.already_off') }}</p>{% endif %}
+        <a class="btn btn-ghost" href="{{ url_for('admin.member_detail', user_id=user.id) }}">{{ t('acct.keep') }}</a>
+      </div>
+    {% endif %}
+    {% endif %}
+  </article>
+</div></section>
+{% endblock %}
