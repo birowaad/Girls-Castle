@@ -15,11 +15,12 @@ bp = Blueprint("courses", __name__)
 
 def can_view_course(program):
     """Tower 1 is paid: the course opens only once her payment is confirmed (seat "active" or "completed").
-    Tower 2 courses (Program.tower == 2) are free and open to every member."""
-    if program.is_free:
-        return True
+    Tower 2 courses (Program.tower == 2) are free: they open once she presses "Start this course" (app/my_courses.py)."""
     if current_user.is_staff or current_user.has_role("trainer"):
         return True
+    if program.is_free:
+        from ..my_courses import has_joined
+        return has_joined(current_user, program)
     return (Enrollment.query.join(Batch)
             .filter(Enrollment.user_id == current_user.id, Batch.program_id == program.id,
                     Enrollment.status.in_(PAID_ENROLLMENT)).first() is not None)
@@ -49,11 +50,52 @@ def course_progress(user_id, program):
     return {"done": done, "total": len(lessons), "pct": round(done / len(lessons) * 100), "status": status}
 
 
+@bp.route("/mine")
+@member_access_required
+def mine():
+    """My courses (Tower 1): only the courses she is enrolled in. With no course yet she goes to the list of open
+    courses to choose one."""
+    from ..my_courses import tower1, sees_everything
+    m = tower1(current_user)
+    if not (m["current"] or m["waiting"] or m["previous"]) and not sees_everything(current_user):
+        return redirect(url_for("programs.index"))
+    return render_template("courses/mine.html", m=m, staff=sees_everything(current_user))
+
+
+@bp.route("/<slug>/join", methods=["POST"])
+@member_access_required
+def join(slug):
+    """Start a free Tower 2 course: it joins her list in the learning center."""
+    program = Program.query.filter_by(slug=slug, is_published=True).first_or_404()
+    if not program.is_free or not ConfirmForm().validate_on_submit():
+        abort(400)
+    from ..my_courses import join as join_course
+    if join_course(current_user, program):
+        from ..i18n import get_locale
+        flash(t("mine.joined", name=program.t("name", get_locale())), "success")
+    return redirect(url_for("courses.course", slug=slug))
+
+
+@bp.route("/<slug>/leave", methods=["POST"])
+@member_access_required
+def leave(slug):
+    program = Program.query.filter_by(slug=slug).first_or_404()
+    if not program.is_free or not ConfirmForm().validate_on_submit():
+        abort(400)
+    from ..my_courses import leave as leave_course
+    leave_course(current_user, program)
+    flash(t("mine.left"), "info")
+    return redirect(url_for("learning.index") + "#t2-courses")
+
+
 @bp.route("/<slug>")
 @member_access_required
 def course(slug):
     program = Program.query.filter_by(slug=slug).first_or_404()
     if not can_view_course(program):
+        if program.is_free:     # a free course she has not started yet: what it is, and the "Start" button
+            lessons = [ls for m in program.modules for ls in m.lessons if ls.is_released()]
+            return render_template("courses/free_join.html", program=program, lessons=len(lessons), confirm=ConfirmForm())
         flash(t("course.awaiting_payment") if awaiting_payment(program) else t("course.enroll_first"), "info")
         return redirect(url_for("programs.detail", slug=slug))
     from .tasks import todays_tasks, achievement
@@ -113,6 +155,8 @@ def lesson(lesson_id):
     ls = db.get_or_404(Lesson, lesson_id)
     program = ls.module.program
     if not can_view_course(program):
+        if program.is_free:
+            return redirect(url_for("courses.course", slug=program.slug))
         abort(403)
     if not ls.is_released() and not (current_user.is_staff or current_user.has_role("trainer")):
         abort(404)

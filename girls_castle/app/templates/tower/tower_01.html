@@ -26,7 +26,7 @@
     <div class="tower-levels">
       <div class="tower-roof"></div>
       {% set chambers = [
-        (1, 'tower.01.dest.courses.name', 'tower.01.dest.courses.desc', 'programs.index', 'tower.type_paid'),
+        (1, 'tower.01.dest.courses.name', 'tower.01.dest.courses.desc', 'courses.mine' if current_user.is_authenticated else 'programs.index', 'tower.type_paid'),
         (2, 'tower.01.dest.events.name', 'tower.01.dest.events.desc', 'events.index', 'tower.type_platform'),
         (3, 'tower.01.dest.training.name', 'tower.01.dest.training.desc', 'community.index', 'tower.type_platform'),
         (4, 'tower.01.dest.members.name', 'tower.01.dest.members.desc', 'member.directory', 'tower.type_member'),

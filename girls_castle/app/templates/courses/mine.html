@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import progress with context %}
+{% from "partials/icons.html" import icon with context %}
+{# My courses (Tower 1): only the courses she is enrolled in (app/my_courses.py), never the whole list of open courses. #}
+{% block title %}{{ t('mine.title') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:960px">
+  <a href="{{ url_for('main.tower', num=1) }}">← {{ t('tw.tower_n', n=1) }}</a>
+  <h1 style="margin:10px 0 4px">{{ t('mine.title') }}</h1>
+  <p class="muted" style="margin-top:0">{{ t('mine.intro') }}</p>
+  {% if staff %}<p class="muted"><a href="{{ url_for('programs.index') }}">{{ t('mine.staff_all') }}</a></p>{% endif %}
+
+  {% if m.current %}
+  <div class="course-cards" style="margin-top:12px">
+    {% for c in m.current %}
+    <article class="course-card my-course">
+      <span class="tag tag-paid">{{ t('mine.current') }}</span>
+      <h3 dir="auto">{{ tr(c.program, 'name') }} · {{ c.batch.name }}</h3>
+      <p class="meta muted" style="margin:0">{{ fdate(c.batch.start_date) }} – {{ fdate(c.batch.end_date) }}{% if c.batch.instructor %} · {{ c.batch.instructor.display_name }}{% endif %}</p>
+      {% if c.progress %}
+        <div class="row" style="font-size:.9rem"><span>{{ t('member.progress') }}</span><span>{{ t('course.done_of', done=c.progress.done, total=c.progress.total) }}</span></div>
+        {{ progress(c.progress.pct, tr(c.program, 'name')) }}
+      {% endif %}
+      <div class="actions">
+        {% if c.program.modules %}
+        <a class="btn btn-primary btn-sm" href="{{ url_for('courses.course', slug=c.program.slug) }}#today">{{ icon('star') }} {{ t('ctask.today') }}</a>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('courses.course', slug=c.program.slug) }}">{{ t('course.open') }}</a>
+        {% else %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('tp.t1.details') }}</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if m.waiting %}
+  <h2 style="margin-top:24px">{{ t('mine.waiting') }}</h2>
+  <div class="course-cards">
+    {% for c in m.waiting %}
+    <article class="course-card my-course">
+      <span class="tag">{{ t('enroll.pending') }}</span>
+      <h3 dir="auto">{{ tr(c.program, 'name') }} · {{ c.batch.name }}</h3>
+      <p class="muted" style="margin:0">{{ t('course.pay_note') }}</p>
+      <div class="actions"><a class="btn btn-outline btn-sm" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('tp.t1.details') }}</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not m.current and not m.waiting %}
+  <div class="panel" style="margin-top:12px"><p style="margin:0">{{ t('mine.none_now') }} <a href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a></p></div>
+  {% endif %}
+
+  {% if m.previous %}
+  <h2 style="margin-top:24px">{{ t('mine.previous') }}</h2>
+  <ul class="list">
+    {% for c in m.previous %}
+    <li class="row"><span dir="auto">{{ tr(c.program, 'name') }} · {{ c.batch.name }}{% if c.progress %} · {{ t('course.done_of', done=c.progress.done, total=c.progress.total) }}{% endif %}</span>
+      {% if c.paid and c.program.modules %}<span><a href="{{ url_for('courses.course', slug=c.program.slug) }}">{{ t('course.open') }}</a> · <a href="{{ url_for('courses.certificate', slug=c.program.slug) }}">{{ t('cert.get') }}</a></span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div></section>
+{% endblock %}

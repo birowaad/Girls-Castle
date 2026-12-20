@@ -45,16 +45,11 @@ def tower_profile(user, num):
 
 
 def _seats(user):
-    from .courses.routes import course_progress
-    out = []
-    for e in user.enrollments:
-        if e.status == "withdrawn":
-            continue
-        p = e.batch.program
-        out.append({"e": e, "program": p, "batch": e.batch, "paid": e.paid,
-                    "progress": course_progress(user.id, p) if e.paid and p.modules else None})
-    out.sort(key=lambda x: (not x["paid"], x["batch"].start_date), reverse=False)
-    return out
+    """Only her own current courses: a confirmed seat in a batch that has not ended, then seats waiting for payment
+    (app/my_courses.py). Finished courses are on "My courses"."""
+    from .my_courses import tower1
+    m = tower1(user)
+    return m["current"] + m["waiting"]
 
 
 def _challenges(user, ws, ms):

@@ -2742,5 +2742,18 @@
   "scr.stop": "Stop sharing",
   "scr.title": "Light screen sharing",
   "scr.unsupported": "This browser cannot share a screen, but you can watch a classmate's screen.",
-  "scr.viewing": "Watching {name}'s screen"
+  "scr.viewing": "Watching {name}'s screen",
+  "mine.title": "My courses",
+  "mine.intro": "Only the courses you are enrolled in now, with each day's tasks and your progress.",
+  "mine.current": "Enrolled now",
+  "mine.waiting": "Waiting for payment confirmation",
+  "mine.previous": "My previous courses",
+  "mine.none_now": "You have no current course.",
+  "mine.staff_all": "(Admins and trainers) see all courses",
+  "mine.start": "Start this course",
+  "mine.start_note": "Once you start, the course appears in your Tower 2 list and the trainer follows your daily progress.",
+  "mine.lessons_n": "Lessons open now: {n}",
+  "mine.joined": "{name} was added to your courses. Good luck!",
+  "mine.leave": "Remove this course from my list",
+  "mine.left": "The course was removed from your list. You can choose another one in Tower 2."
 }

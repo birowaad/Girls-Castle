@@ -20,6 +20,9 @@ QUIET_DAYS = 3
 
 
 def _students(program, batch_id=None):
+    if program.is_free:      # Tower 2: the members who pressed "Start this course" (app/my_courses.py)
+        from ..my_courses import joined_users
+        return sorted(joined_users(program), key=lambda u: (u.full_name or "").lower())
     q = (Enrollment.query.join(Batch).filter(Batch.program_id == program.id, Enrollment.status.in_(PAID_ENROLLMENT)))
     if batch_id:
         q = q.filter(Batch.id == batch_id)
