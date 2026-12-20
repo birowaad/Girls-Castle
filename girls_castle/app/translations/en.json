@@ -2749,11 +2749,11 @@
   "mine.waiting": "Waiting for payment confirmation",
   "mine.previous": "My previous courses",
   "mine.none_now": "You have no current course.",
-  "mine.staff_all": "(Admins and trainers) see all courses",
   "mine.start": "Start this course",
   "mine.start_note": "Once you start, the course appears in your Tower 2 list and the trainer follows your daily progress.",
   "mine.lessons_n": "Lessons open now: {n}",
   "mine.joined": "{name} was added to your courses. Good luck!",
   "mine.leave": "Remove this course from my list",
-  "mine.left": "The course was removed from your list. You can start it again any time."
+  "mine.left": "The course was removed from your list. You can start it again any time.",
+  "mine.browse": "Courses open for registration"
 }

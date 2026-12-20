@@ -13,11 +13,6 @@ bp = Blueprint("programs", __name__)
 
 @bp.route("/")
 def index():
-    # a member who already has a course (confirmed or waiting for payment) sees only her own courses, never the list
-    # of open courses; the list is for a member with no course yet, to choose one (app/my_courses.py)
-    from ..my_courses import has_tower1_course, sees_everything
-    if current_user.is_authenticated and not sees_everything(current_user) and has_tower1_course(current_user):
-        return redirect(url_for("courses.mine"))
     level = request.args.get("level")
     # Tower 1 only: the free Tower 2 courses (Phonetics, Shadowing) live in the learning center
     query = Program.query.filter_by(is_published=True).filter(Program.tower != 2).order_by(Program.sort_order, Program.id)
@@ -40,10 +35,6 @@ def detail(slug):
     program = Program.query.filter_by(slug=slug, is_published=True).first_or_404()
     if program.is_free:   # a free Tower 2 course has no seats: straight to the course
         return redirect(url_for("courses.course", slug=slug))
-    from ..my_courses import has_tower1_course, owns_program, sees_everything
-    if (current_user.is_authenticated and not sees_everything(current_user) and not owns_program(current_user, program)
-            and has_tower1_course(current_user)):
-        return redirect(url_for("courses.mine"))   # she has her course: other courses stay out of sight
     return render_template("programs/detail.html", program=program, mine=_my_enrollments(), form=ConfirmForm())
 
 

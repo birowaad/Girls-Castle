@@ -8,7 +8,7 @@
   <a href="{{ url_for('main.tower', num=1) }}">← {{ t('tw.tower_n', n=1) }}</a>
   <h1 style="margin:10px 0 4px">{{ t('mine.title') }}</h1>
   <p class="muted" style="margin-top:0">{{ t('mine.intro') }}</p>
-  {% if staff %}<p class="muted"><a href="{{ url_for('programs.index') }}">{{ t('mine.staff_all') }}</a></p>{% endif %}
+  <p><a class="btn btn-outline btn-sm" href="{{ url_for('programs.index') }}">{{ t('mine.browse') }}</a></p>
 
   {% if m.current %}
   <div class="course-cards" style="margin-top:12px">

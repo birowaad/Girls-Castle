@@ -30,9 +30,8 @@ def test_member_without_course_sees_open_courses(app, data):
 def test_enrolled_member_sees_only_her_course(app, data):
     _seat(data["member"], data["batch"])
     c = Fresh(app.test_client()); login(c, "member@t.dev")
-    assert c.get("/programs/").headers["Location"].endswith("/courses/mine")
-    assert c.get("/programs/debate-club").headers["Location"].endswith("/courses/mine")   # other courses hidden
-    assert c.get("/programs/speaking-course").status_code == 200                           # her own stays open
+    assert c.get("/programs/").status_code == 200                 # she can still browse courses open for registration
+    assert c.get("/courses/debate-club").status_code == 302       # but only her own course's content opens
     mine = c.get("/courses/mine?lang=en").get_data(as_text=True)
     assert "Speaking Course" in mine and "Debate Club" not in mine and "Enrolled now" in mine
     dash = c.get("/my-castle/?lang=en").get_data(as_text=True)

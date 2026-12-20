@@ -6,8 +6,8 @@ Tower 1 (paid)
     waiting   a seat she asked for and the team has not confirmed yet ("pending"): a card without the content.
     previous  a finished seat ("completed"), or a confirmed seat whose batch has ended: listed apart, with the
               certificate.
-    A member with a current or waiting seat sees only her own courses ("My courses", /courses/mine). The list of open
-    courses (/programs/) is for a member who has no course yet, so she can choose one. Staff and trainers see all.
+    "My courses" (/courses/mine), her dashboard and her tower card show only these. She can still browse the courses
+    open for registration (/programs/), but a course's content opens only for her own confirmed seat.
 
 Tower 2 (free)
     A free course has no seat or payment: she presses "Start this course" (CourseJoin). She may take several free
@@ -55,16 +55,6 @@ def tower1(user, today=None):
     for k in out:
         out[k] = sorted((card(e) for e in out[k]), key=lambda c: c["batch"].start_date, reverse=(k == "previous"))
     return out
-
-
-def has_tower1_course(user):
-    mine = tower1(user)
-    return bool(mine["current"] or mine["waiting"])
-
-
-def owns_program(user, program):
-    """She has a seat (any status but withdrawn) in this Tower 1 course."""
-    return any(e.status != "withdrawn" and e.batch.program_id == program.id for e in user.enrollments)
 
 
 # ------------------------------------------------------------------ Tower 2
