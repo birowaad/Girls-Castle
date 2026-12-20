@@ -126,6 +126,13 @@
       </div>
     </section>
     {% endif %}
+    {% if pr and not current_user.is_staff and not current_user.has_role('trainer') %}
+    <form method="post" action="{{ url_for('telegram.settings') }}" class="muted" style="margin:-4px 0 14px;font-size:.92rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('member.dashboard') }}">
+      <span>📧 {{ t('mailrem.on') if pr.email_reminders else t('mailrem.off') }}</span>
+      <button class="btn-ghost" name="action" value="email_toggle" style="text-decoration:underline">{{ t('mailrem.pause') if pr.email_reminders else t('mailrem.resume') }}</button>
+    </form>
+    {% endif %}
 
     <div class="greet">
       <div class="who">

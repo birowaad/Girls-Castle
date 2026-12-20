@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t('mailrem.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:560px">
+  <div class="panel" style="text-align:center">
+    <h1>{{ t('mailrem.title') }}</h1>
+    {% if done %}<p class="lead">{{ t('mailrem.done_off') if not on else t('mailrem.done_on') }}</p>{% endif %}
+    <p>{{ t('mailrem.who', name=user.first_name) }}</p>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if on %}
+        <p class="muted">{{ t('mailrem.explain') }}</p>
+        <button class="btn btn-primary" name="action" value="stop">{{ t('mailrem.pause') }}</button>
+      {% else %}
+        <button class="btn btn-outline" name="action" value="resume">{{ t('mailrem.resume') }}</button>
+      {% endif %}
+    </form>
+  </div>
+</div></section>
+{% endblock %}

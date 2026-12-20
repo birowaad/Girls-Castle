@@ -963,6 +963,7 @@ def team_group():
                            groups=TeamGroup.query.order_by(TeamGroup.last_seen.desc()).all(), group=g,
                            topics=TOPICS, made=made)
 from . import challenge_routes  # noqa: E402,F401  (registers the learning-center challenge pages)
+from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation clinic)
 from . import points_routes  # noqa: E402,F401  (castle points settings)
 from . import contact_routes  # noqa: E402,F401  (subscription contact link)
 from . import challenge_week  # noqa: E402,F401  (weekly challenge plan + announcement)

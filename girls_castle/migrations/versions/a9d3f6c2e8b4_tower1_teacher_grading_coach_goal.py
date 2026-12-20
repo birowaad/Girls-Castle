@@ -1,13 +1,13 @@
 """Tower 1 course engine: tasks graded by the trainer, coach goal minutes then free continuation, challenge image
 
 Revision ID: a9d3f6c2e8b4
-Revises: f6a2c8e4b1d3
+Revises: a9d3e7c1f5b2
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "a9d3f6c2e8b4"
-down_revision = "f6a2c8e4b1d3"
+down_revision = "a9d3e7c1f5b2"
 branch_labels = None
 depends_on = None
 

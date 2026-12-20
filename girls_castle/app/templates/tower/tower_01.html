@@ -31,6 +31,7 @@
         (3, 'tower.01.dest.training.name', 'tower.01.dest.training.desc', 'community.index', 'tower.type_platform'),
         (4, 'tower.01.dest.members.name', 'tower.01.dest.members.desc', 'member.directory', 'tower.type_member'),
         (5, 'tower.01.dest.coach.name', 'tower.01.dest.coach.desc', 'coach.page', 'tower.type_platform'),
+        (6, 'clinic.title', 'clinic.chamber_desc', 'member.clinic', 'tower.type_paid'),
       ] %}
       {% for num, name_key, desc_key, endpoint, type_key in chambers %}
       <a class="tower-level" href="{{ url_for(endpoint) }}"
