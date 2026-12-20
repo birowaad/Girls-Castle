@@ -108,7 +108,7 @@
 {% else %}
 <section class="tp-card tp-guest">
   <p>{{ t('tp.guest') }}</p>
-  <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
+  <a class="btn cv-btn-gold btn-sm" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
   <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a>
 </section>
 {% endif %}

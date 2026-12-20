@@ -27,7 +27,7 @@
       {% else %}
       <a class="btn cv-btn-gold" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
       {% endif %}
-      <a class="btn cv-btn-ghost" href="#towers">{{ t('cv.cta_towers') }}</a>
+      <a class="btn cv-btn-gold" href="#towers">{{ t('cv.cta_towers') }}</a>
     </div>
   </div>
 
@@ -170,7 +170,7 @@
       {% if current_user.is_authenticated %}
       <a class="btn btn-primary" href="{{ url_for('placement.test') }}">{{ t('cv.st2') }}</a>
       {% else %}
-      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
+      <a class="btn cv-btn-gold" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
       {% endif %}
     </div>
   </div>
