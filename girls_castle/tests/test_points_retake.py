@@ -124,10 +124,10 @@ def test_lessons_tasks_challenges_add_points_once(app, data):
 
 def test_placement_offered_in_towers_1_and_2(app, data):
     c = _member(app)
-    for url in ("/tower/1/?lang=en", "/learning/?lang=en"):
+    for url in ("/learning/?lang=en",):
         html = c.get(url).get_data(as_text=True)
         assert "Your first placement test is free" in html and "Your points:" in html
     _attempt(data["member"], 5)
-    html = c.get("/tower/1/?lang=en").get_data(as_text=True)
+    html = c.get("/learning/?lang=en").get_data(as_text=True)
     assert "Free retake from" in html and "Or now for 20 points" in html
     assert "tp-placement" not in c.get("/tower/3/?lang=en").get_data(as_text=True)          # only Towers 1 and 2

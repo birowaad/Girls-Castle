@@ -43,9 +43,12 @@ def tower(num):
     signed_in = current_user.is_authenticated
     if num == 2 and signed_in:
         return redirect(url_for("learning.index"))   # members go straight into the learning center
-    tp = tower_profile(current_user if signed_in else None, num)
     if num == 1:
-        return render_template("tower/tower_01.html", tp=tp)
+        # Short and clear (Abeer 2026-12-20): no profile card here; the five chambers, then straight to her own course
+        from ..my_courses import tower1
+        mine = tower1(current_user if signed_in else None)
+        return render_template("tower/tower_01.html", seats=mine["current"] + mine["waiting"])
+    tp = tower_profile(current_user if signed_in else None, num)
     if num == 3 and signed_in:
         # members enter the women's community: discussions on topics that matter to women, and book discussions (Arabic or English)
         rooms = [("discuss", url_for("community.index")), ("books", url_for("bookclub.index"))]

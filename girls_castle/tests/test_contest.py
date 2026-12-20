@@ -1,4 +1,5 @@
-"""The weekly contest: Tower 1 (paid course) and Tower 2 (free challenges) winners get 20% off a course."""
+"""The contests: Tower 1 = the course contest (whole course), Tower 2 = the weekly contest (free challenges);
+winners get 20% off a course."""
 from datetime import date, timedelta
 
 from app import contest
@@ -38,7 +39,7 @@ def _admin(client):
 
 def test_tower1_eligibility_fastest_first(app, data):
     b, sunday = _course_week(data)
-    w = contest.course_week(b, sunday)
+    w = contest.course_contest(b)
     sara, mona = w["rows"]
     assert sara["user"].id == data["member"] and sara["eligible"] and sara["place"] == 1 and sara["tasks"]
     assert not mona["eligible"] and mona["late"] == 1 and mona["live_ok"] == 0
@@ -143,7 +144,8 @@ def test_banner_shows_rules_in_both_towers(app, client, data):
     login(client, "member@t.dev")
     client.get("/lang/ar")
     t1 = client.get("/tower/1/").get_data(as_text=True)
-    assert "مسابقة الأسبوع" in t1 and "تحضرين كل الحصص اللايف في مواعيدها" in t1
+    assert "مسابقة الكورس" in t1 and "مسابقة الأسبوع" not in t1 and "تحضرين كل حصص الكورس اللايف في مواعيدها" in t1
+    assert "الكورس كاملًا" in t1
     t2 = client.get("/learning/").get_data(as_text=True)
     assert "تنجزين كل تحديات هذا الأسبوع" in t2
 
@@ -165,3 +167,29 @@ def test_cancel_releases_the_seat(app, client, data):
     a.post(f"/admin/contest/award/{award.id}/cancel", data={"next": "https://evil.example/"})
     db.session.refresh(award)
     assert award.status == "cancelled" and award.enrollment_id is None
+
+
+def test_course_contest_counts_the_whole_course_and_three_winners_per_batch(app, client, data):
+    """Abeer 2026-12-20: Tower 1's contest is per course, not per week: a lesson released weeks ago still counts,
+    the admin page has no week navigation, and a batch has at most 3 winners in total."""
+    b, sunday = _course_week(data)
+    m = CourseModule(program_id=data["program"], title_en="Old", title_ar="قديم")
+    old = Lesson(module=m, kind="video", title_en="Old one", title_ar="قديم", publish_at=utcnow() - timedelta(days=40))
+    db.session.add_all([m, old])
+    db.session.commit()
+    rows = contest.course_contest(b)["rows"]
+    sara = next(r for r in rows if r["user"].id == data["member"])
+    assert sara["total"] == 2 and sara["done"] == 1 and not sara["eligible"]      # the old lesson is part of the course
+    db.session.add(LessonProgress(user_id=data["member"], lesson_id=old.id, status="completed", completed_at=utcnow()))
+    db.session.commit()
+    assert next(r for r in contest.course_contest(b)["rows"] if r["user"].id == data["member"])["eligible"]
+
+    a = _admin(client)
+    page = a.get(f"/admin/contest?tower=1&batch={b.id}").get_data(as_text=True)
+    assert "Previous week" not in page and "Sara Member" in page
+    a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "winner": [data["member"]], "judged": "y"})
+    award = ContestAward.query.one()
+    assert award.week_start == contest.contest_key(b) and award.batch_id == b.id
+    # the same student cannot win the same course twice
+    a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "winner": [data["member"]], "judged": "y"})
+    assert ContestAward.query.count() == 1

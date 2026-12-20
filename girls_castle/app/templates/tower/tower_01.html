@@ -1,53 +1,85 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
+{# Tower 1, short and clear (Abeer 2026-12-20): the five chambers, then straight to the course she enrolled in,
+   then the course contest. No profile card here (it lives on her profile and in the other towers). #}
 {% block content %}
 {% set here = 1 %}
-<section class="section" style="padding-bottom:0">
+{% set paid = seats | selectattr('paid') | list %}
+{% set first = seats[0] if seats else None %}
+{% if first and first.paid %}
+  {% set my_course_url = url_for('courses.course', slug=first.program.slug) if first.program.modules else url_for('programs.detail', slug=first.program.slug) %}
+{% elif first %}
+  {% set my_course_url = url_for('programs.detail', slug=first.program.slug) %}
+{% else %}
+  {% set my_course_url = url_for('programs.index') %}
+{% endif %}
+<section class="section t1-top">
   <div class="container">
     {% include "partials/_tower_nav.html" %}
-    <div class="banner damask-soft hero-banner" style="padding:48px 36px;text-align:center">
-      <div style="flex:1 1 560px;max-width:720px;margin-inline:auto">
-        <span class="tower-badge tower-badge-1">{{ t('tower.active') }}</span>
-        <h1 style="color:#fff;margin:12px 0 8px">{{ t('tower.01.title') }}</h1>
-        <p class="lead" style="color:#fbe4e1;margin:0 0 16px">{{ t('tower.01.intro') }}</p>
-        <a class="btn btn-primary" href="{{ url_for('main.home') }}">{{ t('tower.back_to_castle') }}</a>
-      </div>
-    </div>
+    <header class="t1-head">
+      <h1>{{ t('tower.01.title') }}</h1>
+      <p class="muted">{{ t('t1.lead') }}</p>
+    </header>
   </div>
 </section>
 
-<section class="section tp-wrap"><div class="container">{% include "partials/_tower_profile.html" %}
-  {% set contest_tower = 1 %}{% include "partials/_contest_banner.html" %}</div></section>
-
-<section class="section tower-interior-bg">
+<section class="section tower-interior-bg t1-chambers">
   <div class="container">
-    <h2 style="text-align:center;margin-bottom:8px">{{ t('tower.01.chambers_title') }}</h2>
-    <p style="text-align:center;color:var(--muted);margin-bottom:32px">{{ t('tower.01.chambers_intro') }}</p>
+    <h2 class="t1-h2">{{ t('tower.01.chambers_title') }}</h2>
     <div class="tower-levels">
       <div class="tower-roof"></div>
       {% set chambers = [
-        (1, 'tower.01.dest.courses.name', 'tower.01.dest.courses.desc', 'courses.mine' if current_user.is_authenticated else 'programs.index', 'tower.type_paid'),
-        (2, 'tower.01.dest.events.name', 'tower.01.dest.events.desc', 'events.index', 'tower.type_platform'),
-        (3, 'tower.01.dest.training.name', 'tower.01.dest.training.desc', 'community.index', 'tower.type_platform'),
-        (4, 'tower.01.dest.members.name', 'tower.01.dest.members.desc', 'member.directory', 'tower.type_member'),
-        (5, 'tower.01.dest.coach.name', 'tower.01.dest.coach.desc', 'coach.page', 'tower.type_platform'),
-        (6, 'clinic.title', 'clinic.chamber_desc', 'member.clinic', 'tower.type_paid'),
+        (1, 'tower.01.dest.courses.name', 't1.ch.courses', my_course_url),
+        (2, 'tower.01.dest.events.name', 't1.ch.events', url_for('events.index')),
+        (3, 'tower.01.dest.training.name', 't1.ch.training', url_for('community.index')),
+        (4, 'tower.01.dest.members.name', 't1.ch.members', url_for('member.directory')),
+        (5, 'tower.01.dest.coach.name', 't1.ch.coach', url_for('coach.page')),
       ] %}
-      {% for num, name_key, desc_key, endpoint, type_key in chambers %}
-      <a class="tower-level" href="{{ url_for(endpoint) }}"
-         aria-label="{{ t(name_key) }} — {{ t(desc_key) }}"
-         tabindex="0">
+      {% for num, name_key, desc_key, href in chambers %}
+      <a class="tower-level" href="{{ href }}" aria-label="{{ t(name_key) }} — {{ t(desc_key) }}">
         <span class="level-number">{{ num }}</span>
         <div class="level-body">
           <h3>{{ t(name_key) }}</h3>
           <p>{{ t(desc_key) }}</p>
         </div>
-        <span class="level-chip">{{ t(type_key) }}</span>
-        <span class="enter-label">{{ t('tower.enter') }}</span>
+        <span class="enter-label">{{ t('t1.enter') }}</span>
       </a>
       {% endfor %}
       <div class="tower-base"></div>
     </div>
+  </div>
+</section>
+
+<section class="section t1-course-wrap">
+  <div class="container t1-narrow">
+    <section class="t1-course" aria-labelledby="t1-course-h">
+      <h2 id="t1-course-h">📘 {{ t('t1.my_course') }}</h2>
+      {% for s in seats %}
+        <div class="t1-seat">
+          <div>
+            <strong dir="auto">{{ tr(s.program, 'name') }}</strong> <small class="muted" dir="auto">· {{ s.batch.name }}</small><br>
+            <span class="tp-badge {{ 'tp-paid' if s.paid else 'tp-wait' }}">{{ t('tp.t1.paid') if s.paid else t('tp.t1.waiting') }}</span>
+            {% if s.progress %}<small class="muted">{{ t('course.done_of', done=s.progress.done, total=s.progress.total) }}</small>{% endif %}
+          </div>
+          {% if s.paid %}
+            <a class="btn btn-primary" href="{{ url_for('courses.course', slug=s.program.slug) if s.program.modules else url_for('programs.detail', slug=s.program.slug) }}">{{ t('t1.enter_course') }}</a>
+          {% else %}
+            <a class="btn btn-outline" href="{{ url_for('programs.detail', slug=s.program.slug) }}">{{ t('tp.t1.details') }}</a>
+          {% endif %}
+        </div>
+      {% else %}
+        <p class="muted" style="margin:0 0 10px">{{ t('t1.no_course') }}</p>
+        <a class="btn btn-primary" href="{{ url_for('programs.index') }}">{{ t('t1.see_courses') }}</a>
+      {% endfor %}
+      {% if current_user.is_authenticated %}
+      <p class="t1-links">
+        {% if paid %}<a href="{{ url_for('member.clinic') }}">🩺 {{ t('clinic.title') }}</a> · {% endif %}
+        <a href="{{ url_for('courses.mine') }}">{{ t('t1.all_mine') }}</a>
+      </p>
+      {% endif %}
+    </section>
+
+    {% set contest_tower = 1 %}{% include "partials/_contest_banner.html" %}
   </div>
 </section>
 {% endblock %}

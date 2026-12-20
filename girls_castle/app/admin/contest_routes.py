@@ -1,4 +1,5 @@
-"""Admin: the weekly contest (مسابقة الأسبوع). See app/contest.py for the conditions.
+"""Admin: the course contest (Tower 1, مسابقة الكورس) and the weekly contest (Tower 2, مسابقة الأسبوع).
+See app/contest.py for the conditions.
 
 /admin/contest shows, for a week (Sunday to Saturday), every member with what the platform could check: the
 week's exercises / challenges finished and when (the first to finish is first), and the live sessions attended on
@@ -49,9 +50,11 @@ def contest_week():
         bid = request.args.get("batch", type=int)
         batch = next((b for b in batches if b.id == bid), None) or next(
             (b for b in batches if b.status == "running"), None) or (batches[0] if batches else None)
-    week = (contest.course_week(batch, sunday) if batch else None) if tower == 1 else contest.challenges_week(sunday)
+    # Tower 1 = the course contest (the whole batch); Tower 2 = the weekly contest on the free challenges
+    week = (contest.course_contest(batch) if batch else None) if tower == 1 else contest.challenges_week(sunday)
     awards = ContestAward.query.order_by(ContestAward.created_at.desc()).limit(60).all()
-    won = {a.user_id for a in contest.winners(tower, sunday) if tower == 2 or a.batch_id == (batch.id if batch else None)}
+    won = ({a.user_id for a in contest.batch_winners(batch)} if batch else set()) if tower == 1 else \
+        {a.user_id for a in contest.winners(2, sunday)}
     return render_template("admin/contest.html", tower=tower, sunday=sunday, batches=batches, batch=batch, week=week,
                            awards=awards, won=won, prev=sunday - timedelta(days=7), end=sunday + timedelta(days=6), next=sunday + timedelta(days=7),
                            max_winners=contest.MAX_WINNERS, pct=contest.DISCOUNT_PERCENT, confirm=ConfirmForm(),
@@ -78,10 +81,15 @@ def contest_award():
     if request.form.get("judged") != "y":
         flash(t("contest.confirm_needed"), "error")
         return redirect(back)
-    week = contest.course_week(batch, sunday, ids) if tower == 1 else contest.challenges_week(sunday, ids)
+    week = contest.course_contest(batch, ids) if tower == 1 else contest.challenges_week(sunday, ids)
     allowed = {r["user"].id for r in week["rows"]}
-    if not set(ids) <= allowed:       # only members of this batch / this week's challenges can win
+    if not set(ids) <= allowed:       # only students of this batch / this week's challenges can win
         abort(400)
+    if tower == 1:
+        sunday = contest.contest_key(batch)
+        if len(ids) + len(contest.batch_winners(batch)) > contest.MAX_WINNERS:    # up to 3 winners per course
+            flash(t("contest.too_many", n=contest.MAX_WINNERS), "error")
+            return redirect(back)
     new = contest.award(tower, sunday, ids, current_user, batch=batch)
     db.session.commit()
     flash(t("contest.awarded", n=len(new)) if new else t("contest.already"), "success" if new else "info")

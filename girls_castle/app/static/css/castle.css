@@ -2341,3 +2341,20 @@ html.a11y .cn-dot-live { animation: none; }
   .tower-level .level-body { flex: 1 1 100%; }
   .tower-level:hover, html[dir="rtl"] .tower-level:hover { transform: none; }
 }
+
+/* ===== Tower 1, short page (2026-12-20): heading, five chambers, her course, the course contest ===== */
+.t1-top { padding-bottom: 0; }
+.t1-head { text-align: center; margin: 18px auto 0; max-width: 640px; }
+.t1-head h1 { margin: 0 0 6px; color: var(--burgundy); font-size: clamp(1.5rem, 4vw, 2rem); }
+.t1-head p { margin: 0; }
+.t1-chambers { padding-block: 28px; }
+.t1-h2 { text-align: center; margin: 0; }
+.t1-chambers .tower-levels { margin-top: 18px; }
+.t1-course-wrap { padding-top: 8px; }
+.t1-narrow { max-width: 760px; }
+.t1-course { padding: 20px 22px; border-radius: var(--radius); background: #fff; border: 1.5px solid var(--line); box-shadow: var(--shadow); }
+.t1-course h2 { margin: 0 0 12px; font-size: 1.3rem; color: var(--burgundy); }
+.t1-seat { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  padding: 12px 0; border-top: 1px solid var(--line); }
+.t1-seat:first-of-type { border-top: 0; padding-top: 0; }
+.t1-links { margin: 12px 0 0; font-size: .95em; }

@@ -1,4 +1,8 @@
-"""The weekly contest (مسابقة الأسبوع): 20% off a course for the fastest, most committed and careful members.
+"""The contests: 20% off a course for the fastest, most committed and careful members.
+
+Tower 1 = the course contest (مسابقة الكورس, Abeer 2026-12-20): the same conditions as the weekly contest, counted
+over the whole course (the batch, from its first day to its last) instead of one week; up to 3 winners per batch,
+picked by the admin when the course ends. Tower 2 = the weekly contest (مسابقة الأسبوع) on the free challenges.
 
 Abeer's conditions (her A2 course's Telegram post), the same in both English towers:
   1. finish ALL the week's recorded exercises and be the first to send them complete,
@@ -44,7 +48,7 @@ def _row(user, done, total, finished_at, live_ok, live_total, extra=None):
     exercises_ok = done >= total
     return dict(user=user, done=done, total=total, finished_at=finished_at if exercises_ok else None,
                 exercises_ok=exercises_ok, live_ok=live_ok, live_total=live_total,
-                eligible=exercises_ok and live_ok == live_total, **(extra or {}))
+                eligible=exercises_ok and live_ok == live_total and (total + live_total) > 0, **(extra or {}))
 
 
 def _sort(rows):
@@ -57,37 +61,51 @@ def _sort(rows):
     return rows
 
 
-# ---------------------------------------------------------------- Tower 1: a course batch
-def course_week(batch, sunday, user_ids=None):
-    """Every paid student of the batch with her progress on the week's conditions, best first."""
+# ---------------------------------------------------------------- Tower 1: the course contest (مسابقة الكورس)
+def course_window(batch, now=None):
+    """(start, end) of a batch's course contest: from the first day of the batch to today, or to the day after its
+    last day once the course has ended."""
+    now = now or utcnow()
+    first = batch.start_date or now.date()
+    start = datetime(first.year, first.month, first.day)
+    end = now
+    if batch.end_date:
+        last = datetime(batch.end_date.year, batch.end_date.month, batch.end_date.day) + timedelta(days=1)
+        end = min(now, last)
+    return start, max(end, start)
+
+
+def contest_key(batch):
+    """The date an award of this batch's course contest is filed under (ContestAward.week_start is required)."""
+    return batch.start_date or date.today()
+
+
+def course_contest(batch, user_ids=None):
+    """Every paid student of the batch with her progress on the course's conditions, best first: every course lesson
+    released so far is completed (and when the last one was done), and every live session of the batch so far is
+    marked "present" by the trainer ("late" does not count as on time)."""
     from .models import Enrollment, LessonProgress, Session, Attendance, PAID_ENROLLMENT
-    start, end = _range(sunday)
-    now = utcnow()
-    lessons = [ls for m in batch.program.modules for ls in m.lessons]
-    week = [ls for ls in lessons if ls.publish_at is not None and start <= ls.publish_at < end]
-    dated = bool(week)
-    if not dated:      # nothing dated this week: every lesson released by the end of the week
-        week = [ls for ls in lessons if ls.publish_at is None or ls.publish_at < min(end, now)]
-    ids = [ls.id for ls in week]
-    sessions = [s for s in Session.query.filter(Session.batch_id == batch.id, Session.starts_at >= start,
-                                                Session.starts_at < end, Session.starts_at <= now)]
+    start, end = course_window(batch)
+    lessons = [ls for m in batch.program.modules for ls in m.lessons
+               if ls.publish_at is None or ls.publish_at < end]
+    ids = [ls.id for ls in lessons]
+    sessions = Session.query.filter(Session.batch_id == batch.id, Session.starts_at <= end).all()
     q = Enrollment.query.filter(Enrollment.batch_id == batch.id, Enrollment.status.in_(PAID_ENROLLMENT))
     if user_ids is not None:
         q = q.filter(Enrollment.user_id.in_(list(user_ids) or [0]))
     rows = []
     for e in q:
         prog = (LessonProgress.query.filter(LessonProgress.user_id == e.user_id, LessonProgress.lesson_id.in_(ids or [0]),
-                                            LessonProgress.status == "completed", LessonProgress.completed_at < end)
-                .all())
+                                            LessonProgress.status == "completed").all())
         present = {a.session_id: a.status for a in Attendance.query.filter(
             Attendance.user_id == e.user_id, Attendance.session_id.in_([s.id for s in sessions] or [0]))}
         on_time = sum(1 for s in sessions if present.get(s.id) == "present")
         late = sum(1 for s in sessions if present.get(s.id) == "late")
         tasks = [p for p in prog if p.lesson.kind == "task" and p.submission]
-        rows.append(_row(e.user, len(prog), len(ids), max((p.completed_at for p in prog), default=None),
+        rows.append(_row(e.user, len(prog), len(ids), max((p.completed_at for p in prog if p.completed_at), default=None),
                          on_time, len(sessions), {"late": late, "tasks": tasks}))
-    return {"tower": 1, "batch": batch, "sunday": sunday, "end": sunday + timedelta(days=6), "lessons": week,
-            "dated": dated, "sessions": sessions, "rows": _sort(rows)}
+    return {"tower": 1, "batch": batch, "start": batch.start_date, "end": batch.end_date, "lessons": lessons,
+            "sessions": sessions, "ended": bool(batch.end_date and batch.end_date < date.today()), "rows": _sort(rows)}
 
 
 # ---------------------------------------------------------------- Tower 2: the free weekly challenges
@@ -156,9 +174,9 @@ def award(tower, sunday, user_ids, by, batch=None):
     from .services import notify
     out = []
     for uid in list(dict.fromkeys(user_ids))[:MAX_WINNERS]:
-        exists = ContestAward.query.filter_by(user_id=uid, tower=tower, week_start=sunday,
-                                              batch_id=batch.id if batch else None).first()
-        if exists and exists.status != "cancelled":
+        q = ContestAward.query.filter_by(user_id=uid, tower=tower, batch_id=batch.id if batch else None)
+        exists = (q if tower == 1 else q.filter_by(week_start=sunday)).filter(ContestAward.status != "cancelled").first()
+        if exists:
             continue
         a = ContestAward(user_id=uid, tower=tower, week_start=sunday, batch_id=batch.id if batch else None,
                          percent=DISCOUNT_PERCENT, code=new_code(), status="issued", awarded_by_id=by.id)
@@ -228,6 +246,21 @@ def winners(tower, sunday):
                                       ContestAward.status != "cancelled").order_by(ContestAward.id).all())
 
 
+def batch_winners(batch):
+    """The course contest's winners of one batch (Tower 1)."""
+    from .models import ContestAward
+    return (ContestAward.query.filter(ContestAward.tower == 1, ContestAward.batch_id == batch.id,
+                                      ContestAward.status != "cancelled").order_by(ContestAward.id).all())
+
+
+def _last_course_winners():
+    """First names of the winners of the latest course contest that has winners."""
+    from .models import ContestAward
+    a = (ContestAward.query.filter(ContestAward.tower == 1, ContestAward.batch_id.isnot(None),
+                                   ContestAward.status != "cancelled").order_by(ContestAward.created_at.desc()).first())
+    return batch_winners(a.batch) if a and a.batch else []
+
+
 def banner(tower, user=None):
     """What the contest banner in Tower 1 / Tower 2 shows: this week's dates, her own progress this week,
     her discounts and last week's winners (first names only)."""
@@ -236,7 +269,7 @@ def banner(tower, user=None):
     data = {"tower": tower, "sunday": sunday, "end": sunday + timedelta(days=6), "pct": DISCOUNT_PERCENT,
             "max": MAX_WINNERS, "mine": [], "discounts": [], "last": []}
     seen = set()
-    for a in winners(tower, sunday - timedelta(days=7)):
+    for a in (_last_course_winners() if tower == 1 else winners(tower, sunday - timedelta(days=7))):
         name = a.user.first_name if a.user else ""
         if name and a.user_id not in seen:
             seen.add(a.user_id)
@@ -251,9 +284,10 @@ def banner(tower, user=None):
                                                            Enrollment.status.in_(PAID_ENROLLMENT),
                                                            Batch.status.in_(("open", "running", "upcoming"))).all())
             for b in batches:
-                rows = course_week(b, sunday, user_ids=[user.id])["rows"]
-                if rows:
-                    data["mine"].append({"label": b.program.name_ar if _ar() else b.program.name_en, "r": rows[0]})
+                rows = course_contest(b, user_ids=[user.id])["rows"]
+                if rows and rows[0]["total"] + rows[0]["live_total"]:      # nothing to count yet: no line
+                    data["mine"].append({"label": b.program.name_ar if _ar() else b.program.name_en, "r": rows[0],
+                                         "start": b.start_date, "end": b.end_date})
         else:
             rows = challenges_week(sunday, user_ids=[user.id])["rows"]
             if rows:
