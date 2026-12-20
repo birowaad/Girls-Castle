@@ -62,7 +62,7 @@ def test_staff_still_see_every_course(app, data):
     assert c.get("/programs/").status_code == 200
 
 
-def test_free_courses_show_only_the_ones_she_started(app, data):
+def test_free_courses_can_be_taken_together(app, data):
     ph, sh = _free("phonetics", "Phonetics course"), _free("shadowing", "Shadowing course")
     c = Fresh(app.test_client()); login(c, "member@t.dev")
     learn = c.get("/learning/?lang=en").get_data(as_text=True)
@@ -70,16 +70,20 @@ def test_free_courses_show_only_the_ones_she_started(app, data):
     c.post("/courses/phonetics/join")
     assert CourseJoin.query.filter_by(user_id=data["member"], program_id=ph.id).count() == 1
     learn = c.get("/learning/?lang=en").get_data(as_text=True)
-    assert "Phonetics course" in learn and "Shadowing course" not in learn
+    assert "Phonetics course" in learn and "Shadowing course" in learn     # the other free course stays open to start
     assert c.get("/courses/phonetics").status_code == 200
+    c.post("/courses/shadowing/join")                                        # both free courses together
+    assert CourseJoin.query.filter_by(user_id=data["member"]).count() == 2
+    assert "Start this course" not in c.get("/learning/?lang=en").get_data(as_text=True)
+    assert c.get("/courses/shadowing").status_code == 200
     # the trainer's daily board lists the members who started the free course
     a = Fresh(app.test_client()); login(a, "admin@t.dev")
     board = a.get(f"/admin/programs/{ph.id}/daily?lang=en").get_data(as_text=True)
     assert "Sara Member" in board and "Mona Member" not in board
-    # leaving brings the choice back
+    # removing one keeps the other
     c.post("/courses/phonetics/leave")
-    learn = c.get("/learning/?lang=en").get_data(as_text=True)
-    assert "Shadowing course" in learn and CourseJoin.query.count() == 0
+    assert [j.program_id for j in CourseJoin.query.all()] == [sh.id]
+    assert "Start this course" in c.get("/learning/?lang=en").get_data(as_text=True)
 
 
 def test_join_refuses_paid_course(app, data):

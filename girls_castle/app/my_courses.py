@@ -10,9 +10,9 @@ Tower 1 (paid)
     courses (/programs/) is for a member who has no course yet, so she can choose one. Staff and trainers see all.
 
 Tower 2 (free)
-    A free course has no seat or payment: she presses "Start this course" (CourseJoin). Once she has started one, the
-    learning center shows only the free courses she started; before that it shows all of them so she can choose. If
-    she leaves a free course it disappears from her list, and the choice comes back once she has none.
+    A free course has no seat or payment: she presses "Start this course" (CourseJoin). She may take several free
+    courses together (Phonetics one day, Shadowing the next): the learning center lists the ones she started first,
+    and the others keep their "Start" button. She can remove a free course from her list.
 """
 from datetime import date
 
