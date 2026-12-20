@@ -228,6 +228,7 @@ def _save_progress(ls, status, seconds=0, submission=None):
     prog.just_done = False
     if status == "completed" and prog.status != "completed":
         prog.status, prog.completed_at = "completed", utcnow()
+        prog.is_late = ls.is_late(prog.completed_at)
         prog.just_done = True
         db.session.add(ProgressRecord(user_id=current_user.id, kind="activity", note=f"Lesson: {ls.title_en}"))
         db.session.flush()
@@ -242,9 +243,12 @@ def _save_progress(ls, status, seconds=0, submission=None):
     return prog
 
 
-def _lesson_points(ls):
-    """Castle points a completed lesson adds (set by the admin, see app/points.py)."""
+def _lesson_points(ls, prog=None):
+    """Castle points a completed lesson adds (set by the admin, see app/points.py). A task sent after its due date
+    earns the smaller "late" value."""
     from ..points import setting
+    if ls.kind == "task" and prog is not None and prog.is_late:
+        return setting("points_task_late")
     return setting("points_task" if ls.kind == "task" else "points_lesson")
 
 
@@ -264,7 +268,7 @@ def progress(lesson_id):
     if status == "completed" and ls.quiz:
         status = "started"  # a lesson with checked questions is done once she passes them (see quiz())
     prog = _save_progress(ls, status, data.get("seconds", 0))
-    earned = _lesson_points(ls) if prog.just_done else 0
+    earned = _lesson_points(ls, prog) if prog.just_done else 0
     if request.is_json:
         out = {"status": prog.status, "points": earned}
         if prog.just_done:
@@ -282,7 +286,11 @@ def submit(lesson_id):
     if not can_view_course(ls.module.program) or not ConfirmForm().validate_on_submit():
         abort(403)
     text = (request.form.get("submission") or "").strip()[:5000]
-    if len(text) < 2:
+    if ls.is_closed() and not _is_teacher():
+        flash(t("due.closed"), "error")
+    elif ls.records:
+        flash(t("rec.use_button"), "info")      # recording tasks are sent with the record button
+    elif len(text) < 2:
         flash(t("v.required"), "error")
     else:
         passed = not ls.quiz or _passed(ls)
@@ -295,6 +303,64 @@ def submit(lesson_id):
             _tell_trainers(ls, prog)      # she sent a new version before the trainer marked it
         flash(t("course.submitted") if passed else t("quiz.answer_too"), "success" if passed else "info")
     return redirect(url_for("courses.lesson", lesson_id=ls.id))
+
+
+@bp.route("/lesson/<int:lesson_id>/record", methods=["POST"])
+@member_access_required
+@limiter.limit("40 per hour")
+def record(lesson_id):
+    """Her voice recording for a recording task (the weekly presentation, the daily challenge): one small file and its
+    length in seconds. A daily challenge counts as done once the recording is as long as the day's minutes; the
+    presentation counts as done when sent and waits for the trainer's mark. Answers JSON for static/js/recorder.js."""
+    from . import recording
+    from .week_plan import MIN_RECORD
+    ls = db.get_or_404(Lesson, lesson_id)
+    if not can_view_course(ls.module.program) or not ConfirmForm().validate_on_submit():
+        abort(403)
+    if not ls.records or (not ls.is_released() and not _is_teacher()):
+        abort(404)
+    if ls.is_closed() and not _is_teacher():
+        return jsonify({"ok": False, "error": t("due.closed")}), 400
+    seconds = request.form.get("seconds", type=int) or 0
+    if seconds < MIN_RECORD:
+        return jsonify({"ok": False, "error": t("rec.too_short")}), 400
+    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
+    if not prog:
+        prog = LessonProgress(user_id=current_user.id, lesson_id=ls.id, status="started", watched_seconds=0)
+        db.session.add(prog)
+    try:
+        recording.save(prog, request.files.get("audio"), seconds)
+    except ValueError as exc:
+        db.session.rollback()
+        return jsonify({"ok": False, "error": t(str(exc))}), 400
+    db.session.commit()
+    need = ls.record_seconds or 0
+    if seconds < need:
+        return jsonify({"ok": True, "done": False, "seconds": seconds,
+                        "message": t("rec.saved_short", need=need // 60, have=max(1, round(seconds / 60)))})
+    was_graded = prog.teacher_score is not None
+    prog = _save_progress(ls, "completed")
+    if ls.teacher_checked and (prog.just_done or not was_graded):
+        _tell_trainers(ls, prog)
+    out = {"ok": True, "done": True, "seconds": seconds, "message": t("rec.saved")}
+    if prog.just_done:
+        out["done_url"] = url_for("courses.well_done", lesson=ls.id)
+    return jsonify(out)
+
+
+@bp.route("/recording/<int:progress_id>")
+@login_required
+def recording_file(progress_id):
+    """Play a recording: only the student who sent it and the course's trainers / admins."""
+    from . import recording
+    from ..admin.routes import _can_manage_program
+    prog = db.get_or_404(LessonProgress, progress_id)
+    if not prog.audio_key:
+        abort(404)
+    mine = prog.user_id == current_user.id
+    if not mine and not (_is_teacher() and _can_manage_program(prog.lesson.module.program)):
+        abort(404)
+    return _private(recording.serve(prog))
 
 
 def _tell_trainers(ls, prog):
@@ -368,7 +434,7 @@ def well_done():
         if not prog or not can_view_course(ls.module.program):
             return redirect(url_for("courses.lesson", lesson_id=ls.id))
         item, program, tower, kind = ls, ls.module.program, (ls.module.program.tower or 1), ("task" if ls.kind == "task" else "lesson")
-        points, awaiting = _lesson_points(ls), prog.awaiting_grade
+        points, awaiting = _lesson_points(ls, prog), prog.awaiting_grade
         p = course_progress(current_user.id, program)
         flat = [x for m in program.modules for x in m.lessons if x.is_released()]
         nxt = next((x for x in flat if p["status"].get(x.id) != "completed"), None)

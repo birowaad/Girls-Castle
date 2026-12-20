@@ -8,6 +8,15 @@
   <a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }} · {{ p.pct }}%</a>
   <p style="margin:12px 0 0"><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span> <span class="chip {% if prog and prog.status == 'completed' %}chip-gold{% endif %}" data-status>{{ t('lesson.status.' ~ (prog.status if prog else 'new')) }}</span></p>
   <h1 style="margin-top:8px" id="lesson-top">{{ tr(ls, 'title') }}</h1>
+  {% if ls.due_at %}{% set done = prog and prog.status == 'completed' %}
+  <p class="due-line" style="margin:-4px 0 12px">
+    {% if done and prog.is_late %}<span class="chip chip-wait">{{ t('due.sent_late') }}</span>
+    {% elif done %}<span class="chip chip-gold">{{ t('due.sent_on_time') }}</span>
+    {% elif ls.is_closed() %}<span class="chip">{{ t('due.closed') }}</span>
+    {% elif ls.is_late() %}<span class="chip chip-wait">{{ t('due.late_until', when=fdate(ls.local('close_at'), True)) }}</span>
+    {% else %}<span class="chip">⏳ {{ t('due.until', when=fdate(ls.local('due_at'), True)) }}</span>{% endif %}
+  </p>
+  {% endif %}
   {% if together %}{% include "courses/_study_timer.html" %}{% endif %}
   {% if ls.video_url %}
     {% set yt = ls.youtube_id() %}
@@ -90,11 +99,15 @@
           {% if prog.teacher_feedback %}<span dir="auto" style="white-space:pre-line">{{ prog.teacher_feedback }}</span>{% endif %}</p></div>
       {% elif prog and prog.status == 'completed' %}<p><span class="chip chip-wait">{{ t('today.awaiting') }}</span></p>{% endif %}
     {% endif %}
+    {% if ls.records %}
+      {% include "courses/_recorder.html" %}
+    {% elif not (ls.is_closed() and not teacher) %}
     <form class="form" method="post" action="{{ url_for('courses.submit', lesson_id=ls.id) }}" style="max-width:none">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field"><label for="submission">{{ t('lesson.submission') }}</label><small class="muted" id="sub-hint">{{ t('lesson.submission_hint') }}</small><textarea id="submission" name="submission" required maxlength="5000" aria-describedby="sub-hint">{{ prog.submission if prog and prog.submission else '' }}</textarea></div>
       <button class="btn btn-primary" type="submit">{{ t('lesson.submit') }}</button>
     </form>
+    {% endif %}
   </div>
   {% elif not questions and (not prog or prog.status != 'completed') %}
   <form method="post" action="{{ url_for('courses.progress', lesson_id=ls.id) }}" style="margin-top:14px">

@@ -113,7 +113,7 @@ form.inline { display: inline; }
 /* forms */
 .form { display: grid; gap: 16px; max-width: 620px; }
 .field label, .field legend { display: block; font-weight: 700; margin-bottom: 6px; }
-.field input[type=text], .field input[type=email], .field input[type=password], .field input[type=number], .field input[type=date],
+.field input[type=text], .field input[type=time], .field input[type=email], .field input[type=password], .field input[type=number], .field input[type=date],
 .field input[type=datetime-local], .field input[type=url], .field select, .field textarea, .field input[type=file] {
   width: 100%; padding: 11px 14px; border: 1.5px solid var(--coral); border-radius: 12px; background: #fff; font: inherit; color: var(--ink); }
 .field textarea { min-height: 110px; }
@@ -2360,3 +2360,9 @@ div.cv-tower.cv-closed:hover { transform: none; }
 .nav-drop-body .nav-closed b { font-family: var(--serif); color: var(--muted); }
 .nav-drop-body .nav-closed-tag { grid-column: 2; justify-self: start; font-style: normal; font-size: .72rem; font-weight: 800; padding: 0 8px; border-radius: 99px; background: #efe6e1; color: #4a101a; }
 .nav-drop-body .nav-closed small { grid-column: 2; font-weight: 500; font-size: .8rem; }
+
+/* ---------------------------------------------------------------- record button (course recording tasks) */
+.recorder .rec-dot { color: #c0392b; animation: rec-blink 1s steps(2, start) infinite; }
+.recorder .rec-time { font-variant-numeric: tabular-nums; font-size: 1.3rem; }
+@keyframes rec-blink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .recorder .rec-dot { animation: none; } }

@@ -712,7 +712,7 @@ def _autoschedule(program, f):
             res["errors"].append(t("sched.pick_module"))
             return res
     now = utcnow()
-    existing = ordered_lessons(program)
+    existing = [ls for ls in ordered_lessons(program) if not ls.week_no]   # weekly-plan lessons follow their batch
     if form["scope"] != "all":
         existing = [ls for ls in existing if ls.publish_at and ls.publish_at > now]
     pending = []

@@ -1,0 +1,232 @@
+"""Course weekly plan: the trainer's week template and one form per week, dates from the batch, the record button,
+late work and recording clean-up."""
+import io
+from datetime import date, datetime, timedelta
+
+from app.extensions import db
+from app.models import Program, Batch, Lesson, LessonProgress, Enrollment, Notification
+from app.models.base import utcnow
+from app.courses import week_plan as wp
+from app.courses.recording import purge_old
+from tests.conftest import login
+
+SAT, SUN, MON, TUE, WED, THU, FRI = 5, 6, 0, 1, 2, 3, 4
+
+
+def _audio(n_bytes=80000):
+    return (io.BytesIO(b"\x1aE\xdf\xa3" + b"0" * n_bytes), "recording.webm", "audio/webm")
+
+
+def _setup(app, data, tmp_path, start=None):
+    app.config["UPLOAD_FOLDER"] = str(tmp_path)
+    b = db.session.get(Batch, data["batch"])
+    b.start_date = start or date.today()
+    b.end_date = b.start_date + timedelta(days=42)
+    db.session.add(Enrollment(user_id=data["member"], batch_id=b.id, status="active"))
+    from app.models import User
+    db.session.get(User, data["member"]).preferred_language = "ar"
+    db.session.commit()
+    return db.session.get(Program, data["program"]), b
+
+
+def _fill_week(client, p, week=1, **extra):
+    form = {"action": "week", "week": week,
+            f"presentation_{SAT}_title": "My dream job", f"presentation_{SAT}_text": "Talk for 3 minutes.",
+            f"shadowing_{SUN}_url": "https://youtu.be/dQw4w9WgXcQ", f"shadowing_{TUE}_url": "https://youtu.be/dQw4w9WgXcQ",
+            f"challenge_{SAT}_text": "What made you smile today?", f"challenge_{SUN}_text": "Your morning routine"}
+    form.update(extra)
+    return client.post(f"/admin/programs/{p.id}/weeks", data=form)
+
+
+def test_ladder_and_dates():
+    rows, bad = wp.parse_ladder("1-2:2, 3-4:3, 5-6:4, 7+:5")
+    assert not bad and rows[-1] == (7, None, 5)
+    plan = dict(wp.DEFAULT)
+    assert [wp.ladder_minutes(plan, n) for n in (1, 2, 3, 6, 7, 12)] == [2, 2, 3, 4, 5, 5]
+    assert wp.parse_ladder("1-2:2, nonsense")[1] == ["nonsense"]
+    start = date(2026, 12, 23)                       # a Wednesday
+    assert wp.week_saturday(start) == date(2026, 12, 19)
+    assert wp.slot_day(start, 1, SAT) == start       # before the start date -> opens on the start date
+    assert wp.slot_day(start, 2, SAT) == date(2026, 12, 26)
+    assert wp.slot_day(start, 2, TUE) == date(2026, 12, 29)
+    ls = Lesson(week_no=2, weekday=SAT, slot="presentation")
+    opens, due = wp.lesson_dates(plan, start, ls)
+    assert opens == datetime(2026, 12, 26, 5, 0)     # 08:00 Riyadh = 05:00 UTC
+    assert due == datetime(2026, 12, 31, 20, 59)     # Thursday 23:59 Riyadh
+    ch = Lesson(week_no=2, weekday=MON, slot="challenge")
+    assert wp.lesson_dates(plan, start, ch)[1] == datetime(2026, 12, 28, 20, 59)
+    sh = Lesson(week_no=2, weekday=SUN, slot="shadowing")
+    assert wp.lesson_dates(plan, start, sh)[1] == datetime(2027, 1, 1, 20, 59)   # until Friday
+
+
+def test_trainer_fills_a_week_then_picks_the_batch(app, client, data, tmp_path):
+    p, b = _setup(app, data, tmp_path, start=date.today() - timedelta(days=14))
+    login(client, "trainer@t.dev"); client.get("/lang/ar")
+    page = client.get(f"/admin/programs/{p.id}/weeks").get_data(as_text=True)
+    assert "خطة الأسبوع" in page and "البرزنتيشن" in page and "الشادوينق" in page
+    _fill_week(client, p)
+    lessons = {(ls.slot, ls.weekday): ls for ls in Lesson.query.filter(Lesson.week_no == 1)}
+    assert set(lessons) == {("presentation", SAT), ("shadowing", SUN), ("shadowing", TUE), ("challenge", SAT), ("challenge", SUN)}
+    pres, ch = lessons[("presentation", SAT)], lessons[("challenge", SAT)]
+    assert pres.kind == "task" and pres.review_mode == "teacher" and pres.record_seconds == 0
+    assert ch.kind == "task" and ch.review_mode is None and ch.record_seconds == 120 and "2" in ch.title_ar
+    assert lessons[("shadowing", SUN)].kind == "video" and lessons[("shadowing", SUN)].youtube_id()
+    assert pres.is_held() and not pres.is_released()          # hidden until a batch is chosen
+    assert pres.module.title_ar == "الأسبوع 1"
+    client.post(f"/admin/programs/{p.id}/weeks", data={"action": "batch", "batch_id": b.id})
+    db.session.expire_all()
+    pres = db.session.get(Lesson, pres.id)
+    assert pres.is_released() and pres.due_at and pres.due_at < utcnow()       # the batch began two weeks ago
+    # the same week again with one box emptied: a task nobody sent is removed, the others stay
+    _fill_week(client, p, **{f"challenge_{SUN}_text": ""})
+    assert Lesson.query.filter_by(week_no=1, slot="challenge").count() == 1
+    # week 3 uses the ladder: 3 minutes
+    _fill_week(client, p, week=3)
+    assert Lesson.query.filter_by(week_no=3, slot="challenge").first().record_seconds == 180
+
+
+def test_template_change_and_bad_ladder(app, client, data, tmp_path):
+    p, b = _setup(app, data, tmp_path)
+    login(client, "trainer@t.dev")
+    r = client.post(f"/admin/programs/{p.id}/weeks", data={"action": "template", "pres_open": SUN, "pres_due": WED,
+                                                         "shadow_days": [MON], "challenge_days": [SUN, MON],
+                                                         "ladder": "1-3:3, 4+:6", "at": "07:30", "weeks": 8})
+    assert r.status_code == 302
+    plan = wp.load(db.session.get(Program, p.id))
+    assert plan["pres_open"] == SUN and plan["shadow_days"] == [MON] and plan["weeks"] == 8 and plan["at"] == "07:30"
+    client.post(f"/admin/programs/{p.id}/weeks", data={"action": "template", "ladder": "every week 2", "pres_open": SAT,
+                                                     "pres_due": THU})
+    assert wp.load(db.session.get(Program, p.id))["ladder"] == "1-3:3, 4+:6"      # refused, kept the old one
+
+
+def test_other_trainer_cannot_open_the_plan(app, client, data):
+    login(client, "trainer2@t.dev")
+    assert client.get(f"/admin/programs/{data['program']}/weeks").status_code == 403
+
+
+def _dated_week(client, p, b, due_in=timedelta(days=1)):
+    """Fill week 1 for the batch; due_in moves every due date relative to now (negative = already past)."""
+    login(client, "trainer@t.dev")
+    client.post(f"/admin/programs/{p.id}/weeks", data={"action": "batch", "batch_id": b.id})
+    _fill_week(client, p)
+    client.post("/auth/logout")
+    out = {(ls.slot, ls.weekday): ls for ls in Lesson.query.filter(Lesson.week_no == 1)}
+    for ls in out.values():
+        ls.publish_at, ls.due_at = utcnow() - timedelta(hours=1), utcnow() + due_in
+    db.session.commit()
+    from flask import g
+    g.pop("lang", None)       # the test's app context keeps the trainer's page language otherwise
+    return out
+
+
+def test_daily_challenge_done_when_recording_is_long_enough(app, client, data, tmp_path):
+    p, b = _setup(app, data, tmp_path, start=wp.week_saturday(date.today()))
+    ls = _dated_week(client, p, b)[("challenge", SAT)]
+    login(client, "member@t.dev")
+    page = client.get(f"/courses/lesson/{ls.id}").get_data(as_text=True)
+    assert "data-recorder" in page and "سجّلي 2 دقائق على الأقل" in page and 'name="submission"' not in page
+    # too short for the day's minutes: kept, not done yet
+    r = client.post(f"/courses/lesson/{ls.id}/record", data={"seconds": 60, "audio": _audio()},
+                    content_type="multipart/form-data")
+    assert r.json["ok"] and not r.json["done"]
+    prog = LessonProgress.query.filter_by(lesson_id=ls.id).one()
+    first_key = prog.audio_key
+    assert prog.status == "started" and (tmp_path / "course" / first_key).exists()
+    r = client.post(f"/courses/lesson/{ls.id}/record", data={"seconds": 130, "audio": _audio()},
+                    content_type="multipart/form-data")
+    assert r.json["done"] and r.json["done_url"].endswith(f"lesson={ls.id}")
+    prog = LessonProgress.query.filter_by(lesson_id=ls.id).one()
+    assert prog.status == "completed" and prog.audio_seconds == 130 and not prog.is_late
+    assert not (tmp_path / "course" / first_key).exists()          # the older recording was replaced
+    assert client.get(f"/courses/recording/{prog.id}").status_code == 200
+    # a text answer cannot complete a recording task
+    client.post(f"/courses/lesson/{ls.id}/submit", data={"submission": "hello there"})
+    assert LessonProgress.query.filter_by(lesson_id=ls.id).one().submission is None
+
+
+def test_recording_checks(app, client, data, tmp_path):
+    p, b = _setup(app, data, tmp_path, start=wp.week_saturday(date.today()))
+    ls = _dated_week(client, p, b)[("challenge", SAT)]
+    login(client, "member@t.dev")
+    r = client.post(f"/courses/lesson/{ls.id}/record", data={"seconds": 2, "audio": _audio()}, content_type="multipart/form-data")
+    assert r.status_code == 400
+    r = client.post(f"/courses/lesson/{ls.id}/record", data={"seconds": 600, "audio": _audio(100)},
+                    content_type="multipart/form-data")                  # far too small for ten minutes
+    assert r.status_code == 400
+    r = client.post(f"/courses/lesson/{ls.id}/record",
+                    data={"seconds": 60, "audio": (io.BytesIO(b"x" * 50000), "notes.exe", "application/octet-stream")},
+                    content_type="multipart/form-data")
+    assert r.status_code == 400
+
+
+def test_presentation_goes_to_the_trainer_who_hears_it(app, client, data, tmp_path):
+    p, b = _setup(app, data, tmp_path, start=wp.week_saturday(date.today()))
+    pres = _dated_week(client, p, b)[("presentation", SAT)]
+    login(client, "member@t.dev")
+    r = client.post(f"/courses/lesson/{pres.id}/record", data={"seconds": 95, "audio": _audio()},
+                    content_type="multipart/form-data")
+    assert r.json["done"]
+    prog = LessonProgress.query.filter_by(lesson_id=pres.id).one()
+    assert prog.awaiting_grade
+    assert Notification.query.filter_by(user_id=data["trainer"], message_key="notif.task_to_grade").count() == 1
+    client.post("/auth/logout")
+    login(client, "member2@t.dev")
+    assert client.get(f"/courses/recording/{prog.id}").status_code == 404      # another student cannot play it
+    client.post("/auth/logout")
+    login(client, "trainer@t.dev")
+    html = client.get(f"/admin/programs/{p.id}/grading").get_data(as_text=True)
+    assert f"/courses/recording/{prog.id}" in html and "1:35" in html
+    assert client.get(f"/courses/recording/{prog.id}").status_code == 200
+    client.post("/auth/logout")
+    login(client, "trainer2@t.dev")
+    assert client.get(f"/courses/recording/{prog.id}").status_code == 404     # not her course
+
+
+def test_late_work_is_marked_and_earns_fewer_points_then_closes(app, client, data, tmp_path):
+    from app.journey import contribution, points
+    p, b = _setup(app, data, tmp_path, start=date.today() - timedelta(days=10))
+    ls = _dated_week(client, p, b, due_in=-timedelta(days=2))[("challenge", SAT)]
+    assert ls.is_late() and not ls.is_closed()
+    login(client, "member@t.dev")
+    assert "يمكنكِ الإرسال متأخرة" in client.get(f"/courses/lesson/{ls.id}").get_data(as_text=True)
+    from app.models import User
+    user = db.session.get(User, data["member"])
+    before = points(contribution(user))
+    r = client.post(f"/courses/lesson/{ls.id}/record", data={"seconds": 125, "audio": _audio()},
+                    content_type="multipart/form-data")
+    assert r.json["done"]
+    assert LessonProgress.query.filter_by(lesson_id=ls.id).one().is_late
+    assert points(contribution(user)) - before == 1                    # the late value (1) instead of 3
+    assert "سُلّمت متأخرة" in client.get(f"/courses/lesson/{ls.id}").get_data(as_text=True)
+    # a week after the due date it closes
+    other = Lesson.query.filter_by(week_no=1, slot="challenge", weekday=SUN).one()
+    other.due_at = utcnow() - timedelta(days=8)
+    db.session.commit()
+    r = client.post(f"/courses/lesson/{other.id}/record", data={"seconds": 125, "audio": _audio()},
+                    content_type="multipart/form-data")
+    assert r.status_code == 400
+
+
+def test_recordings_are_removed_30_days_after_the_batch(app, client, data, tmp_path):
+    p, b = _setup(app, data, tmp_path, start=wp.week_saturday(date.today()))
+    ls = _dated_week(client, p, b)[("challenge", SAT)]
+    login(client, "member@t.dev")
+    client.post(f"/courses/lesson/{ls.id}/record", data={"seconds": 125, "audio": _audio()}, content_type="multipart/form-data")
+    prog = LessonProgress.query.filter_by(lesson_id=ls.id).one()
+    key = prog.audio_key
+    assert purge_old() == 0
+    assert purge_old(today=b.end_date + timedelta(days=31)) == 1
+    prog = db.session.get(LessonProgress, prog.id)
+    assert prog.audio_key is None and prog.audio_seconds == 125 and prog.status == "completed"
+    assert not (tmp_path / "course" / key).exists()
+
+
+def test_old_auto_schedule_leaves_planned_lessons_alone(app, client, data, tmp_path):
+    p, b = _setup(app, data, tmp_path, start=wp.week_saturday(date.today()))
+    ls = _dated_week(client, p, b)[("presentation", SAT)]
+    when = ls.publish_at
+    login(client, "trainer@t.dev")
+    client.post(f"/admin/programs/{p.id}/content", data={"action": "autoschedule", "step": "apply", "scope": "all",
+                                                         "start": (date.today() + timedelta(days=40)).isoformat(),
+                                                         "at": "08:00", "days": ["sat"]})
+    assert db.session.get(Lesson, ls.id).publish_at == when

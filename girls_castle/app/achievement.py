@@ -28,7 +28,7 @@ def course_progress(user, program_id, today=None):
     """{
         "lessons": {"done": n, "total": n}, "tasks": {...}, "challenges": {...},   # lessons = video/reading, tasks = task lessons
         "done": n, "total": n, "percent": 0..100,
-        "on_time": n,              # course challenges finished by their end date
+        "on_time": n,              # course challenges finished by their end date + dated lessons sent by their due date
         "coach_minutes": n,        # her real minutes with the coach inside this course's challenges
         "complete": bool,          # every task of the course is done (and there is at least one)
         "level": "gold" | "silver" | "bronze" | None,   # only when complete
@@ -39,9 +39,13 @@ def course_progress(user, program_id, today=None):
     lessons = (Lesson.query.join(CourseModule, CourseModule.id == Lesson.module_id)
                .filter(CourseModule.program_id == program_id).all())
     lessons = [x for x in lessons if x.is_released()]
-    done_lessons = {lp.lesson_id: lp.completed_at for lp in LessonProgress.query.filter(
+    done_rows = LessonProgress.query.filter(
         LessonProgress.user_id == user.id, LessonProgress.status == "completed",
-        LessonProgress.lesson_id.in_([x.id for x in lessons] or [0]))}
+        LessonProgress.lesson_id.in_([x.id for x in lessons] or [0])).all()
+    done_lessons = {lp.lesson_id: lp.completed_at for lp in done_rows}
+    # lessons with a due date (weekly plan) count like challenges: sent by the due date = on time
+    dated = [x for x in lessons if x.due_at]
+    on_time_lessons = sum(1 for lp in done_rows if not lp.is_late and lp.lesson_id in {x.id for x in dated})
     challenges = Challenge.query.filter(Challenge.program_id == program_id, Challenge.is_published.is_(True),
                                         Challenge.starts_on <= today).all()
     entries = {e.challenge_id: e for e in ChallengeEntry.query.filter(
@@ -56,14 +60,15 @@ def course_progress(user, program_id, today=None):
         "lessons": {"done": sum(1 for x in reading if x.id in done_lessons), "total": len(reading)},
         "tasks": {"done": sum(1 for x in tasks if x.id in done_lessons), "total": len(tasks)},
         "challenges": {"done": len(finished), "total": len(challenges)},
-        "on_time": on_time,
+        "on_time": on_time + on_time_lessons,
         "coach_minutes": sum(int(round((e.coach_seconds or 0) / 60)) for e in finished.values()),
     }
     out["done"] = out["lessons"]["done"] + out["tasks"]["done"] + out["challenges"]["done"]
     out["total"] = out["lessons"]["total"] + out["tasks"]["total"] + out["challenges"]["total"]
     out["percent"] = int(round(100 * out["done"] / out["total"])) if out["total"] else 0
     out["complete"] = bool(out["total"]) and out["done"] >= out["total"]
-    out["level"] = level_for(on_time / len(challenges) if challenges else 1.0) if out["complete"] else None
+    timed = len(challenges) + len(dated)
+    out["level"] = level_for(out["on_time"] / timed if timed else 1.0) if out["complete"] else None
     stamps = [t for t in done_lessons.values() if t] + [e.done_at for e in finished.values() if e.done_at]
     out["finished_at"] = max(stamps) if out["complete"] and stamps else None
     return out

@@ -1,0 +1,39 @@
+{# The record button for recording tasks (weekly presentation, daily challenge). Logic: static/js/recorder.js,
+   server: courses.record. Needs: ls, prog, teacher. #}
+{% set need = ls.record_seconds or 0 %}
+<div class="recorder" data-recorder data-url="{{ url_for('courses.record', lesson_id=ls.id) }}" data-need="{{ need }}"
+     data-csrf="{{ csrf_token() }}"
+     data-l-start="{{ t('rec.start') }}" data-l-stop="{{ t('rec.stop') }}" data-l-again="{{ t('rec.again') }}"
+     data-l-send="{{ t('rec.send') }}" data-l-sending="{{ t('rec.sending') }}" data-l-retry="{{ t('rec.retry') }}"
+     data-l-no-mic="{{ t('rec.no_mic') }}" data-l-reached="{{ t('rec.reached') }}" data-l-short="{{ t('rec.too_short') }}">
+  <p style="margin-top:0">{{ icon('mic') }}
+    {% if need %}<b>{{ t('rec.need', n=need // 60) }}</b>{% else %}<b>{{ t('rec.need_any') }}</b>{% endif %}
+    <small class="muted" style="display:block">{{ t('rec.help') }}</small></p>
+  {% if prog and prog.audio_key %}
+  <div class="rec-sent" style="margin:8px 0">
+    <small class="muted">{{ t('rec.yours', len='%d:%02d' % ((prog.audio_seconds or 0) // 60, (prog.audio_seconds or 0) % 60)) }}</small>
+    <audio controls preload="none" src="{{ url_for('courses.recording_file', progress_id=prog.id) }}" style="width:100%"></audio>
+  </div>
+  {% elif prog and prog.audio_seconds and not prog.audio_key %}<p class="muted">{{ t('rec.removed') }}</p>{% endif %}
+  {% if ls.is_closed() and not teacher %}
+    <p class="muted">{{ t('due.closed') }}</p>
+  {% else %}
+  <div class="rec-live" hidden>
+    <div class="row" style="justify-content:flex-start;gap:10px"><span class="rec-dot" aria-hidden="true">●</span>
+      <b class="rec-time" aria-live="off">0:00</b>{% if need %}<small class="muted">/ {{ '%d:00' % (need // 60) }}</small>{% endif %}</div>
+    {% if need %}<div class="ph-progress" style="margin:6px 0"><span class="rec-bar" style="width:0%"></span></div>{% endif %}
+  </div>
+  <audio class="rec-preview" controls hidden style="width:100%;margin:8px 0"></audio>
+  <p class="rec-msg" role="status" aria-live="polite" style="margin:6px 0"></p>
+  <div class="chips">
+    <button type="button" class="btn btn-primary rec-start">🎙 {{ t('rec.start') if not (prog and prog.audio_key) else t('rec.again') }}</button>
+    <button type="button" class="btn btn-primary rec-stop" hidden>⏹ {{ t('rec.stop') }}</button>
+    <button type="button" class="btn btn-primary rec-send" hidden>{{ t('rec.send') }}</button>
+    <button type="button" class="btn btn-outline rec-redo" hidden>{{ t('rec.again') }}</button>
+  </div>
+  <details class="rec-file" style="margin-top:10px"><summary class="muted">{{ t('rec.file_instead') }}</summary>
+    <label class="sr-only" for="rec-file-{{ ls.id }}">{{ t('rec.file_instead') }}</label>
+    <input id="rec-file-{{ ls.id }}" type="file" accept="audio/*" class="rec-input" style="margin-top:6px"></details>
+  {% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/recorder.js', v=asset_v) }}" defer></script>

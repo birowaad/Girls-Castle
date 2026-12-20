@@ -1,0 +1,100 @@
+/* Record button for course recording tasks (templates/courses/_recorder.html, server: courses.record).
+   Records with MediaRecorder at a low bit rate (small files for slow networks), lets her listen, then sends one
+   file. The recording stays in the page if sending fails, so "Try again" does not lose it.
+   Without MediaRecorder (old phones) she can pick an audio file recorded with the phone instead. */
+(function () {
+  "use strict";
+  function pickType() {
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+    var types = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
+    for (var i = 0; i < types.length; i++) if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+    return "";
+  }
+  function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+
+  function setup(root) {
+    var $ = function (sel) { return root.querySelector(sel); };
+    var d = root.dataset, need = parseInt(d.need || "0", 10);
+    var bStart = $(".rec-start"), bStop = $(".rec-stop"), bSend = $(".rec-send"), bRedo = $(".rec-redo");
+    var live = $(".rec-live"), timeEl = $(".rec-time"), bar = $(".rec-bar"), preview = $(".rec-preview");
+    var msg = $(".rec-msg"), fileInput = $(".rec-input");
+    if (!bStart) return;   // closed task
+    var rec = null, stream = null, chunks = [], started = 0, timer = null, blob = null, seconds = 0, ext = "webm";
+
+    function show(el, on) { if (el) el.hidden = !on; }
+    function say(text) { msg.textContent = text || ""; }
+    function tick() {
+      seconds = (Date.now() - started) / 1000;
+      timeEl.textContent = fmt(seconds);
+      if (bar && need) bar.style.width = Math.min(100, seconds / need * 100) + "%";
+      if (need && seconds >= need && !root.dataset.reached) { root.dataset.reached = "1"; say(d.lReached); }
+    }
+    function stopStream() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+
+    function start() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        say(d.lNoMic); var det = root.querySelector(".rec-file"); if (det) det.open = true; return;
+      }
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (s) {
+        stream = s; chunks = []; blob = null; delete root.dataset.reached;
+        var type = pickType(), opts = { audioBitsPerSecond: 24000 };
+        if (type) opts.mimeType = type;
+        try { rec = new MediaRecorder(s, opts); } catch (e) { rec = new MediaRecorder(s); }
+        ext = /mp4/.test(rec.mimeType || type) ? "m4a" : (/ogg/.test(rec.mimeType || type) ? "ogg" : "webm");
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          stopStream(); clearInterval(timer);
+          blob = new Blob(chunks, { type: (rec.mimeType || type || "audio/webm").split(";")[0] });
+          preview.src = URL.createObjectURL(blob); show(preview, true); show(live, false);
+          show(bStop, false); show(bSend, true); show(bRedo, true); show(bStart, false);
+          say(seconds < 5 ? d.lShort : "");
+          bSend.disabled = seconds < 5;
+        };
+        rec.start(1000);
+        started = Date.now(); seconds = 0; tick(); timer = setInterval(tick, 500);
+        show(live, true); show(preview, false); show(bStart, false); show(bRedo, false); show(bSend, false); show(bStop, true);
+        say("");
+        bStop.focus();
+      }).catch(function () { say(d.lNoMic); var det = root.querySelector(".rec-file"); if (det) det.open = true; });
+    }
+    function stop() { if (rec && rec.state !== "inactive") rec.stop(); }
+    function send() {
+      if (!blob) return;
+      var fd = new FormData();
+      fd.append("csrf_token", d.csrf);
+      fd.append("seconds", String(Math.round(seconds)));
+      fd.append("audio", blob, "recording." + ext);
+      bSend.disabled = true; bRedo.disabled = true; say(d.lSending);
+      fetch(d.url, { method: "POST", body: fd, credentials: "same-origin" }).then(function (r) {
+        return r.json().catch(function () { return { ok: false }; });
+      }).then(function (j) {
+        if (j && j.ok) {
+          if (j.done_url) { window.location.href = j.done_url; return; }
+          say(j.message || ""); setTimeout(function () { window.location.reload(); }, 1600);
+        } else {
+          say((j && j.error) || d.lRetry); bSend.disabled = false; bRedo.disabled = false; bSend.textContent = d.lRetry;
+        }
+      }).catch(function () { say(d.lRetry); bSend.disabled = false; bRedo.disabled = false; bSend.textContent = d.lRetry; });
+    }
+    bStart.addEventListener("click", start);
+    bStop.addEventListener("click", stop);
+    bRedo.addEventListener("click", function () { show(preview, false); start(); });
+    bSend.addEventListener("click", send);
+    if (fileInput) fileInput.addEventListener("change", function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      var a = new Audio(); a.preload = "metadata";
+      a.onloadedmetadata = function () {
+        seconds = isFinite(a.duration) ? a.duration : 0;
+        blob = f; var n = (f.name || "").toLowerCase();
+        ext = n.slice(n.lastIndexOf(".") + 1) || "m4a";
+        preview.src = a.src; show(preview, true); show(bSend, true); show(bStart, true); show(bRedo, false);
+        bSend.disabled = seconds < 5; say(seconds < 5 ? d.lShort : fmt(seconds));
+      };
+      a.onerror = function () { say(d.lShort); };
+      a.src = URL.createObjectURL(f);
+    });
+  }
+  function init() { document.querySelectorAll("[data-recorder]").forEach(setup); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();

@@ -19,7 +19,7 @@ GROUPS = [
         ("admin.follow_up", "fu.title", False, ()),
         ("admin.clinic", "clinic.admin_title", False, ()),
         ("admin.programs", "admin.programs", True,
-         ("admin.program_form", "admin.content", "admin.course_report", "admin.daily_tasks", "admin.telegram_preview",
+         ("admin.program_form", "admin.content", "admin.course_report", "admin.daily_tasks", "admin.week_plan", "admin.telegram_preview",
           "admin.telegram_media")),
         ("admin.instructors", "admin.instructors", True, ()),
         ("admin.contest_week", "contest.admin_title", True, ()),

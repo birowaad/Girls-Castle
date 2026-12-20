@@ -15,6 +15,7 @@ SETTINGS = {
     "placement_retake_points": (20, 0, 1000),   # an early placement-test retake (instead of a fee)
     "points_lesson": (2, 0, 50),                # a course lesson (video / reading) completed
     "points_task": (3, 0, 50),                  # a course task: she sent in her work
+    "points_task_late": (1, 0, 50),             # a course task sent after its due date (weekly plan)
     "points_challenge": (3, 0, 50),             # a weekly / monthly learning-center challenge finished
 }
 

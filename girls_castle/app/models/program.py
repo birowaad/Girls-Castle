@@ -42,6 +42,8 @@ class Program(TimestampMixin, BilingualMixin, db.Model):
     focus_ar = db.Column(db.Text)
     levels = db.Column(db.String(40), nullable=False, default="A1-A2")  # comma separated LEVELS
     duration_weeks = db.Column(db.Integer, default=6)
+    # The course's weekly template as JSON (app/courses/week_plan.py); NULL = the default week.
+    week_plan = db.Column(db.Text)
     is_published = db.Column(db.Boolean, default=True, nullable=False)
     sort_order = db.Column(db.Integer, default=0)
     # the trainer who signs certificates earned by finishing the course online
