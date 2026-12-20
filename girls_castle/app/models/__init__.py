@@ -1,6 +1,6 @@
 from .user import Role, User, MemberProfile, UserAvatar, Friendship, ReferralVisit, ROLE_NAMES, LEVELS, SUPER_ADMIN, ADMIN, TRAINER, MEMBER  # noqa
 from .program import Instructor, Program, Batch, Enrollment, BATCH_STATUSES, PAID_ENROLLMENT  # noqa
-from .session import Session, Attendance, ATTENDANCE_STATUSES  # noqa
+from .session import Session, Attendance, ATTENDANCE_STATUSES, CLINIC_KINDS  # noqa
 from .community import DiscussionTopic, Post, Comment, Reaction, Report, TOPIC_CATEGORIES, REACTIONS  # noqa
 from .progress import (  # noqa
     LearningResource, Notification, Achievement, MemberAchievement, ProgressRecord,
@@ -18,7 +18,7 @@ from .media import LessonFile, TelegramImport, MEDIA_KINDS, FILE_STATUSES  # noq
 from .bookclub import Book, BookPart, BookReader, BookVote, BOOK_LEVELS, BOOK_KINDS, BOOK_STATUSES, BOOK_RIGHTS, VOTE_MAX  # noqa
 from .honor import Celebration, CelebrationCheer  # noqa
 from .team import TeamGroup, TeamTopic  # noqa
-from .followup import AbsenceNudge  # noqa
+from .followup import AbsenceNudge, SkillRequest, SKILL_REQUEST_SKILLS, SKILL_REQUEST_STATUSES  # noqa
 from .challenge import Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, ENTRY_STATUSES, DEFAULT_MINUTES, youtube_id  # noqa
 from .points import SiteSetting, PointSpend, POINT_SPEND_REASONS  # noqa
 from .contest import ContestAward, AWARD_STATUSES  # noqa

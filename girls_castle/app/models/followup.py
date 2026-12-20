@@ -1,4 +1,4 @@
-"""Absence follow-up: one row per warm Telegram message sent to a student who has been away from her course."""
+"""Absence follow-up: one row per warm message (Telegram and / or email) sent to a member who has been away."""
 from ..extensions import db
 from .base import utcnow
 
@@ -15,6 +15,39 @@ class AbsenceNudge(db.Model):
     anchor = db.Column(db.Date, nullable=False)
     step = db.Column(db.Integer, nullable=False)
     telegram_ok = db.Column(db.Boolean, default=False, nullable=False)
+    email_ok = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
     sent_at = db.Column(db.DateTime, default=utcnow, nullable=False, index=True)
 
     user = db.relationship("User")
+
+
+SKILL_REQUEST_SKILLS = ("grammar", "pronunciation")
+SKILL_REQUEST_STATUSES = ("open", "planned", "done")
+
+
+class SkillRequest(db.Model):
+    """Tower 1 clinic: a course student flags a grammar or pronunciation problem; a specialist trainer answers it
+    in a short clinic session of her batch (status "planned", session_id set) or with a written note ("done")."""
+    __tablename__ = "skill_requests"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_skill_requests_user", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_skill_requests_batch", ondelete="SET NULL"),
+                         index=True)
+    skill = db.Column(db.String(16), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(10), nullable=False, default="open", server_default="open", index=True)
+    session_id = db.Column(db.Integer, db.ForeignKey("sessions.id", name="fk_skill_requests_session",
+                                                     ondelete="SET NULL"), index=True)
+    trainer_note = db.Column(db.Text)
+    handled_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_skill_requests_handled_by"))
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False, index=True)
+    done_at = db.Column(db.DateTime)
+
+    user = db.relationship("User", foreign_keys=[user_id])
+    handled_by = db.relationship("User", foreign_keys=[handled_by_id])
+    batch = db.relationship("Batch")
+    session = db.relationship("Session")
+
+    def age_days(self, now=None):
+        return ((now or utcnow()) - self.created_at).days

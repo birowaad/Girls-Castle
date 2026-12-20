@@ -17,9 +17,15 @@ class Session(TimestampMixin, db.Model):
     materials_path = db.Column(db.String(300))
     notes = db.Column(db.Text)
     notes_published = db.Column(db.Boolean, default=False, nullable=False)
+    # "lesson" (the course itself) or a specialist clinic (Tower 1): "clinic_grammar" / "clinic_pronunciation",
+    # a short extra session where a specialist trainer works on the problems students flagged that week.
+    kind = db.Column(db.String(24), default="lesson", nullable=False, server_default="lesson")
 
     batch = db.relationship("Batch", back_populates="sessions")
     attendance = db.relationship("Attendance", back_populates="session", cascade="all, delete-orphan")
+
+
+CLINIC_KINDS = {"grammar": "clinic_grammar", "pronunciation": "clinic_pronunciation"}
 
 
 class Attendance(TimestampMixin, db.Model):

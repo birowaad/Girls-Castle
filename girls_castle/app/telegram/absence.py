@@ -1,16 +1,23 @@
-"""Absence follow-up for course students.
+"""Absence follow-up for every member.
 
-A student counts as away when she has not opened the platform, attended a session or worked on a lesson.
-After 2, 3, 7 and 14 days away the bot sends her one warm private message on Telegram (only if she linked
-the bot), never scolding, and the course team gets one short daily digest in the «courses» topic of the team
-group. A reply from her to the bot stops the ladder and goes to the team; when she comes back she gets a
-small welcome. Staff see everyone on Admin -> Follow-up.
+A member counts as away when she has not opened the platform, attended a session or worked on a lesson.
+
+- Course students (an active seat in a running batch): after 2, 3, 7 and 14 days away.
+- Every other member (Way to Speak, community...): a lighter ladder after 3, 7 and 14 days.
+
+Each step sends one warm message, never scolding, by Telegram (only if she linked the bot: Telegram does not let
+a bot write first to a username) and by email (if SMTP is configured and she did not stop the emails). The email
+carries the link to connect the bot, so more members become reachable on Telegram. The course team gets one
+short daily digest in the «courses» topic of the team group, with the handles of those the bot cannot reach. A
+reply from her to the bot stops the ladder and goes to the team; when she comes back she gets a small welcome.
+Staff see course students on Admin -> Follow-up.
 """
 import html
 from datetime import date, timedelta
 
 from flask import current_app, url_for
-from sqlalchemy import func
+from itsdangerous import BadSignature, URLSafeSerializer
+from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
@@ -18,7 +25,8 @@ from ..models import AbsenceNudge, Attendance, Batch, Enrollment, LessonProgress
 from ..models.base import utcnow
 from . import bot
 
-STEPS = (2, 3, 7, 14)       # absence days that get a message
+STEPS = (2, 3, 7, 14)       # absence days that get a message (course students)
+GENERAL_STEPS = (3, 7, 14)  # members without a running course seat
 STOP_AFTER = 21             # no messages after three weeks away: the door stays open, we stop knocking
 REPLIED, WELCOME = 0, -1    # special `step` values in AbsenceNudge
 TZ = timedelta(hours=3)     # Asia/Riyadh (Sudan is one hour behind: still a good evening hour)
@@ -65,6 +73,48 @@ TEXT = {
         "reply": "Your message reached the course team 🤍\nYour supervisor will contact you soon.",
     },
 }
+
+# Members without a running course seat (Tower 2, community...): lighter ladder, nothing about a batch.
+GENERAL_TEXT = {
+    "ar": {
+        3: "يا {name} 🌸\nاشتقنا ليكي في القلعة!\nفي تحديات جديدة هذا الأسبوع وغرف تدريب مفتوحة، "
+           "و10 دقايق بس بتفرق في طريقك للإنجليزي 🤍",
+        7: "يا {name}، أسبوع والقلعة ناقصاها صوتك 🏰\nما في أي لوم، المهم ترجعي بخطوة صغيرة: تحدي الأسبوع "
+           "أو جملة وحدة مع المدربة الآلية.\n\nلو في شي مصعّب عليكي (الوقت، النت، المستوى) ردّي علينا ولو بكلمة، "
+           "ونحنا بنساعدك 🤍",
+        14: "يا {name} 🌷\nحبينا نطمّن عليكي. الباب مفتوح ليكي دايمًا وبدون أي ضغط.\n"
+            "لما تكوني جاهزة، مكانك محفوظ والبنات مستنينك 🤍",
+    },
+    "en": {
+        3: "Hi {name} 🌸\nWe miss you at the Castle!\nThere are new challenges this week and open practice rooms; "
+           "just 10 minutes makes a difference on your way to English 🤍",
+        7: "{name}, a week without your voice at the Castle 🏰\nNo blame at all; just come back with one small step: "
+           "this week's challenge or one sentence with the speaking coach.\n\nIf something is making it hard "
+           "(time, internet, level), reply to us, even with one word, and we'll help 🤍",
+        14: "{name} 🌷\nWe wanted to check on you. The door is always open, with no pressure.\n"
+            "Whenever you're ready, your place is kept and the girls are waiting for you 🤍",
+    },
+}
+
+EMAIL = {
+    "ar": {
+        "subject": "اشتقنا ليكي في القلعة 🤍",
+        "subject_welcome": "فرحنا برجعتك للقلعة 🎉",
+        "open": "ادخلي القلعة من هنا:",
+        "tg": "عشان توصلك رسائلنا على تلغرام، اربطي حسابك مرة واحدة من هنا:",
+        "stop": "ما عايزة رسائل الإيميل دي؟ أوقفيها من هنا:",
+        "sign": "فريق القلعة 🏰",
+    },
+    "en": {
+        "subject": "We miss you at the Castle 🤍",
+        "subject_welcome": "So happy you're back at the Castle 🎉",
+        "open": "Open the Castle here:",
+        "tg": "To get our messages on Telegram, link your account once here:",
+        "stop": "Don't want these emails? Stop them here:",
+        "sign": "The Castle team 🏰",
+    },
+}
+
 
 
 def local_now(now=None):
@@ -129,10 +179,22 @@ def anchor_for(user, batches):
     return max(days) if days else None
 
 
-def due_step(days):
-    if days is None or days < STEPS[0] or days >= STOP_AFTER:
+def due_step(days, steps=STEPS):
+    if days is None or days < steps[0] or days >= STOP_AFTER:
         return None
-    return max(s for s in STEPS if s <= days)
+    return max(s for s in steps if s <= days)
+
+
+def away_members(today, skip_ids=()):
+    """Members (not course students) who have not opened the platform for GENERAL_STEPS[0] days or more:
+    {user: None}. Pre-filtered in SQL on last_seen_at so the evening run stays light."""
+    cutoff = utcnow() - timedelta(days=GENERAL_STEPS[0] - 1)
+    q = (User.query.join(Role, Role.id == User.role_id)
+         .filter(Role.name == MEMBER, User.is_active_account.is_(True),
+                 or_(User.last_seen_at.is_(None), User.last_seen_at < cutoff)))
+    if skip_ids:
+        q = q.filter(User.id.notin_(list(skip_ids)))
+    return {u: None for u in q.all()}
 
 
 def level(days):
@@ -150,13 +212,55 @@ def _link():
     return bot.site_url() + url_for("member.dashboard")
 
 
-def _send(user, key):
+def _text(user, key, general=False):
+    lang = lang_of(user)
+    table = GENERAL_TEXT if general and key in GENERAL_TEXT[lang] else TEXT
+    return table[lang][key]
+
+
+def _send(user, key, general=False):
     pr = user.profile
     if not (bot.enabled() and pr and pr.telegram_chat_id and pr.telegram_reminders):
         return False
     lang = lang_of(user)
-    text = TEXT[lang][key].format(name=html.escape(user.first_name or user.full_name or ""))
+    text = _text(user, key, general).format(name=html.escape(user.first_name or user.full_name or ""))
     return bot.send(pr.telegram_chat_id, text, (TEXT[lang]["btn"], _link()))
+
+
+def _serializer():
+    return URLSafeSerializer(current_app.config["SECRET_KEY"], salt="absence-email-stop")
+
+
+def stop_token(user):
+    return _serializer().dumps(user.id)
+
+
+def user_from_token(token):
+    try:
+        uid = _serializer().loads(token)
+    except BadSignature:
+        return None
+    return db.session.get(User, uid) if isinstance(uid, int) else None
+
+
+def _email(user, key, general=False):
+    """The same warm message by email, with the way in, the Telegram link (if not linked yet) and a stop link."""
+    from ..services import mail_enabled, send_mail
+    pr = user.profile
+    if not (mail_enabled() and user.email and pr and pr.email_reminders):
+        return False
+    lang = lang_of(user)
+    e = EMAIL[lang]
+    site = bot.site_url()
+    stop = site + url_for("telegram.email_stop", token=stop_token(user))
+    parts = [_text(user, key, general).format(name=user.first_name or user.full_name or ""), "",
+             f"{e['open']}\n{_link()}"]
+    if bot.enabled() and not pr.telegram_chat_id:
+        parts += ["", f"{e['tg']}\n{site + url_for('telegram.link')}"]
+    parts += ["", e["sign"], "", "—", f"{e['stop']}\n{stop}"]
+    subject = e["subject_welcome"] if key == WELCOME else e["subject"]
+    return send_mail(user.email, subject, "\n".join(parts), reply_to=current_app.config.get("CONTACT_EMAIL"),
+                     headers={"List-Unsubscribe": f"<{stop}>"})
 
 
 def _claim(user_id, anchor, step):
@@ -185,11 +289,15 @@ def run_absence_nudges(now=None, force=False):
     if not force and not in_send_window(now):
         return 0
     today = local_now(now).date()
-    digest = []
-    for user, batches in students(today).items():
-        anchor = anchor_for(user, batches)
+    digest, general = [], []
+    course = students(today)
+    targets = [(u, bs, False) for u, bs in course.items()]
+    if current_app.config.get("ABSENCE_ALL_MEMBERS", True):
+        targets += [(u, None, True) for u in away_members(today, {u.id for u in course})]
+    for user, batches, is_general in targets:
+        anchor = anchor_for(user, batches) if not is_general else local_day(last_activity(user))
         days = (today - anchor).days if anchor else None
-        step = due_step(days)
+        step = due_step(days, GENERAL_STEPS if is_general else STEPS)
         if not step:
             continue
         done = {r.step for r in AbsenceNudge.query.filter_by(user_id=user.id, anchor=anchor)}
@@ -198,15 +306,20 @@ def run_absence_nudges(now=None, force=False):
         row = _claim(user.id, anchor, step)
         if not row:
             continue
-        row.telegram_ok = _send(user, step)
+        row.telegram_ok = _send(user, step, is_general)
+        row.email_ok = _email(user, step, is_general)
         db.session.commit()
-        digest.append((step, days, user, row.telegram_ok))
-    if digest:
-        _post_digest(digest)
-    return len(digest)
+        (general if is_general else digest).append((step, days, user, row.telegram_ok, row.email_ok))
+    if digest or general:
+        _post_digest(digest, general)
+    return len(digest) + len(general)
 
 
-def _post_digest(digest):
+def _handle(u):
+    return f" @{u.profile.telegram_username}" if u.profile and u.profile.telegram_username else ""
+
+
+def _post_digest(digest, general=()):
     from . import team
     lines = ["📋 متابعة الغياب اليوم"]
     names = {2: "يومين", 3: "3 أيام", 7: "أسبوع", 14: "أسبوعين"}
@@ -215,11 +328,21 @@ def _post_digest(digest):
         if not group:
             continue
         lines.append(f"\n• غياب {names[step]}:")
-        for _, days, u, ok in group:
-            handle = f" @{u.profile.telegram_username}" if u.profile and u.profile.telegram_username else ""
+        for _, days, u, ok, mail in group:
             mark = "✅ وصلتها رسالة البوت" if ok else "✋ البوت ما وصلها، تواصلي معها بالخاص"
-            lines.append(f"  - {u.full_name}{handle} ({days} يوم): {mark}")
-    lines.append("\nالقائمة كاملة: لوحة الإدارة ← متابعة الغياب")
+            if mail:
+                mark += " · 📧 إيميل"
+            lines.append(f"  - {u.full_name}{_handle(u)} ({days} يوم): {mark}")
+    if general:
+        reached = [g for g in general if g[3] or g[4]]
+        manual = [g for g in general if not (g[3] or g[4])]
+        lines.append(f"\n• عضوات المنصة (بدون كورس): {len(general)} وصلهن تذكير اليوم"
+                     f" ({len(reached)} بالبوت أو الإيميل)")
+        for _, days, u, *_ in manual[:15]:
+            lines.append(f"  - {u.full_name}{_handle(u)} ({days} يوم): ✋ ما وصلها شي، تواصلي معها بالخاص لو أمكن")
+        if len(manual) > 15:
+            lines.append(f"  … و{len(manual) - 15} غيرهن")
+    lines.append("\nقائمة طالبات الكورسات كاملة: لوحة الإدارة ← متابعة الغياب")
     team.alert("courses", "\n".join(lines))
 
 

@@ -455,3 +455,4 @@ def honor_visibility():
 
 
 from . import suggest_routes  # noqa: E402,F401  (the "help us improve" survey)
+from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation clinic)

@@ -17,6 +17,7 @@ GROUPS = [
         ("admin.batches", "admin.batches", False,
          ("admin.batch_form", "admin.batch_detail", "admin.session_form", "admin.attendance")),
         ("admin.follow_up", "fu.title", False, ()),
+        ("admin.clinic", "clinic.admin_title", False, ()),
         ("admin.programs", "admin.programs", True,
          ("admin.program_form", "admin.content", "admin.course_report", "admin.daily_tasks", "admin.telegram_preview",
           "admin.telegram_media")),
