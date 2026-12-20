@@ -103,7 +103,7 @@
     {% elif st == 'soon' %}
       <p class="muted">{{ 'يبدأ التحدي في' if ar else 'The challenge starts on' }} {{ c.starts_on.strftime('%d/%m/%Y') }}.</p>
     {% else %}
-      <p class="muted">{{ 'انتهى هذا التحدي. تابعي تحديات هذا الأسبوع في مركز التعلّم.' if ar else "This challenge has ended. See this week's challenges in the learning center." }}</p>
+      <p class="muted">{{ 'انتهى هذا التحدي. تابعي تحديات هذا الأسبوع في الكورسات المجانية.' if ar else "This challenge has ended. See this week's challenges in the free courses." }}</p>
     {% endif %}
   </section>
 

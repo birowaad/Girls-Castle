@@ -119,8 +119,8 @@ def challenge_week_announce():
     if not _announcement(sunday):
         title_ar, title_en = _announcement_titles(sunday)
         skills = "، ".join(dict.fromkeys(t("ch.skill." + c.skill, lang="ar") for c in rows))
-        prompt_ar = f"تحديات هذا الأسبوع في «طريق التكلّم»: {skills}. انضمي من صفحة مركز التعلّم."
-        prompt_en = "This week's Way to Speak challenges are live. Join from the learning center page."
+        prompt_ar = f"تحديات هذا الأسبوع في «طريق التكلّم»: {skills}. انضمي من صفحة الكورسات المجانية."
+        prompt_en = "This week's Way to Speak challenges are live. Join from the free courses page."
         if sessions:
             prompt_ar += " ومواعيد الجلسات المباشرة مع المدرّبات في صفحة الفعاليات."
             prompt_en += " The live sessions with the trainers are on the events page."
@@ -143,8 +143,8 @@ def _sunday(value):
 
 
 def _announcement_titles(sunday):
-    return (f"تحديات الأسبوع {sunday.strftime('%d/%m')} في مركز التعلّم",
-            f"Challenges of the week {sunday.strftime('%d/%m')} in the learning center")
+    return (f"تحديات الأسبوع {sunday.strftime('%d/%m')} في الكورسات المجانية",
+            f"Challenges of the week {sunday.strftime('%d/%m')} in the free courses")
 
 
 def _announcement(sunday):
@@ -199,7 +199,7 @@ def announcement_text(sunday, rows, slots=None):
         "⏰ المواعيد بتوقيت مكة (السودان قبلها بساعة).",
         "",
         "كيف تشاركين؟",
-        "١. ادخلي مركز التعلّم واضغطي «انضمي».",
+        "١. ادخلي الكورسات المجانية واضغطي «انضمي».",
         "٢. احضري الجلسة المباشرة أو شاهدي الدرس، وتدرّبي كل يوم بضع دقائق.",
         "٣. أرسلي مهمتكِ (تسجيل صوتي أو نص) قبل نهاية الأسبوع.",
         "",
