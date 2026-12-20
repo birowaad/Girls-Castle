@@ -176,7 +176,22 @@ def lesson(lesson_id):
     questions = lesson_questions(ls)
     mine = saved_answers(prog) if prog else {}
     checked = grade(questions, mine) if questions and prog and prog.attempts and prog.answers else None
+    partner = live = None
+    if ls.slot in ("partner", "live"):
+        from . import partners
+        batch = partners.student_batch(current_user.id, program)
+        if ls.slot == "partner" and batch:
+            partner = partners.partner_status(current_user.id, ls, batch)
+        elif ls.slot == "live" and ls.live_session is not None:
+            partners.sync_attendance(ls)
+            live = {"sess": ls.live_session, "open": partners.live_window(ls.live_session)[0],
+                    "starts": ls.live_session.starts_at + timedelta(hours=3)}
+        db.session.commit()
+        if partner and partner["just_done"]:
+            return redirect(url_for("courses.well_done", lesson=ls.id))
+        prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
     return render_template("courses/lesson.html", ls=ls, program=program, prog=prog, nxt=nxt, prv=prv,
+                           partner=partner, live=live,
                            p=course_progress(current_user.id, program), confirm=ConfirmForm(),
                            questions=questions, mine=mine, checked=checked, need=pass_mark(ls),
                            **_together(program, ls))
@@ -263,8 +278,8 @@ def progress(lesson_id):
     status = data.get("status")
     if status not in ("started", "completed"):
         abort(400)
-    if status == "completed" and ls.kind == "task":
-        abort(400)  # tasks are completed by submitting work
+    if status == "completed" and (ls.kind == "task" or ls.slot in ("partner", "live")):
+        abort(400)  # tasks are completed by submitting work; partner calls / live sessions by themselves
     if status == "completed" and ls.quiz:
         status = "started"  # a lesson with checked questions is done once she passes them (see quiz())
     prog = _save_progress(ls, status, data.get("seconds", 0))
@@ -290,6 +305,8 @@ def submit(lesson_id):
         flash(t("due.closed"), "error")
     elif ls.records:
         flash(t("rec.use_button"), "info")      # recording tasks are sent with the record button
+    elif ls.slot in ("partner", "live"):
+        abort(400)                              # done by themselves (talk time / attendance)
     elif len(text) < 2:
         flash(t("v.required"), "error")
     else:
@@ -346,6 +363,51 @@ def record(lesson_id):
     if prog.just_done:
         out["done_url"] = url_for("courses.well_done", lesson=ls.id)
     return jsonify(out)
+
+
+@bp.route("/lesson/<int:lesson_id>/partner-room")
+@member_access_required
+def partner_room(lesson_id):
+    """Open today's partner-call room for her pair (made on first use)."""
+    from . import partners
+    ls = db.get_or_404(Lesson, lesson_id)
+    program = ls.module.program
+    if ls.slot != "partner" or not can_view_course(program) or not ls.is_released():
+        abort(404)
+    batch = partners.student_batch(current_user.id, program)
+    pair = partners.my_pair(current_user.id, ls, batch) if batch else None
+    if not pair:
+        flash(t("partner.no_pair"), "info")
+        return redirect(url_for("courses.lesson", lesson_id=ls.id))
+    if ls.is_closed():
+        flash(t("due.closed"), "error")
+        return redirect(url_for("courses.lesson", lesson_id=ls.id))
+    room = partners.pair_room(pair, current_user.id)
+    db.session.commit()
+    return redirect(url_for("practice.room", room_id=room.id))
+
+
+@bp.route("/live/<int:lesson_id>")
+@member_access_required
+def live_join(lesson_id):
+    """Join a live session: the trainer's external link, or the batch's private platform room (opens 15 minutes
+    before the start)."""
+    from . import partners
+    ls = db.get_or_404(Lesson, lesson_id)
+    program = ls.module.program
+    if ls.slot != "live" or ls.live_session is None or not can_view_course(program):
+        abort(404)
+    if ls.video_url:
+        return redirect(ls.video_url)
+    is_open, _end = partners.live_window(ls.live_session)
+    if not is_open and not _is_teacher():
+        flash(t("live.not_open"), "info")
+        return redirect(url_for("courses.lesson", lesson_id=ls.id))
+    room = partners.live_room(ls.live_session, ls, current_user.id)
+    if not room.is_open and _is_teacher():
+        room.is_open = True
+    db.session.commit()
+    return redirect(url_for("practice.room", room_id=room.id))
 
 
 @bp.route("/recording/<int:progress_id>")
