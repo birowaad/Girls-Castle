@@ -8,7 +8,7 @@
   {% include "admin/_nav.html" %}
   {% if c %}<a href="{{ url_for('admin.challenges') }}">← {{ t('ch.admin_title') }}</a>{% endif %}
   <h1>{{ icon('star') }} {{ t('ch.admin_title') }}</h1>
-  <p class="muted" style="max-width:760px">{{ 'تحديات أسبوعية وشهرية تظهر أعلى صفحة مركز التعلّم. الفيديو رابط يوتيوب فقط من قناة المنصة (يُعرض مضمّنًا، ولا يُخزَّن شيء على الخادم). المسودّة لا تراها العضوات حتى تختاري «منشور».' if ar else "Weekly and monthly challenges shown at the top of the learning center. The video is a YouTube link only, from the platform's channel (embedded; nothing is stored on our server). Members don't see a draft until you tick Published." }}</p>
+  <p class="muted" style="max-width:760px">{{ 'تحديات أسبوعية وشهرية تظهر أعلى صفحة الكورسات المجانية. الفيديو رابط يوتيوب فقط من قناة المنصة (يُعرض مضمّنًا، ولا يُخزَّن شيء على الخادم). المسودّة لا تراها العضوات حتى تختاري «منشور».' if ar else "Weekly and monthly challenges shown at the top of the free courses page. The video is a YouTube link only, from the platform's channel (embedded; nothing is stored on our server). Members don't see a draft until you tick Published." }}</p>
   <div class="split">
     <div class="main" style="display:flex;flex-direction:column;gap:16px">
       {% if weeks %}
