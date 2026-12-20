@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, banner_photo, page_icon with context %}
+{% from "partials/macros.html" import progress with context %}
 {% block title %}{{ t('nav.learning') }}{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
 {% set here = 2 %}
 <section class="section"><div class="container">
   {% include "partials/_tower_nav.html" %}
@@ -67,7 +69,26 @@
       </div>
       {{ banner_photo('arch-desk') }}
     </div>
-    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+    <div class="grid" id="t2-courses" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      {% if t2_courses %}
+      {# Tower 2 free courses inside the platform (app/tower2_courses.py): open to every member, study alone or with classmates #}
+      {% for c in t2_courses %}
+      <article class="card card-gold t2-course-card">
+        <span class="avatar" style="width:44px;height:44px">{{ icon('heart' if 'shadow' in c.program.slug else 'mic') }}</span>
+        <h3 style="margin-top:10px">{{ tr(c.program, 'name') }}</h3>
+        {% if tr(c.program, 'summary') %}<p class="muted" dir="auto">{{ tr(c.program, 'summary')|truncate(140) }}</p>{% endif %}
+        {% if c.lessons %}
+        <p class="meta" style="margin:0 0 4px"><strong>{{ c.p.pct }}%</strong> · {{ t('course.done_of', done=c.p.done, total=c.p.total) }}</p>
+        {{ progress(c.p.pct, tr(c.program, 'name')) }}
+        {% else %}<p class="meta muted">{{ t('t2c.lessons_soon') }}</p>{% endif %}
+        {% if c.session %}<p class="meta" style="margin:6px 0 0">{{ icon('people') }} {{ t('t2c.next_session') }}: <a href="{{ url_for('events.detail', event_id=c.session.id) }}">{{ fdate(c.session_local, True) }}</a></p>{% endif %}
+        <div class="actions">
+          {% if c.next %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.lesson', lesson_id=c.next.id) }}">{{ t('t2c.continue') if c.p.done else t('t2c.start') }}</a>{% endif %}
+          <a class="btn btn-outline btn-sm" href="{{ url_for('courses.course', slug=c.program.slug) }}#together">{{ t('t2c.together') }}</a>
+        </div>
+      </article>
+      {% endfor %}
+      {% else %}
       <article class="card card-gold">
         <span class="avatar" style="width:44px;height:44px">{{ icon('mic') }}</span>
         <h3 style="margin-top:10px">{{ 'كورس الصوتيات (Phonetics)' if ar else 'Phonetics course' }}</h3>
@@ -80,6 +101,7 @@
         <p class="muted">{{ 'استمعي للجملة ثم كرّريها مباشرة بنفس السرعة والتنغيم، يومًا بعد يوم.' if ar else 'Listen to a sentence, then repeat it straight away at the same speed and rhythm, day after day.' }}</p>
         <a class="btn btn-primary btn-sm" href="{{ ibtihal_shadowing_url or telegram_channel }}" target="_blank" rel="noopener">{{ 'افتحي الكورس' if ar else 'Open the course' }}</a>
       </article>
+      {% endif %}
       <article class="card">
         <h3 style="margin-top:0">{{ 'كيف تتدرّبين على الشادوينق؟' if ar else 'How to practise shadowing' }}</h3>
         <ol class="muted" style="padding-inline-start:20px;margin:0">

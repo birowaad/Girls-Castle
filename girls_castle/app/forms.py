@@ -137,6 +137,8 @@ class ProgramForm(FlaskForm):
     duration_weeks = IntegerField("admin.duration", validators=[Optional(), NumberRange(1, 52)])
     sort_order = IntegerField("admin.sort", validators=[Optional()])
     is_published = BooleanField("admin.published", default=True)
+    tower = SelectField("t2c.admin_tower", coerce=int, default=1, choices=[(1, "t2c.admin_tower1"), (2, "t2c.admin_tower2")],
+                        description="t2c.admin_tower_help")
     contact_url = StringField("admin.contact_url", validators=[Optional(), Length(max=500)],
                               description="admin.contact_url_help")
 

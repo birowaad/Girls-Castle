@@ -56,6 +56,24 @@
         <h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2><p class="muted">{{ t('practice.closed') }}</p>
         {% endif %}
       </div>
+      {% if screen_on and room.is_open %}
+      {# light screen sharing (app/practice/screen.py): a small picture only when the screen changes, for slow networks #}
+      {% set sl = {'start': t('scr.start'), 'stop': t('scr.stop'), 'sharing': t('scr.sharing'), 'viewing': t('scr.viewing'),
+          'busy': t('scr.busy'), 'none': t('scr.none'), 'unsupported': t('scr.unsupported'), 'sent': t('scr.sent'),
+          'got': t('scr.got'), 'paused': t('scr.paused'), 'resume': t('scr.resume'), 'pause': t('scr.pause'), 'error': t('scr.error') } %}
+      <link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
+      <div class="panel screen-share" data-screen data-base="{{ url_for('practice.room', room_id=room.id) }}/screen" data-labels='{{ sl|tojson }}'>
+        <div class="row"><h2 style="margin:0">🖥️ {{ t('scr.title') }}</h2>
+          <span class="screen-bar" style="margin:0"><button class="btn btn-primary btn-sm" type="button" data-s-start>{{ t('scr.start') }}</button>
+          <button class="btn btn-ruby btn-sm" type="button" data-s-stop hidden>{{ t('scr.stop') }}</button>
+          <button class="btn btn-outline btn-sm" type="button" data-s-pause hidden aria-pressed="false">{{ t('scr.pause') }}</button></span></div>
+        <p class="muted" data-s-status role="status" style="margin:8px 0">{{ t('scr.none') }}</p>
+        <img class="screen-view" data-s-view alt="{{ t('scr.alt') }}" hidden>
+        <p class="muted screen-stats" data-s-stats></p>
+        <details class="v-tips"><summary>{{ t('scr.how_title') }}</summary>
+          <ul><li>{{ t('scr.how1') }}</li><li>{{ t('scr.how2') }}</li><li>{{ t('scr.how3') }}</li><li>{{ t('scr.how4') }}</li></ul></details>
+      </div>
+      {% endif %}
       <div class="panel">
         <h2>{{ icon('chat') }} {{ t('practice.chat') }}</h2>
         <div data-log aria-live="polite" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;background:#fdf6f3;border-radius:14px"></div>
@@ -90,4 +108,5 @@
 </div></section>
 <script src="{{ url_for('static', filename='js/room.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/voice.js', v=asset_v) }}" defer></script>
+{% if screen_on and room.is_open %}<script src="{{ url_for('static', filename='js/screen-lite.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}

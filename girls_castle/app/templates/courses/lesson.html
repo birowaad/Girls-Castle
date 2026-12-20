@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import progress, read_aloud with context %}
+{% from "partials/icons.html" import icon with context %}
 {% block title %}{{ tr(ls, 'title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="lesson"
   data-progress="{{ url_for('courses.progress', lesson_id=ls.id) }}" data-done-label="{{ t('lesson.status.completed') }}" data-points-label="{{ t('pts.earned_short') }}" data-well-done="🎉 {{ t('wd.see_done') }}">
   <a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }} · {{ p.pct }}%</a>
   <p style="margin:12px 0 0"><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span> <span class="chip {% if prog and prog.status == 'completed' %}chip-gold{% endif %}" data-status>{{ t('lesson.status.' ~ (prog.status if prog else 'new')) }}</span></p>
-  <h1 style="margin-top:8px">{{ tr(ls, 'title') }}</h1>
+  <h1 style="margin-top:8px" id="lesson-top">{{ tr(ls, 'title') }}</h1>
   {% if ls.video_url %}
     {% set yt = ls.youtube_id() %}
     <div class="panel" style="padding:10px">
@@ -99,6 +100,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="completed">
     <button class="btn btn-outline" type="submit">{{ t('lesson.mark_done') }}</button></form>
   {% endif %}
+  {% if together %}{% include "courses/_together.html" %}{% endif %}
   <div class="row" style="margin-top:22px">
     {% if prv %}<a href="{{ url_for('courses.lesson', lesson_id=prv.id) }}">← {{ tr(prv, 'title') }}</a>{% else %}<span></span>{% endif %}
     {% if nxt %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.lesson', lesson_id=nxt.id) }}">{{ tr(nxt, 'title') }} →</a>{% endif %}

@@ -153,7 +153,7 @@ def programs():
 @bp.route("/programs/<int:program_id>/edit", methods=["GET", "POST"])
 @role_required(*STAFF)
 def program_form(program_id=None):
-    program = db.get_or_404(Program, program_id) if program_id else Program()
+    program = db.get_or_404(Program, program_id) if program_id else Program(tower=1)
     form = ProgramForm(obj=program)
     if request.method == "GET" and program_id:
         form.levels.data = program.level_list()
@@ -967,3 +967,4 @@ from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation
 from . import points_routes  # noqa: E402,F401  (castle points settings)
 from . import contact_routes  # noqa: E402,F401  (subscription contact link)
 from . import challenge_week  # noqa: E402,F401  (weekly challenge plan + announcement)
+from . import tower2_routes  # noqa: E402,F401  (Tower 2 free courses, their sessions and distinguished members)

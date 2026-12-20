@@ -2,18 +2,22 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 
 from ..decorators import member_access_required
-from ..extensions import db
+from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t
 from ..models import Program, Lesson, LessonProgress, Enrollment, Batch, ProgressRecord, LessonFile, PAID_ENROLLMENT
 from ..models.base import utcnow
+from datetime import timedelta
 from ..services import check_achievements, course_certificate, issue_course_certificate, notify
 
 bp = Blueprint("courses", __name__)
 
 
 def can_view_course(program):
-    """Tower 1 is paid: the course opens only once her payment is confirmed (seat "active" or "completed")."""
+    """Tower 1 is paid: the course opens only once her payment is confirmed (seat "active" or "completed").
+    Tower 2 courses (Program.tower == 2) are free and open to every member."""
+    if program.is_free:
+        return True
     if current_user.is_staff or current_user.has_role("trainer"):
         return True
     return (Enrollment.query.join(Batch)
@@ -56,7 +60,51 @@ def course(slug):
     p = course_progress(current_user.id, program)
     released = [ls for m in program.modules for ls in m.lessons if ls.is_released()]
     return render_template("courses/course.html", program=program, p=p, visible=visible_lessons,
-                           today=todays_tasks(released, p["status"]), ach=achievement(current_user.id, program, p))
+                           today=todays_tasks(released, p["status"]), ach=achievement(current_user.id, program, p),
+                           **_together(program))
+
+
+def _together(program, lesson=None):
+    """Tower 2: the free 25-minute group sessions for this course (or lesson), for "study with classmates"."""
+    if not program.is_free:
+        return {"together": None}
+    from ..tower2_courses import upcoming_sessions, SESSION_MINUTES
+    from ..events.timing import member_offset, to_local
+    off = member_offset()
+    rows = [{"ev": ev, "local": to_local(ev.starts_at, off),
+             "going": any(r.user_id == current_user.id for r in ev.rsvps)}
+            for ev in upcoming_sessions(program, lesson=lesson)]
+    return {"together": {"rows": rows, "minutes": SESSION_MINUTES,
+                         "min_start": to_local(utcnow(), off).strftime("%Y-%m-%dT%H:%M")}}
+
+
+@bp.route("/<slug>/session", methods=["POST"])
+@member_access_required
+@limiter.limit("6 per hour")
+def propose_session(slug):
+    """A member proposes a free 25-minute group session about a Tower 2 course (or one of its lessons)."""
+    from ..tower2_courses import create_session, local_to_utc
+    from ..events.timing import parse_offset, member_offset
+    program = Program.query.filter_by(slug=slug).first_or_404()
+    if not program.is_free or not ConfirmForm().validate_on_submit():
+        abort(403)
+    lesson = None
+    lid = request.form.get("lesson_id", type=int)
+    if lid:
+        lesson = db.session.get(Lesson, lid)
+        if lesson is None or lesson.module.program_id != program.id or not lesson.is_released():
+            abort(404)
+    off = parse_offset(request.form.get("tzo"))
+    off = member_offset() if off is None else off
+    starts = local_to_utc(request.form.get("starts_at"), off)
+    back = url_for("courses.lesson", lesson_id=lesson.id) if lesson else url_for("courses.course", slug=slug)
+    if not starts or starts < utcnow() - timedelta(minutes=5) or starts > utcnow() + timedelta(days=60):
+        flash(t("events.invalid"), "error")
+        return redirect(back + "#together")
+    ev = create_session(current_user, program, starts, lesson=lesson)
+    db.session.commit()
+    flash(t("t2c.session_made"), "success")
+    return redirect(url_for("events.detail", event_id=ev.id, added=1) + "#add-calendar")
 
 
 @bp.route("/lesson/<int:lesson_id>")
@@ -79,7 +127,8 @@ def lesson(lesson_id):
     checked = grade(questions, mine) if questions and prog and prog.attempts and prog.answers else None
     return render_template("courses/lesson.html", ls=ls, program=program, prog=prog, nxt=nxt, prv=prv,
                            p=course_progress(current_user.id, program), confirm=ConfirmForm(),
-                           questions=questions, mine=mine, checked=checked, need=pass_mark(ls))
+                           questions=questions, mine=mine, checked=checked, need=pass_mark(ls),
+                           **_together(program, ls))
 
 
 def _save_progress(ls, status, seconds=0, submission=None):
@@ -232,7 +281,7 @@ def well_done():
         prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id, status="completed").first()
         if not prog or not can_view_course(ls.module.program):
             return redirect(url_for("courses.lesson", lesson_id=ls.id))
-        item, program, tower, kind = ls, ls.module.program, 1, ("task" if ls.kind == "task" else "lesson")
+        item, program, tower, kind = ls, ls.module.program, (ls.module.program.tower or 1), ("task" if ls.kind == "task" else "lesson")
         points, awaiting = _lesson_points(ls), prog.awaiting_grade
         p = course_progress(current_user.id, program)
         flat = [x for m in program.modules for x in m.lessons if x.is_released()]

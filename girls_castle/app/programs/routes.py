@@ -14,7 +14,8 @@ bp = Blueprint("programs", __name__)
 @bp.route("/")
 def index():
     level = request.args.get("level")
-    query = Program.query.filter_by(is_published=True).order_by(Program.sort_order, Program.id)
+    # Tower 1 only: the free Tower 2 courses (Phonetics, Shadowing) live in the learning center
+    query = Program.query.filter_by(is_published=True).filter(Program.tower != 2).order_by(Program.sort_order, Program.id)
     programs = query.all()
     if level in LEVELS:
         programs = [p for p in programs if level in p.level_list()]
@@ -32,6 +33,8 @@ def _my_enrollments():
 @bp.route("/<slug>")
 def detail(slug):
     program = Program.query.filter_by(slug=slug, is_published=True).first_or_404()
+    if program.is_free:   # a free Tower 2 course has no seats: straight to the course
+        return redirect(url_for("courses.course", slug=slug))
     return render_template("programs/detail.html", program=program, mine=_my_enrollments(), form=ConfirmForm())
 
 

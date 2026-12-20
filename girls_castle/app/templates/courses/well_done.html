@@ -47,6 +47,7 @@
       {% if nxt %}<a class="btn btn-primary" href="{{ url_for('courses.lesson', lesson_id=nxt.id) }}">✦ {{ t('wd.next', title=tr(nxt, 'title')) }} ✦</a>
       {% elif program and kind in ('lesson', 'task') %}<a class="btn btn-primary" href="{{ url_for('courses.course', slug=program.slug) }}">✦ {{ t('wd.back_course') }} ✦</a>
       {% elif kind in ('challenge', 'coach') %}<a class="btn btn-primary" href="{{ url_for('learning.challenge', challenge_id=item.id) }}">✦ {{ t('wd.back_challenge') }} ✦</a>{% endif %}
+      {% if program and program.is_free and kind in ('lesson', 'task') %}<a class="done-link" href="{{ url_for('courses.lesson', lesson_id=item.id) }}#together">{{ t('t2c.discuss_it') }}</a>{% endif %}
       <a class="done-link" href="{{ url_for('member.person', user_id=current_user.id) }}#today-h">{{ t('wd.my_profile') }}</a>
       {% if kind in ('lesson', 'task') %}<a class="done-link" href="{{ url_for('courses.lesson', lesson_id=item.id) }}">{{ t('wd.back_lesson') }}</a>{% endif %}
     </div>

@@ -29,9 +29,11 @@ def index():
     from .challenges import board
     from ..towers import tower_profile
     from ..tower2 import summary as tower2_summary
+    from ..tower2_courses import course_cards
     return render_template("learning/index.html", resources=q.order_by(LearningResource.created_at.desc()).all(),
                            category=cat, categories=RESOURCE_CATEGORIES, ch=board(current_user),
-                           tp=tower_profile(current_user, 2), t2=tower2_summary(current_user))
+                           tp=tower_profile(current_user, 2), t2=tower2_summary(current_user),
+                           t2_courses=course_cards(current_user))
 
 
 @bp.route("/file/<int:resource_id>")

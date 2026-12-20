@@ -116,7 +116,7 @@ def today_done(user, day=None):
                     LessonProgress.completed_at >= start, LessonProgress.completed_at < end).all())
     for r in rows:
         ls = r.lesson
-        out.append({"kind": "task" if ls.kind == "task" else "lesson", "title": ls, "tower": 1,
+        out.append({"kind": "task" if ls.kind == "task" else "lesson", "title": ls, "tower": ls.module.program.tower or 1,
                     "program": ls.module.program, "at": r.completed_at, "minutes": None, "score": r.score,
                     "teacher_score": r.teacher_score, "awaiting": r.awaiting_grade,
                     "url": url_for("courses.lesson", lesson_id=ls.id)})

@@ -153,6 +153,21 @@
         {% endfor %}
       </section>
       {% endif %}
+      {# ---------------- achievement log: every lesson, task, challenge and session she finished, with its tower ---------------- #}
+      {% if ach_log is not none %}
+      <link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
+      <section class="pf-card" id="achievement-log">
+        <h2>{{ t('t2c.log_title') }}</h2>
+        {% if ach_log %}
+        <p class="ach-totals">{% for n in [1, 2, 3] %}{% if ach_totals.get(n) %}<span class="ach-tower t{{ n }}">{{ t('t2c.from_tower', n=n) }} · {{ ach_totals[n] }}</span>{% endif %}{% endfor %}</p>
+        <ul class="ach-log">{% for r in ach_log %}
+          <li><span><span class="ach-tower t{{ r.tower or 0 }}">{{ t('t2c.from_tower', n=r.tower) if r.tower else t('t2c.castle') }}</span>
+            <strong dir="auto">{{ r.title }}</strong><br><small class="muted">{{ t('t2c.kind.' ~ r.kind) }}{% if r.course %} · <bdi>{{ r.course }}</bdi>{% endif %}{% if r.minutes %} · {{ t('t2c.n_min', n=r.minutes) }}{% endif %}</small></span>
+            <small class="muted">{{ fdate(r.when) }}</small></li>
+        {% endfor %}</ul>
+        {% else %}<p class="muted" style="margin:0">{{ t('t2c.log_empty') }}</p>{% endif %}
+      </section>
+      {% endif %}
       <section class="pf-card">
         <div class="pf-head"><h2>{{ t('profile.achievements') }} <small class="muted" style="font-size:.85rem;font-weight:400">{{ d.earned_n }}/{{ d.badges|length }}</small></h2>
           <a href="{{ url_for('member.achievements', user_id=u.id) }}" style="font-weight:700">{{ t('profile.see_more') }}</a></div>

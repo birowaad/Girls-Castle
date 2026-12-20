@@ -23,6 +23,7 @@ GROUPS = [
           "admin.telegram_media")),
         ("admin.instructors", "admin.instructors", True, ()),
         ("admin.contest_week", "contest.admin_title", True, ()),
+        ("admin.tower2", "t2c.admin_title", False, ()),
     ]),
     ("adminnav.content", [
         ("admin.featured", "featured.title", False, ()),
