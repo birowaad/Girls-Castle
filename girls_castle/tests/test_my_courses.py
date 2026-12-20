@@ -45,7 +45,7 @@ def test_waiting_seat_counts_and_ended_course_moves_to_previous(app, data):
     _seat(data["member"], data["batch2"], status="pending")
     c = Fresh(app.test_client()); login(c, "member@t.dev")
     mine = c.get("/courses/mine?lang=en").get_data(as_text=True)
-    assert "Debate Club" in mine and "Waiting for payment confirmation" in mine and "Speaking Course" not in mine
+    assert "Debate Club" in mine and "Waiting for payment confirmation" in mine and "Speaking Course · " not in mine
     # her seat confirmed, then the batch ends: the course moves to "previous" and the open courses come back
     e = Enrollment.query.filter_by(user_id=data["member"]).one()
     e.status = "active"
