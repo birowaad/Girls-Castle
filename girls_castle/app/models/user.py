@@ -119,6 +119,8 @@ class MemberProfile(TimestampMixin, db.Model):
     a11y_mode = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
     # Weekly practice goal in minutes (voice rooms, live sessions and events) and her current member title.
     weekly_goal_minutes = db.Column(db.Integer, default=60, nullable=False, server_default="60")
+    # When she closed the Tower 2 "how studying works here" card (NULL = show it on her first visit)
+    t2_intro_seen_at = db.Column(db.DateTime)
     rank = db.Column(db.String(20))
     # her name may appear on the wall of honour and the monthly ranking (she can turn this off)
     show_on_honor = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())

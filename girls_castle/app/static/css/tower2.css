@@ -34,3 +34,20 @@
   display: block; }
 .screen-share .screen-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .screen-share .screen-stats { font-size: .85rem; }
+
+/* Tower 2 first-visit intro card and the self-study timer (app/study.py) */
+.t2-intro-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.t2-intro-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.t2-intro-steps p { margin: 0; }
+.t2-intro-modes { display: grid; gap: 6px; }
+.t2-step-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--burgundy); color: #fff; font-weight: 800; }
+.t2-intro-rules { margin-top: 10px; }
+.t2-intro-rules summary { cursor: pointer; font-weight: 700; color: var(--burgundy); }
+.t2-intro-rules ul { margin: 6px 0 0; padding-inline-start: 20px; }
+.study-timer { margin: 12px 0 16px; }
+.study-clock { font-size: 2.2rem; font-weight: 800; color: var(--burgundy); margin: 0; font-variant-numeric: tabular-nums;
+  direction: ltr; text-align: center; }
+.study-state { margin: 0 0 8px; color: #7a5a4a; text-align: center; }
+.study-idle { background: #fff6e8; border: 1px solid #c89858; border-radius: 12px; padding: 8px 10px; }
+.study-msg { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 0 0 10px; }

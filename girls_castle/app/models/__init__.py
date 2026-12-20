@@ -10,7 +10,7 @@ from .practice import (  # noqa
     PlacementAttempt, PlacementAudio, PracticeRoom, ROOM_MINUTES, ROOM_DEFAULT_MINUTES, ROOM_SEATS, PRESENT_SECONDS,
     ROOM_EXTEND_MINUTES, ROOM_MAX_MINUTES, RoomMember, ChatMessage, VoicePeer, VoiceSignal, Event, EventRSVP,
     SavedEvent, EventTemplate, EVENT_TYPES,
-    CourseModule, Lesson, LessonProgress, LESSON_KINDS, DailyChallenge, CoachMessage, Story, STORY_LEVELS, FeaturedTopic, FEATURE_ART, ReminderLog, VoiceSession,
+    CourseModule, Lesson, LessonProgress, StudySession, LESSON_KINDS, DailyChallenge, CoachMessage, Story, STORY_LEVELS, FeaturedTopic, FEATURE_ART, ReminderLog, VoiceSession,
     RoomScreen,
 )
 from .review import PlatformReview, REVIEW_ASPECTS, REVIEW_STATUSES  # noqa

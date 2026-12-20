@@ -285,6 +285,21 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
         return m.group(1) if m else None
 
 
+class StudySession(db.Model):
+    """Tower 2 self-study: one timed stretch of studying a lesson alone (app/study.py). Minutes count in her profile
+    hours like a session; points come from completing the lesson, not from minutes."""
+    __tablename__ = "study_sessions"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    program_id = db.Column(db.Integer, db.ForeignKey("programs.id", ondelete="CASCADE"), nullable=False, index=True)
+    lesson_id = db.Column(db.Integer, db.ForeignKey("lessons.id", ondelete="SET NULL"))
+    started_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    ended_at = db.Column(db.DateTime)               # NULL while the timer runs
+    minutes = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    lesson = db.relationship("Lesson")
+    program = db.relationship("Program")
+
+
 class LessonProgress(TimestampMixin, db.Model):
     __tablename__ = "lesson_progress"
     __table_args__ = (db.UniqueConstraint("user_id", "lesson_id", name="uq_lesson_progress"),)

@@ -117,6 +117,11 @@ def recent_practice(user, limit=5):
     for e in finished_challenges(user.id)[:limit]:
         c = e.challenge
         out.append({"when": e.done_at, "title": c.t("title", _lang()), "minutes": e.practice_minutes(), "kind": "challenge"})
+    from .study import recent as study_recent
+    for s in study_recent(user.id, limit):
+        course = s.program.t("name", _lang()) if s.program is not None else ""
+        title = f"{course} · {s.lesson.t('title', _lang())}" if s.lesson is not None else course
+        out.append({"when": s.started_at, "title": title, "minutes": s.minutes, "kind": "study"})
     out.sort(key=lambda x: x["when"], reverse=True)
     return out[:limit]
 
@@ -159,6 +164,9 @@ def _timed_items(user_id, now):
     # Tower 2: every weekly / monthly challenge she finished adds its practice minutes (on the day she sent it in)
     for e in finished_challenges(user_id):
         items.append((e.done_at, e.practice_minutes()))
+    # Tower 2 self-study: the minutes the timer credited (app/study.py)
+    from .study import timed_items as study_items
+    items.extend(study_items(user_id))
     return items
 
 
@@ -251,12 +259,21 @@ def contribution(user):
     joined = {e.id for e in Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
               .filter(EventRSVP.user_id == user.id, Event.starts_at <= now)}
     joined |= {e.id for e in Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now)}
+    # Tower 2 course sessions (a course event with a voice room) count only when she really took part (at least
+    # tower2_courses.ATTEND_SECONDS of voice time), not for signing up
+    course_rooms = {e.id for e in Event.query.filter(Event.id.in_(joined or [0]), Event.program_id.isnot(None),
+                                                       Event.room_id.isnot(None))}
+    if course_rooms:
+        from .tower2_courses import attended_sessions
+        joined -= course_rooms - {ev.id for ev, _, _ in attended_sessions(user.id)}
     posts = Post.query.filter_by(author_id=user.id).count()
     comments = Comment.query.filter_by(author_id=user.id).count()
     minutes = int(sum(m for _, m in _timed_items(user.id, now)))
+    from .study import total_minutes as study_total
     days = max(0, (now - (user.created_at or now)).days)
     return {"profile": sum(profile_items(user).values()), "attended": sessions + len(joined), "sessions": sessions, "events": len(joined), "posts": posts,
             "comments": comments, "talk": posts + comments, "minutes": minutes, "days": days,
+            "study_minutes": study_total(user.id),
             "activities": ProgressRecord.query.filter_by(user_id=user.id).count(),
             "lessons": _completed_lessons(user.id, task=False), "tasks": _completed_lessons(user.id, task=True),
             "challenges": ChallengeEntry.query.filter(ChallengeEntry.user_id == user.id,
@@ -336,7 +353,9 @@ def points(stats):
     lessons, tasks = stats.get("lessons", 0), stats.get("tasks", 0)
     # every completed lesson / task also wrote one "activity" record: count it once, at the lesson / task value
     other = max(0, stats["activities"] - lessons - tasks)
-    return (5 * stats["attended"] + stats["minutes"] // 10 + 2 * stats["posts"] + stats["comments"]
+    # Tower 2 self-study minutes count in her hours but earn no points (the lesson itself does, see app/study.py)
+    practice = max(0, stats["minutes"] - stats.get("study_minutes", 0))
+    return (5 * stats["attended"] + practice // 10 + 2 * stats["posts"] + stats["comments"]
             + other + setting("points_lesson") * lessons + setting("points_task") * tasks
             + setting("points_challenge") * stats.get("challenges", 0) + min(stats["days"] // 7, 52))
 

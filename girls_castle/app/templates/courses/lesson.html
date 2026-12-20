@@ -8,6 +8,7 @@
   <a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }} · {{ p.pct }}%</a>
   <p style="margin:12px 0 0"><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span> <span class="chip {% if prog and prog.status == 'completed' %}chip-gold{% endif %}" data-status>{{ t('lesson.status.' ~ (prog.status if prog else 'new')) }}</span></p>
   <h1 style="margin-top:8px" id="lesson-top">{{ tr(ls, 'title') }}</h1>
+  {% if together %}{% include "courses/_study_timer.html" %}{% endif %}
   {% if ls.video_url %}
     {% set yt = ls.youtube_id() %}
     <div class="panel" style="padding:10px">

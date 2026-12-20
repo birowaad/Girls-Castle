@@ -33,7 +33,39 @@ def index():
     return render_template("learning/index.html", resources=q.order_by(LearningResource.created_at.desc()).all(),
                            category=cat, categories=RESOURCE_CATEGORIES, ch=board(current_user),
                            tp=tower_profile(current_user, 2), t2=tower2_summary(current_user),
-                           t2_courses=course_cards(current_user))
+                           t2_courses=course_cards(current_user), t2_intro=show_intro(current_user), t2_rules=_rules())
+
+
+def _rules():
+    from ..study import IDLE_MINUTES, MIN_MINUTES, DAILY_CAP_MINUTES
+    from ..tower2_courses import SESSION_MINUTES
+    return {"idle": IDLE_MINUTES, "min": MIN_MINUTES, "cap": DAILY_CAP_MINUTES, "session": SESSION_MINUTES}
+
+
+def show_intro(user):
+    """The "how studying works in Tower 2" card opens by itself until she closes it once (or ?how=1)."""
+    if request.args.get("how"):
+        return True
+    return user.profile is None or user.profile.t2_intro_seen_at is None
+
+
+@bp.route("/intro-seen", methods=["POST"])
+@member_access_required
+def intro_seen():
+    """She closed the Tower 2 intro card: do not open it by itself again (works without JavaScript too)."""
+    from flask import redirect, url_for, jsonify
+    from ..extensions import db
+    from ..models import MemberProfile
+    from ..models.base import utcnow
+    pr = current_user.profile
+    if pr is None:
+        pr = MemberProfile(user_id=current_user.id)
+        db.session.add(pr)
+    pr.t2_intro_seen_at = utcnow()
+    db.session.commit()
+    if request.is_json or request.headers.get("X-Requested-With"):
+        return jsonify({"ok": True})
+    return redirect(url_for("learning.index") + "#t2-courses")
 
 
 @bp.route("/file/<int:resource_id>")

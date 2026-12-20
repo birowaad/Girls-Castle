@@ -1,0 +1,26 @@
+{# Tower 2 self-study timer (app/study.py, static/js/study-timer.js). Counts only active time in this browser and sends
+   ONE small request when she finishes (or leaves the page), so it suits slow networks. Needs: ls, together.study. #}
+<section class="panel card-gold study-timer" id="study-timer" aria-labelledby="study-h"
+  data-start="{{ url_for('courses.study_start', lesson_id=ls.id) }}" data-idle="{{ together.study.idle }}"
+  data-msg-added="{{ t('st.added') }}" data-msg-short="{{ t('st.short', n=together.study.min) }}"
+  data-msg-cap="{{ t('st.cap', n=together.study.cap) }}" data-msg-closed="{{ t('st.closed') }}" data-msg-error="{{ t('st.error') }}"
+  data-lang="{{ lang }}">
+  <h2 id="study-h" style="margin:0 0 4px">{{ icon('book') }} {{ t('st.title') }}</h2>
+  <p class="muted" style="margin:0 0 8px">{{ t('st.help') }}</p>
+  <p class="meta" style="margin:0 0 10px">
+    {% if together.study.total %}<span>{{ t('t2c.study_total', t=hm(together.study.total)) }}</span> · {% endif %}
+    <span data-left>{{ t('st.left_today', n=together.study.left) }}</span></p>
+  <div class="study-run" data-run hidden>
+    <p class="study-clock" aria-live="off"><span data-clock>00:00</span></p>
+    <p class="study-state" data-state role="status">{{ t('st.running') }}</p>
+    <p data-idle-box hidden class="study-idle" role="alert">{{ t('st.idle') }} <button type="button" class="btn btn-outline btn-sm" data-resume>{{ t('st.resume') }}</button></p>
+  </div>
+  <p data-msg role="status" class="study-msg" hidden></p>
+  <div class="actions" style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" class="btn btn-primary btn-sm" data-go>{{ t('st.start') }}</button>
+    <button type="button" class="btn btn-gold-solid btn-sm" data-stop hidden>{{ t('st.finish') }}</button>
+  </div>
+  <noscript><p class="muted">{{ t('st.no_js') }}</p></noscript>
+  <span hidden data-paused-label>{{ t('st.paused') }}</span><span hidden data-running-label>{{ t('st.running') }}</span>
+</section>
+<script src="{{ url_for('static', filename='js/study-timer.js', v=asset_v) }}" defer></script>

@@ -59,10 +59,15 @@ def test_lesson_done_shows_congratulations_and_tower_in_profile(app, data):
     assert 'id="achievement-log"' in prof and "Achievement log" in prof and "Tower 2 · 2" in prof
 
 
-def test_member_proposes_a_25_minute_session(app, data):
+def test_only_the_trainer_schedules_a_25_minute_session(app, data):
     p, ls1, _ = _free_course()
-    c = Fresh(app.test_client()); login(c, "member@t.dev")
     when = (utcnow() + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
+    m = Fresh(app.test_client()); login(m, "member@t.dev")
+    assert "Schedule a session" not in m.get(f"/courses/lesson/{ls1.id}?lang=en").get_data(as_text=True)
+    assert m.post(f"/courses/{p.slug}/session", data={"starts_at": when, "tzo": "0"}).status_code == 403  # members: no
+    assert Event.query.filter_by(program_id=p.id).count() == 0
+    c = Fresh(app.test_client()); login(c, "trainer@t.dev")
+    assert "Schedule a session" in c.get(f"/courses/lesson/{ls1.id}?lang=en").get_data(as_text=True)
     r = c.post(f"/courses/{p.slug}/session", data={"starts_at": when, "tzo": "0", "lesson_id": ls1.id})
     assert r.status_code == 302 and "/events/" in r.headers["Location"]
     ev = Event.query.filter_by(program_id=p.id).one()
@@ -71,7 +76,7 @@ def test_member_proposes_a_25_minute_session(app, data):
     other = Fresh(app.test_client()); login(other, "member2@t.dev")
     other.post(f"/courses/{p.slug}/join")
     html = other.get(f"/courses/lesson/{ls1.id}?lang=en").get_data(as_text=True)
-    assert f"/events/{ev.id}" in html and "Upcoming group sessions" in html
+    assert f"/events/{ev.id}" in html and "Upcoming sessions with the trainer" in html
     detail = other.get(f"/events/{ev.id}?lang=en").get_data(as_text=True)
     assert "Tower 2" in detail and "Phonetics course" in detail
     bad = c.post(f"/courses/{p.slug}/session", data={"starts_at": "2020-01-01T10:00", "tzo": "0"})
