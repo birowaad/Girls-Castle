@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "admin/_icons.html" import aicon %}
+{% block title %}{{ t('admin.delete_program') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-cards.css', v=asset_v) }}">
+<section class="section"><div class="container pg-narrow">
+  <a href="{{ url_for('admin.programs') }}">← {{ t('common.back') }}</a>
+  <article class="pg-card pg-confirm">
+    <header class="pg-head">
+      <span class="pg-crest pg-crest-warn">{{ aicon('trash', 22) }}</span>
+      <div class="pg-title"><h1>{{ t('admin.delete_program') }}</h1><p class="pg-name">{{ tr(program, 'name') }}</p></div>
+    </header>
+    <p>{{ t('admin.delete_ties') }}</p>
+    <ul class="pg-counts">
+      {% for key in ['paid', 'pending', 'batches', 'sessions', 'modules', 'lessons', 'learners', 'certificates', 'events', 'challenges', 'daily', 'resources'] %}
+      <li class="{% if usage[key] and key in ('paid', 'certificates', 'learners') %}pg-hot{% elif not usage[key] %}pg-zero{% endif %}"><strong>{{ usage[key] }}</strong><span>{{ t('admin.count_' ~ key) }}</span></li>
+      {% endfor %}
+    </ul>
+    {% if usage.can_delete %}
+      <div class="pg-note pg-note-warn">{{ aicon('warn') }}<p>{{ t('admin.delete_forever_note') }}</p></div>
+      <div class="pg-confirm-actions">
+        <form method="post">{{ confirm.hidden_tag() }}
+          <button class="btn pg-btn-del" type="submit">{{ aicon('trash') }} {{ t('admin.delete_forever') }}</button></form>
+        {% if program.is_published %}<form method="post" action="{{ url_for('admin.program_archive', program_id=program.id) }}">{{ confirm.hidden_tag() }}
+          <button class="btn btn-outline" type="submit">{{ aicon('archive') }} {{ t('admin.archive_instead') }}</button></form>{% endif %}
+        <a class="btn btn-ghost" href="{{ url_for('admin.programs') }}">{{ t('admin.keep_program') }}</a>
+      </div>
+    {% else %}
+      <div class="pg-note">{{ aicon('people') }}<p>{{ t('admin.delete_blocked') }}</p></div>
+      <div class="pg-confirm-actions">
+        {% if program.is_published %}<form method="post" action="{{ url_for('admin.program_archive', program_id=program.id) }}">{{ confirm.hidden_tag() }}
+          <button class="btn btn-primary" type="submit">{{ aicon('archive') }} {{ t('admin.archive') }}</button></form>
+        {% else %}<p class="muted">{{ t('admin.already_archived') }}</p>{% endif %}
+        <a class="btn btn-ghost" href="{{ url_for('admin.programs') }}">{{ t('admin.keep_program') }}</a>
+      </div>
+    {% endif %}
+  </article>
+</div></section>
+{% endblock %}

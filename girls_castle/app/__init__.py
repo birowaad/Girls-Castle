@@ -110,6 +110,7 @@ def create_app(config_class=Config):
     from .learning.routes import bp as learning_bp
     from .admin.routes import bp as admin_bp
     from .admin import daily_tasks  # noqa: F401  (trainer's daily task board per course)
+    from .admin import program_routes  # noqa: F401  (delete / archive a programme)
     from .placement.routes import bp as placement_bp
     from .practice.routes import bp as practice_bp
     from .events.routes import bp as events_bp

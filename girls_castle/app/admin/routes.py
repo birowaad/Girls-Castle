@@ -146,7 +146,8 @@ def member_reset_link(user_id):
 @bp.route("/programs")
 @role_required(*STAFF)
 def programs():
-    return render_template("admin/programs.html", programs=Program.query.order_by(Program.sort_order).all())
+    return render_template("admin/programs.html", programs=Program.query.order_by(Program.sort_order).all(),
+                           confirm=ConfirmForm())
 
 
 @bp.route("/programs/new", methods=["GET", "POST"])

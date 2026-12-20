@@ -1,14 +1,39 @@
 {% extends "base.html" %}
+{% from "admin/_icons.html" import aicon %}
 {% block title %}{{ t('admin.programs') }}{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-cards.css', v=asset_v) }}">
 <section class="section"><div class="container">
   {% include "admin/_nav.html" %}
-  <div class="row"><h1>{{ t('admin.programs') }}</h1><a class="btn btn-primary" href="{{ url_for('admin.program_form') }}">{{ t('admin.new_program') }}</a></div>
-  <div class="table-wrap"><table>
-    <thead><tr><th>{{ t('admin.program') }}</th><th>{{ t('admin.levels') }}</th><th>{{ t('programs.batches') }}</th><th>{{ t('admin.published') }}</th><th>{{ t('admin.actions') }}</th></tr></thead>
-    <tbody>{% for p in programs %}
-      <tr><td>{{ tr(p, 'name') }}</td><td>{{ p.levels }}</td><td>{{ p.batches|length }}</td><td>{{ '✓' if p.is_published else '—' }}</td>
-      <td><a href="{{ url_for('admin.program_form', program_id=p.id) }}">{{ t('common.edit') }}</a> · <a href="{{ url_for('admin.batch_form', program=p.id) }}">{{ t('admin.new_batch') }}</a> · <a href="{{ url_for('admin.content', program_id=p.id) }}">{{ t('course.content') }}</a></td></tr>
-    {% endfor %}</tbody></table></div>
+  <div class="row"><h1>{{ t('admin.programs') }}</h1><a class="btn btn-primary" href="{{ url_for('admin.program_form') }}">{{ aicon('plus') }} {{ t('admin.new_program') }}</a></div>
+  <div class="pg-grid">
+    {% for p in programs %}
+    <article class="pg-card{% if not p.is_published %} pg-off{% endif %}">
+      <header class="pg-head">
+        <span class="pg-crest">{{ aicon('crown', 22) }}</span>
+        <div class="pg-title">
+          <h2>{{ tr(p, 'name') }}</h2>
+          <div class="chips">
+            <span class="chip chip-tower">{{ t('admin.tower_n', n=p.tower) }}</span>
+            {% for lv in p.level_list() %}<span class="chip chip-gold">{{ lv }}</span>{% endfor %}
+            {% if p.is_published %}<span class="chip chip-ok">{{ t('admin.published') }}</span>{% else %}<span class="chip chip-wait">{{ t('admin.archived') }}</span>{% endif %}
+          </div>
+        </div>
+      </header>
+      <p class="pg-meta">{{ aicon('people', 18) }} {{ t('programs.batches') }}: <strong>{{ p.batches|length }}</strong></p>
+      <nav class="pg-actions" aria-label="{{ t('admin.actions') }}: {{ tr(p, 'name') }}">
+        <a class="pg-act" href="{{ url_for('admin.program_form', program_id=p.id) }}">{{ aicon('edit') }}<span>{{ t('common.edit') }}</span></a>
+        <a class="pg-act" href="{{ url_for('admin.content', program_id=p.id) }}">{{ aicon('content') }}<span>{{ t('course.content') }}</span></a>
+        <a class="pg-act" href="{{ url_for('admin.batch_form', program=p.id) }}">{{ aicon('batch') }}<span>{{ t('admin.new_batch') }}</span></a>
+        <form method="post" action="{{ url_for('admin.program_archive', program_id=p.id) }}">{{ confirm.hidden_tag() }}
+          <button class="pg-act" type="submit">{% if p.is_published %}{{ aicon('archive') }}<span>{{ t('admin.archive') }}</span>{% else %}{{ aicon('restore') }}<span>{{ t('admin.restore') }}</span>{% endif %}</button></form>
+        <a class="pg-act pg-del" href="{{ url_for('admin.program_delete', program_id=p.id) }}">{{ aicon('trash') }}<span>{{ t('common.delete') }}</span></a>
+      </nav>
+    </article>
+    {% else %}
+    <p class="muted">{{ t('admin.no_programs') }}</p>
+    {% endfor %}
+    <a class="pg-card pg-new" href="{{ url_for('admin.program_form') }}"><span class="pg-crest">{{ aicon('plus', 26) }}</span><strong>{{ t('admin.new_program') }}</strong></a>
+  </div>
 </div></section>
 {% endblock %}
