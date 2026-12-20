@@ -226,3 +226,29 @@ def test_bad_signature_picture_is_refused(media_app, client, data):
         client.post("/admin/signatures", data={"action": "upload", "instructor_id": ins.id, "consent": "1",
                                                "signature": (io.BytesIO(payload), "s.png")}, content_type="multipart/form-data")
     assert db.session.get(Instructor, ins.id).signature_at is None
+
+
+def test_new_lesson_saves_as_json_then_takes_a_picture_and_a_pdf(media_app, client, data):
+    """Course content page: the "add picture / file" buttons on a NEW lesson save the form first (lesson-form.js)."""
+    p = db.session.get(Program, data["program"])
+    m = CourseModule(program=p, title_en="Week 1", title_ar="الأسبوع 1", position=1)
+    db.session.add(m)
+    db.session.commit()
+    login(client, "admin@t.dev")
+    page = client.get(f"/admin/programs/{p.id}/content")
+    assert b'data-prepare="lessonPrepare"' in page.data and b"lesson-form.js" in page.data
+    form = {"action": "lesson", "lesson_id": "", "module_id": m.id, "kind": "task",
+            "title_en": "Describe a picture", "title_ar": "صفي الصورة", "video_url": "https://drive.google.com/file/d/x"}
+    bad = client.post(f"/admin/programs/{p.id}/content", data=dict(form, title_ar=""), headers={"Accept": "application/json"})
+    assert bad.status_code == 400 and bad.get_json()["ok"] is False
+    r = client.post(f"/admin/programs/{p.id}/content", data=form, headers={"Accept": "application/json"})
+    assert r.status_code == 200 and r.get_json()["ok"]
+    lid = r.get_json()["id"]
+    assert _upload(client, lid, "picture.png", _png_bytes())["status"] == "ready"
+    assert _upload(client, lid, "notes.pdf", _pdf_bytes())["status"] == "ready"
+    # saving again with the id the page now holds edits the same lesson, no duplicate
+    client.post(f"/admin/programs/{p.id}/content", data=dict(form, lesson_id=lid), headers={"Accept": "application/json"})
+    assert Lesson.query.filter_by(title_en="Describe a picture").count() == 1
+    assert {f.kind for f in db.session.get(Lesson, lid).files} == {"image", "pdf"}
+    edit = client.get(f"/admin/programs/{p.id}/content?edit={lid}")
+    assert "🖼️".encode() in edit.data and b"notes.pdf" in edit.data

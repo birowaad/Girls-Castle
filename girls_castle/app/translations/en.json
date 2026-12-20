@@ -318,7 +318,7 @@
   "course.report": "Learner progress",
   "course.submitted": "Task submitted — well done!",
   "course.video_help": "YouTube and direct video files are tracked automatically: started when played, completed when finished.",
-  "course.video_url": "Video link (YouTube or .mp4)",
+  "course.video_url": "Link (a YouTube video, or any other link such as Google Drive or Docs)",
   "ctask.avg_score": "average {score}% on {n} checked tasks",
   "ctask.late": "Not finished yet ({n})",
   "ctask.level.close": "Almost there",
@@ -3044,5 +3044,6 @@
   "wp.add_file": "Add a file (PDF, Word, audio…)",
   "wp.file_too_big": "The file is over {mb} MB. For long videos use a YouTube link.",
   "wp.confirm_delete_file": "Remove this file from the task?",
-  "lesson.open_link": "🔗 Open the link"
+  "lesson.open_link": "🔗 Open the link",
+  "media.new_lesson_help": "Add a picture or a file (PDF, Word, PowerPoint, audio…) right away: the lesson is saved first, then the file uploads."
 }

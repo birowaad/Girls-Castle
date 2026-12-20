@@ -1,7 +1,7 @@
 import csv
 import io
 
-from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, Response, current_app
+from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, Response, current_app, jsonify
 from flask_login import current_user
 
 from ..decorators import role_required
@@ -570,6 +570,18 @@ def _can_manage_program(program):
     return any(b.instructor and b.instructor.user_id == current_user.id for b in program.batches)
 
 
+def _wants_json():
+    return request.accept_mimetypes.best == "application/json"
+
+
+def _lesson_error(msg):
+    """A lesson form that can't be saved: JSON for lesson-form.js, else a flash and back to the form."""
+    if _wants_json():
+        return jsonify({"ok": False, "error": msg}), 400
+    flash(msg, "error")
+    return redirect(request.url)
+
+
 @bp.route("/programs/<int:program_id>/content", methods=["GET", "POST"])
 @role_required(*ALL_STAFF)
 def content(program_id):
@@ -589,18 +601,17 @@ def content(program_id):
         f = request.form
         action = f.get("action")
         purge = []
+        saved_lesson = None
         if action == "module" and f.get("title_en") and f.get("title_ar"):
             db.session.add(CourseModule(program_id=program.id, title_en=f["title_en"][:200], title_ar=f["title_ar"][:200],
                                         position=f.get("position", type=int) or len(program.modules) + 1))
         elif action == "lesson":
             module = db.get_or_404(CourseModule, f.get("module_id", type=int))
             if module.program_id != program.id or not f.get("title_en") or not f.get("title_ar") or f.get("kind") not in LESSON_KINDS:
-                flash(t("v.required"), "error")
-                return redirect(request.url)
+                return _lesson_error(t("v.required"))
             url = (f.get("video_url") or "").strip()
             if url and not url.startswith("https://"):
-                flash(t("v.url"), "error")
-                return redirect(request.url)
+                return _lesson_error(t("v.url"))
             lesson = db.session.get(Lesson, f.get("lesson_id", type=int)) if f.get("lesson_id") else None
             if lesson and lesson.module.program_id != program.id:
                 abort(403)
@@ -613,8 +624,7 @@ def content(program_id):
             quiz_text = (f.get("quiz") or "").strip()[:8000]
             questions, bad = parse_quiz(quiz_text)
             if bad:
-                flash(t("quiz.bad_lines", lines=", ".join(map(str, bad[:10]))), "error")
-                return redirect(request.url)
+                return _lesson_error(t("quiz.bad_lines", lines=", ".join(map(str, bad[:10]))))
             lesson.quiz = quiz_text if questions else None
             pass_pct = f.get("pass_pct", type=int)
             lesson.pass_pct = max(10, min(100, pass_pct)) if pass_pct else None
@@ -629,6 +639,7 @@ def content(program_id):
             # announced right away if open now; a future date is announced when it opens
             lesson.release_notified = lesson.is_released()
             db.session.add(lesson)
+            saved_lesson = lesson
             if not f.get("lesson_id") and lesson.is_released():
                 for b in program.batches:
                     notify_batch(b, "notif.new_lesson", url_for("courses.course", slug=program.slug),
@@ -667,6 +678,8 @@ def content(program_id):
             db.session.delete(module)
         db.session.commit()
         delete_keys(purge)   # stored videos/PDFs go only after the rows are gone
+        if saved_lesson is not None and _wants_json():   # lesson-form.js saves first, then adds pictures/files
+            return jsonify({"ok": True, "id": saved_lesson.id})
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.content", program_id=program.id))
     edit = db.session.get(Lesson, request.args.get("edit", type=int)) if request.args.get("edit") else None
