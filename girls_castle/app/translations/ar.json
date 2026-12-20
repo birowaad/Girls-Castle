@@ -318,7 +318,7 @@
   "course.report": "تقدّم العضوات",
   "course.submitted": "تم تسليم المهمة — أحسنتِ!",
   "course.video_help": "فيديوهات YouTube والملفات المباشرة تُتابَع تلقائيًا: بدأت عند التشغيل، واكتملت عند الانتهاء.",
-  "course.video_url": "رابط الفيديو (YouTube أو ‎.mp4)",
+  "course.video_url": "رابط (فيديو YouTube، أو أي رابط آخر مثل Google Drive أو Docs)",
   "ctask.avg_score": "متوسط درجاتك {score}% في {n} مهام مصحَّحة",
   "ctask.late": "لم تُنجَز بعد ({n})",
   "ctask.level.close": "قريبة من الإنجاز",
@@ -3044,5 +3044,6 @@
   "wp.add_file": "إضافة ملف (PDF، Word، صوت…)",
   "wp.file_too_big": "الملف أكبر من {mb} ميجا. للفيديو الطويل ضعي رابط يوتيوب.",
   "wp.confirm_delete_file": "حذف هذا الملف من المهمة؟",
-  "lesson.open_link": "🔗 افتحي الرابط"
+  "lesson.open_link": "🔗 افتحي الرابط",
+  "media.new_lesson_help": "أضيفي صورة أو ملفًا (PDF، Word، PowerPoint، صوت…) مباشرة: يُحفظ الدرس أولًا ثم يُرفع الملف."
 }

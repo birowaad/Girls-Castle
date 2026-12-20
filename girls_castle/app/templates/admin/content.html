@@ -97,8 +97,8 @@
           <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button></form></div>
       {% if program.modules %}
       <div class="panel" id="lesson-form"><h2>{{ t('course.edit_lesson') if edit else t('course.add_lesson') }}</h2>
-        <form class="form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lesson">
-          {% if edit %}<input type="hidden" name="lesson_id" value="{{ edit.id }}">{% endif %}
+        <form class="form" method="post" id="lesson-main-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lesson">
+          <input type="hidden" name="lesson_id" value="{{ edit.id if edit else '' }}">
           <div class="field"><label for="l-mod">{{ t('course.module') }}</label><select id="l-mod" name="module_id">{% for m in program.modules %}<option value="{{ m.id }}" {% if edit and edit.module_id == m.id %}selected{% endif %}>{{ tr(m, 'title') }}</option>{% endfor %}</select></div>
           <div class="field"><label for="l-kind">{{ t('admin.kind') }}</label><select id="l-kind" name="kind">{% for k in kinds %}<option value="{{ k }}" {% if edit and edit.kind == k %}selected{% endif %}>{{ t('lesson.kind.' ~ k) }}</option>{% endfor %}</select></div>
           <div class="field"><label for="l-review">{{ t('lesson.review_label') }}</label><select id="l-review" name="review_mode">
@@ -106,7 +106,7 @@
             <small class="muted">{{ t('lesson.review_help') }}</small></div>
           <div class="field"><label for="l-en">{{ t('admin.title_en') }}</label><input id="l-en" type="text" name="title_en" required value="{{ edit.title_en if edit else '' }}"></div>
           <div class="field"><label for="l-ar">{{ t('admin.title_ar') }}</label><input id="l-ar" type="text" name="title_ar" required value="{{ edit.title_ar if edit else '' }}"></div>
-          <div class="field"><label for="l-vid">{{ t('course.video_url') }}</label><input id="l-vid" type="url" name="video_url" placeholder="https://www.youtube.com/watch?v=…" value="{{ edit.video_url or '' if edit else '' }}"></div>
+          <div class="field"><label for="l-vid">🔗 {{ t('course.video_url') }}</label><input id="l-vid" type="url" name="video_url" dir="ltr" placeholder="https://…" value="{{ edit.video_url or '' if edit else '' }}"></div>
           <div class="field"><label for="l-ben">{{ t('course.body_en') }}</label><textarea id="l-ben" name="body_en">{{ edit.body_en or '' if edit else '' }}</textarea></div>
           <div class="field"><label for="l-bar">{{ t('course.body_ar') }}</label><textarea id="l-bar" name="body_ar">{{ edit.body_ar or '' if edit else '' }}</textarea></div>
           <details class="field" {% if edit and edit.quiz %}open{% endif %}><summary style="cursor:pointer"><strong>{{ t('quiz.admin_title') }}</strong></summary>
@@ -118,7 +118,21 @@
           <div class="field"><label for="l-pos">{{ t('admin.sort') }}</label><input id="l-pos" type="number" name="position" min="1" value="{{ edit.position if edit else '' }}"></div>
           <div class="field"><label for="l-pub">{{ t('lesson.publish_at') }}</label><input id="l-pub" type="datetime-local" name="publish_at" value="{{ edit.publish_at.strftime('%Y-%m-%dT%H:%M') if edit and edit.publish_at else '' }}"><small class="muted">{{ t('lesson.publish_help') }}</small></div>
           <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button></form>
-        <p class="muted" style="font-size:.88rem">{{ t('course.video_help') }}</p></div>
+        <p class="muted" style="font-size:.88rem">{{ t('course.video_help') }}</p>
+        {% if not edit %}
+        <div class="wp-files" id="new-lesson-files" data-uploader data-prepare="lessonPrepare" data-lesson="" data-err-required="{{ t('v.required') }}"
+           data-init="{{ url_for('admin.media_init') }}" data-up="{{ url_for('admin.media_status', uid='UID') }}"
+           data-status="{{ url_for('admin.media_file_status', file_id=0) }}" data-max-mb="{{ max_mb }}"
+           data-msg-done="{{ t('media.done') }}" data-msg-failed="{{ t('media.failed') }}" data-msg-processing="{{ t('media.processing') }}"
+           data-msg-retry="{{ t('media.retrying') }}" data-msg-big="{{ t('media.too_big') }}">
+          <strong>{{ t('media.lesson_files') }}</strong>
+          <p class="muted" style="font-size:.88rem;margin:4px 0">{{ t('media.new_lesson_help') }}</p>
+          <span class="chips" style="margin-top:8px">
+          <label class="btn btn-primary btn-sm">🖼️ {{ t('wp.add_image') }}<input type="file" hidden multiple data-file-input accept=".jpg,.jpeg,.png,.webp"></label>
+          <label class="btn btn-outline btn-sm">📎 {{ t('wp.add_file') }}<input type="file" hidden multiple data-file-input accept=".pdf,.docx,.pptx,.xlsx,.txt,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.mp4,.m4v,.mov,.webm"></label></span>
+          <ul class="upload-list" data-progress-list></ul>
+        </div>
+        {% endif %}</div>
       {% if edit %}
       <div class="panel" id="lesson-files" data-uploader data-lesson="{{ edit.id }}"
            data-init="{{ url_for('admin.media_init') }}" data-up="{{ url_for('admin.media_status', uid='UID') }}"
@@ -146,12 +160,14 @@
             {% if f.status != 'ready' %}<label class="btn btn-outline btn-sm" style="margin-top:6px">{{ t('media.replace') }}<input type="file" hidden data-file-input data-file-id="{{ f.id }}"></label>{% endif %}
           </li>
         {% else %}<li class="muted">{{ t('media.no_files') }}</li>{% endfor %}</ul>
-        <label class="btn btn-primary" style="margin-top:8px">{{ t('media.add_files') }}<input type="file" hidden multiple data-file-input
-          accept=".mp4,.m4v,.mov,.webm,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.pdf,.jpg,.jpeg,.png,.webp,.docx,.pptx,.xlsx,.txt"></label>
+        <span class="chips" style="margin-top:8px">
+          <label class="btn btn-primary btn-sm">🖼️ {{ t('wp.add_image') }}<input type="file" hidden multiple data-file-input accept=".jpg,.jpeg,.png,.webp"></label>
+          <label class="btn btn-outline btn-sm">📎 {{ t('wp.add_file') }}<input type="file" hidden multiple data-file-input accept=".pdf,.docx,.pptx,.xlsx,.txt,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.mp4,.m4v,.mov,.webm"></label></span>
         <ul class="upload-list" data-progress-list></ul>
       </div>
-      <script src="{{ url_for('static', filename='js/media-upload.js', v=asset_v) }}" defer></script>
       {% endif %}
+      <script src="{{ url_for('static', filename='js/lesson-form.js', v=asset_v) }}" defer></script>
+      <script src="{{ url_for('static', filename='js/media-upload.js', v=asset_v) }}" defer></script>
       {% endif %}
     </aside>
   </div>
