@@ -448,3 +448,6 @@ def honor_visibility():
     db.session.commit()
     flash(t("honor.shown") if current_user.profile.show_on_honor else t("honor.hidden_msg"), "success")
     return redirect(url_for("member.honor"))
+
+
+from . import suggest_routes  # noqa: E402,F401  (the "help us improve" survey)

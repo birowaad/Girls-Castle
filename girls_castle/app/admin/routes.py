@@ -917,6 +917,7 @@ def reviews():
 from . import media_routes  # noqa: E402,F401  (registers upload, Telegram import and signature routes)
 from . import book_routes  # noqa: E402,F401  (registers the Book Club admin pages)
 from . import contest_routes  # noqa: E402,F401  (the weekly contest and its 20% discounts)
+from . import suggestion_routes  # noqa: E402,F401  (members' improvement suggestions -> GitHub issues)
 
 
 # ---------------- team Telegram group ----------------
