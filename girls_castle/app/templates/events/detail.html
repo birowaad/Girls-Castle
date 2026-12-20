@@ -44,6 +44,9 @@
     <aside class="ev-side" aria-labelledby="ev-side-h">
       {% if going and not ended %}<p class="ev-going-band">✓ {{ t('events.you_are_going') }}</p>{% endif %}
       <h2 id="ev-side-h">{{ t('events.type.' ~ ev.event_type) }}</h2>
+      {% if ev.program %}<p class="chips" style="margin:0 0 8px"><span class="chip chip-gold">{{ t('t2c.from_tower', n=ev.program.tower or 1) }}</span>
+        <a class="chip" href="{{ url_for('courses.course', slug=ev.program.slug) }}">{{ tr(ev.program, 'name') }}</a>{% if ev.lesson %} <span class="chip" dir="auto">{{ tr(ev.lesson, 'title') }}</span>{% endif %}</p>
+        {% if ev.program.is_free %}<p class="muted ev-small">{{ t('t2c.screen_note') }}</p>{% endif %}{% endif %}
       <dl class="ev-facts">
         <div><dt>{{ t('events.date') }}</dt><dd>{{ fday(ls.date()) }}</dd></div>
         {% if ev.series_id %}<div><dt>{{ t('events.repeats') }}</dt><dd>{% set ds = ev.repeat_day_list() %}{% if ds|length == 7 %}{{ t('events.daily') }}{% else %}{{ t('events.weekly_on') }} {% for d in ds %}{{ t('day.' ~ d) }}{{ t('events.list_sep') if not loop.last }}{% endfor %}{% endif %}{% if ev.repeat_until %} {{ t('events.until', date=fdate(ev.repeat_until)) }}{% endif %}</dd></div>{% endif %}

@@ -58,13 +58,15 @@ def generate(days=7, offset=DEFAULT_OFFSET):
             starts = to_utc(datetime(d.year, d.month, d.day, hh, mm), offset)
             if starts <= now or Event.query.filter_by(template_id=tpl.id, starts_at=starts).first():
                 continue
-            room = PracticeRoom(title=tpl.title, level=tpl.level, capacity=tpl.capacity, host_id=tpl.host_id)
+            room = PracticeRoom(title=tpl.title, level=tpl.level, capacity=tpl.capacity, host_id=tpl.host_id,
+                                duration_minutes=tpl.duration_minutes,
+                                ends_at=starts + timedelta(minutes=tpl.duration_minutes + 30))
             db.session.add(room)
             db.session.flush()
             ev = Event(kind="practice", title=tpl.title, description=tpl.description, category=tpl.category, level=tpl.level,
                        starts_at=starts, duration_minutes=tpl.duration_minutes, capacity=tpl.capacity,
                        created_by_id=tpl.host_id, room_id=room.id, event_type=tpl.event_type, template_id=tpl.id,
-                       series_id=f"tpl{tpl.id}", repeat_days=tpl.weekdays)
+                       series_id=f"tpl{tpl.id}", repeat_days=tpl.weekdays, program_id=tpl.program_id)
             db.session.add(ev)
             db.session.flush()
             db.session.add(EventRSVP(event_id=ev.id, user_id=tpl.host_id))

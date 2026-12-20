@@ -1,0 +1,39 @@
+{# Tower 2 free courses: study alone, or with classmates in a free 25-minute group session (app/tower2_courses.py).
+   Needs: program, together, optional ls (the lesson). Light: no pictures, no scripts beyond the time-zone field. #}
+<section class="panel card-gold t2-together" id="together" style="margin-top:18px" aria-labelledby="together-h">
+  <p class="chips" style="margin:0 0 6px"><span class="chip chip-gold">{{ t('t2c.tower_chip') }}</span> <span class="chip">{{ t('t2c.free') }}</span></p>
+  <h2 id="together-h" style="margin-top:0">{{ t('t2c.how_title') }}</h2>
+  <div class="grid t2-modes" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+    <div class="t2-mode">
+      <h3 style="margin:0">{{ icon('book') }} {{ t('t2c.alone') }}</h3>
+      <p class="muted" style="margin:4px 0 0">{{ t('t2c.alone_help') }}</p>
+      {% if ls is defined and ls %}<a class="btn btn-outline btn-sm" style="margin-top:8px" href="#lesson-top">{{ t('t2c.alone_btn') }}</a>{% endif %}
+    </div>
+    <div class="t2-mode">
+      <h3 style="margin:0">{{ icon('people') }} {{ t('t2c.together') }}</h3>
+      <p class="muted" style="margin:4px 0 0">{{ t('t2c.together_help', n=together.minutes) }}</p>
+    </div>
+  </div>
+  <h3 style="margin:18px 0 6px">{{ t('t2c.next_sessions') }}</h3>
+  {% if together.rows %}
+  <ul class="list">{% for r in together.rows %}
+    <li class="row"><a href="{{ url_for('events.detail', event_id=r.ev.id) }}"><strong dir="auto">{{ r.ev.title }}</strong></a>
+      <span><small class="muted">{{ fdate(r.local, True) }} · {{ r.ev.duration_minutes }} {{ t('events.min') }} · {{ t('events.seats_left', n=r.ev.seats_left()) if r.ev.seats_left() else t('events.is_full') }}</small>
+      {% if r.going %} <span class="chip chip-gold">✓ {{ t('events.you_are_going') }}</span>{% endif %}</span></li>
+  {% endfor %}</ul>
+  {% else %}<p class="muted">{{ t('t2c.no_sessions') }}</p>{% endif %}
+  <details class="t2-propose" style="margin-top:10px">
+    <summary class="btn btn-outline btn-sm">{{ t('t2c.propose') }}</summary>
+    <form class="form" method="post" action="{{ url_for('courses.propose_session', slug=program.slug) }}" style="max-width:420px;margin-top:10px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="tzo" value="" data-tzo>
+      {% if ls is defined and ls %}<input type="hidden" name="lesson_id" value="{{ ls.id }}">{% endif %}
+      <div class="field"><label for="t2-when">{{ t('t2c.when') }}</label>
+        <input id="t2-when" type="datetime-local" name="starts_at" min="{{ together.min_start }}" required></div>
+      <p class="muted" style="margin:0 0 8px;font-size:.9rem">{{ t('t2c.propose_help', n=together.minutes) }}</p>
+      <button class="btn btn-primary btn-sm" type="submit">{{ t('t2c.propose_btn') }}</button>
+    </form>
+  </details>
+  <p class="muted" style="margin:10px 0 0;font-size:.88rem">{{ icon('mic') }} {{ t('t2c.screen_note') }}</p>
+</section>
+<script>document.querySelectorAll("[data-tzo]").forEach(function (i) { i.value = -new Date().getTimezoneOffset(); });</script>

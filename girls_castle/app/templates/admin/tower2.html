@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ t('t2c.admin_title') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('t2c.admin_title') }}</h1>
+  <p class="muted">{{ t('t2c.admin_intro', n=minutes) }}</p>
+
+  {# ---------------- the free courses ---------------- #}
+  <section class="panel" style="margin-top:14px">
+    <h2 style="margin-top:0">{{ t('t2c.admin_courses') }}</h2>
+    {% if missing and current_user.is_staff %}
+    <form method="post" action="{{ url_for('admin.tower2_setup') }}" style="margin-bottom:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="what" value="courses">
+      <button class="btn btn-primary btn-sm" type="submit">{{ t('t2c.admin_make_courses') }}</button>
+      <small class="muted">{{ t('t2c.admin_make_courses_help') }}</small>
+    </form>{% endif %}
+    {% if courses %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>{{ t('admin.program') }}</th><th>{{ t('t2c.admin_lessons') }}</th><th>{{ t('t2c.admin_slots') }}</th><th>{{ t('t2c.next_sessions') }}</th><th></th></tr></thead>
+      <tbody>{% for c in courses %}{% set p = c.program %}
+        <tr><td><strong>{{ tr(p, 'name') }}</strong>{% if not p.is_published %} <span class="chip">{{ t('t2c.admin_hidden') }}</span>{% endif %}</td>
+          <td>{{ c.lessons }}</td>
+          <td>{% for s in c.slots %}<div>{% for d in s.weekday_list() %}{{ t('day.' ~ d) }}{{ '، ' if not loop.last }}{% endfor %} · {{ s.local_time }} · {{ s.duration_minutes }} {{ t('events.min') }}{% if not s.is_active %} <span class="chip">{{ t('t2c.admin_off') }}</span>{% endif %}</div>{% else %}<span class="muted">—</span>{% endfor %}</td>
+          <td>{% for e in c.upcoming %}<div><a href="{{ url_for('events.detail', event_id=e.id) }}">{{ fdate(ev_local(e.starts_at), True) }}</a></div>{% else %}<span class="muted">—</span>{% endfor %}</td>
+          <td><a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=p.id) }}">{{ t('t2c.admin_build') }}</a>
+            {% if current_user.is_staff %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.program_form', program_id=p.id) }}">{{ t('common.edit') }}</a>{% endif %}</td></tr>
+      {% endfor %}</tbody></table></div>
+    {% if current_user.is_staff %}
+    <form method="post" action="{{ url_for('admin.tower2_setup') }}" style="margin-top:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="what" value="schedule">
+      <button class="btn btn-primary btn-sm" type="submit">{{ t('t2c.admin_make_schedule') }}</button>
+      <small class="muted">{{ t('t2c.admin_make_schedule_help', n=minutes) }} <a href="{{ url_for('events.templates') }}">{{ t('evtpl.title') }}</a></small>
+    </form>{% endif %}
+    {% else %}<p class="muted">{{ t('t2c.admin_no_courses') }}</p>{% endif %}
+  </section>
+
+  {# ---------------- distinguished members ---------------- #}
+  <section class="panel" style="margin-top:18px" id="distinguished">
+    <div class="row"><h2 style="margin:0">{{ t('t2c.admin_best') }}</h2>
+      <span><a class="btn {{ 'btn-primary' if offset == 0 else 'btn-ghost' }} btn-sm" href="{{ url_for('admin.tower2') }}#distinguished">{{ t('t2c.admin_this_month') }}</a>
+      <a class="btn {{ 'btn-primary' if offset == 1 else 'btn-ghost' }} btn-sm" href="{{ url_for('admin.tower2', month='last') }}#distinguished">{{ t('t2c.admin_last_month') }}</a></span></div>
+    <p class="muted">{{ t('t2c.admin_best_help') }} ({{ fdate(start) }} – {{ fdate(end) }})</p>
+    {% if rows %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>#</th><th>{{ t('t2c.admin_member') }}</th><th>{{ t('t2c.admin_weeks') }}</th><th>{{ t('t2c.admin_lessons_done') }}</th><th>{{ t('t2c.admin_sessions') }}</th><th>{{ t('t2c.admin_challenges') }}</th><th>{{ t('t2c.admin_score') }}</th></tr></thead>
+      <tbody>{% for r in rows %}
+        <tr><td>{{ loop.index }}</td><td><a href="{{ url_for('member.person', user_id=r.user.id) }}#achievement-log" dir="auto">{{ r.user.full_name }}</a></td>
+          <td>{{ r.weeks }}</td><td>{{ r.lessons }}</td><td>{{ r.sessions }}{% if r.minutes %} <small class="muted">({{ t('t2c.n_min', n=r.minutes) }})</small>{% endif %}</td><td>{{ r.challenges }}</td><td><strong>{{ r.score }}</strong></td></tr>
+      {% endfor %}</tbody></table></div>
+    {% if current_user.is_staff %}<p style="margin-bottom:0"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.contest_week', tower=2) }}">{{ t('t2c.admin_to_contest') }}</a></p>{% endif %}
+    {% else %}<p class="muted">{{ t('t2c.admin_best_empty') }}</p>{% endif %}
+  </section>
+</div></section>
+{% endblock %}

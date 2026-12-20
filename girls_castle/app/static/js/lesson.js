@@ -18,8 +18,21 @@
             var p = document.createElement("span"); p.className = "chip chip-gold"; p.setAttribute("role", "status");
             p.textContent = root.dataset.pointsLabel.replace("{n}", d.points); chip.insertAdjacentElement("afterend", p);
           }
+          if (d.just_done) showDone();
         }
       }).catch(function () {});
+  }
+  // the congratulations screen (courses/_lesson_done.html): opened by the server after a form, or here after a video
+  var done = document.getElementById("lesson-done");
+  function showDone() {
+    if (!done) return;
+    done.hidden = false;
+    var h = document.getElementById("lesson-done-h"); if (h) h.focus();
+  }
+  if (done) {
+    done.querySelectorAll("[data-close-done]").forEach(function (b) { b.addEventListener("click", function () { done.hidden = true; }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") done.hidden = true; });
+    if (!done.hidden) { var h0 = document.getElementById("lesson-done-h"); if (h0) h0.focus(); }
   }
   var v = root.querySelector("video[data-html5]") || root.querySelector("audio[data-html5]");
   if (v) {

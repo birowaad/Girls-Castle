@@ -3,10 +3,13 @@
 {% from "partials/icons.html" import icon with context %}
 {% block title %}{{ tr(program, 'name') }}{% endblock %}
 {% block content %}
+{% if together %}<link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">{% endif %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:960px">
-  <a href="{{ url_for('member.dashboard') }}">← {{ t('nav.my_castle') }}</a>
+  {% if program.is_free %}<a href="{{ url_for('learning.index') }}#t2-courses">← {{ t('t2c.back_tower') }}</a>
+  {% else %}<a href="{{ url_for('member.dashboard') }}">← {{ t('nav.my_castle') }}</a>{% endif %}
   <div class="damask-soft" style="border-radius:24px;padding:28px;margin-top:12px">
-    <p class="eyebrow" style="color:#f3d7a6;margin:0">{{ t('course.content') }}</p>
+    <p class="eyebrow" style="color:#f3d7a6;margin:0">{% if program.is_free %}{{ t('t2c.tower_chip') }} · {{ t('t2c.free') }}{% else %}{{ t('course.content') }}{% endif %}</p>
+    {% if program.is_free and tr(program, 'summary') %}<p style="color:#fbe4e1;margin:0 0 8px" dir="auto">{{ tr(program, 'summary') }}</p>{% endif %}
     <h1 style="color:#fff">{{ tr(program, 'name') }}</h1>
     <p style="color:#fbe4e1;margin:0 0 10px">{{ t('course.done_of', done=p.done, total=p.total) }} · {{ p.pct }}%</p>
     {{ progress(p.pct, tr(program, 'name')) }}
@@ -32,6 +35,7 @@
       <p class="muted" style="margin-bottom:0">{{ t('course.done_of', done=ach.done, total=ach.total) }}{% if ach.avg_score is not none %} · {{ t('ctask.avg_score', score=ach.avg_score, n=ach.checked) }}{% endif %}</p>
     </div>
   </div>
+  {% if together %}{% include "courses/_together.html" %}{% endif %}
   {% for m in program.modules %}
   <div class="panel" style="margin-top:18px">
     <h2 style="margin-top:0">{{ loop.index }}. {{ tr(m, 'title') }}</h2>

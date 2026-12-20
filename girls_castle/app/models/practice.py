@@ -152,11 +152,17 @@ class Event(TimestampMixin, db.Model):
     # Book Club discussion: the book (and optionally the part of the reading schedule) it is about
     book_id = db.Column(db.Integer, db.ForeignKey("books.id", name="fk_events_book", ondelete="SET NULL"), index=True)
     book_part_id = db.Column(db.Integer, db.ForeignKey("book_parts.id", name="fk_events_book_part", ondelete="SET NULL"))
+    # Course practice session (Tower 2 free courses, or a Tower 1 course): the course and optionally the lesson it is about.
+    # The event's tower is its course's tower (app/tower2_courses.py event_tower).
+    program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_events_program", ondelete="SET NULL"), index=True)
+    lesson_id = db.Column(db.Integer, db.ForeignKey("lessons.id", name="fk_events_lesson", ondelete="SET NULL"))
 
     creator = db.relationship("User")
     room = db.relationship("PracticeRoom")
     book = db.relationship("Book", backref=db.backref("events", order_by="Event.starts_at"))
     book_part = db.relationship("BookPart")
+    program = db.relationship("Program")
+    lesson = db.relationship("Lesson")
     rsvps = db.relationship("EventRSVP", back_populates="event", cascade="all, delete-orphan")
 
     def seats_left(self):
@@ -192,7 +198,10 @@ class EventTemplate(TimestampMixin, db.Model):
     capacity = db.Column(db.Integer, default=8, nullable=False)
     host_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_event_templates_host"), nullable=False)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
+    # a course's weekly practice session (Tower 2): copied onto every event made from this template
+    program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_event_templates_program", ondelete="CASCADE"), index=True)
     host = db.relationship("User")
+    program = db.relationship("Program")
 
     def weekday_list(self):
         return [int(d) for d in (self.weekdays or "").split(",") if d.strip().isdigit()]
@@ -428,3 +437,18 @@ class VoiceSession(db.Model):
     last_beat = db.Column(db.DateTime, nullable=False, default=utcnow)
     muted_since = db.Column(db.DateTime)                          # muted without a break since then
     seconds = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+
+
+class RoomScreen(db.Model):
+    """Light screen sharing for slow networks: the latest picture of one member's shared screen in a room.
+    The sharer's browser sends a small JPEG only when her screen changed (at most every few seconds); the others
+    ask for the version number and download the picture only when it is new. One row per room."""
+    __tablename__ = "room_screens"
+    room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_room_screens_room", ondelete="CASCADE"),
+                        primary_key=True)
+    sharer_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_room_screens_sharer", ondelete="CASCADE"),
+                          nullable=False)
+    frame = db.Column(db.LargeBinary)
+    version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    sharer = db.relationship("User")

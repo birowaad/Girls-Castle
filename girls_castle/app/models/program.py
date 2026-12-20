@@ -49,6 +49,9 @@ class Program(TimestampMixin, BilingualMixin, db.Model):
     lead_instructor = db.relationship("Instructor", foreign_keys=[lead_instructor_id])
     # where members ask the trainer about content / payment (Telegram, WhatsApp...); empty = the site's teacher contact (app/contact.py)
     contact_url = db.Column(db.String(500))
+    # Which tower the course lives in: 1 = paid course with batches (opens after payment), 2 = free self-paced course
+    # in Tower 2 (Way to Speak, e.g. Miss.Ibtihal's Phonetics and Shadowing): open to every member, no seat needed.
+    tower = db.Column(db.Integer, default=1, server_default="1", nullable=False)
 
     batches = db.relationship("Batch", back_populates="program", cascade="all, delete-orphan", order_by="Batch.start_date")
 
@@ -64,6 +67,10 @@ class Program(TimestampMixin, BilingualMixin, db.Model):
 
     def focus_list(self, lang):
         return [x.strip() for x in self.t("focus", lang).splitlines() if x.strip()]
+
+    @property
+    def is_free(self):
+        return self.tower == 2
 
     def open_batches(self):
         return [b for b in self.batches if b.status in ("open", "upcoming")]

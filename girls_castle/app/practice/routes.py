@@ -150,9 +150,15 @@ def room(room_id):
     left = room.seconds_left() if room.is_open else None
     return render_template("practice/room.html", room=room, root=root, can_manage=_can_manage(room), seconds_left=left,
                            can_extend=_can_extend(room),
+                           screen_on=_screen_enabled(room),
                            voice_provider=current_app.config["VOICE_PROVIDER"],
                            jitsi=current_app.config["JITSI_DOMAIN"], voice_max=current_app.config["VOICE_MAX_PEERS"],
                            confirm=ConfirmForm())
+
+
+def _screen_enabled(room):
+    from .screen import screen_enabled
+    return screen_enabled(room)
 
 
 @bp.route("/room/<int:room_id>/messages")
@@ -550,3 +556,4 @@ def sfu_close(room_id):
         return jsonify({"ok": True})
     return _sfu_reply(lambda: sfu.call("PUT", f"/sessions/{me.sfu_sub}/tracks/close",
                                        {"tracks": [{"mid": m} for m in mids], "force": True}) and {"ok": True})
+from . import screen  # noqa: E402,F401  (light screen sharing for course sessions)
