@@ -1,0 +1,8 @@
+{# A live session of the weekly plan (app/courses/partners.py). Needs: ls, live, prog. #}
+<div class="panel card-gold" style="margin-bottom:14px">
+  <p style="margin:0 0 6px">📡 <b>{{ t('live.when', when=fdate(live.starts, True)) }}</b> · {{ t('live.length', n=live.sess.duration_minutes or 60) }}</p>
+  <p class="muted" style="margin:0 0 10px">{{ t('live.where_link') if ls.video_url else t('live.where_room') }}</p>
+  {% if prog and prog.status == 'completed' %}<span class="chip chip-gold">{{ t('live.attended') }}</span>
+  {% elif live.open or ls.video_url %}<a class="btn btn-primary" href="{{ url_for('courses.live_join', lesson_id=ls.id) }}" {% if ls.video_url %}target="_blank" rel="noopener"{% endif %}>{{ t('live.join') }}</a>
+  {% else %}<span class="chip">{{ t('live.opens_before') }}</span>{% endif %}
+</div>

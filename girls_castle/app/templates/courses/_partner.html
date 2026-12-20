@@ -1,0 +1,18 @@
+{# Today's partner call (app/courses/partners.py). Needs: ls, partner (or None when she is not in the plan's batch). #}
+{% if partner and partner.pair %}
+  {% set mins = (partner.seconds // 60) %}{% set need = (partner.need // 60) %}
+  <p style="margin-top:0">❤️ {{ t('partner.with') }}
+    <b>{% for u in partner.partners %}{{ u.first_name or u.full_name }}{% if not loop.last %} {{ t('partner.and') }} {% endif %}{% endfor %}</b></p>
+  {% if ls.body_ar or ls.body_en %}<p class="muted" style="margin:0 0 8px">{{ t('partner.topic') }}</p>{% endif %}
+  <div class="row" style="justify-content:flex-start;gap:10px;margin:6px 0">
+    <b>{{ t('partner.minutes', have=mins, need=need) }}</b></div>
+  <div class="ph-progress" style="margin:6px 0 12px"><span style="width:{{ [100, (partner.seconds / partner.need * 100)|round|int]|min }}%"></span></div>
+  {% if prog and prog.status == 'completed' %}<p><span class="chip chip-gold">{{ t('partner.done') }}</span></p>
+  {% elif ls.is_closed() %}<p class="muted">{{ t('due.closed') }}</p>
+  {% else %}
+  <a class="btn btn-primary" href="{{ url_for('courses.partner_room', lesson_id=ls.id) }}">🎧 {{ t('partner.enter') }}</a>
+  <small class="muted" style="display:block;margin-top:8px">{{ t('partner.help', n=need) }}</small>
+  {% endif %}
+{% else %}
+  <p class="muted">{{ t('partner.no_pair') }}</p>
+{% endif %}

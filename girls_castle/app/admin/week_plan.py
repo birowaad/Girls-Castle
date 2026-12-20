@@ -60,3 +60,49 @@ def week_plan(program_id):
                            days=[d for d in days if d["slots"]], weeks=wp.overview(program, plan),
                            minutes=wp.ladder_minutes(plan, week), sat_first=wp.SAT_FIRST,
                            batches=sorted(program.batches, key=lambda b: b.start_date, reverse=True))
+
+
+@bp.route("/programs/<int:program_id>/partners", methods=["GET", "POST"])
+@role_required(*ALL_STAFF)
+def partner_pairs(program_id):
+    """One day's partner-call pairs: who talks with whom, their minutes, and swapping two students."""
+    from ..models import Lesson, User
+    from ..courses import partners
+    program = db.get_or_404(Program, program_id)
+    if not _can_manage_program(program):
+        abort(403)
+    batch = wp.plan_batch(program)
+    if not batch:
+        flash(t("wp.batch_none"), "info")
+        return redirect(url_for("admin.week_plan", program_id=program.id))
+    calls = [ls for ls in wp.planned_lessons(program) if ls.slot == "partner" and not ls.is_held()]
+    calls.sort(key=lambda ls: ls.publish_at)
+    ls = db.session.get(Lesson, request.values.get("lesson", type=int)) if request.values.get("lesson") else None
+    if ls is None or ls not in calls:
+        from ..models.base import utcnow
+        now = utcnow()
+        ls = next((c for c in reversed(calls) if c.publish_at <= now), calls[0] if calls else None)
+    if ls is None:
+        flash(t("pp.none"), "info")
+        return redirect(url_for("admin.week_plan", program_id=program.id))
+    if request.method == "POST":
+        _confirm()
+        a, b = request.form.get("a", type=int), request.form.get("b", type=int)
+        ok = partners.swap(ls, batch, a, b)
+        db.session.commit()
+        flash(t("pp.swapped" if ok else "pp.swap_bad"), "success" if ok else "error")
+        return redirect(url_for("admin.partner_pairs", program_id=program.id, lesson=ls.id))
+    pairs = partners.pairs_for(ls, batch)
+    db.session.commit()
+    need = (wp.load(program).get("partner_minutes") or 10) * 60
+    rows = []
+    for p in pairs:
+        people = []
+        for uid in p.ids():
+            u = db.session.get(User, uid)
+            secs = partners.talk_seconds(uid, p.room_id)
+            people.append({"user": u, "minutes": secs // 60, "done": secs >= need})
+        rows.append({"pair": p, "people": people})
+    everyone = sorted((x["user"] for r in rows for x in r["people"]), key=lambda u: (u.full_name or "").lower())
+    return render_template("admin/partner_pairs.html", program=program, batch=batch, ls=ls, calls=calls, rows=rows,
+                           everyone=everyone, need=need // 60)

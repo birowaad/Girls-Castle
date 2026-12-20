@@ -122,6 +122,12 @@ def start_background_loop(app, every=60):
                     run_due_reminders()
                     announce_released_lessons()
                     if rounds % 10 == 1:  # every ~10 minutes: absence follow-up (ladder only in the evening)
+                        try:  # partner calls and live sessions done by talk time / attendance
+                            from ..courses.partners import sweep
+                            sweep()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Partner/live sweep error: %s", str(exc)[:300])
                         try:
                             from .absence import run_absence_nudges, welcome_back
                             run_absence_nudges()

@@ -23,7 +23,7 @@ from ..extensions import db
 from .tasks import LOCAL_OFFSET
 
 SAT_FIRST = [5, 6, 0, 1, 2, 3, 4]          # Python weekday numbers, Saturday first
-SLOTS = ("presentation", "shadowing", "challenge")
+SLOTS = ("live", "presentation", "shadowing", "challenge", "partner")
 LATE_GRACE = timedelta(days=7)             # a late task can still be sent this long after its due date
 MAX_WEEKS = 16
 MIN_RECORD = 5                             # seconds: shorter recordings are refused (an accidental tap)
@@ -33,6 +33,11 @@ DEFAULT = {
     "shadow_days": [6, 1],                 # Sunday, Tuesday
     "challenge_days": [5, 6, 0, 1, 2, 3],  # Saturday to Thursday
     "ladder": "1-2:2, 3-4:3, 5-6:4, 7+:5",
+    "partner_days": [5, 6, 0, 1, 2, 3],    # the daily partner call (new partners every day, app/courses/partners.py)
+    "partner_minutes": 10,                 # done once she has talked this long in the pair's room
+    "live_days": [2],                      # live sessions with the trainer (Wednesday)
+    "live_at": "20:00",                    # Riyadh
+    "live_minutes": 60,
     "at": "08:00",                         # opening time (Riyadh)
     "weeks": None,                         # None = Program.duration_weeks
     "batch_id": None,                      # the batch the dates follow
@@ -77,6 +82,16 @@ def update_template(program, form):
         plan["pres_due"] = pres_due[0]
     plan["shadow_days"] = _days(form.getlist("shadow_days"))
     plan["challenge_days"] = _days(form.getlist("challenge_days"))
+    plan["partner_days"] = _days(form.getlist("partner_days"))
+    plan["live_days"] = _days(form.getlist("live_days"))
+    for key, lo, hi in (("partner_minutes", 3, 60), ("live_minutes", 15, 180)):
+        v = form.get(key, type=int)
+        if v:
+            plan[key] = max(lo, min(hi, v))
+    try:
+        plan["live_at"] = time.fromisoformat(form.get("live_at") or plan["live_at"]).strftime("%H:%M")
+    except ValueError:
+        errors.append("wp.bad_time")
     ladder = (form.get("ladder") or "").strip()
     if parse_ladder(ladder)[1] or not parse_ladder(ladder)[0]:
         errors.append("wp.bad_ladder")
@@ -126,12 +141,16 @@ def ladder_minutes(plan, week_no):
 def day_slots(plan, weekday):
     """The task kinds of one weekday, in the order they appear."""
     out = []
+    if weekday in plan.get("live_days", []):
+        out.append("live")
     if weekday == plan["pres_open"]:
         out.append("presentation")
     if weekday in plan["shadow_days"]:
         out.append("shadowing")
     if weekday in plan["challenge_days"]:
         out.append("challenge")
+    if weekday in plan.get("partner_days", []):
+        out.append("partner")
     return out
 
 
@@ -161,9 +180,43 @@ def lesson_dates(plan, start, ls):
         due = opens + timedelta(days=gap)
     elif ls.slot == "shadowing":   # any day of its week (until Friday)
         due = week_saturday(start) + timedelta(days=7 * ls.week_no - 1)
-    else:                          # the daily challenge: that day
+    else:                          # the daily challenge, the partner call, the live session: that day
         due = opens
     return to_utc(opens, plan["at"]), end_of_day_utc(max(due, opens))
+
+
+def live_start(plan, start, ls):
+    """When a live session starts (UTC)."""
+    return to_utc(slot_day(start, ls.week_no, ls.weekday), plan.get("live_at") or DEFAULT["live_at"])
+
+
+def sync_live(plan, batch, ls):
+    """Create or update the batch's Session for a live-session lesson: its time, length and join link (the course's
+    join page, which opens the platform room or the trainer's external link)."""
+    from flask import url_for
+    from ..models import Session
+    sess = ls.live_session if ls.session_id else None
+    if sess is None or sess.batch_id != batch.id:
+        sess = Session(batch_id=batch.id, kind="lesson")
+        db.session.add(sess)
+    sess.title = ls.title_ar[:160]
+    sess.topic = (ls.body_ar or "")[:200] or None
+    sess.starts_at = live_start(plan, batch.start_date, ls)
+    sess.duration_minutes = plan.get("live_minutes") or DEFAULT["live_minutes"]
+    db.session.flush()
+    try:
+        sess.meeting_url = url_for("courses.live_join", lesson_id=ls.id)
+    except RuntimeError:            # outside a request (scripts)
+        sess.meeting_url = f"/courses/live/{ls.id}"
+    ls.session_id = sess.id
+    return sess
+
+
+def _date_lesson(plan, batch, ls, now):
+    ls.publish_at, ls.due_at = lesson_dates(plan, batch.start_date, ls)
+    ls.release_notified = ls.publish_at <= now
+    if ls.slot == "live":
+        sync_live(plan, batch, ls)
 
 
 def planned_lessons(program):
@@ -180,8 +233,7 @@ def apply_dates(program, batch, now=None):
     plan = load(program)
     n = 0
     for ls in planned_lessons(program):
-        ls.publish_at, ls.due_at = lesson_dates(plan, batch.start_date, ls)
-        ls.release_notified = ls.publish_at <= now
+        _date_lesson(plan, batch, ls, now)
         n += 1
     return n
 
@@ -221,6 +273,10 @@ def _titles(slot, weekday, week_no, minutes, given):
         base_ar, base_en = f"برزنتيشن الأسبوع {week_no}", f"Week {week_no} presentation"
     elif slot == "shadowing":
         base_ar, base_en = f"شادوينق {day_ar}", f"Shadowing · {day_en}"
+    elif slot == "partner":
+        base_ar, base_en = f"مكالمة الرفيقة · {day_ar}", f"Partner call · {day_en}"
+    elif slot == "live":
+        base_ar, base_en = f"حصة مباشرة · {day_ar}", f"Live session · {day_en}"
     else:
         base_ar, base_en = f"تحدي {day_ar} · {minutes} د", f"{day_en} challenge · {minutes} min"
     if given:
@@ -245,6 +301,8 @@ def save_week(program, week_no, form):
             ls = have.get((slot, weekday))
             if not (title or text or url):
                 if ls and not LessonProgress.query.filter_by(lesson_id=ls.id).first():
+                    if ls.live_session is not None and not ls.live_session.attendance:
+                        db.session.delete(ls.live_session)
                     db.session.delete(ls)
                 continue
             if url and not url.startswith("https://"):
@@ -262,6 +320,8 @@ def save_week(program, week_no, form):
             ls.position = SAT_FIRST.index(weekday) * 10 + SLOTS.index(slot)
             if slot == "shadowing":
                 ls.kind, ls.review_mode, ls.record_seconds = "video", None, None
+            elif slot in ("partner", "live"):    # done by itself: talk time in the pair's room / attendance
+                ls.kind, ls.review_mode, ls.record_seconds = ("task" if slot == "partner" else "reading"), None, None
             elif slot == "presentation":
                 ls.kind, ls.review_mode, ls.record_seconds = "task", "teacher", 0
             else:
@@ -275,8 +335,7 @@ def save_week(program, week_no, form):
     batch = plan_batch(program, plan)
     if batch:
         for ls in week_lessons(program, week_no).values():
-            ls.publish_at, ls.due_at = lesson_dates(plan, batch.start_date, ls)
-            ls.release_notified = ls.publish_at <= _now()
+            _date_lesson(plan, batch, ls, _now())
     return {"saved": saved, "errors": sorted(set(errors))}
 
 

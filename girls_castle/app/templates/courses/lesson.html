@@ -18,7 +18,8 @@
   </p>
   {% endif %}
   {% if together %}{% include "courses/_study_timer.html" %}{% endif %}
-  {% if ls.video_url %}
+  {% if live %}{% include "courses/_live.html" %}{% endif %}
+  {% if ls.video_url and ls.slot != 'live' %}
     {% set yt = ls.youtube_id() %}
     <div class="panel" style="padding:10px">
       {% if yt %}<div style="position:relative;aspect-ratio:16/9"><div id="yt-player" data-video-id="{{ yt }}" style="position:absolute;inset:0;width:100%;height:100%"></div></div>
@@ -101,6 +102,8 @@
     {% endif %}
     {% if ls.records %}
       {% include "courses/_recorder.html" %}
+    {% elif ls.slot == 'partner' %}
+      {% include "courses/_partner.html" %}
     {% elif not (ls.is_closed() and not teacher) %}
     <form class="form" method="post" action="{{ url_for('courses.submit', lesson_id=ls.id) }}" style="max-width:none">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -109,7 +112,7 @@
     </form>
     {% endif %}
   </div>
-  {% elif not questions and (not prog or prog.status != 'completed') %}
+  {% elif not questions and ls.slot != 'live' and (not prog or prog.status != 'completed') %}
   <form method="post" action="{{ url_for('courses.progress', lesson_id=ls.id) }}" style="margin-top:14px">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="status" value="completed">
     <button class="btn btn-outline" type="submit">{{ t('lesson.mark_done') }}</button></form>

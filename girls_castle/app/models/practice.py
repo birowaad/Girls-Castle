@@ -78,6 +78,10 @@ class PracticeRoom(TimestampMixin, db.Model):
     # NULL = no timer (older rooms).
     duration_minutes = db.Column(db.Integer)
     ends_at = db.Column(db.DateTime, index=True)
+    # Private course rooms (app/courses/partners.py): "pair" = a daily partner call (only that pair), "live" = a
+    # batch's live session (only that batch). NULL = an ordinary room listed for every member.
+    kind = db.Column(db.String(8))
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_practice_rooms_batch", ondelete="SET NULL"))
 
     host = db.relationship("User")
     parent = db.relationship("PracticeRoom", remote_side=[id], backref=db.backref("breakouts", order_by="PracticeRoom.id"))
@@ -271,7 +275,10 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
     due_at = db.Column(db.DateTime)
     # Voice recording task: NULL = no recording; 0 = any length; N = at least N seconds (the daily challenge minutes).
     record_seconds = db.Column(db.Integer)
+    # A live-session slot: the batch's Session it created (time, link, attendance). NULL for other lessons.
+    session_id = db.Column(db.Integer, db.ForeignKey("sessions.id", name="fk_lessons_session", ondelete="SET NULL"))
     module = db.relationship("CourseModule", back_populates="lessons")
+    live_session = db.relationship("Session")
 
     def is_released(self):
         return self.publish_at is None or self.publish_at <= utcnow()
@@ -367,6 +374,24 @@ class LessonProgress(TimestampMixin, db.Model):
     def awaiting_grade(self):
         return (self.status == "completed" and self.teacher_score is None and self.lesson is not None
                 and self.lesson.review_mode == "teacher")
+
+
+class PartnerPair(TimestampMixin, db.Model):
+    """Who calls whom for one day's partner call (app/courses/partners.py): two students (three when the batch has an
+    odd number), new partners every day, and their private room. The trainer can swap students between pairs."""
+    __tablename__ = "partner_pairs"
+    id = db.Column(db.Integer, primary_key=True)
+    lesson_id = db.Column(db.Integer, db.ForeignKey("lessons.id", name="fk_partner_pairs_lesson", ondelete="CASCADE"),
+                          nullable=False, index=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_partner_pairs_batch", ondelete="CASCADE"),
+                         nullable=False, index=True)
+    user_ids = db.Column(db.String(40), nullable=False)          # "12,30" or "12,30,41"
+    room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_partner_pairs_room", ondelete="SET NULL"))
+    lesson = db.relationship("Lesson")
+    room = db.relationship("PracticeRoom")
+
+    def ids(self):
+        return [int(x) for x in self.user_ids.split(",") if x]
 
 
 class DailyChallenge(TimestampMixin, BilingualMixin, db.Model):

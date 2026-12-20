@@ -33,7 +33,9 @@
     <summary style="cursor:pointer"><h2 style="display:inline;margin:0">{{ t('wp.step_template') }}</h2>
       <p class="muted" style="margin:6px 0 0">{{ t('slot.presentation') }}: {{ t('day.' ~ plan.pres_open) }} → {{ t('day.' ~ plan.pres_due) }} ·
         {{ t('slot.shadowing') }}: {% for d in plan.shadow_days %}{{ t('day.' ~ d) }}{% if not loop.last %}، {% endif %}{% else %}—{% endfor %} ·
-        {{ t('slot.challenge') }}: {{ plan.challenge_days|length }} {{ t('wp.days_a_week') }}</p></summary>
+        {{ t('slot.challenge') }}: {{ plan.challenge_days|length }} {{ t('wp.days_a_week') }} ·
+        {{ t('slot.partner') }}: {{ plan.partner_days|length }} {{ t('wp.days_a_week') }} ·
+        {{ t('slot.live') }}: {% for d in plan.live_days %}{{ t('day.' ~ d) }}{% if not loop.last %}، {% endif %}{% else %}—{% endfor %}</p></summary>
     <form class="form" method="post" style="max-width:none;margin-top:12px">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="template"><input type="hidden" name="week" value="{{ week }}">
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
@@ -46,6 +48,15 @@
         <div class="checks">{% for d in sat_first %}<label><input type="checkbox" name="shadow_days" value="{{ d }}" {% if d in plan.shadow_days %}checked{% endif %}> {{ t('day.' ~ d) }}</label>{% endfor %}</div></fieldset>
       <fieldset class="field"><legend>{{ t('wp.challenge_days') }}</legend>
         <div class="checks">{% for d in sat_first %}<label><input type="checkbox" name="challenge_days" value="{{ d }}" {% if d in plan.challenge_days %}checked{% endif %}> {{ t('day.' ~ d) }}</label>{% endfor %}</div></fieldset>
+      <fieldset class="field"><legend>{{ t('wp.partner_days') }}</legend>
+        <div class="checks">{% for d in sat_first %}<label><input type="checkbox" name="partner_days" value="{{ d }}" {% if d in plan.partner_days %}checked{% endif %}> {{ t('day.' ~ d) }}</label>{% endfor %}</div></fieldset>
+      <fieldset class="field"><legend>{{ t('wp.live_days') }}</legend>
+        <div class="checks">{% for d in sat_first %}<label><input type="checkbox" name="live_days" value="{{ d }}" {% if d in plan.live_days %}checked{% endif %}> {{ t('day.' ~ d) }}</label>{% endfor %}</div></fieldset>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="field"><label for="wp-pmin">{{ t('wp.partner_minutes') }}</label><input id="wp-pmin" type="number" name="partner_minutes" min="3" max="60" value="{{ plan.partner_minutes }}"></div>
+        <div class="field"><label for="wp-lat">{{ t('wp.live_at') }}</label><input id="wp-lat" type="time" name="live_at" value="{{ plan.live_at }}"></div>
+        <div class="field"><label for="wp-lmin">{{ t('wp.live_minutes') }}</label><input id="wp-lmin" type="number" name="live_minutes" min="15" max="180" value="{{ plan.live_minutes }}"></div>
+      </div>
       <div class="field"><label for="wp-ladder">{{ t('wp.ladder') }}</label><input id="wp-ladder" type="text" name="ladder" dir="ltr" value="{{ plan.ladder }}" aria-describedby="wp-ladder-h" style="max-width:420px">
         <small class="muted" id="wp-ladder-h" style="display:block">{{ t('wp.ladder_help') }}</small></div>
       <button class="btn btn-primary" type="submit">{{ t('wp.save_template') }}</button>
@@ -67,14 +78,16 @@
       {% for slot in day.slots %}{% set key = slot ~ '_' ~ day.weekday %}{% set ls = have.get((slot, day.weekday)) %}
       {% set given = (ls.title_en.split(': ', 1)[1] if ls and ': ' in ls.title_en else '') %}
       <fieldset class="field wp-slot" style="border-top:1px solid var(--line, #eee);padding-top:8px">
-        <legend><span class="chip {% if ls %}chip-gold{% endif %}">{{ t('slot.' ~ slot) }}{% if slot == 'challenge' %} · {{ t('wp.minutes', n=minutes) }}{% endif %}{% if slot == 'presentation' %} · {{ t('wp.due_on', day=t('day.' ~ plan.pres_due)) }}{% endif %}</span>
+        <legend><span class="chip {% if ls %}chip-gold{% endif %}">{{ t('slot.' ~ slot) }}{% if slot == 'challenge' %} · {{ t('wp.minutes', n=minutes) }}{% endif %}{% if slot == 'presentation' %} · {{ t('wp.due_on', day=t('day.' ~ plan.pres_due)) }}{% endif %}{% if slot == 'partner' %} · {{ t('wp.minutes', n=plan.partner_minutes) }}{% endif %}{% if slot == 'live' %} · {{ plan.live_at }}{% endif %}</span>
+          {% if slot == 'partner' and ls and batch %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.partner_pairs', program_id=program.id, lesson=ls.id) }}">{{ t('pp.see_pairs') }}</a>{% endif %}
+          {% if slot == 'live' and ls and ls.session_id %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.attendance', session_id=ls.session_id) }}">{{ t('pp.attendance') }}</a>{% endif %}
           {% if ls and ls.publish_at and not ls.is_held() %}<small class="muted">{{ t('wp.opens', when=fdate(ls.local('publish_at'), True)) }}</small>{% endif %}</legend>
         <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
           <div class="field" style="margin:0"><label for="{{ key }}_title">{{ t('wp.f_title') }}</label>
             <input id="{{ key }}_title" type="text" name="{{ key }}_title" dir="auto" maxlength="120" value="{{ given }}" placeholder="{{ t('wp.ph_title.' ~ slot) }}"></div>
-          {% if slot != 'challenge' %}
-          <div class="field" style="margin:0"><label for="{{ key }}_url">{{ t('wp.f_video') }}{% if slot == 'shadowing' %} *{% endif %}</label>
-            <input id="{{ key }}_url" name="{{ key }}_url" type="url" dir="ltr" placeholder="https://youtu.be/…" value="{{ ls.video_url if ls and ls.video_url else '' }}"></div>
+          {% if slot in ('presentation', 'shadowing', 'live') %}
+          <div class="field" style="margin:0"><label for="{{ key }}_url">{{ t('wp.f_link_live') if slot == 'live' else t('wp.f_video') }}{% if slot == 'shadowing' %} *{% endif %}</label>
+            <input id="{{ key }}_url" name="{{ key }}_url" type="url" dir="ltr" placeholder="{{ 'https://zoom.us/j/…' if slot == 'live' else 'https://youtu.be/…' }}" value="{{ ls.video_url if ls and ls.video_url else '' }}"></div>
           {% endif %}
         </div>
         <div class="field" style="margin:8px 0 0"><label for="{{ key }}_text">{{ t('wp.f_text.' ~ slot) }}</label>

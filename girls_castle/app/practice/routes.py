@@ -21,7 +21,12 @@ bp = Blueprint("practice", __name__)
 
 
 def _room_allowed(room):
-    """Full access, or a guest who RSVP'd to the public event that owns this room."""
+    """Full access, or a guest who RSVP'd to the public event that owns this room. Private course rooms (a partner
+    call, a batch's live session) only for their pair / batch (app/courses/partners.py)."""
+    root = room.parent or room
+    if root.kind:
+        from ..courses.partners import room_allows
+        return room_allows(root, current_user)
     if current_user.has_full_access:
         return True
     from ..models import Event, EventRSVP
@@ -83,8 +88,8 @@ def _event_rooms(rooms, now):
 def index():
     close_expired()
     now = utcnow()
-    rooms = (PracticeRoom.query.filter_by(is_open=True, parent_id=None)
-             .order_by(PracticeRoom.created_at.desc()).all())
+    rooms = (PracticeRoom.query.filter_by(is_open=True, parent_id=None).filter(PracticeRoom.kind.is_(None))
+             .order_by(PracticeRoom.created_at.desc()).all())   # private course rooms are reached from the course
     events = _event_rooms(rooms, now)
     shown = []
     for r in rooms:
