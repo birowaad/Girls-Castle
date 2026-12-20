@@ -2449,6 +2449,8 @@
   "ti.t4.gain3": "Grow with your sisters",
   "tw.nav_label": "Move between the castle's towers",
   "tw.castle": "Castle entrance",
+  "tw.tower_n": "Tower {n}",
+  "tw.here": "You are here",
   "tw.acc_staff": "Team account: every tower open",
   "tw.acc_member": "Active membership: every feature open",
   "tw.acc_founding": "Founding member's free month: {n} days left",

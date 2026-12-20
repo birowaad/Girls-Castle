@@ -9,9 +9,14 @@
 ] %}
 <nav class="tw-nav" aria-label="{{ t('tw.nav_label') }}">
   <a class="tw-home" href="{{ url_for('main.home') }}#towers">{{ t('tw.castle') }}</a>
-  <ul>
+  <ul class="tw-cards">
     {% for n, href in towers_nav %}
-    <li><a href="{{ href }}" {% if n == here %}aria-current="page"{% endif %}><b>0{{ n }}</b> {{ t('cv.name' ~ n) }}</a></li>
+    <li><a class="tw-card" href="{{ href }}" {% if n == here %}aria-current="page"{% endif %}>
+      <svg class="tw-crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14h20l1-10-6 4-5-7-5 7-6-4z" fill="currentColor"/><circle cx="12" cy="1.6" r="1.5" fill="currentColor"/></svg>
+      <strong>{{ t('tw.tower_n', n=n) }}</strong>
+      <span>{{ t('cv.name' ~ n) }}</span>
+      {% if n == here %}<em class="tw-here">{{ t('tw.here') }}</em>{% endif %}
+    </a></li>
     {% endfor %}
   </ul>
   {% if current_user.is_authenticated %}{% set acc = current_user.access() %}
