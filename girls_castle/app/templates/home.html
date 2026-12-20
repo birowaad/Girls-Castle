@@ -39,11 +39,12 @@
       <img class="cv-castle-img" src="{{ url_for('static', filename='images/vision/castle-vision-1280.jpg', v=asset_v) }}"
            alt="{{ t('cv.castle_alt') }}" width="1280" height="853" fetchpriority="high" decoding="async">
     </picture>
-    {% for tw in towers %}{% set sp = spots[tw.n] %}
-    <a class="cv-plaque" href="{{ tw.url }}" style="left:{{ sp[0] }}%;top:{{ sp[1] }}%" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+    {% for tw in towers %}{% set sp = spots[tw.n] %}{% set closed = not tower_open(tw.n) %}{% set tag = 'a' if tower_link_on(tw.n, current_user) else 'span' %}
+    <{{ tag }} class="cv-plaque{% if closed %} cv-closed{% endif %}"{% if tag == 'a' %} href="{{ tw.url }}"{% else %} aria-disabled="true"{% endif %} style="left:{{ sp[0] }}%;top:{{ sp[1] }}%" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
       <span class="cv-plaque-num" aria-hidden="true">0{{ tw.n }}</span>
       <span class="cv-plaque-name">{{ t('cv.name' ~ tw.n) }}</span>
-    </a>
+      {% if closed %}<span class="cv-plaque-closed">{{ t('tw.closed') }}</span>{% endif %}
+    </{{ tag }}>
     {% endfor %}
     </div>
     <p class="cv-hint">{{ t('cv.hint') }}</p>
@@ -73,14 +74,15 @@
       <p>{{ t('cv.towers_sub') }}</p>
     </div>
     <div class="cv-tower-grid">
-      {% for tw in towers %}
-      <a class="cv-tower" href="{{ tw.url }}">
+      {% for tw in towers %}{% set closed = not tower_open(tw.n) %}{% set tag = 'a' if tower_link_on(tw.n, current_user) else 'div' %}
+      <{{ tag }} class="cv-tower{% if closed %} cv-closed{% endif %}"{% if tag == 'a' %} href="{{ tw.url }}"{% else %} aria-disabled="true"{% endif %}>
         <span class="cv-tower-crown" aria-hidden="true"><svg viewBox="0 0 48 28" width="44" height="26"><path d="M4 24 7 7l9 8 8-12 8 12 9-8 3 17z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="7" cy="6" r="2" fill="currentColor"/><circle cx="24" cy="3" r="2" fill="currentColor"/><circle cx="41" cy="6" r="2" fill="currentColor"/></svg></span>
         <span class="cv-tower-label">{{ t('tower.label_0' ~ tw.n) }}</span>
         <span class="cv-tower-name">{{ t('cv.name' ~ tw.n) }}</span>
         <span class="cv-tower-rule" aria-hidden="true"></span>
-        <span class="cv-tower-go">{{ t('tower.enter') }} <span aria-hidden="true">{{ "←" if lang == "ar" else "→" }}</span></span>
-      </a>
+        {% if closed %}<span class="cv-tower-go cv-tower-lock">{{ t('tw.closed_soon') }}</span>
+        {% else %}<span class="cv-tower-go">{{ t('tower.enter') }} <span aria-hidden="true">{{ "←" if lang == "ar" else "→" }}</span></span>{% endif %}
+      </{{ tag }}>
       {% endfor %}
     </div>
   </div>

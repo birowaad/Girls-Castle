@@ -2341,3 +2341,22 @@ html.a11y .cn-dot-live { animation: none; }
   .tower-level .level-body { flex: 1 1 100%; }
   .tower-level:hover, html[dir="rtl"] .tower-level:hover { transform: none; }
 }
+
+/* Closed towers (app/towers.py open_towers, Admin > Members > Open towers): the card stays, greyed, with a "مغلق" badge and no link */
+.tw-card.tw-card-closed { filter: grayscale(.55); opacity: .72; cursor: not-allowed; }
+a.tw-card.tw-card-closed { cursor: pointer; }              /* the team still has the link */
+span.tw-card.tw-card-closed:hover { transform: none; box-shadow: none; }
+.tw-closed { position: absolute; top: -10px; inset-inline-start: 50%; transform: translateX(50%); font-style: normal; font-size: .7rem; font-weight: 800; padding: 1px 10px; border-radius: 99px; background: #efe6e1; color: #4a101a; border: 1px solid #b9a59d; white-space: nowrap; }
+html[dir="ltr"] .tw-closed { transform: translateX(-50%); }
+.tw-cards-sm .tw-closed { top: -9px; font-size: .64rem; padding: 0 8px; }
+@media (max-width: 560px) { .tw-cards-sm .tw-closed { font-size: .58rem; padding: 0 5px; } }
+.cv-plaque.cv-closed { filter: grayscale(.6); opacity: .85; cursor: not-allowed; }
+span.cv-plaque.cv-closed:hover { transform: none; }
+.cv-plaque-closed { font-size: clamp(7px, .95cqw, 12px); font-weight: 800; color: #6b5a55; background: #efe6e1; border-radius: 99px; padding: 0 .6cqw; }
+.cv-tower.cv-closed { filter: grayscale(.5); opacity: .8; cursor: not-allowed; }
+div.cv-tower.cv-closed:hover { transform: none; }
+.cv-tower-go.cv-tower-lock { background: #efe6e1; color: #4a101a; }
+.nav-drop-body .nav-closed { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; padding: 9px 12px; border-radius: 12px; color: var(--muted); font-weight: 700; cursor: not-allowed; }
+.nav-drop-body .nav-closed b { font-family: var(--serif); color: var(--muted); }
+.nav-drop-body .nav-closed-tag { grid-column: 2; justify-self: start; font-style: normal; font-size: .72rem; font-weight: 800; padding: 0 8px; border-radius: 99px; background: #efe6e1; color: #4a101a; }
+.nav-drop-body .nav-closed small { grid-column: 2; font-weight: 500; font-size: .8rem; }

@@ -94,6 +94,8 @@ def test_admin_sets_challenge_minutes(app, data):
 
 
 def test_switch_towers_from_any_tower_and_profile(app, data):
+    from app.towers import save_open_towers
+    save_open_towers((1, 2, 3, 4)); db.session.commit()      # towers 2-4 start closed; this test is about switching
     m = Fresh(app.test_client()); login(m, "member@t.dev")
     for url, here in (("/tower/1/", "/tower/1/"), ("/learning/", "/tower/2/"), ("/tower/3/", "/tower/3/"),
                       ("/tower/4/", "/tower/4/"), (f"/my-castle/members/{data['member']}", None), ("/my-castle/", None)):

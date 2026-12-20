@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('otw.admin_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:880px">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('otw.admin_title') }}</h1>
+  <p class="muted">{{ t('otw.admin_intro') }}</p>
+  <form method="post" class="panel">
+    {{ confirm.hidden_tag() }}
+    <fieldset class="field">
+      <legend>{{ t('otw.legend') }}</legend>
+      {% for n in towers %}
+      <label style="display:flex;gap:10px;align-items:center;margin:8px 0">
+        <input type="checkbox" name="open" value="{{ n }}" {% if n in open %}checked{% endif %}>
+        <strong>{{ t('tw.tower_n', n=n) }}</strong> · {{ t('cv.name' ~ n) }}
+        <span class="chip">{{ t('otw.open') if n in open else t('tw.closed') }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <p class="muted"><small>{{ t('otw.direct_note') }}</small></p>
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+</div></section>
+{% endblock %}

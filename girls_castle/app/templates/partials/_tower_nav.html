@@ -10,13 +10,14 @@
 <nav class="tw-nav" aria-label="{{ t('tw.nav_label') }}">
   <a class="tw-home" href="{{ url_for('main.home') }}#towers">{{ t('tw.castle') }}</a>
   <ul class="tw-cards">
-    {% for n, href in towers_nav %}
-    <li><a class="tw-card" href="{{ href }}" {% if n == here %}aria-current="page"{% endif %}>
+    {# A closed tower (app/towers.py open_towers, set in the admin) keeps its card with a "مغلق" badge and no link; the team keeps the link. #}
+    {% for n, href in towers_nav %}{% set closed = not tower_open(n) %}{% set tag = 'a' if tower_link_on(n, current_user) else 'span' %}
+    <li><{{ tag }} class="tw-card{% if closed %} tw-card-closed{% endif %}"{% if tag == 'a' %} href="{{ href }}"{% else %} aria-disabled="true"{% endif %} {% if n == here %}aria-current="page"{% endif %}>
       <svg class="tw-crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14h20l1-10-6 4-5-7-5 7-6-4z" fill="currentColor"/><circle cx="12" cy="1.6" r="1.5" fill="currentColor"/></svg>
       <strong>{{ t('tw.tower_n', n=n) }}</strong>
       <span>{{ t('cv.name' ~ n) }}</span>
-      {% if n == here %}<em class="tw-here">{{ t('tw.here') }}</em>{% endif %}
-    </a></li>
+      {% if closed %}<em class="tw-closed">{{ t('tw.closed') }}</em>{% elif n == here %}<em class="tw-here">{{ t('tw.here') }}</em>{% endif %}
+    </{{ tag }}></li>
     {% endfor %}
   </ul>
   {% if current_user.is_authenticated %}{% set acc = current_user.access() %}

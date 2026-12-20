@@ -4,13 +4,13 @@
 {% set bar_here = tower_for(request.endpoint, program if program is defined else None) %}
 <nav class="tw-bar" aria-label="{{ t('tw.nav_label') }}">
   <div class="container"><ul class="tw-cards tw-cards-sm">
-    {% for n in (1, 2, 3, 4) %}
-    <li><a class="tw-card" href="{{ url_for('main.tower', num=n) }}" {% if n == bar_here %}aria-current="true"{% endif %}>
+    {% for n in (1, 2, 3, 4) %}{% set closed = not tower_open(n) %}{% set tag = 'a' if tower_link_on(n, current_user) else 'span' %}
+    <li><{{ tag }} class="tw-card{% if closed %} tw-card-closed{% endif %}"{% if tag == 'a' %} href="{{ url_for('main.tower', num=n) }}"{% else %} aria-disabled="true"{% endif %} {% if n == bar_here %}aria-current="true"{% endif %}>
       <svg class="tw-crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14h20l1-10-6 4-5-7-5 7-6-4z" fill="currentColor"/></svg>
       <strong>{{ t('tw.tower_n', n=n) }}</strong>
       <span>{{ t('cv.name' ~ n) }}</span>
-      {% if n == bar_here %}<em class="tw-here">{{ t('tw.here') }}</em>{% endif %}
-    </a></li>
+      {% if closed %}<em class="tw-closed">{{ t('tw.closed') }}</em>{% elif n == bar_here %}<em class="tw-here">{{ t('tw.here') }}</em>{% endif %}
+    </{{ tag }}></li>
     {% endfor %}
   </ul></div>
 </nav>

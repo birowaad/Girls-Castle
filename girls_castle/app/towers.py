@@ -120,3 +120,63 @@ def shows_tower_bar(endpoint, user, view_args=None):
     if endpoint == "member.person" and (view_args or {}).get("user_id") == user.id:
         return False
     return True
+
+
+# ---- which towers are open (Abeer 2026-12-20: Tower 1 first with a real course batch, Tower 2 a month later, then 3 and 4) ----
+# A closed tower's card stays on the page with a "مغلق" badge but no link (home page, tower cards, the menu).
+# Change it at Admin > Members > Open towers; until the admin saves, DEFAULT_OPEN_TOWERS is used.
+# Only the cards are closed: a direct link (/tower/2/, /learning/...) still opens the page. The team (admins,
+# trainers) keep working links on the closed cards so they can prepare a tower before it opens.
+DEFAULT_OPEN_TOWERS = (1,)
+OPEN_TOWERS_KEY = "open_towers"
+
+
+def _parse(raw):
+    out = []
+    for part in str(raw or "").replace(" ", "").split(","):
+        if part.isdigit() and int(part) in TOWERS and int(part) not in out:
+            out.append(int(part))
+    return tuple(sorted(out))
+
+
+def open_towers():
+    """The towers whose cards link (a tuple, e.g. (1,) or (1, 2))."""
+    from flask import g, has_app_context
+    if not has_app_context():
+        return DEFAULT_OPEN_TOWERS
+    if "_open_towers" not in g:
+        from .extensions import db
+        from .models import SiteSetting
+        try:
+            row = db.session.get(SiteSetting, OPEN_TOWERS_KEY)
+        except Exception:      # table not created yet
+            db.session.rollback()
+            row = None
+        g._open_towers = _parse(row.value) if row is not None else DEFAULT_OPEN_TOWERS
+    return g._open_towers
+
+
+def tower_open(num):
+    """True when tower `num`'s card is open for members."""
+    return num in open_towers()
+
+
+def tower_link_on(num, user=None):
+    """True when the card for tower `num` should be a link for this visitor: the tower is open, or she is on the team."""
+    if tower_open(num):
+        return True
+    return bool(user is not None and getattr(user, "is_authenticated", False) and user.has_role("super_admin", "admin", "trainer"))
+
+
+def save_open_towers(nums):
+    """Save which towers are open (any iterable of 1-4). An empty choice is saved as 'no tower open'."""
+    from flask import g
+    from .extensions import db
+    from .models import SiteSetting
+    value = ",".join(str(n) for n in _parse(",".join(str(n) for n in nums))) or "0"
+    row = db.session.get(SiteSetting, OPEN_TOWERS_KEY)
+    if row is None:
+        db.session.add(SiteSetting(key=OPEN_TOWERS_KEY, value=value))
+    else:
+        row.value = value
+    g.pop("_open_towers", None)

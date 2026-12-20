@@ -967,6 +967,7 @@ from . import challenge_routes  # noqa: E402,F401  (registers the learning-cente
 from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation clinic)
 from . import points_routes  # noqa: E402,F401  (castle points settings)
 from . import contact_routes  # noqa: E402,F401  (subscription contact link)
+from . import tower_open_routes  # noqa: E402,F401  (which towers are open)
 from . import challenge_week  # noqa: E402,F401  (weekly challenge plan + announcement)
 from . import tower2_routes  # noqa: E402,F401  (Tower 2 free courses, their sessions and distinguished members)
 from . import add_students  # noqa: E402,F401  (admins / the batch trainer add members to a batch)

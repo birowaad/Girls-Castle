@@ -159,7 +159,7 @@
       <p>{% if acc.kind == 'trial' %}{{ t('membership.trial_left', n=acc.left) }}{% else %}{{ t('membership.trial_over') }}{% endif %}</p>
       <div class="chips">
         <a class="chip" href="{{ url_for('placement.test') }}">{{ t('start.level') }}</a>
-        <a class="chip" href="{{ url_for('main.tower', num=3) }}">{{ t('cv.name3') }}</a>
+        {% if tower_open(3) %}<a class="chip" href="{{ url_for('main.tower', num=3) }}">{{ t('cv.name3') }}</a>{% endif %}
         <a class="chip" href="{{ url_for('events.index') }}">{{ t('start.thursday') }}</a>
         <a class="chip chip-gold" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
       </div>
