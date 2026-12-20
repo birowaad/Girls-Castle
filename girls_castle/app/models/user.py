@@ -113,6 +113,8 @@ class MemberProfile(TimestampMixin, db.Model):
     telegram_chat_id = db.Column(db.String(32), index=True)
     telegram_link_token = db.Column(db.String(40), index=True)
     telegram_reminders = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())
+    # warm "we miss you" emails when she has been away from the platform (she can stop them from any email)
+    email_reminders = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())
     # Accessibility mode for blind and low-vision members: larger text, high contrast, no motion, read-aloud.
     a11y_mode = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
     # Weekly practice goal in minutes (voice rooms, live sessions and events) and her current member title.
