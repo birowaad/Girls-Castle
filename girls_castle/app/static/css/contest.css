@@ -37,3 +37,7 @@
   .ct-table tr { display: block; border-bottom: 1px solid var(--line); padding: 6px 0; }
   .ct-table td { display: block; border: 0; padding: 3px 4px; }
 }
+/* Tower 1: the conditions fold open, so the page stays short */
+.ct-fold { margin: 6px 0 0; }
+.ct-fold > summary { cursor: pointer; font-weight: 700; color: var(--burgundy); padding: 6px 0; }
+.ct-fold[open] > summary { margin-bottom: 6px; }

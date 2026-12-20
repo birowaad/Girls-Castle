@@ -46,13 +46,14 @@ def test_profile_card_in_every_tower_same_hours(app, data):
     db.session.add(ChallengeEntry(challenge_id=c.id, user_id=data["member"], status="done", done_at=utcnow()))
     db.session.commit()
     m = Fresh(app.test_client()); login(m, "member@t.dev")
-    for url in ("/tower/1/", "/learning/", "/tower/3/", "/tower/4/"):
+    assert 'class="tp-card"' not in m.get("/tower/1/").get_data(as_text=True)   # Tower 1 stays short: no profile card
+    for url in ("/learning/", "/tower/3/", "/tower/4/"):
         html = m.get(url).get_data(as_text=True)
         assert 'class="tp-card"' in html, url
         assert "Sara Member" in html and "<strong>00</strong>" in html and '<strong class="tp-min">30</strong>' in html, url
     assert m.get("/tower/2/").status_code == 302                       # Tower 2 = the learning center
-    guest = Fresh(app.test_client()).get("/tower/1/").get_data(as_text=True)
-    assert "tp-guest" in guest and "Sara Member" not in guest
+    guest = Fresh(app.test_client()).get("/tower/3/").get_data(as_text=True)
+    assert "Sara Member" not in guest
 
 
 def test_tower1_course_opens_only_after_payment(app, data):
