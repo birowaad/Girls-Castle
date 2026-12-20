@@ -74,7 +74,11 @@ def _together(program, lesson=None):
     rows = [{"ev": ev, "local": to_local(ev.starts_at, off),
              "going": any(r.user_id == current_user.id for r in ev.rsvps)}
             for ev in upcoming_sessions(program, lesson=lesson)]
-    return {"together": {"rows": rows, "minutes": SESSION_MINUTES,
+    from ..study import course_minutes, today_left, MIN_MINUTES, DAILY_CAP_MINUTES, IDLE_MINUTES
+    study = {"total": course_minutes(current_user.id).get(program.id, 0), "left": today_left(current_user.id, program.id),
+             "min": MIN_MINUTES, "cap": DAILY_CAP_MINUTES, "idle": IDLE_MINUTES}
+    return {"together": {"rows": rows, "minutes": SESSION_MINUTES, "study": study,
+                         "can_schedule": current_user.is_staff or current_user.has_role("trainer"),
                          "min_start": to_local(utcnow(), off).strftime("%Y-%m-%dT%H:%M")}}
 
 
@@ -82,12 +86,15 @@ def _together(program, lesson=None):
 @member_access_required
 @limiter.limit("6 per hour")
 def propose_session(slug):
-    """A member proposes a free 25-minute group session about a Tower 2 course (or one of its lessons)."""
+    """The trainer (or the team) schedules a free 25-minute group session about a Tower 2 course or lesson.
+    Members join the sessions; they do not create them."""
     from ..tower2_courses import create_session, local_to_utc
     from ..events.timing import parse_offset, member_offset
     program = Program.query.filter_by(slug=slug).first_or_404()
     if not program.is_free or not ConfirmForm().validate_on_submit():
         abort(403)
+    if not (current_user.is_staff or current_user.has_role("trainer")):
+        abort(403)      # Tower 2 group sessions are scheduled by the specialist trainer / the team only
     lesson = None
     lid = request.form.get("lesson_id", type=int)
     if lid:
@@ -129,6 +136,39 @@ def lesson(lesson_id):
                            p=course_progress(current_user.id, program), confirm=ConfirmForm(),
                            questions=questions, mine=mine, checked=checked, need=pass_mark(ls),
                            **_together(program, ls))
+
+
+@bp.route("/lesson/<int:lesson_id>/study/start", methods=["POST"])
+@member_access_required
+@limiter.limit("30 per hour")
+def study_start(lesson_id):
+    """Tower 2 self-study: open the timer for this lesson (app/study.py)."""
+    from ..study import start, today_left
+    ls = db.get_or_404(Lesson, lesson_id)
+    program = ls.module.program
+    if not program.is_free or not ls.is_released():
+        abort(404)
+    s = start(current_user, ls)
+    return jsonify({"sid": s.id, "finish": url_for("courses.study_finish", session_id=s.id),
+                    "today_left": today_left(current_user.id, program.id)})
+
+
+@bp.route("/study/<int:session_id>/finish", methods=["POST"])
+@member_access_required
+@limiter.limit("60 per hour")
+def study_finish(session_id):
+    """Close the self-study timer: one small request with her active seconds (JSON, or a form sent by
+    navigator.sendBeacon when she leaves the page). The server decides the minutes (app/study.py)."""
+    from ..study import finish
+    data = request.get_json(silent=True) or request.form
+    out = finish(current_user, session_id, data.get("seconds", 0))
+    from ..journey import fmt_hm
+    from ..i18n import get_locale
+    out["course_total_label"] = fmt_hm(out["course_total"], get_locale())
+    if out["minutes"]:
+        from ..journey import practice_time
+        out["total_week"] = practice_time(current_user)["week"]
+    return jsonify(out)
 
 
 def _save_progress(ls, status, seconds=0, submission=None):

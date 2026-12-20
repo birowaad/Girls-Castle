@@ -80,7 +80,9 @@ def course_cards(user):
     """Cards for the learning center: each free course with her progress and its next session."""
     from .courses.routes import course_progress
     from .events.timing import member_offset, to_local
+    from .study import course_minutes
     off = member_offset()
+    studied = course_minutes(user.id)
     out = []
     for p in free_courses():
         prog = course_progress(user.id, p)
@@ -89,6 +91,7 @@ def course_cards(user):
         sessions = upcoming_sessions(p, limit=1)
         s = sessions[0] if sessions else None
         out.append({"program": p, "p": prog, "next": nxt, "session": s, "lessons": len(lessons),
+                    "study_minutes": studied.get(p.id, 0),
                     "session_local": to_local(s.starts_at, off) if s else None})
     return out
 
@@ -203,7 +206,7 @@ def _lang():
 
 def achievement_log(user, limit=30):
     """What she achieved, newest first: [{when, kind, title, course, tower, minutes}].
-    kind: lesson | task | challenge | session | live | club."""
+    kind: lesson | task | study (self-study timer) | challenge | session | live | club."""
     from .models import LessonProgress, Lesson, CourseModule, Program, Attendance, Session, Batch
     from .services import PRESENT
     from .journey import finished_challenges
@@ -228,6 +231,12 @@ def achievement_log(user, limit=30):
         rows.append({"when": when, "kind": "club" if ev.book_id and not ev.program_id else "session", "title": ev.title,
                      "course": ev.program.t("name", lang) if ev.program is not None else None,
                      "tower": event_tower(ev), "minutes": minutes})
+    from .study import recent as study_recent
+    for st in study_recent(user.id, limit):
+        rows.append({"when": st.started_at, "kind": "study",
+                     "title": st.lesson.t("title", lang) if st.lesson is not None else st.program.t("name", lang),
+                     "course": st.program.t("name", lang) if st.program is not None else None,
+                     "tower": program_tower(st.program) if st.program is not None else FREE_TOWER, "minutes": st.minutes})
     now = utcnow()
     for s, b, p in (db.session.query(Session, Batch, Program).join(Attendance, Attendance.session_id == Session.id)
                     .join(Batch, Batch.id == Session.batch_id).join(Program, Program.id == Batch.program_id)

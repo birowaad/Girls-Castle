@@ -1,5 +1,6 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
-{# Tower 2 free courses: study alone, or with classmates in a free 25-minute group session (app/tower2_courses.py).
+{# Tower 2 free courses: study alone (self-study timer, app/study.py), or in a free 25-minute group session with the
+   specialist trainer (app/tower2_courses.py). Only the trainer / the team schedule sessions (together.can_schedule).
    Needs: program, together, optional ls (the lesson). Light: no pictures, no scripts beyond the time-zone field. #}
 <section class="panel card-gold t2-together" id="together" style="margin-top:18px" aria-labelledby="together-h">
   <p class="chips" style="margin:0 0 6px"><span class="chip chip-gold">{{ t('t2c.tower_chip') }}</span> <span class="chip">{{ t('t2c.free') }}</span></p>
@@ -8,7 +9,8 @@
     <div class="t2-mode">
       <h3 style="margin:0">{{ icon('book') }} {{ t('t2c.alone') }}</h3>
       <p class="muted" style="margin:4px 0 0">{{ t('t2c.alone_help') }}</p>
-      {% if ls is defined and ls %}<a class="btn btn-outline btn-sm" style="margin-top:8px" href="#lesson-top">{{ t('t2c.alone_btn') }}</a>{% endif %}
+      {% if together.study.total %}<p class="meta" style="margin:6px 0 0">{{ t('t2c.study_total', t=hm(together.study.total)) }}</p>{% endif %}
+      {% if ls is defined and ls %}<a class="btn btn-outline btn-sm" style="margin-top:8px" href="#study-timer">{{ t('t2c.alone_btn') }}</a>{% endif %}
     </div>
     <div class="t2-mode">
       <h3 style="margin:0">{{ icon('people') }} {{ t('t2c.together') }}</h3>
@@ -23,6 +25,7 @@
       {% if r.going %} <span class="chip chip-gold">✓ {{ t('events.you_are_going') }}</span>{% endif %}</span></li>
   {% endfor %}</ul>
   {% else %}<p class="muted">{{ t('t2c.no_sessions') }}</p>{% endif %}
+  {% if together.can_schedule %}
   <details class="t2-propose" style="margin-top:10px">
     <summary class="btn btn-outline btn-sm">{{ t('t2c.propose') }}</summary>
     <form class="form" method="post" action="{{ url_for('courses.propose_session', slug=program.slug) }}" style="max-width:420px;margin-top:10px">
@@ -35,6 +38,7 @@
       <button class="btn btn-primary btn-sm" type="submit">{{ t('t2c.propose_btn') }}</button>
     </form>
   </details>
+  {% endif %}
   <p class="muted" style="margin:10px 0 0;font-size:.88rem">{{ icon('mic') }} {{ t('t2c.screen_note') }}</p>
 </section>
 <script>document.querySelectorAll("[data-tzo]").forEach(function (i) { i.value = -new Date().getTimezoneOffset(); });</script>

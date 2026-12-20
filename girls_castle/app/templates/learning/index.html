@@ -13,6 +13,9 @@
   <p class="lead">{{ t('learning.intro') }}</p>
   </div>{{ page_icon('learning-center') }}</div>
 
+  {# first visit: how studying works in Tower 2 (alone with the timer, or in the trainer's sessions) #}
+  {% include "learning/_t2_intro.html" %}
+
   {# her profile card: the same hours as every tower, plus the weekly / monthly challenges she finished #}
   {% include "partials/_tower_profile.html" %}
   <p class="muted tp-note" style="margin:-6px 0 18px">{{ t('tower.02.challenges_note') }}</p>
@@ -32,10 +35,7 @@
   </section>
   {% endif %}
 
-  {# ================= Resources by level =================
-     Miss.Ibtihal's course links: paste each link between the quotes. While empty, the button opens the Telegram channel. #}
-  {% set ibtihal_phonetics_url = "" %}
-  {% set ibtihal_shadowing_url = "" %}
+  {# ================= Resources by level ================= #}
   {% set ar = (lang == 'ar') %}
   {% set my_level = (current_user.profile.english_level if current_user.profile else None) or 'A1-A2' %}
   {% set levels = [
@@ -69,9 +69,10 @@
       </div>
       {{ banner_photo('arch-desk') }}
     </div>
+    {% if not t2_intro %}<p style="margin:-6px 0 12px"><a href="{{ url_for('learning.index', how=1) }}#t2-intro">{{ icon('book') }} {{ t('t2i.again') }}</a></p>{% endif %}
     <div class="grid" id="t2-courses" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
       {% if t2_courses %}
-      {# Tower 2 free courses inside the platform (app/tower2_courses.py): open to every member, study alone or with classmates #}
+      {# Tower 2 free courses inside the platform (app/tower2_courses.py): open to every member, study alone (timer) or in the trainer's sessions #}
       {% for c in t2_courses %}
       <article class="card card-gold t2-course-card">
         <span class="avatar" style="width:44px;height:44px">{{ icon('heart' if 'shadow' in c.program.slug else 'mic') }}</span>
@@ -81,6 +82,7 @@
         <p class="meta" style="margin:0 0 4px"><strong>{{ c.p.pct }}%</strong> · {{ t('course.done_of', done=c.p.done, total=c.p.total) }}</p>
         {{ progress(c.p.pct, tr(c.program, 'name')) }}
         {% else %}<p class="meta muted">{{ t('t2c.lessons_soon') }}</p>{% endif %}
+        {% if c.study_minutes %}<p class="meta" style="margin:6px 0 0">{{ icon('book') }} {{ t('t2c.study_total', t=hm(c.study_minutes)) }}</p>{% endif %}
         {% if c.session %}<p class="meta" style="margin:6px 0 0">{{ icon('people') }} {{ t('t2c.next_session') }}: <a href="{{ url_for('events.detail', event_id=c.session.id) }}">{{ fdate(c.session_local, True) }}</a></p>{% endif %}
         <div class="actions">
           {% if c.next %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.lesson', lesson_id=c.next.id) }}">{{ t('t2c.continue') if c.p.done else t('t2c.start') }}</a>{% endif %}
@@ -89,18 +91,15 @@
       </article>
       {% endfor %}
       {% else %}
-      <article class="card card-gold">
-        <span class="avatar" style="width:44px;height:44px">{{ icon('mic') }}</span>
-        <h3 style="margin-top:10px">{{ 'كورس الصوتيات (Phonetics)' if ar else 'Phonetics course' }}</h3>
-        <p class="muted">{{ 'تعرّفي على أصوات الإنجليزية ورموزها، وكيف تنطقين كل صوت بوضوح.' if ar else 'Learn the sounds of English and their symbols, and how to say each one clearly.' }}</p>
-        <a class="btn btn-primary btn-sm" href="{{ ibtihal_phonetics_url or telegram_channel }}" target="_blank" rel="noopener">{{ 'افتحي الكورس' if ar else 'Open the course' }}</a>
+      {# the courses are not created inside the platform yet: no outside link, the lessons open here only #}
+      {% for ic, n_ar, n_en in [('mic', 'كورس الصوتيات (Phonetics)', 'Phonetics course'), ('heart', 'كورس الشادوينق (Shadowing)', 'Shadowing course')] %}
+      <article class="card card-gold t2-course-card">
+        <span class="avatar" style="width:44px;height:44px">{{ icon(ic) }}</span>
+        <h3 style="margin-top:10px">{{ n_ar if ar else n_en }}</h3>
+        <p class="meta"><span class="chip">{{ t('t2c.coming_soon') }}</span></p>
+        <p class="muted">{{ t('t2c.coming_soon_help') }}</p>
       </article>
-      <article class="card card-gold">
-        <span class="avatar" style="width:44px;height:44px">{{ icon('heart') }}</span>
-        <h3 style="margin-top:10px">{{ 'كورس الشادوينق (Shadowing)' if ar else 'Shadowing course' }}</h3>
-        <p class="muted">{{ 'استمعي للجملة ثم كرّريها مباشرة بنفس السرعة والتنغيم، يومًا بعد يوم.' if ar else 'Listen to a sentence, then repeat it straight away at the same speed and rhythm, day after day.' }}</p>
-        <a class="btn btn-primary btn-sm" href="{{ ibtihal_shadowing_url or telegram_channel }}" target="_blank" rel="noopener">{{ 'افتحي الكورس' if ar else 'Open the course' }}</a>
-      </article>
+      {% endfor %}
       {% endif %}
       <article class="card">
         <h3 style="margin-top:0">{{ 'كيف تتدرّبين على الشادوينق؟' if ar else 'How to practise shadowing' }}</h3>

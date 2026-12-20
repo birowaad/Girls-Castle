@@ -1,0 +1,31 @@
+{# Tower 2: "how studying works here". Opens by itself until she closes it once (MemberProfile.t2_intro_seen_at);
+   afterwards a small "How do I study here?" link brings it back (?how=1). No pictures, no scripts. #}
+{% from "partials/icons.html" import icon with context %}
+{% if t2_intro %}
+<section class="panel card-gold t2-intro" id="t2-intro" aria-labelledby="t2-intro-h" style="margin:0 0 18px">
+  <p class="chips" style="margin:0 0 6px"><span class="chip chip-gold">{{ t('t2c.tower_chip') }}</span> <span class="chip">{{ t('t2c.free') }}</span></p>
+  <h2 id="t2-intro-h" style="margin:0 0 6px">{{ icon('crown') }} {{ t('t2i.title') }}</h2>
+  <p style="margin:0 0 10px">{{ t('t2i.lead') }}</p>
+  <ol class="t2-intro-steps">
+    <li><span class="t2-step-n" aria-hidden="true">1</span><p>{{ t('t2i.s1') }}</p></li>
+    <li><span class="t2-step-n" aria-hidden="true">2</span>
+      <div class="t2-intro-modes">
+        <p>{{ icon('book') }} <strong>{{ t('t2i.s2_alone') }}</strong> {{ t('t2i.s2_alone_help') }}</p>
+        <p>{{ icon('people') }} <strong>{{ t('t2i.s2_together') }}</strong> {{ t('t2i.s2_together_help', n=t2_rules.session) }}</p>
+      </div></li>
+    <li><span class="t2-step-n" aria-hidden="true">3</span><p>{{ t('t2i.s3') }}</p></li>
+  </ol>
+  <details class="t2-intro-rules">
+    <summary>{{ t('t2i.rules') }}</summary>
+    <ul class="muted">
+      <li>{{ t('t2i.rule1', idle=t2_rules.idle) }}</li>
+      <li>{{ t('t2i.rule2', min=t2_rules.min, cap=t2_rules.cap) }}</li>
+      <li>{{ t('t2i.rule3') }}</li>
+    </ul>
+  </details>
+  <form method="post" action="{{ url_for('learning.intro_seen') }}" style="margin-top:12px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary btn-sm" type="submit">{{ t('t2i.ok') }}</button>
+  </form>
+</section>
+{% endif %}
