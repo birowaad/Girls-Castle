@@ -16,8 +16,8 @@ from .timing import DEFAULT_OFFSET, to_local, to_utc
 STARTERS = [
     ("Casual conversation", "speaking", "lifestyle", "20:00", 20,
      "A relaxed chat in English. Bring one thing you did today."),
-    ("Listen & say it aloud", "listening", "speaking_practice", "19:00", 20,
-     "We listen to a short clip together, then repeat it aloud to work on rhythm and pronunciation."),
+    ("Shadowing", "listening", "speaking_practice", "19:00", 20,
+     "Shadowing: we play a short clip together and speak along with it to work on rhythm and pronunciation."),
     ("Read together & pick out vocabulary", "book_club", "personal_development", "21:00", 25,
      "We read a short passage together and collect new words with examples."),
     ("Psychology talk", "speaking", "psychology", "20:30", 15,
