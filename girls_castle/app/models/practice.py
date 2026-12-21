@@ -181,7 +181,7 @@ class Event(TimestampMixin, db.Model):
         return [int(d) for d in (self.repeat_days or "").split(",") if d.strip().isdigit()]
 
 
-# Event types shown as category chips. speaking = casual conversation, listening = listen and say it aloud,
+# Event types shown as category chips. speaking = casual conversation, listening = shadowing,
 # book_club = read together and pick out vocabulary (also used by the Book Club sessions).
 EVENT_TYPES = ["speaking", "listening", "study", "book_club", "new_member", "coach", "club"]
 
