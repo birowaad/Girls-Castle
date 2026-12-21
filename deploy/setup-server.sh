@@ -26,6 +26,11 @@ apt-get upgrade -y
 apt-get install -y git curl ca-certificates gnupg nginx python3 python3-venv python3-pip \
     ufw fail2ban certbot python3-certbot-nginx unattended-upgrades
 timedatectl set-timezone UTC || true
+# 2 GB swap: a safety net for memory peaks (big PDF uploads), most useful on the 4 GB KVM 1 plan.
+if ! swapon --show | grep -q . && [ ! -f /swapfile ]; then
+    fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile \
+        && echo "/swapfile none swap sw 0 0" >> /etc/fstab || echo "(swap not added; fine)"
+fi
 
 say "2/9 PostgreSQL (latest, from the official PostgreSQL repository)"
 if [ ! -f /etc/apt/sources.list.d/pgdg.list ]; then
@@ -80,7 +85,8 @@ SESSION_COOKIE_SECURE=true
 SITE_URL=https://$DOMAIN
 DEFAULT_LANGUAGE=ar
 FOUNDING_UNTIL=2027-01-29
-REMINDERS_ENABLED=1
+# 0 while Render is still live (no duplicate Telegram/email reminders). Set to 1 at the switch-over.
+REMINDERS_ENABLED=0
 
 # --- Copy from Render (SECRET_KEY too: it keeps members logged in and the Telegram bot working) ---
 SECRET_KEY=$(openssl rand -hex 32)
@@ -107,6 +113,13 @@ MAIL_PORT=587
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM=
+OPENROUTER_API_KEY=
+SUGGESTIONS_GITHUB_TOKEN=
+# Only if Render has them: remove the "# " and paste the value (an empty value would replace the default)
+# COACH_MODEL=
+# SUGGESTIONS_GITHUB_REPO=
+# TRAINER_CONTACT_URL=
+# SUPPORT_CONTACT_URL=
 EOF
     chown root:castle "$ENV_FILE"
     chmod 640 "$ENV_FILE"

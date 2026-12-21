@@ -1,5 +1,7 @@
 # Running Girls' Castle on a VPS (Hostinger KVM 2, Ubuntu 24.04)
 
+Step-by-step Arabic guide (buying the server, setup, moving from Render, backups): [HOSTINGER-GUIDE-ar.md](HOSTINGER-GUIDE-ar.md).
+
 | File | What it does |
 |---|---|
 | `setup-server.sh` | One-time setup of a fresh server: PostgreSQL, Python, gunicorn (systemd), nginx, firewall, security updates, nightly backups. Safe to re-run. |
