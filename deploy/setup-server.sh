@@ -26,6 +26,11 @@ apt-get upgrade -y
 apt-get install -y git curl ca-certificates gnupg nginx python3 python3-venv python3-pip \
     ufw fail2ban certbot python3-certbot-nginx unattended-upgrades
 timedatectl set-timezone UTC || true
+# 2 GB swap: a safety net for memory peaks (big PDF uploads), most useful on the 4 GB KVM 1 plan.
+if ! swapon --show | grep -q . && [ ! -f /swapfile ]; then
+    fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile \
+        && echo "/swapfile none swap sw 0 0" >> /etc/fstab || echo "(swap not added; fine)"
+fi
 
 say "2/9 PostgreSQL (latest, from the official PostgreSQL repository)"
 if [ ! -f /etc/apt/sources.list.d/pgdg.list ]; then

@@ -10,7 +10,7 @@ User=castle
 Group=castle
 WorkingDirectory=/srv/girls-castle/repo/girls_castle
 Environment=PYTHONUNBUFFERED=1
-# Same worker setup as on Render; 3 workers fit the 2 vCPU / 8 GB KVM 2 plan.
+# 3 workers x 8 threads: fits KVM 1 (1 vCPU / 4 GB) and KVM 2 (2 vCPU / 8 GB).
 ExecStart=/srv/girls-castle/venv/bin/gunicorn -w 3 -k gthread --threads 8 --timeout 120 \
     --bind 127.0.0.1:8000 --access-logfile - --error-logfile - run:app
 Restart=always
