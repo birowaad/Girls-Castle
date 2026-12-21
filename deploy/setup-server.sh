@@ -80,7 +80,8 @@ SESSION_COOKIE_SECURE=true
 SITE_URL=https://$DOMAIN
 DEFAULT_LANGUAGE=ar
 FOUNDING_UNTIL=2027-01-29
-REMINDERS_ENABLED=1
+# 0 while Render is still live (no duplicate Telegram/email reminders). Set to 1 at the switch-over.
+REMINDERS_ENABLED=0
 
 # --- Copy from Render (SECRET_KEY too: it keeps members logged in and the Telegram bot working) ---
 SECRET_KEY=$(openssl rand -hex 32)
@@ -107,6 +108,13 @@ MAIL_PORT=587
 MAIL_USERNAME=
 MAIL_PASSWORD=
 MAIL_FROM=
+OPENROUTER_API_KEY=
+SUGGESTIONS_GITHUB_TOKEN=
+# Only if Render has them: remove the "# " and paste the value (an empty value would replace the default)
+# COACH_MODEL=
+# SUGGESTIONS_GITHUB_REPO=
+# TRAINER_CONTACT_URL=
+# SUPPORT_CONTACT_URL=
 EOF
     chown root:castle "$ENV_FILE"
     chmod 640 "$ENV_FILE"
