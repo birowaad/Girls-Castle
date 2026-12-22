@@ -26,9 +26,6 @@
   .pf-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
   .pf > * { min-width: 0; }
   .pf-main h2 { font-size: 1.25rem; margin: 0; }
-  .pf-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 12px 0 16px; overflow-x: auto; }
-  .pf-tabs button { background: none; border: 0; border-bottom: 2.5px solid transparent; padding: 8px 12px; font: inherit; font-size: .9rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
-  .pf-tabs button[aria-selected="true"] { color: var(--burgundy); border-color: var(--burgundy); font-weight: 700; }
   .pf-sum { display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; }
   .pf-donut { position: relative; width: 120px; height: 120px; }
   .pf-donut b { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: 1.6rem; color: var(--ink); line-height: 1.1; }
@@ -40,8 +37,9 @@
   .pf-boxes { display: flex; gap: 8px; } .pf-boxes div { width: 74px; }
   .pf-boxes strong { display: block; color: #fff; font-size: 1.7rem; border-radius: 10px; padding: 8px 0; }
   .pf-boxes small { color: var(--muted); font-size: .78rem; }
-  .pf-list { list-style: none; padding: 0; margin: 14px 0 0; }
-  .pf-list li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed var(--line); font-size: .92rem; }
+  .pf-kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 0; }
+  .pf-kinds div { background: #fdf3ef; border-radius: 14px; padding: 10px 14px; }
+  .pf-kinds dt { color: var(--muted); font-size: .85rem; } .pf-kinds dd { margin: 0; font-weight: 800; font-size: 1.15rem; color: var(--burgundy); }
   .pf-badges { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
   .pf-badges a { text-decoration: none; }
   .badge-svg.is-locked { opacity: .75; }
@@ -96,11 +94,8 @@
 
     <div class="pf-main">
       {# ---------------- events summary ---------------- #}
-      <section class="pf-card" data-pf-tabs>
+      <section class="pf-card" id="events-summary">
         <h2>{{ t('profile.events_summary') }}</h2>
-        <div class="pf-tabs" role="tablist">
-          {% for k in ['all', 'attended', 'hosted', 'posts'] %}<button type="button" role="tab" data-tab="{{ k }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ t('profile.tab.' ~ k) }}</button>{% endfor %}
-        </div>
         {% set n_s, n_e = d.sessions|length, d.events|length %}{% set tot = n_s + n_e %}{% set C = 276.46 %}
         <div class="pf-sum">
           <div class="pf-donut">
@@ -123,14 +118,17 @@
             </div>
           </div>{% endif %}
         </div>
-        <div data-panel="all"><ul class="pf-list">{% for x in (d.sessions + d.events)|sort(attribute='starts_at', reverse=True) %}{% if loop.index <= 6 %}<li><span dir="auto">{{ x.title }}</span><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% endif %}{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
-        <div data-panel="attended" hidden><ul class="pf-list">{% for x in d.sessions[:6] %}<li><span dir="auto">{{ x.title }}</span><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
-        <div data-panel="hosted" hidden><ul class="pf-list">{% for x in d.hosted[:6] %}<li><a href="{{ url_for('events.detail', event_id=x.id) }}" dir="auto">{{ x.title }}</a><small class="muted">{{ fdate(x.starts_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
-        <div data-panel="posts" hidden><ul class="pf-list">{% for x in d.posts[:6] %}<li><span dir="auto">{{ (x.body or '')|truncate(70) }}</span><small class="muted">{{ fdate(x.created_at) }}</small></li>{% else %}<li class="muted">{{ t('profile.none_yet') }}</li>{% endfor %}</ul></div>
+        {# minutes only, never the names of her sessions and events: the list would grow without end #}
+        {% if d.by_kind %}
+        <h3 class="journey-sub">{{ t('profile.minutes_by_kind') }}</h3>
+        <dl class="pf-kinds">{% for kind, minutes in d.by_kind %}
+          <div><dt>{{ t('journey.kind.' ~ kind) }}</dt><dd>{{ hm(minutes) }}</dd></div>{% endfor %}
+        </dl>
+        {% endif %}
       </section>
 
       {# ---------------- today's achievements, with the tower of each (private: she and the team) ---------------- #}
-      {% if today_list is not none %}<div class="pf-card" style="padding:0;border:0;background:none;box-shadow:none">{% with done=today_list, who=(None if state == 'self' else u.first_name) %}{% include "partials/_today_done.html" %}{% endwith %}</div>{% endif %}
+      {% if today_list is not none %}<div class="pf-card" style="padding:0;border:0;background:none;box-shadow:none">{% with done=today_list, who=(None if state == 'self' else u.first_name), hide_session_names=true %}{% include "partials/_today_done.html" %}{% endwith %}</div>{% endif %}
 
       {# ---------------- practice time, goal and title (private: only she and her trainers see it) ---------------- #}
       {% if d.time %}{% include "member/_journey.html" %}{% endif %}
@@ -162,7 +160,8 @@
         <p class="ach-totals">{% for n in [1, 2, 3] %}{% if ach_totals.get(n) %}<span class="ach-tower t{{ n }}">{{ t('t2c.from_tower', n=n) }} · {{ ach_totals[n] }}</span>{% endif %}{% endfor %}</p>
         <ul class="ach-log">{% for r in ach_log %}
           <li><span><span class="ach-tower t{{ r.tower or 0 }}">{{ t('t2c.from_tower', n=r.tower) if r.tower else t('t2c.castle') }}</span>
-            <strong dir="auto">{{ r.title }}</strong><br><small class="muted">{{ t('t2c.kind.' ~ r.kind) }}{% if r.course %} · <bdi>{{ r.course }}</bdi>{% endif %}{% if r.minutes %} · {{ t('t2c.n_min', n=r.minutes) }}{% endif %}</small></span>
+            {% if r.kind in ('session', 'live', 'club') %}<strong>{{ t('t2c.kind.' ~ r.kind) }}</strong> <small class="muted">· {{ t('t2c.n_min', n=r.minutes) }}</small>
+            {% else %}<strong dir="auto">{{ r.title }}</strong><br><small class="muted">{{ t('t2c.kind.' ~ r.kind) }}{% if r.course %} · <bdi>{{ r.course }}</bdi>{% endif %}{% if r.minutes %} · {{ t('t2c.n_min', n=r.minutes) }}{% endif %}</small>{% endif %}</span>
             <small class="muted">{{ fdate(r.when) }}</small></li>
         {% endfor %}</ul>
         {% else %}<p class="muted" style="margin:0">{{ t('t2c.log_empty') }}</p>{% endif %}
@@ -214,13 +213,6 @@
 </div></section>
 <script>
   (function () {
-    var box = document.querySelector("[data-pf-tabs]");
-    if (box) box.querySelectorAll("[data-tab]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        box.querySelectorAll("[data-tab]").forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
-        box.querySelectorAll("[data-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== b.getAttribute("data-tab"); });
-      });
-    });
     var cp = document.querySelector("[data-copy]");
     if (cp) cp.addEventListener("click", function () {
       var url = cp.getAttribute("data-copy");

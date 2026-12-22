@@ -248,7 +248,7 @@ def directory():
 
 def _profile_data(user, private):
     """Everything the profile page shows. `private` = she is looking at her own profile (or staff)."""
-    from ..models import Attendance, Session, Event, EventRSVP, Post, PlacementAttempt
+    from ..models import Attendance, Session, Event, EventRSVP, PlacementAttempt
     from ..models.base import utcnow
     from ..services import PRESENT
     now = utcnow()
@@ -257,9 +257,8 @@ def _profile_data(user, private):
                 .order_by(Session.starts_at.desc()).all())
     joined = (Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
               .filter(EventRSVP.user_id == user.id, Event.starts_at <= now).order_by(Event.starts_at.desc()).all())
-    hosted = Event.query.filter(Event.created_by_id == user.id).order_by(Event.starts_at.desc()).all()
-    hosted_past = [e for e in hosted if e.starts_at <= now and e not in joined]
-    posts = Post.query.filter_by(author_id=user.id).order_by(Post.created_at.desc()).all()
+    hosted = Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now).all()
+    hosted_past = [e for e in hosted if e not in joined]
     events = joined + hosted_past
     from ..journey import contribution, badge_progress, rank_for, practice_time, next_badge, shows_rank
     stats = contribution(user)
@@ -277,12 +276,12 @@ def _profile_data(user, private):
                      .order_by(PlacementAttempt.reviewed_at.desc()).first())
         speaking = {"latest": attempt, "confirmed": confirmed}
     time = practice_time(user) if private else None
-    from ..journey import recent_practice
-    recent = recent_practice(user) if private else []
+    from ..journey import minutes_by_kind
+    by_kind = minutes_by_kind(user) if private else []
     rank = rank_for(stats) if shows_rank(user) else None
-    return {"sessions": sessions, "events": events, "hosted": hosted, "posts": posts, "minutes": minutes,
+    return {"sessions": sessions, "events": events, "minutes": minutes,
             "total": len(sessions) + len(events), "badges": badges, "earned_n": len(owned),
-            "time": time, "recent": recent, "rank": rank, "next_badge": next_badge(badges) if private else None,
+            "time": time, "by_kind": by_kind, "rank": rank, "next_badge": next_badge(badges) if private else None,
             "complete": round(100 * sum(checks) / len(checks)), "speaking": speaking,
             "missing": [k for k, ok in items.items() if not ok],
             "distinguished": any(b["code"] == "complete_profile" and b["earned"] for b in badges)}

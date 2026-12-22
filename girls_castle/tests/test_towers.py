@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from app.extensions import db
 from app.models import Challenge, ChallengeEntry, Enrollment, LearningResource, Program, CourseModule, Lesson
 from app.models.base import utcnow
-from app.journey import practice_time, recent_practice
+from app.journey import practice_time, minutes_by_kind
 from app.models import User
 from tests.conftest import login
 from tests.test_voice import Fresh
@@ -34,7 +34,7 @@ def test_finished_challenge_adds_minutes_to_hours(app, data):
     m.post(f"/learning/challenges/{monthly.id}/submit", data={"answer": "I have never been to Japan."})
     tm = practice_time(user)
     assert tm["total"] == before + 30 + 45 and tm["week"] >= 75       # weekly default 30, monthly set to 45
-    assert {r["kind"] for r in recent_practice(user)} == {"challenge"}
+    assert minutes_by_kind(user) == [("challenge", 75)]
 
     html = m.get("/learning/").get_data(as_text=True)                 # Tower 2: her card with the challenges
     assert "Challenges you finished" in html and "TH week" in html and "Grammar month" in html

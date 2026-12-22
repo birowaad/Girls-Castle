@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from app.extensions import db
-from app.journey import practice_time, recent_practice
+from app.journey import practice_time, minutes_by_kind
 from app.models import User, VoiceSession, Attendance, Session, Event
 from app.models.base import utcnow
 from tests.conftest import login
@@ -21,11 +21,36 @@ def test_leaving_the_call_reports_added_minutes_and_total(app, data):
     assert res["added"] == 23 and res["total"] == 23 and "23" in res["text"]
     user = db.session.get(User, data["member"])
     assert practice_time(user)["total"] == 23
-    rec = recent_practice(user)
-    assert rec[0]["minutes"] == 23 and rec[0]["kind"] == "room"
-    # her profile lists it under "latest added to my hours"
-    html = a.get(f"/my-castle/members/{data['member']}").get_data(as_text=True)
-    assert "journey-recent" in html and "+23" in html
+    assert minutes_by_kind(user) == [("room", 23)]
+    # her profile shows the minutes, never the name of the room
+    html = a.get(f"/my-castle/members/{data['member']}?lang=en").get_data(as_text=True)
+    assert "<dt>Practice with members</dt><dd>23 min</dd>" in html and room.title not in html
+
+
+def test_profile_shows_minutes_without_session_or_event_names(app, data):
+    user = db.session.get(User, data["member"])
+    now = utcnow()
+    s = db.session.get(Session, data["session"])
+    s.title, s.starts_at, s.duration_minutes = "Lesson name", now - timedelta(hours=3), 40
+    db.session.add(Attendance(session_id=s.id, user_id=user.id, status="present"))
+    db.session.add(Event(title="Event name", kind="online", starts_at=now - timedelta(hours=5), duration_minutes=25,
+                         created_by_id=user.id))
+    room = _room(data)
+    db.session.add(Event(title="Club name", kind="practice", starts_at=now - timedelta(hours=6), duration_minutes=30,
+                         created_by_id=data["trainer"], room_id=room.id, program_id=data["program"]))
+    # two calls of 10.5 minutes: 21 in total, nothing lost to rounding
+    for sid in ("a", "b"):
+        db.session.add(VoiceSession(user_id=user.id, room_id=room.id, sid=sid, seconds=630, started_at=now, last_beat=now))
+    db.session.commit()
+    kinds = dict(minutes_by_kind(user))
+    assert kinds == {"lesson": 40, "event": 46} and sum(kinds.values()) == practice_time(user)["total"]
+    for who in ("member@t.dev", "member2@t.dev", "admin@t.dev"):
+        c = Fresh(app.test_client()); login(c, who)
+        html = c.get(f"/my-castle/members/{user.id}?lang=en").get_data(as_text=True)
+        assert "Events summary" in html
+        for name in ("Lesson name", "Event name", "Club name", room.title):
+            assert name not in html, (who, name)
+        assert ("Minutes by type" in html) == (who != "member2@t.dev")      # her time stays private
 
 
 def test_alone_in_call_adds_nothing(app, data):
@@ -44,7 +69,7 @@ def test_live_lesson_counts_once_it_has_ended(app, data):
     assert practice_time(user)["total"] == 0
     s.starts_at = utcnow() - timedelta(minutes=70); db.session.commit()       # ended
     assert practice_time(user)["total"] == 60
-    assert recent_practice(user)[0]["kind"] == "lesson"
+    assert dict(minutes_by_kind(user))["lesson"] == 60
 
 
 def test_leaving_the_call_opens_the_end_of_session_screen(app, data):

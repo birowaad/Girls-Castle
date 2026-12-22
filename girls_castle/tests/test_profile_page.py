@@ -19,7 +19,7 @@ def test_own_profile_shows_summary_badges_and_private_level(app, client, data):
     db.session.commit()
     login(client, "member@t.dev")
     html = client.get(f"/my-castle/members/{u.id}?lang=en").get_data(as_text=True)
-    for s in ["Nurse", "Omdurman", "data-pf-tabs", "badge-svg", "72", "5/5", "Update score"]:
+    for s in ["Nurse", "Omdurman", "events-summary", "badge-svg", "72", "5/5", "Update score"]:
         assert s in html, s
     assert client.get(f"/my-castle/members/{u.id}/achievements?b=first_session").status_code == 200
 
