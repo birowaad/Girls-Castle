@@ -19,14 +19,14 @@ from ..i18n import translate as t
 from ..models import ChallengeEntry, CoachMessage
 from ..models.base import utcnow
 from ..services import notify
-from .engine import reply, completion, ai_enabled
+from .engine import reply, completion, ai_enabled, resent_reply
 from .routes import bp, _get_today
 
 GRACE_SECONDS = 20          # a reply typed in the last seconds still counts (slow networks)
 MAX_COACH_MINUTES = 60      # the goal the admin may set
 MAX_SESSION_MINUTES = 60    # one coach session never counts for more than this
 IDLE_CLOSE = timedelta(minutes=10)   # a conversation left alone this long after the goal is closed by itself
-COACH_CHOICES = [2, 3, 4, 5, 7, 10]  # offered in the admin form (any 1..60 is accepted)
+COACH_CHOICES = [2, 3, 4, 5, 7, 10, 15]  # offered in the admin form (any 1..60 is accepted)
 
 
 def _challenge(challenge_id):
@@ -210,16 +210,17 @@ def challenge_message(challenge_id):
         return jsonify({"reply": t("coach.session_max", n=MAX_SESSION_MINUTES), "tip": "", "ai": False, "time_up": True,
                         "turns": 0, "words": 0, "done": True, "just_done": False, "streak": 0})
     history = _messages(e)
-    last = [m for m in history if m.role == "member"]
-    if last and last[-1].body == text:      # the same answer sent twice (double tap / retry)
+    again = resent_reply(history, text, now)
+    if again is not None:
         st = completion(history)
-        return jsonify({"reply": "", "tip": "", "ai": False, "turns": st["turns"], "words": st["words"],
+        return jsonify({"reply": again, "tip": "", "ai": False, "turns": st["turns"], "words": st["words"],
                         "done": False, "just_done": False, "streak": 0, "left": seconds_left(e)})
     task = " ".join(x for x in (c.title_en, c.task_en or c.description_en or "") if x)[:600]
     if c.image_key:
         task += " (The member is looking at a picture shown with this task and describes it; ask about what she sees.)"
     level = (current_user.profile.english_level if current_user.profile else None) or c.level or "B1-B2"
-    answer, tip, used_ai = reply(level, task, [], history, text)
+    answer, tip, used_ai = reply(level, task, [], history, text, minutes=(now - e.coach_started_at).total_seconds() / 60,
+                                 opening=t("coach.hello_challenge", name=current_user.first_name))
     today = _get_today()
     for role, body, extra in (("member", text, {"spoken": bool(data.get("spoken"))}), ("coach", answer, {"tip": tip or None})):
         db.session.add(CoachMessage(user_id=current_user.id, program_id=c.program_id, day=today,

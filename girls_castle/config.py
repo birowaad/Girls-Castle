@@ -113,6 +113,8 @@ class Config:
     COMPANION_NAME_EN = os.environ.get("COMPANION_NAME_EN", "Dalila")
     # Member messages per day in free practice. 0 = no limit (Abeer's choice, 2026-12-19); the per-minute rate limit
     # still stops abuse. Coach practice inside a challenge is limited by minutes instead (Challenge.coach_minutes).
+    # Today's practice counts after this many minutes of conversation (never a number of replies); she can go on after it.
+    COACH_GOAL_MINUTES = int(os.environ.get("COACH_GOAL_MINUTES", 10))
     COACH_DAILY_LIMIT = int(os.environ.get("COACH_DAILY_LIMIT", 0))
     DEFAULT_TIMEZONE = os.environ.get("DEFAULT_TIMEZONE", "UTC")  # IANA timezone name for date boundaries
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
