@@ -5,8 +5,7 @@ from ..decorators import member_access_required
 from ..extensions import db, limiter
 from ..forms import PostForm, CommentForm, ReportForm, ConfirmForm
 from ..i18n import translate as t
-from ..models import DiscussionTopic, Post, Comment, Reaction, Report, Session, TOPIC_CATEGORIES, REACTIONS
-from ..models.base import utcnow
+from ..models import DiscussionTopic, Post, Comment, Reaction, Report, REACTIONS
 from ..services import check_achievements
 
 bp = Blueprint("community", __name__)
@@ -14,32 +13,9 @@ bp = Blueprint("community", __name__)
 
 @bp.route("/")
 def index():
-    cat = request.args.get("category")
-    topics = DiscussionTopic.query.filter_by(is_published=True, kind="topic")
-    if cat in TOPIC_CATEGORIES:
-        topics = topics.filter_by(category=cat)
-    else:
-        cat = None
-    topics = topics.order_by(DiscussionTopic.created_at.desc()).all()
-    announcements = (DiscussionTopic.query.filter_by(is_published=True, kind="announcement")
-                     .order_by(DiscussionTopic.created_at.desc()).limit(3).all())
-    challenge = (DiscussionTopic.query.filter_by(is_published=True, kind="challenge")
-                 .order_by(DiscussionTopic.created_at.desc()).first())
-    now = utcnow()
-    sessions = Session.query.filter(Session.starts_at > now).order_by(Session.starts_at).limit(6).all()
-    counts = dict(db.session.query(DiscussionTopic.category, db.func.count(DiscussionTopic.id))
-                  .filter_by(is_published=True, kind="topic").group_by(DiscussionTopic.category).all())
-    # mini calendar for the current month, weeks starting on Sunday
-    import calendar as _cal
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    days_in = _cal.monthrange(now.year, now.month)[1]
-    month_end = month_start.replace(day=days_in, hour=23, minute=59)
-    busy = {s.starts_at.day for s in Session.query.filter(Session.starts_at >= month_start, Session.starts_at <= month_end)}
-    weeks = _cal.Calendar(firstweekday=6).monthdayscalendar(now.year, now.month)
-    view = request.args.get("view", "upcoming")
-    return render_template("community/index.html", topics=topics, category=cat, categories=TOPIC_CATEGORIES,
-                           announcements=announcements, challenge=challenge, sessions=sessions, counts=counts,
-                           weeks=weeks, busy=busy, today_day=now.day, month_date=now, view=view)
+    """The Topics page was removed (Abeer 2026-12-22): the practice rooms take its place. Old links and notifications
+    land there. Announcements and older discussions still open from their own link (community.topic)."""
+    return redirect(url_for("practice.index"))
 
 
 @bp.route("/topic/<int:topic_id>", methods=["GET", "POST"])

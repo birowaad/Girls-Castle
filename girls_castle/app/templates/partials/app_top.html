@@ -9,8 +9,8 @@
     <input id="app-q" name="q" type="search" placeholder="{{ t('shell.search') }}" value="{{ request.args.get('q', '') if request.endpoint == 'main.search' else '' }}" autocomplete="off">
     <label for="app-scope" class="skip">{{ t('shell.search_in') }}</label>
     <select id="app-scope" name="in">
-      {# books: only searched from Tower 3 (community / Book Club), not from Tower 1 pages #}
-      {% for k in ['members', 'topics', 'events'] + (['books'] if (request.endpoint or '').startswith(('bookclub.', 'community.')) or request.args.get('in') == 'books' else []) %}<option value="{{ k }}" {% if request.args.get('in') == k %}selected{% endif %}>{{ t('search.' ~ k) }}</option>{% endfor %}
+      {# books: only searched from Tower 3 (Book Club), not from Tower 1 pages #}
+      {% for k in ['members', 'events'] + (['books'] if (request.endpoint or '').startswith('bookclub.') or request.args.get('in') == 'books' else []) %}<option value="{{ k }}" {% if request.args.get('in') == k %}selected{% endif %}>{{ t('search.' ~ k) }}</option>{% endfor %}
     </select>
   </form>
   <div class="app-tools">

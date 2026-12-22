@@ -88,8 +88,8 @@ def _placement(user, have):
 
 # ---- which tower a page belongs to (for the tower cards shown at the top of every member page) ----
 _TOWER_OF = (
-    (1, ("programs.", "courses.", "events.", "member.clinic")),
-    (2, ("learning.", "placement.", "practice.", "coach.")),
+    (1, ("programs.", "courses.", "events.", "practice.", "member.clinic")),
+    (2, ("learning.", "placement.", "coach.")),
     (3, ("community.", "bookclub.")),
 )
 # Pages that already show the large tower cards themselves, or where a bar would get in the way

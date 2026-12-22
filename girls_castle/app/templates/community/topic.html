@@ -4,7 +4,7 @@
 {% block title %}{{ tr(topic, 'title') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container" style="max-width:860px">
-  <a href="{{ url_for('community.index') }}">← {{ t('nav.community') }}</a>
+  <a href="{{ url_for('practice.index') }}">← {{ t('nav.practice') }}</a>
   <p style="margin-top:12px"><span class="chip">{{ t('cat.' ~ topic.category) }}</span> <span class="chip chip-gold">{{ t('kind.' ~ topic.kind) }}</span></p>
   <h1>{{ tr(topic, 'title') }}</h1>
   <p class="lead">{{ tr(topic, 'prompt') }}</p>

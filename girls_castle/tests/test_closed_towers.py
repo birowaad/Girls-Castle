@@ -25,7 +25,7 @@ def test_default_only_tower_1_open(app, data):
         assert 'class="tw-closed">Closed<' in html, url
     r = m.get("/tower/3/")                                 # a closed tower sends her to her own page
     assert r.status_code == 302 and r.headers["Location"].endswith("/my-castle/")
-    assert m.get("/community/").status_code == 200         # deeper direct links still work
+    assert m.get("/book-club/").status_code == 200         # deeper direct links still work
 
 
 def test_team_keeps_links_on_closed_cards(app, data):

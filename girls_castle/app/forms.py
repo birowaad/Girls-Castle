@@ -193,7 +193,7 @@ class ResourceForm(FlaskForm):
 
 class TopicForm(FlaskForm):
     category = SelectField("community.category", choices=[(c, f"cat.{c}") for c in TOPIC_CATEGORIES])
-    kind = SelectField("admin.kind", choices=[("topic", "kind.topic"), ("challenge", "kind.challenge"), ("announcement", "kind.announcement")])
+    kind = SelectField("admin.kind", choices=[("announcement", "kind.announcement")])
     title_en = StringField("admin.title_en", validators=[REQ, Length(max=200)])
     title_ar = StringField("admin.title_ar", validators=[REQ, Length(max=200)])
     prompt_en = TextAreaField("admin.prompt_en", validators=[Optional()])

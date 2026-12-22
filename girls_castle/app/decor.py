@@ -57,7 +57,6 @@ PAGES = {
     "programs.detail": ("blossom", "sway"),
     "events.index": ("oleander", "sway"),
     "events.detail": ("oleander", "sway"),
-    "community.index": ("oleander", "sway"),
     "auth.profile": ("oleander", "sway"),
     "auth.reset_request": ("oleander", "sway"),
     "auth.reset_token": ("oleander", "sway"),

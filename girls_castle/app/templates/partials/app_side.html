@@ -13,8 +13,9 @@
         ('events.index', 'calendar', t('nav.events'), ep.startswith('events.'), 0),
         ('member.directory', 'user', t('nav.members'), ep in ('member.directory', 'member.person'), shell.requests),
         ('member.honor', 'medal', t('honor.nav'), ep.startswith('member.honor'), 0),
-        ('community.index', 'chat', t('nav.topics'), ep.startswith('community.'), 0),
+        ('practice.index', 'mic', t('nav.practice'), ep.startswith('practice.'), 0),
         ('coach.page', 'heart', t('nav.coach'), ep.startswith('coach.'), 0),
+        ('main.guidelines', 'star', t('nav.guidelines'), ep == 'main.guidelines', 0),
       ] %}
       {% for endpoint, ic, label, active, badge in items %}
       <li><a href="{{ url_for(endpoint) }}" {% if active %}aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{% if badge %}<em class="app-badge">{{ badge }}</em>{% endif %}</a></li>

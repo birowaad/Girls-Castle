@@ -12,7 +12,6 @@ PAGES = {
     "/programs/": ("الدورات", "Courses"),
     "/coach/": ("مدرّبة المحادثة", "Speaking coach"),
     "/book-club": ("نادي الكتاب", "Book Club"),
-    "/community/": ("المجتمع", "Community"),
     "/my-castle/": ("قلعتي", "My Castle"),
     "/my-castle/founding": ("رابط العضوية المؤسِّسة", "Founding-member link"),
     "/my-castle/members": ("العضوات", "Members"),
@@ -21,7 +20,7 @@ PAGES = {
     "/auth/register": ("إنشاء حساب", "Create an account"),
     "/auth/login": ("تسجيل الدخول", "Sign in"),
     "/how-it-works": ("كيف تعمل المنصة", "How it works"),
-    "/guidelines": ("إرشادات المجتمع", "Community guidelines"),
+    "/guidelines": ("الترحيب والقواعد", "Welcome & rules"),
 }
 
 GUIDE = """Girls' Castle is a women-only community for practising spoken English, with courses by Miss Ibtihal.
@@ -34,7 +33,6 @@ Pages (use these exact paths in "links"):
 - /programs/ : courses. Each course has lessons (videos, voice notes, PDFs with a readable text version) and live sessions; finishing a course gives a certificate.
 - /coach/ : the speaking coach: a daily speaking challenge, she writes or speaks, the coach answers with one tip. Builds a daily streak.
 - /book-club : the Book Club. Members read an English book together on a schedule (chapters with read-by dates), follow the PDF on the platform, mark parts as read and join voice-room discussions about each part. Also short graded reads (A1-B2) with read-aloud, glossary and questions, free for guests.
-- /community/ : discussion topics; she can post, comment and react.
 - /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.
 - /my-castle/members : find other members and add friends / speaking partners.
 - /my-castle/founding : founding-member offer (until {founding_until}): she shares her personal link; when {visits} different people open it she becomes a founding member: about 1 month of full access, a permanent gold «مؤسِّسة» (Founder) title, a lifelong {discount}% discount and a line on her certificates.

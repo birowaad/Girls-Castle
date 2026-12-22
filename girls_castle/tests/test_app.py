@@ -212,21 +212,21 @@ def test_tower_pages(app, client):
     assert "Tower 01" in plain or "البرج 1" in plain
     assert "Courses & Enrolment" in plain or "الدورات والتسجيل" in plain
     assert "Events" in plain or "الفعاليات" in plain
-    assert "Training Room" in plain or "غرفة التدريب" in plain
+    assert "Practice rooms" in plain or "غرف التدرّب" in plain
     assert "Members" in plain or "العضوات" in plain
     assert "Speaking Coach" in plain or "مدرّبة المحادثة" in plain
 
     # Towers 02-04: introduction pages for visitors, not the sign-in page
-    for num, room in ((2, "Weekly challenges"), (3, "Community discussions"), (4, "Honor board")):
+    for num, room in ((2, "Weekly challenges"), (3, "Book discussions"), (4, "Honor board")):
         r = client.get(f"/tower/{num}/", follow_redirects=False)
         assert r.status_code == 200, f"tower {num} should return 200"
         html = unescape(r.get_data(as_text=True))
         assert room in html and "/auth/register?next=/tower/" in html
     assert "Coming soon" in unescape(client.get("/tower/4/").get_data(as_text=True))
 
-    # Tower 03 intro links the community and the (public) Book Club
+    # Tower 03 intro links the (public) Book Club; the Topics page is gone
     html = client.get("/tower/3/").get_data(as_text=True)
-    assert "/community/" in html and 'href="/book-club/"' in html
+    assert "/community/" not in html and 'href="/book-club/"' in html
 
     # Invalid tower number returns 404
     assert client.get("/tower/9/").status_code == 404
@@ -242,24 +242,45 @@ def test_tower_01_landing_page_destinations(app, client):
     # All five destination names appear (HTML entities unescaped)
     assert "Courses & Enrolment" in plain or "الدورات والتسجيل" in plain
     assert "Events" in plain or "الفعاليات" in plain
-    assert "Training Room" in plain or "غرفة التدريب" in plain
+    assert "Practice rooms" in plain or "غرف التدرّب" in plain
     assert "Members" in plain or "العضوات" in plain
     assert "Speaking Coach" in plain or "مدرّبة المحادثة" in plain
 
     # Each destination links to the correct existing endpoint
     assert 'href="/programs/"' in html
     assert 'href="/events/"' in html
-    assert 'href="/community/"' in html
+    assert 'href="/practice/"' in html and "/community/" not in html
     assert 'href="/my-castle/members"' in html
     assert 'href="/coach/"' in html
 
 
-def test_practice_rooms_not_in_sidebar(app, client, data):
-    """Practice Rooms no longer appears as a standalone sidebar destination."""
+def test_practice_rooms_replace_topics_in_menu(app, client, data):
+    """Abeer 2026-12-22: the Topics page is gone; the menu has one direct link to the practice rooms and one to
+    "Welcome & rules" (not repeated in the footer). Old Topics links land on the practice rooms."""
     login(client, "member@t.dev")
     html = client.get("/my-castle/").get_data(as_text=True)
-    assert "/practice/" not in html
-    assert "nav.practice" not in html
+    side = html[html.find('id="app-side"'):html.find("</aside>")]
+    assert side.count('href="/practice/"') == 1 and "/community/" not in html
+    assert html.count('href="/guidelines"') == 1 and 'href="/guidelines"' in side
+    for old in ("/community/", "/community/?view=topics", "/community/?category=culture_society&view=topics"):
+        r = client.get(old)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/practice/"), old
+    assert client.get("/practice/").status_code == 200
+    client.post("/auth/logout")
+    home = client.get("/").get_data(as_text=True)
+    header = home[home.find("<header"):home.find("</header>")]
+    assert home.count('href="/guidelines"') == 1 and 'href="/guidelines"' in header
+    assert client.get("/guidelines").status_code == 200
+
+
+def test_announcement_notification_opens_the_announcement(app, client, data):
+    from app.models import Notification
+    login(client, "admin@t.dev")
+    client.post("/admin/community", data={"kind": "announcement", "category": "culture_society", "title_en": "Hello all",
+                                          "title_ar": "أهلًا", "prompt_en": "Body text", "prompt_ar": "نص الإعلان"})
+    n = Notification.query.filter_by(message_key="notif.announcement").first()
+    assert "/community/topic/" in n.link
+    assert "Body text" in client.get(n.link).get_data(as_text=True)
 
 
 def test_practice_routes_preserved(app, client, data):
@@ -282,11 +303,11 @@ def test_footer_points_to_castle_pages(app, client):
     assert '/how-it-works' in footer_html and '#towers' in footer_html
     # Header: one towers menu; Tower 01 (which holds community sessions and events) is in it
     assert 'class="nav-drop' in html and '/tower/1/' in html
-    # Tower 03 is the community tower: visitors see its introduction, which leads to the community
+    # Tower 03 is the community tower: visitors see its introduction, which leads to the Book Club
     r = client.get("/tower/3/")
     assert r.status_code == 200
     tower_html = r.get_data(as_text=True)
-    assert '/community/' in tower_html
+    assert '/book-club/' in tower_html
 
 
 def test_book_club_backend_preserved(app, client, data):
@@ -315,8 +336,8 @@ def test_tower_01_navigation_entries(app, client):
 
 
 def test_training_room_entry_point(app, client):
-    """Training Room (community) is accessible as a Tower 01 section, not Tower 03."""
-    r = client.get("/community/")
+    """The practice rooms are a Tower 01 section, not Tower 03."""
+    r = client.get("/practice/")
     assert r.status_code in (200, 302)  # May redirect to login if not authenticated
 
 
@@ -329,7 +350,7 @@ def test_training_room_in_header_nav(app, client):
     assert 'url_for' not in html  # Template is rendered, URLs are resolved
     header = html[html.find('<header'):html.find('</header>')]
     assert '/tower/1/' in header and '/tower/3/' in header
-    assert '/community/' in client.get("/tower/1/").get_data(as_text=True)
+    assert '/practice/' in client.get("/tower/1/").get_data(as_text=True)
 
 
 def test_members_entry_point(app, client, data):
@@ -349,14 +370,14 @@ def test_book_club_hidden_from_navigation(app, client):
 
 
 def test_tower_03_community(app, client, data):
-    """Inside, Tower 03 is the women's community: topic discussions and book discussions, Arabic or English."""
+    """Inside, Tower 03 is the women's community: book discussions, Arabic or English (the Topics page is gone)."""
     from app.towers import save_open_towers
     save_open_towers((1, 2, 3, 4)); db.session.commit()
     login(client, "member@t.dev")
     r = client.get("/tower/3/")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    assert "Community discussions" in html and "Book discussions" in html
+    assert "Book discussions" in html and "/community/" not in html
 
 def test_practice_rooms_accessible_from_events(app, client, data):
     """Practice rooms remain accessible through Events context."""
