@@ -10,13 +10,6 @@
     <div><dt>{{ t('journey.total') }}</dt><dd>{{ hm(tm.total) }}</dd></div>
   </dl>
   <p class="muted journey-note">{{ t('journey.voice_part', time=hm(tm.voice)) }}</p>
-  {% if d.recent %}
-  <h3 class="journey-sub">{{ t('journey.recent') }}</h3>
-  <ul class="journey-recent">{% for r in d.recent %}
-    <li><span class="jr-kind jr-{{ r.kind }}">{{ t('journey.kind.' ~ r.kind) }}</span><span class="jr-title" dir="auto">{{ r.title }}</span>
-      <small class="muted">{{ fdate(r.when) }}</small><b>+{{ hm(r.minutes) }}</b></li>{% endfor %}
-  </ul>
-  {% endif %}
   <h3 class="journey-sub">{{ t('journey.goal', time=hm(tm.goal)) }}</h3>
   {{ meter(tm.goal_pct, t('journey.goal', time=hm(tm.goal)), t('journey.goal_done') if not tm.goal_left else t('journey.goal_left', time=hm(tm.goal_left))) }}
   {% if tm.streak %}<p class="journey-streak">{{ t('journey.streak', n=tm.streak) }}</p>{% endif %}

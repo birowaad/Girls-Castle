@@ -53,7 +53,7 @@ def test_self_study_minutes_go_to_profile_without_points(app, data):
     assert journey.practice_time(user)["total"] >= 20
     stats = journey.contribution(user)
     assert stats["study_minutes"] == 20 and journey.points(stats) == before           # minutes earn no points
-    assert any(r["kind"] == "study" and r["minutes"] == 20 for r in journey.recent_practice(user))
+    assert dict(journey.minutes_by_kind(user))["study"] == 20
     from app.tower2_courses import achievement_log
     assert any(r["kind"] == "study" and r["tower"] == 2 for r in achievement_log(user))
     learn = c.get("/learning/?lang=en").get_data(as_text=True)
