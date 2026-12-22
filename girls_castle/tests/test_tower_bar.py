@@ -23,7 +23,7 @@ def test_bar_on_member_pages_with_current_tower(app, data):
     from app.towers import save_open_towers
     save_open_towers((1, 2, 3, 4)); db.session.commit()      # towers 2-4 start closed (see test_closed_towers.py)
     m = Fresh(app.test_client()); login(m, "member@t.dev")
-    for url, here in (("/events/", 1), ("/community/", 3), ("/book-club/", 3), ("/practice/", 2),
+    for url, here in (("/events/", 1), ("/community/", 1), ("/book-club/", 3), ("/practice/", 1),
                       ("/placement/", 2), ("/search?q=a", 0), ("/", 0)):
         r = m.get(url, follow_redirects=True)
         bar = _bar(r.get_data(as_text=True))

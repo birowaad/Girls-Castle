@@ -13,7 +13,7 @@
             <blockquote class="comment">{{ (r.comment.body if r.comment else r.post.body)|truncate(240) }}</blockquote>
             {{ post_button(url_for('admin.handle_report', report_id=r.id, action='hide'), t('admin.hide'), 'btn btn-ruby btn-sm') }} {{ post_button(url_for('admin.handle_report', report_id=r.id, action='dismiss'), t('admin.dismiss')) }}</li>
         {% else %}<li class="muted">{{ t('admin.no_reports') }}</li>{% endfor %}</ul></div>
-      <div class="card"><h2>{{ t('community.topics') }}</h2>
+      <div class="card"><h2>{{ t('admin.announcements') }}</h2>
         <ul class="list">{% for tp in topics %}<li class="row"><span>{{ tr(tp, 'title') }} <span class="chip">{{ t('kind.' ~ tp.kind) }}</span></span>{{ post_button(url_for('admin.toggle_topic', topic_id=tp.id), t('admin.unpublish') if tp.is_published else t('admin.publish'), 'btn btn-ghost') }}</li>{% endfor %}</ul></div>
     </div>
     <aside class="side card"><h2>{{ t('admin.new_topic') }}</h2>

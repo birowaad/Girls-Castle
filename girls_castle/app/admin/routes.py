@@ -410,9 +410,10 @@ def community():
         topic = DiscussionTopic(created_by_id=current_user.id)
         form.populate_obj(topic)
         db.session.add(topic)
+        db.session.flush()      # the notification links to the announcement itself
         if topic.kind == "announcement":
             for u in User.query.filter_by(is_active_account=True):
-                notify(u.id, "notif.announcement", url_for("community.index"), title=topic.title_en, title_ar=topic.title_ar)
+                notify(u.id, "notif.announcement", url_for("community.topic", topic_id=topic.id), title=topic.title_en, title_ar=topic.title_ar)
         db.session.commit()
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.community"))

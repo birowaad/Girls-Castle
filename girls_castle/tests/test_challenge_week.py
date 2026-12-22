@@ -82,7 +82,7 @@ def test_publish_and_announce_week(app, data):
     assert DiscussionTopic.query.filter_by(kind="announcement").count() == 1
     assert Event.query.filter(Event.title.like("Live %")).count() == 5
     assert Notification.query.count() == n
-    assert topic.title_en in m.get("/community/").get_data(as_text=True)
+    assert topic.title_en in m.get(f"/community/topic/{topic.id}").get_data(as_text=True)
     html = a.get("/admin/challenges").get_data(as_text=True)
     assert "طريق التكلّم" in html and "/learning/#challenges" in html and "بتوقيت مكة" in html
     assert "متطوع" not in html

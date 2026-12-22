@@ -32,7 +32,7 @@
             {% else %}<input name="{{ k }}_{{ lg }}" dir="{{ 'rtl' if lg == 'ar' else 'ltr' }}" value="{{ (edit[k ~ '_' ~ lg] or '') if edit else '' }}" {% if k == 'title' %}required{% endif %}>{% endif %}</label>
           {% endfor %}
         {% endfor %}
-        <label>{{ t('featured.f.link') }}<input name="link" dir="ltr" placeholder="/community/topic/3" value="{{ edit.link or '' if edit else '' }}"></label>
+        <label>{{ t('featured.f.link') }}<input name="link" dir="ltr" placeholder="/practice/" value="{{ edit.link or '' if edit else '' }}"></label>
         <label>{{ t('featured.f.art') }}<select name="art">{% for a in arts %}<option value="{{ a }}" {% if edit and edit.art == a %}selected{% endif %}>{{ t('featured.art.' ~ a) }}</option>{% endfor %}</select></label>
         <div class="row"><label>{{ t('featured.f.from') }}<input type="date" name="starts_on" value="{{ edit.starts_on or '' if edit else '' }}"></label>
           <label>{{ t('featured.f.to') }}<input type="date" name="ends_on" value="{{ edit.ends_on or '' if edit else '' }}"></label></div>

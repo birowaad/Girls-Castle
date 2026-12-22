@@ -55,8 +55,8 @@ def tower(num):
         return render_template("tower/tower_01.html", seats=mine["current"] + mine["waiting"])
     tp = tower_profile(current_user if signed_in else None, num)
     if num == 3 and signed_in:
-        # members enter the women's community: discussions on topics that matter to women, and book discussions (Arabic or English)
-        rooms = [("discuss", url_for("community.index")), ("books", url_for("bookclub.index"))]
+        # members enter the women's community: book discussions (Arabic or English)
+        rooms = [("books", url_for("bookclub.index"))]
         return render_template("tower/tower_03.html", tp=tp, rooms=rooms)
     # Visitors to towers 2-4 (and members in tower 4): an introduction page showing what waits inside (visitors see it before being asked to sign up)
     learn = url_for("learning.index")
@@ -66,8 +66,7 @@ def tower(num):
             {"key": "ti.t2.r2", "href": learn + "#challenges", "free": True},
             {"key": "ti.t2.r3", "href": learn + "#challenges", "free": True},
             {"key": "ti.t2.r4", "href": url_for("placement.test"), "free": True}]},
-        3: {"icon": "people", "state": "open", "main": url_for("community.index"), "rooms": [
-            {"key": "ti.t3.r1", "href": url_for("community.index"), "free": True},
+        3: {"icon": "people", "state": "open", "main": url_for("bookclub.index"), "rooms": [
             {"key": "ti.t3.r2", "href": url_for("bookclub.index"), "free": True, "public": True},
             {"key": "ti.t3.r3", "href": None}]},
         4: {"icon": "sprout", "state": "soon", "main": url_for("member.honor"), "rooms": [
@@ -284,16 +283,16 @@ def service_worker():
 
 @bp.route("/search")
 def search():
-    """Search members (members only), community topics, the Book Club and upcoming events."""
+    """Search members (members only), the Book Club and upcoming events."""
     from flask_login import login_required  # noqa: F401
-    from ..models import User, MemberProfile, DiscussionTopic, Book, Event
+    from ..models import User, MemberProfile, Book, Event
     from ..models.base import utcnow
     if not current_user.is_authenticated:
         return redirect(url_for("auth.login", next=request.full_path))
     q = (request.args.get("q") or "").strip()[:60]
     scope = request.args.get("in")
     scope = "books" if scope == "stories" else scope   # old links
-    scope = scope if scope in ("members", "topics", "books", "events") else "members"
+    scope = scope if scope in ("members", "books", "events") else "members"
     results, locked = [], False
     if q:
         like = f"%{q}%"
@@ -303,11 +302,6 @@ def search():
                 results = _member_query().filter(User.full_name.ilike(like)).limit(40).all()
             else:
                 locked = True
-        elif scope == "topics":
-            results = (DiscussionTopic.query.filter(DiscussionTopic.is_published.is_(True),
-                                                    (DiscussionTopic.title_en.ilike(like)) | (DiscussionTopic.title_ar.ilike(like))
-                                                    | (DiscussionTopic.prompt_en.ilike(like)) | (DiscussionTopic.prompt_ar.ilike(like)))
-                       .limit(40).all())
         elif scope == "books":
             results = (Book.query.filter(Book.is_published.is_(True),
                                          Book.title.ilike(like) | Book.author.ilike(like) | Book.body.ilike(like)

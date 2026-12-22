@@ -7,7 +7,7 @@
   <h1>{{ t('start.title') }}</h1>
   <p class="lead">{{ t('start.intro') }}</p>
   <ol class="list" style="margin-top:18px">
-    {% for key, ic, link in [('join','user','auth.register'), ('level','mic','placement.test'), ('stories','book','bookclub.index'), ('thursday','calendar','events.index'), ('community','chat','community.index'), ('member','crown','main.membership')] %}
+    {% for key, ic, link in [('join','user','auth.register'), ('level','mic','placement.test'), ('stories','book','bookclub.index'), ('thursday','calendar','events.index'), ('rooms','mic','practice.index'), ('member','crown','main.membership')] %}
     <li class="event" style="margin-bottom:10px">
       <span class="avatar" style="width:48px;height:48px">{{ icon(ic) }}</span>
       <div style="flex:1;min-width:220px"><h2 style="margin:0;font-size:1.17rem">{{ loop.index }}. {{ t('start.' ~ key) }}</h2><p class="muted" style="margin:4px 0 0">{{ t('start.' ~ key ~ '.text') }}</p></div>

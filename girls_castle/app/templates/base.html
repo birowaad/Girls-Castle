@@ -42,7 +42,7 @@
           <li><a href="{{ url_for('main.home') }}" {% if ep == 'main.home' %}aria-current="page"{% endif %}>{{ t('nav.home') }}</a></li>
           {# The four towers of the vision, in one drop-down (plain <details>: works without JavaScript).
              Programmes, community sessions and events all live inside Tower 01. #}
-          {% set tower_eps = ep.startswith(('programs.', 'courses.', 'community.', 'events.', 'learning.', 'bookclub.', 'practice.', 'placement.')) or ep == 'main.tower' %}
+          {% set tower_eps = ep.startswith(('programs.', 'courses.', 'events.', 'learning.', 'bookclub.', 'practice.', 'placement.')) or ep == 'main.tower' %}
           <li><details class="nav-drop{% if tower_eps %} is-current{% endif %}">
             <summary>{{ t('nav.towers') }}</summary>
             <ul class="nav-drop-body">
@@ -54,6 +54,7 @@
           </details></li>
           <li><a href="{{ url_for('main.how_it_works') }}" {% if ep == 'main.how_it_works' %}aria-current="page"{% endif %}>{{ t('nav.how') }}</a></li>
           <li><a href="{{ url_for('main.membership') }}" {% if ep == 'main.membership' %}aria-current="page"{% endif %}>{{ t('membership.title') }}</a></li>
+          <li><a href="{{ url_for('main.guidelines') }}" {% if ep == 'main.guidelines' %}aria-current="page"{% endif %}>{{ t('nav.guidelines') }}</a></li>
           {% if current_user.is_authenticated %}
           <li><a href="{{ url_for('member.dashboard') }}" {% if ep.startswith('member.') %}aria-current="page"{% endif %}>{{ t('nav.my_castle') }}</a></li>
           <li><a href="{{ url_for('coach.page') }}" {% if ep.startswith('coach.') %}aria-current="page"{% endif %}>{{ t('nav.coach') }}</a></li>
@@ -97,7 +98,7 @@
 <footer class="app-foot">
   <span class="signature" lang="en" dir="ltr"><svg width="26" height="18" viewBox="0 0 46 30" aria-hidden="true"><path d="M4 26 L8 6 L17 16 L23 3 L29 16 L38 6 L42 26 Z" fill="none" stroke="#C89858" stroke-width="2.6" stroke-linejoin="round"/></svg><span class="hand">Miss.Ibtihal</span></span>
   <span class="app-legal">{{ t('legal.tm') }} · © {{ year }} · {{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</span>
-  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a> · <a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
+  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
 </footer>
 </div>
 {% include "partials/app_tabs.html" %}
@@ -116,7 +117,6 @@
       <ul class="list" style="color:inherit">
         <li><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a></li>
         <li><a href="{{ url_for('main.home') }}#towers">{{ t('tower.title') }}</a></li>
-        <li><a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a></li>
         <li><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></li>
         <li><a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a></li>
       </ul>
