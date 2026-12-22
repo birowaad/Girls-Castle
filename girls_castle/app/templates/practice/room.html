@@ -36,27 +36,58 @@
           'joining': t('voice.joining'), 'full': t('voice.full', n=voice_max), 'error': t('voice.error'), 'mic_denied': t('voice.mic_denied'),
           'no_mic': t('voice.no_mic'), 'mic_busy': t('voice.mic_busy'), 'left': t('voice.left'), 'mute': t('voice.mute'), 'unmute': t('voice.unmute'),
           'peer_joined': t('voice.peer_joined'), 'peer_left': t('voice.peer_left'), 'you_muted': t('voice.you_muted'), 'you_unmuted': t('voice.you_unmuted'),
-          'talk_time': t('voice.talk_time'), 'talk_wait': t('voice.talk_wait') } %}
+          'talk_time': t('voice.talk_time'), 'talk_wait': t('voice.talk_wait'),
+          'cam_start': t('voice.cam_start'), 'cam_stop': t('voice.cam_stop'), 'cam_on': t('voice.cam_on'), 'cam_denied': t('voice.cam_denied'),
+          'cam_none': t('voice.cam_none'), 'cam_busy': t('voice.cam_busy'), 'cam_full': t('voice.cam_full'),
+          'view_on': t('voice.view_on'), 'view_off': t('voice.view_off') } %}
         <div data-voicebox data-base="{{ url_for('practice.room', room_id=room.id) }}/voice" data-labels='{{ vl|tojson }}'>
           <div class="row"><h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2>
             <div class="chips">
               <button class="btn btn-primary btn-sm" type="button" data-v-join>{{ t('practice.join_voice') }}</button>
               <button class="btn btn-outline btn-sm" type="button" data-v-mute aria-pressed="false" hidden>{{ t('voice.mute') }}</button>
+              <button class="btn btn-outline btn-sm" type="button" data-v-cam aria-pressed="false" hidden>{{ t('voice.cam_start') }}</button>
               <button class="btn btn-ruby btn-sm" type="button" data-v-leave hidden>{{ t('voice.leave') }}</button>
             </div></div>
           <p class="muted" data-v-status role="status" style="margin:8px 0 0">{{ t('voice.note') }}</p>
           <p class="v-talk" data-v-time hidden></p>
           <div class="v-meter" data-v-meter hidden aria-hidden="true"><span></span></div>
           <button class="btn btn-outline btn-sm" type="button" data-v-sound hidden style="margin-top:8px">{{ t('voice.tap_sound') }}</button>
+          <p class="v-error" data-v-camnote role="status" hidden></p>
+          <button class="btn btn-outline btn-sm" type="button" data-v-view aria-pressed="true" hidden style="margin-top:8px">{{ t('voice.view_off') }}</button>
+          <div class="v-tiles" data-v-tiles hidden></div>
           <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>
           <details class="v-tips"><summary>{{ t('voice.tips_title') }}</summary>
-            <ul><li>{{ t('voice.tip1') }}</li><li>{{ t('voice.tip2') }}</li><li>{{ t('voice.tip3') }}</li><li>{{ t('voice.tip4') }}</li></ul></details>
+            <ul><li>{{ t('voice.tip1') }}</li><li>{{ t('voice.tip2') }}</li><li>{{ t('voice.tip3') }}</li><li>{{ t('voice.tip4') }}</li>{% if max_cams %}<li>{{ t('voice.tip_cam', n=max_cams) }}</li>{% endif %}</ul></details>
         </div>
         {% else %}
         <h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2><p class="muted">{{ t('practice.closed') }}</p>
         {% endif %}
       </div>
-      {% if screen_on and room.is_open %}
+      {% if room.is_open %}
+      {# watch a lesson together (app/practice/player.py): each phone loads the video itself, the room shares the position #}
+      {% set pll = {'none': t('pl.none'), 'loading': t('pl.loading'), 'showing': t('pl.showing'), 'leading': t('pl.leading'), 'choose': t('pl.choose'),
+          'bad_link': t('pl.bad_link'), 'error': t('pl.error'), 'failed': t('pl.failed'), 'tap_play': t('pl.tap_play')} %}
+      <div class="panel" data-player data-base="{{ url_for('practice.room', room_id=room.id) }}/player" data-labels='{{ pll|tojson }}'
+        data-manage="{{ 'true' if can_manage else 'false' }}" data-wm="{{ (current_user.full_name or '').replace('(sample)', '').strip() }}">
+        <div class="row"><h2 style="margin:0">{{ icon('play') }} {{ t('pl.title') }}</h2>
+          <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-p-sync hidden>{{ t('pl.sync') }}</button>
+          <button class="btn btn-ruby btn-sm" type="button" data-p-stop hidden>{{ t('pl.stop') }}</button></span></div>
+        <p class="muted" data-p-status role="status" style="margin:8px 0">{{ t('pl.none') }}</p>
+        <button class="btn btn-primary" type="button" data-p-join hidden>{{ t('pl.join') }}</button>
+        <div class="p-stage" data-p-stage hidden></div>
+        {% if can_play %}
+        <form class="p-form" data-p-form>
+          {% if lessons %}<div class="field"><label for="p-lesson">{{ t('pl.pick') }}</label>
+            <select id="p-lesson"><option value="">{{ t('pl.pick_none') }}</option>
+            {% for name, rows in lessons %}<optgroup label="{{ name }}">{% for ls in rows %}<option value="{{ ls.id }}">{{ tr(ls, 'title') }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>{% endif %}
+          <div class="field"><label for="p-url">{{ t('pl.url_or') if lessons else t('pl.url') }}</label>
+            <input id="p-url" type="url" dir="ltr" maxlength="500" placeholder="https://youtu.be/…"></div>
+          <button class="btn btn-primary btn-sm" type="submit">{{ t('pl.start') }}</button>
+        </form>
+        {% endif %}
+        <details class="v-tips"><summary>{{ t('pl.how_title') }}</summary>
+          <ul><li>{{ t('pl.how1') }}</li><li>{{ t('pl.how2') }}</li><li>{{ t('pl.how3') }}</li></ul></details>
+      </div>
       {# light screen sharing (app/practice/screen.py): a small picture only when the screen changes, for slow networks #}
       {% set sl = {'start': t('scr.start'), 'stop': t('scr.stop'), 'sharing': t('scr.sharing'), 'viewing': t('scr.viewing'),
           'busy': t('scr.busy'), 'none': t('scr.none'), 'unsupported': t('scr.unsupported'), 'sent': t('scr.sent'),
@@ -80,7 +111,7 @@
         {% if room.is_open %}
         <form data-send style="display:flex;gap:8px;margin-top:10px">
           <label for="msg" class="skip">{{ t('practice.message') }}</label>
-          <input id="msg" name="body" maxlength="1000" autocomplete="off" placeholder="{{ t('practice.message_ph') }}" style="flex:1;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
+          <input id="msg" name="body" maxlength="1000" autocomplete="off" placeholder="{{ t('practice.message_ph') }}" style="flex:1;min-width:0;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
           <button class="btn btn-primary" type="submit">{{ t('practice.send') }}</button>
         </form>{% endif %}
       </div>
@@ -108,5 +139,6 @@
 </div></section>
 <script src="{{ url_for('static', filename='js/room.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/voice.js', v=asset_v) }}" defer></script>
-{% if screen_on and room.is_open %}<script src="{{ url_for('static', filename='js/screen-lite.js', v=asset_v) }}" defer></script>{% endif %}
+{% if room.is_open %}<script src="{{ url_for('static', filename='js/room-player.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/screen-lite.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}

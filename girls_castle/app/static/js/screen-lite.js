@@ -93,10 +93,20 @@
   });
 
   // ---------- viewers (and the sharer sees her own status) ----------
+  // Every 3 s while a screen or a lesson is on, every 5 s while nothing is.
+  var pollTimer = null, live = false;
   function poll() {
-    if (document.hidden) return;   // nothing downloads while the tab is in the background
-    fetch(base + "/state", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
+    clearTimeout(pollTimer);
+    if (!document.hidden) ask();   // nothing downloads while the tab is in the background
+    pollTimer = setTimeout(poll, live ? 3000 : 5000);
+  }
+  function ask() {
+    fetch(base + "/state", { credentials: "same-origin" }).then(function (r) {
+      if (!r.ok) throw new Error(r.status); return r.json();
+    }).then(function (d) {
       sample = (d.sample || 3) * 1000;
+      live = !!(d.on || (d.player && d.player.on));
+      document.dispatchEvent(new CustomEvent("castle:room-state", { detail: d }));   // the lesson player (room-player.js)
       if (!d.on) { if (!sharing) { view.hidden = true; say(L.none); } shownV = 0; return; }
       if (d.mine) return;
       if (sharing) stop(true);        // someone else took over
@@ -113,5 +123,7 @@
       }
     }).catch(function () {});
   }
-  poll(); setInterval(poll, 3000);
+  document.addEventListener("castle:room-poll", poll);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+  poll();
 })();

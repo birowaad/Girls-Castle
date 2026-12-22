@@ -64,7 +64,7 @@ ROOM_MAX_MINUTES = 60
 
 
 class PracticeRoom(TimestampMixin, db.Model):
-    """A speaking-practice room with text chat and an audio-only voice room. Breakouts have a parent."""
+    """A speaking-practice room with text chat and a voice room (cameras optional). Breakouts have a parent."""
     __tablename__ = "practice_rooms"
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(160), nullable=False)
@@ -465,6 +465,10 @@ class VoicePeer(db.Model):
     sfu_pub = db.Column(db.String(64))
     sfu_sub = db.Column(db.String(64))
     track_name = db.Column(db.String(80))  # set once her microphone is published
+    # Optional camera: cam = hers is on; view = she wants to receive the others' video (off = voice only, saves data).
+    cam = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    view = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    cam_track = db.Column(db.String(80))   # media-server mode: set once her camera is published
     user = db.relationship("User")
 
 
@@ -536,6 +540,24 @@ class VoiceSession(db.Model):
     last_beat = db.Column(db.DateTime, nullable=False, default=utcnow)
     muted_since = db.Column(db.DateTime)                          # muted without a break since then
     seconds = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+
+
+class RoomPlayer(db.Model):
+    """The lesson a room is watching together (app/practice/player.py): which one, playing or paused, and where.
+    One row per room; kind NULL = nothing on."""
+    __tablename__ = "room_players"
+    room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_room_players_room", ondelete="CASCADE"),
+                        primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_room_players_user", ondelete="CASCADE"),
+                        nullable=False)                   # who started it: her player leads
+    kind = db.Column(db.String(8))                        # yt | file | url
+    ref = db.Column(db.String(500))                       # YouTube id, LessonFile id, or the video's address
+    title = db.Column(db.String(200))
+    playing = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    position = db.Column(db.Float, nullable=False, default=0, server_default="0")   # seconds, at updated_at
+    version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    user = db.relationship("User")
 
 
 class RoomScreen(db.Model):

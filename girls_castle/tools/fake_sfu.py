@@ -54,6 +54,9 @@ async def renegotiate(request):
     return web.json_response({})
 
 async def close(request):
+    pc = sessions[request.match_info["sid"]]; mids = {t["mid"] for t in (await request.json()).get("tracks", [])}
+    for tr in pc.getTransceivers():
+        if tr.mid in mids: tr.sender.replaceTrack(None)      # nothing more is sent on it
     return web.json_response({"tracks": []})
 
 async def stats(request):

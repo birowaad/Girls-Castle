@@ -1,9 +1,11 @@
-// Built-in voice room: audio only, peer-to-peer WebRTC, tuned for slow and unstable mobile networks.
+// Built-in voice room: WebRTC voice with optional small cameras, tuned for slow and unstable mobile networks.
 // - Opus voice at ~24 kbit/s with forward error correction (survives packet loss) and silence suppression (DTX).
 // - The server only relays the handshake; audio goes phone-to-phone or through a TURN relay.
 // - Reconnects by itself after a network drop (also after the phone slept or the tab was in the background),
 //   rebuilds a single connection that stays broken, and picks the microphone up again if the phone took it away
 //   (an incoming phone call, a Bluetooth headset switching off). Nothing is recorded.
+// - Cameras are off until she presses the button, small on purpose (320x240, ~12 frames/s), and are sent only to
+//   members who want to see them. Each poll tells the server "my camera is on" and "I want to see video".
 (function () {
   var box = document.querySelector("[data-voicebox]");
   if (!box) return;
@@ -24,6 +26,16 @@
   var STUCK_MS = 20000;                 // a phone-to-phone connection not working for this long is rebuilt from scratch
   var MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
 
+  // cameras
+  var btnCam = box.querySelector("[data-v-cam]"), btnView = box.querySelector("[data-v-view]"),
+      tiles = box.querySelector("[data-v-tiles]"), camNote = box.querySelector("[data-v-camnote]");
+  var CAM = { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 12, max: 15 }, facingMode: "user" };
+  var camTrack = null, camOk = false, maxCams = 0, videoBitrate = 150000, myTile = null;
+  var camTr = null, camPending = null, camBusy = false;       // media-server mode: her camera's place in pubPC
+  var UPLOAD_MAX = 400000;                                    // phone-to-phone: all copies of her camera together
+  var net = navigator.connection || {};
+  var viewOn = !(net.saveData || /2g|3g/.test(net.effectiveType || ""));   // slow network: voice only until she asks
+
   function say(text, isError) { status.textContent = text; status.className = "muted" + (isError ? " v-error" : ""); }
   function post(path, body, keepalive) {
     return fetch(base + path, { method: "POST", credentials: "same-origin", keepalive: !!keepalive,
@@ -41,7 +53,7 @@
   }
   function capSender(pc) {
     pc.getSenders().forEach(function (s) {
-      if (!s.track || !s.getParameters) return;
+      if (!s.track || s.track.kind !== "audio" || !s.getParameters) return;
       var p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
       p.encodings[0].maxBitrate = bitrate;
       s.setParameters(p).catch(function () {});
@@ -69,7 +81,7 @@
   }
 
   function render() {
-    announcePeers();
+    announcePeers(); renderCams();
     list.innerHTML = "";
     var mine = document.createElement("li");
     mine.className = "v-peer v-ok";
@@ -79,7 +91,7 @@
       var p = peers[id], li = document.createElement("li");
       var st = p.state === "connected" ? L.connected : (p.state === "failed" ? L.weak : L.connecting);
       li.className = "v-peer " + (p.state === "connected" ? "v-ok" : "v-wait");
-      li.textContent = p.name + " · " + st + (p.muted ? " · " + L.muted : "");
+      li.textContent = p.name + " · " + st + (p.muted ? " · " + L.muted : "") + (p.cam ? " · " + L.cam_on : "");
       list.appendChild(li);
     });
     var n = Object.keys(peers).length;
@@ -91,15 +103,105 @@
     clearTimeout(p.timer);
     try { p.pc.close(); } catch (e) {}
     if (p.audio) p.audio.remove();
+    dropTile(p);
     delete peers[id];
   }
 
+  // ------------------------------------------------------------------ cameras
+  // VP8 / H.264 only: every phone has them, and the handshake stays short.
+  function preferCodecs(tr) {
+    try {
+      var c = RTCRtpReceiver.getCapabilities("video").codecs.filter(function (x) { return /\/(vp8|h264|rtx)$/i.test(x.mimeType); });
+      if (c.length) tr.setCodecPreferences(c);
+    } catch (e) {}
+  }
+  function capVideo(sender, max) {
+    if (!sender.track || !sender.getParameters) return;
+    var p = sender.getParameters(); if (!p.encodings || !p.encodings.length) return;
+    if (p.encodings[0].maxBitrate === max) return;
+    p.encodings[0].maxBitrate = max; p.encodings[0].maxFramerate = 15; p.degradationPreference = "maintain-resolution";
+    sender.setParameters(p).catch(function () {});
+  }
+  // Phone to phone: her camera goes only to the members who want video, and the copies share UPLOAD_MAX.
+  function meshCam() {
+    var on = camOk && camTrack, n = 0;
+    Object.keys(peers).forEach(function (id) { if (peers[id].view) n++; });
+    var max = Math.max(60000, Math.min(videoBitrate, Math.round(UPLOAD_MAX / Math.max(n, 1))));
+    Object.keys(peers).forEach(function (id) {
+      var p = peers[id]; if (!p.vtr) return;
+      var want = on && p.view ? camTrack : null, s = p.vtr.sender;
+      if (s.track !== want) s.replaceTrack(want).then(function () { capVideo(s, max); }).catch(function () {});
+      else capVideo(s, max);
+    });
+  }
+  function tile(name, stream, mirror) {
+    var f = document.createElement("figure"), v = document.createElement("video"), c = document.createElement("figcaption");
+    f.className = "v-tile" + (mirror ? " v-me" : "");
+    v.muted = true; v.autoplay = true; v.playsInline = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+    v.srcObject = stream; c.textContent = name; c.dir = "auto";
+    f.appendChild(v); f.appendChild(c); tiles.appendChild(f);
+    v.play().catch(function () {});
+    return f;
+  }
+  function dropTile(p) { if (p.tile) { p.tile.querySelector("video").srcObject = null; p.tile.remove(); p.tile = null; } }
+  function renderCams() {
+    var others = 0, shown = 0;
+    Object.keys(peers).forEach(function (id) {
+      var p = peers[id], st = p.cam && viewOn ? videoOf(p) : null;
+      if (p.cam) others++;
+      if (!st) { dropTile(p); return; }
+      if (p.tile && p.tile.querySelector("video").srcObject !== st) dropTile(p);
+      if (!p.tile) p.tile = tile(p.name, st);
+      shown++;
+    });
+    if (camTrack && !myTile) myTile = tile(L.you, new MediaStream([camTrack]), true);
+    if (!camTrack && myTile) { dropTile({ tile: myTile }); myTile = null; }
+    tiles.hidden = !(shown || myTile);
+    btnView.hidden = !active || !others;
+    btnView.textContent = viewOn ? L.view_off : L.view_on.replace("{n}", others);
+    btnView.setAttribute("aria-pressed", viewOn ? "true" : "false");
+  }
+  function videoOf(p) { return mode === "sfu" ? (p.vmid != null ? videoMid(p) : null) : p.vstream; }
+  function videoMid(p) {
+    if (p.vstream || !subPC) return p.vstream;
+    var tr = subPC.getTransceivers().filter(function (t) { return t.mid === p.vmid; })[0];
+    if (tr) p.vstream = new MediaStream([tr.receiver.track]);
+    return p.vstream;
+  }
+  function camLabel() {
+    btnCam.textContent = camTrack ? L.cam_stop : L.cam_start;
+    btnCam.setAttribute("aria-pressed", camTrack ? "true" : "false");
+  }
+  function camSay(text) { camNote.textContent = text || ""; camNote.hidden = !text; }
+  function camStart() {
+    btnCam.disabled = true; camSay("");
+    navigator.mediaDevices.getUserMedia({ video: CAM, audio: false }).then(function (s) {
+      btnCam.disabled = false;
+      if (!active) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      camTrack = s.getVideoTracks()[0];
+      camTrack.addEventListener("ended", function () { if (camTrack === this) camStop(); });   // another app took it
+      camLabel(); render(); poll();          // the server says whether there is room for one more camera
+    }, function (e) {
+      btnCam.disabled = false;
+      var n = e && e.name;
+      camSay(n === "NotFoundError" ? L.cam_none : n === "NotReadableError" || n === "AbortError" ? L.cam_busy : L.cam_denied);
+    });
+  }
+  function camStop(message) {
+    if (camTrack) { var t = camTrack; camTrack = null; t.stop(); }
+    camOk = false; camLabel(); camSay(message); syncCam(); renderCams();
+    if (active) poll();
+  }
+  function syncCam() { if (mode === "sfu") sfuCam(); else meshCam(); }
+
   function makePeer(info) {
     var pc = new RTCPeerConnection({ iceServers: ice, bundlePolicy: "max-bundle" });
-    var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, pc: pc,
+    var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, cam: info.cam, view: info.view, pc: pc,
               initiator: me < info.id, queue: [], candOut: [], state: "new", since: Date.now(), resetAt: info.resetAt || 0 };
     peers[info.id] = p;
     stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, stream); });
+    // An empty place for video from the start: turning a camera on later needs no new handshake.
+    if (p.initiator && maxCams) { p.vtr = pc.addTransceiver("video", { direction: "sendrecv" }); preferCodecs(p.vtr); }
     pc.onicecandidate = function (e) {
       if (!e.candidate) return;
       p.candOut.push(e.candidate.toJSON ? e.candidate.toJSON() : e.candidate);
@@ -108,6 +210,7 @@
       }, 250);
     };
     pc.ontrack = function (e) {
+      if (e.track.kind === "video") { p.vstream = new MediaStream([e.track]); render(); return; }
       if (!p.audio) {
         p.audio = document.createElement("audio");
         p.audio.autoplay = true; p.audio.setAttribute("playsinline", "");
@@ -119,7 +222,7 @@
     pc.onconnectionstatechange = function () {
       var s = pc.connectionState;
       p.state = s === "connected" ? "connected" : (s === "failed" ? "failed" : p.state === "connected" && s === "disconnected" ? "connecting" : p.state);
-      if (s === "connected") { capSender(pc); p.since = 0; }      // since = when it stopped working (0 = working)
+      if (s === "connected") { capSender(pc); p.since = 0; meshCam(); }      // since = when it stopped working (0 = working)
       else if (!p.since) p.since = Date.now();
       clearTimeout(p.timer);
       if ((s === "failed" || s === "disconnected") && p.initiator) {
@@ -154,7 +257,14 @@
       if (pc.signalingState !== "stable" && p.initiator) return;  // simultaneous offers: initiator's offer wins
       var ready = pc.signalingState !== "stable" ? pc.setLocalDescription({ type: "rollback" }) : Promise.resolve();
       ready.then(function () { return pc.setRemoteDescription(data); })
-        .then(function () { flushQueue(p); return pc.createAnswer(); })
+        .then(function () {
+          flushQueue(p);
+          if (!p.vtr && maxCams) {        // take the video place the other side offered
+            p.vtr = pc.getTransceivers().filter(function (t) { return t.receiver.track.kind === "video"; })[0] || null;
+            if (p.vtr) p.vtr.direction = "sendrecv";
+          }
+          return pc.createAnswer();
+        })
         .then(function (a) { a = { type: a.type, sdp: tuneSdp(a.sdp) }; return pc.setLocalDescription(a).then(function () { send(p, "answer", a); }); })
         .catch(function () {});
     } else if (s.kind === "answer") {
@@ -168,7 +278,7 @@
   // A connection that keeps failing (after the ICE restarts above) is closed and made again, on both sides:
   // a fresh connection also gets fresh relay (TURN) credentials and a new path.
   function rebuild(p) {
-    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, resetAt: Date.now() };
+    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, cam: p.cam, view: p.view, resetAt: Date.now() };
     closePeer(p.id);
     return makePeer(info);
   }
@@ -195,8 +305,9 @@
   function poll() {
     if (!active || rejoining) return;
     clearTimeout(pollTimer);
-    var sentAt = Date.now(), askedSid = sid;
-    fetch(base + "/poll?sid=" + sid + "&after=" + lastSignal + "&muted=" + (muted ? 1 : 0), { credentials: "same-origin" })
+    var sentAt = Date.now(), askedSid = sid, askedCam = camTrack;
+    fetch(base + "/poll?sid=" + sid + "&after=" + lastSignal + "&muted=" + (muted ? 1 : 0) +
+          "&cam=" + (camTrack ? 1 : 0) + "&view=" + (viewOn && maxCams ? 1 : 0), { credentials: "same-origin" })
       .then(function (r) {
         if (askedSid !== sid || rejoining) return null;   // an older request, from before she rejoined
         if (r.status === 403) { stop(L.closed); return null; }
@@ -220,17 +331,20 @@
         // the old connections on this side cannot recover: start over with a new session (everyone rebuilds).
         if (gap && Object.keys(peers).length) { rejoin(); return; }
         showTalk(d.talk_seconds || 0, d.peers.length);
-        if (mode === "sfu") { sfuSync(d.peers); render(); return; }
+        if (camTrack && askedCam === camTrack) {
+          if (d.cam) camOk = true; else { camStop(L.cam_full.replace("{n}", maxCams)); }
+        }
+        if (mode === "sfu") { sfuSync(d.peers); sfuCam(); render(); return; }
         var seen = {};
         d.peers.forEach(function (info) {
           seen[info.id] = true;
           var p = peers[info.id];
           if (p && p.sid !== info.sid) { closePeer(info.id); p = null; }  // she rejoined: start fresh
-          if (!p) makePeer(info); else p.muted = info.muted;
+          if (!p) makePeer(info); else { p.muted = info.muted; p.cam = info.cam; p.view = info.view; }
         });
         Object.keys(peers).forEach(function (id) { if (!seen[id]) closePeer(id); });
         d.signals.forEach(function (s) { lastSignal = Math.max(lastSignal, s.id); onSignal(s); });
-        checkStuck();
+        checkStuck(); meshCam();
         render();
       })
       .catch(function () { failures++; say(L.reconnecting, true); })
@@ -277,6 +391,7 @@
         var d = res.d;
         me = d.me; sid = d.sid; ice = d.ice; bitrate = d.bitrate || bitrate; active = true; failures = 0; lastSignal = 0; lastOk = Date.now();
         mode = d.mode || "mesh"; maxPeers = d.max || maxPeers;
+        maxCams = d.max_cams || 0; videoBitrate = d.video_bitrate || videoBitrate; btnCam.hidden = !maxCams; camLabel();
         btnJoin.hidden = true; btnMute.hidden = false; btnLeave.hidden = false; box.querySelector("[data-v-meter]").hidden = false;
         startMeter(); render();
         if (mode === "sfu") return sfuStart(d.peers).then(schedule, function () { rejoin(); });
@@ -333,6 +448,8 @@
   function stop(message, quiet) {
     if (!active && !quiet) return;
     var wasActive = active; active = false; rejoining = false; clearTimeout(pollTimer);
+    if (camTrack) camStop();
+    camSay(""); btnCam.hidden = true; camOk = false;
     if (mode === "sfu") sfuTeardown();
     Object.keys(peers).forEach(function (id) { send(peers[id], "bye", {}); closePeer(id); });
     if (wasActive && sid) post("/leave", { sid: sid }, true)
@@ -349,7 +466,7 @@
     btnJoin.hidden = false; btnJoin.disabled = false; btnMute.hidden = true; btnLeave.hidden = true; btnSound.hidden = true;
     box.querySelector("[data-v-meter]").hidden = true;
     if (timeBox) timeBox.hidden = true;
-    muted = false; btnMute.textContent = L.mute; list.innerHTML = ""; sid = null;
+    muted = false; btnMute.textContent = L.mute; list.innerHTML = ""; sid = null; renderCams();
     say(message || L.left);
   }
 
@@ -416,49 +533,89 @@
   function queue(fn) { chain = chain.then(fn).catch(function () { failures++; }); return chain; }
   function sfuSync(list) {
     if (!subPC) return;
-    var want = [], seen = {};
+    var want = [], cams = [], seen = {};
     list.forEach(function (info) {
       seen[info.id] = true;
       var p = peers[info.id];
       if (p && p.sid !== info.sid) { sfuDrop(info.id); p = null; }       // she rejoined: new track
-      if (!p) { p = peers[info.id] = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, state: "new", mid: null }; }
-      p.muted = info.muted; p.name = info.name;
+      if (!p) { p = peers[info.id] = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, state: "new", mid: null, vmid: null }; }
+      p.muted = info.muted; p.name = info.name; p.cam = info.cam;
       if (info.pub && p.mid == null && !p.pulling) { p.pulling = true; p.state = "connecting"; want.push(info.id); }
+      // her camera is received only while this member wants to see video
+      if (viewOn && info.cam && info.cam_pub && p.vmid == null && !p.vpulling) { p.vpulling = true; cams.push(info.id); }
+      if (!viewOn && p.vmid != null) dropVideo(p);
     });
     Object.keys(peers).forEach(function (id) { if (!seen[id]) sfuDrop(id); });
-    if (want.length) queue(function () { return sfuPull(want); });
+    if (want.length || cams.length) queue(function () { return sfuPull(want, cams); });
   }
-  function sfuPull(ids) {
-    return sfuPost("pull", { sid: sid, users: ids }).then(function (r) {
+  function dropVideo(p) {
+    var mid = p.vmid; p.vmid = null; p.vstream = null; delete midStream[mid]; dropTile(p);
+    if (active) queue(function () { return sfuPost("close", { sid: sid, mids: [mid] }); });
+  }
+  // Her camera to the media server: published once, then switched on and off without a new handshake.
+  function sfuCam() {
+    if (!pubPC) return;
+    var want = camOk && camTrack ? camTrack : null;
+    if (camTr) {
+      var s = camTr.sender;
+      if (s.track !== want) s.replaceTrack(want).then(function () { capVideo(s, videoBitrate); }).catch(function () {});
+      return;
+    }
+    if (!want || camBusy) return;
+    camBusy = true;
+    var pc = pubPC, tr = camPending;
+    if (tr) tr.sender.replaceTrack(want).catch(function () {});
+    else { tr = camPending = pc.addTransceiver(want, { direction: "sendonly" }); preferCodecs(tr); }
+    queue(function () {
+      return pc.createOffer()
+        .then(function (o) { return pc.setLocalDescription({ type: "offer", sdp: tuneSdp(o.sdp) }); })
+        .then(function () { return sfuPost("push", { sid: sid, sdp: pc.localDescription.sdp, mid: tr.mid, kind: "cam" }); })
+        .then(function (r) { return pc.setRemoteDescription(r.sessionDescription); })
+        .then(function () { if (pc !== pubPC) return; camBusy = false; camTr = tr; capVideo(tr.sender, videoBitrate); sfuCam(); })
+        .catch(function () {               // tried again with the next poll
+          if (pc !== pubPC) return;
+          camBusy = false;
+          if (pc.signalingState === "have-local-offer") return pc.setLocalDescription({ type: "rollback" }).catch(function () {});
+        });
+    });
+  }
+  function sfuPull(ids, cams) {
+    var settle = function () {
       ids.forEach(function (id) { if (peers[id]) peers[id].pulling = false; });
+      cams.forEach(function (id) { if (peers[id]) peers[id].vpulling = false; });
+    };
+    return sfuPost("pull", { sid: sid, users: ids, cams: cams }).then(function (r) {
+      settle();
       if (!r.sessionDescription) return;
       (r.tracks || []).forEach(function (t) {
         var who = r.map && r.map[t.trackName];
-        if (who && peers[who.id] && peers[who.id].sid === who.sid && t.mid != null && !t.errorCode) peers[who.id].mid = String(t.mid);
+        if (who && peers[who.id] && peers[who.id].sid === who.sid && t.mid != null && !t.errorCode) peers[who.id][who.cam ? "vmid" : "mid"] = String(t.mid);
       });
       return subPC.setRemoteDescription(r.sessionDescription)
         .then(function () { return subPC.createAnswer(); })
         .then(function (a) { return subPC.setLocalDescription(a); })
         .then(function () { if (r.requiresImmediateRenegotiation) return sfuPost("renegotiate", { sid: sid, sdp: subPC.localDescription.sdp }); })
         .then(attachMids);
-    }, function (e) { ids.forEach(function (id) { if (peers[id]) peers[id].pulling = false; }); throw e; });
+    }, function (e) { settle(); throw e; });
   }
   function sfuDrop(id) {
     var p = peers[id]; if (!p) return;
     if (p.audio) p.audio.remove();
+    if (p.vmid != null) dropVideo(p); else dropTile(p);
     if (p.mid != null && active) { var mid = p.mid; queue(function () { return sfuPost("close", { sid: sid, mids: [mid] }); }); delete midStream[mid]; }
     delete peers[id];
   }
   function sfuTeardown() {
     [pubPC, subPC].forEach(function (pc) { if (pc) { try { pc.close(); } catch (e) {} } });
     pubPC = subPC = null; midStream = {}; chain = Promise.resolve();
-    Object.keys(peers).forEach(function (id) { if (peers[id].audio) peers[id].audio.remove(); delete peers[id]; });
+    camTr = camPending = null; camBusy = false;
+    Object.keys(peers).forEach(function (id) { if (peers[id].audio) peers[id].audio.remove(); dropTile(peers[id]); delete peers[id]; });
   }
   // Network dropped or the connection failed: join again from scratch, keeping the microphone.
   // Works for both modes: a new session id makes every other member start a fresh connection to her too.
   function rejoin() {
     if (!active || rejoining) return;
-    rejoining = true; say(L.reconnecting, true); clearTimeout(pollTimer);
+    rejoining = true; camOk = false; say(L.reconnecting, true); clearTimeout(pollTimer);
     var attempt = 0;
     var tryAgain = function () {
       if (!active) { rejoining = false; return; }
@@ -494,6 +651,8 @@
     if (window.castleAnnounce) castleAnnounce(muted ? L.you_muted : L.you_unmuted, true);
     render();
   });
+  btnCam.addEventListener("click", function () { if (camTrack) camStop(); else camStart(); });
+  btnView.addEventListener("click", function () { viewOn = !viewOn; render(); poll(); });
   btnSound.addEventListener("click", function () {
     Object.keys(peers).forEach(function (id) { if (peers[id].audio) peers[id].audio.play().catch(function () {}); });
     btnSound.hidden = true;

@@ -1,4 +1,4 @@
-"""Light screen sharing for course practice sessions, made for slow networks (members in Sudan).
+"""Light screen sharing for practice rooms, made for slow networks (members in Sudan).
 
 No video stream. The member who shares picks a screen or window in her browser; every SAMPLE seconds her page
 draws it small (at most 960 px wide), compares it with the last picture and, only if it changed, sends one JPEG
@@ -9,7 +9,8 @@ Limits, on purpose: it is a slide show, not a video (a moving video on the share
 few seconds); sharing needs a computer browser (iPhone / iPad browsers cannot share a screen), viewing works on any
 phone. One member shares at a time; another can take over once the sharer stops or goes quiet for STALE seconds.
 
-Only rooms of course sessions (Event.program_id set) offer it: see screen_enabled().
+Every open room offers it. A moving video is better played with "Watch a lesson together" (app/practice/player.py),
+whose state travels in the same small poll (/screen/state).
 """
 from datetime import timedelta
 
@@ -17,7 +18,7 @@ from flask import request, jsonify, abort, make_response
 from flask_login import login_required, current_user
 
 from ..extensions import db, limiter
-from ..models import PracticeRoom, RoomScreen, RoomMember, Event
+from ..models import PracticeRoom, RoomScreen, RoomMember
 from ..models.base import utcnow
 from .routes import bp, _room_allowed, _can_manage
 
@@ -26,14 +27,9 @@ STALE = 25               # seconds without a picture or keep-alive -> the share 
 SAMPLE = 3               # the sharer's page checks her screen every SAMPLE seconds (static/js/screen-lite.js)
 
 
-def screen_enabled(room):
-    root = room.parent or room
-    return Event.query.filter(Event.room_id == root.id, Event.program_id.isnot(None)).first() is not None
-
-
 def _room(room_id):
     room = db.get_or_404(PracticeRoom, room_id)
-    if not _room_allowed(room) or not screen_enabled(room):
+    if not _room_allowed(room):
         abort(403)
     return room
 
@@ -52,8 +48,10 @@ def screen_state(room_id):
     room = _room(room_id)
     sc = db.session.get(RoomScreen, room.id)
     on = _active(sc)
+    from .player import player_state
     resp = jsonify({"on": on, "v": sc.version if on else 0, "mine": bool(on and sc.sharer_id == current_user.id),
-                    "who": sc.sharer.first_name if on else None, "sample": SAMPLE})
+                    "who": sc.sharer.first_name if on else None, "sample": SAMPLE,
+                    "player": player_state(room) if room.is_open and _in_room(room) else {"on": False}})
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
