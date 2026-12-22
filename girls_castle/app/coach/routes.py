@@ -11,10 +11,11 @@ from flask_login import current_user
 from ..decorators import member_access_required
 from ..extensions import db, limiter
 from ..i18n import translate as t, get_locale
+from ..models.base import utcnow
 from ..models import Program, DailyChallenge, CoachMessage, ProgressRecord
 from ..services import check_achievements
 from ..courses.routes import can_view_course
-from .engine import bank_for, completion, reply, ai_enabled
+from .engine import bank_for, completion, reply, ai_enabled, resent_reply, talk_seconds
 
 bp = Blueprint("coach", __name__)
 
@@ -69,6 +70,10 @@ def _today(program):
             .order_by(CoachMessage.id).all())
 
 
+def _daily_record():
+    return ProgressRecord.query.filter_by(user_id=current_user.id, note=f"Daily challenge {_get_today().isoformat()}").first()
+
+
 def _program(slug):
     if slug is None:
         return None
@@ -90,9 +95,10 @@ def page(slug=None):
     en, ar, _ = challenge_for(program, today)
     msgs = _today(program)
     state = completion(msgs)
+    state["done"] = state["done"] or bool(_daily_record())
     return render_template("coach/page.html", program=program, challenge_en=en, challenge_ar=ar, msgs=msgs,
                            state=state, streak=_streak(current_user.id),
-                           ai=ai_enabled(),
+                           ai=ai_enabled(), goal_minutes=current_app.config["COACH_GOAL_MINUTES"],
                            today=today)
 
 
@@ -112,21 +118,19 @@ def message(slug=None):
     limit = current_app.config.get("COACH_DAILY_LIMIT") or 0      # 0 = free practice has no limit
     if limit and sum(1 for m in history if m.role == "member") >= limit:
         return jsonify({"error": t("coach.limit")}), 429
-    # Duplicate submission: same text as the last member answer — ignore
-    last_member = [m for m in history if m.role == "member"]
-    if last_member and last_member[-1].body == text:
+    now = utcnow()
+    already = _daily_record()
+    again = resent_reply(history, text, now)
+    if again is not None:
         state = completion(history)
-        return jsonify({"reply": t("coach.done") if state["done"] else "",
-                        "tip": "", "ai": False,
-                        "turns": state["turns"], "words": state["words"],
-                        "done": state["done"], "just_done": False,
+        return jsonify({"reply": again, "tip": "", "ai": False, "turns": state["turns"], "words": state["words"],
+                        "seconds": state["seconds"], "done": state["done"] or bool(already), "just_done": False,
                         "streak": _streak(current_user.id)})
-    # Free practice: after today's challenge is done (3 answers) she can keep talking as long as she likes.
+    # Free practice: after today's goal (COACH_GOAL_MINUTES of conversation) she can keep talking as long as she likes.
     en, _, qs = challenge_for(program, today)
     level = current_user.profile.english_level if current_user.profile else "B1-B2"
-    answer, tip, used_ai = reply(level, en, qs, history, text)
-    was_done = completion(history)["done"]
-    already = ProgressRecord.query.filter_by(user_id=current_user.id, note=f"Daily challenge {today.isoformat()}").first()
+    answer, tip, used_ai = reply(level, en, qs, history, text, minutes=talk_seconds(history, now) / 60,
+                                 opening=t("coach.hello", name=current_user.first_name))
     pid = program.id if program else None
     db.session.add(CoachMessage(user_id=current_user.id, program_id=pid, day=today,
                                 challenge_session_id=session_id, completed=False,
@@ -136,7 +140,7 @@ def message(slug=None):
                                 role="coach", body=answer, tip=tip or None))
     db.session.flush()
     state = completion(_today(program))
-    just_done = state["done"] and not was_done and not already
+    just_done = state["done"] and not already
     if just_done:
         # Mark the last coach message as completed
         last_coach = (CoachMessage.query.filter_by(user_id=current_user.id,
@@ -152,7 +156,8 @@ def message(slug=None):
         check_achievements(current_user)
     db.session.commit()
     return jsonify({"reply": answer, "tip": tip, "ai": used_ai, "turns": state["turns"],
-                    "words": state["words"], "done": state["done"], "just_done": just_done,
+                    "words": state["words"], "seconds": state["seconds"], "done": state["done"] or bool(already),
+                    "just_done": just_done,
                     "streak": _streak(current_user.id)})
 
 

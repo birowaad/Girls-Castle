@@ -50,8 +50,8 @@
   </div>
   {% else %}
   <div class="panel" style="margin-top:16px">
-    <div class="row"><strong>{{ t('coach.goal') }}</strong><span data-progress-label>{{ t('coach.progress', turns=state.turns, words=state.words) }}</span></div>
-    <div class="bar" style="margin-top:8px"><span data-bar style="width: {{ [((state.turns / 3 * 50) + (state.words / 40 * 50))|round|int, 100]|min }}%"></span></div>
+    <div class="row"><strong>{{ t('coach.goal', n=goal_minutes) }}</strong><span dir="ltr" role="timer" aria-live="off" data-talk="{{ state.seconds }}" data-talk-goal="{{ goal_minutes * 60 }}">{{ '%d:%02d'|format(state.seconds // 60, state.seconds % 60) }}</span></div>
+    <div class="bar" style="margin-top:8px"><span data-bar style="width: {{ [(state.seconds / (goal_minutes * 60) * 100)|round|int, 100]|min }}%"></span></div>
     <p data-done class="flash flash-success" style="margin:10px 0 0" {% if not state.done %}hidden{% endif %}>{{ t('coach.done') }}</p>
   </div>
   {% endif %}
