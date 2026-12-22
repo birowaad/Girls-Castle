@@ -167,10 +167,12 @@ password hashes, so keep it private. Files on the server disk (lesson materials 
   The server only relays the short handshake; nothing is recorded. Up to `VOICE_MAX_PEERS` (default 8) speakers per
   room — use breakout rooms for bigger groups. Reconnects automatically after a network drop. Works in current
   Chrome, Samsung Internet, Firefox and Safari (iPhone: keep the page open).
-- **Relay for mobile networks (recommended)** — some mobile operators block direct connections. Create a free
-  Cloudflare account → *Realtime* → *TURN* → create a TURN key, then set `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` on
-  Render. Cloudflare's free tier covers the first 1,000 GB per month. Any other TURN server can be used with
-  `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL`. Without a relay, most calls still connect, but some may not.
+- **Relay between different networks (required)** — two members on different networks (home Wi-Fi and mobile data,
+  or two mobile operators) often cannot reach each other directly: both stay on "connecting…" although the same call
+  works inside one house. The relay carries the sound between them. On the VPS run `deploy/setup-turn.sh` once
+  (as root): it installs coturn, opens the firewall and sets `TURN_URLS` and `TURN_SECRET`. Alternative: a Cloudflare
+  *Realtime* → *TURN* key in `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` (used first when set; 1,000 GB per month free),
+  or any other TURN server with `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL`.
 - To use a self-hosted Jitsi instead, set `VOICE_PROVIDER=jitsi` and `JITSI_DOMAIN` (the public meet.jit.si cuts
   embedded calls after 5 minutes, so it is not used).
 - **Light on data** — fonts are served from the site (no Google requests), images have WebP versions, static files are

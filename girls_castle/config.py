@@ -96,8 +96,10 @@ class Config:
     # Option A: Cloudflare Realtime TURN key (credentials are generated on the server, never stored in the page).
     TURN_KEY_ID = os.environ.get("TURN_KEY_ID")
     TURN_KEY_API_TOKEN = os.environ.get("TURN_KEY_API_TOKEN")
-    # Option B: any TURN server with fixed credentials (comma-separated urls).
-    TURN_URLS = os.environ.get("TURN_URLS")
+    # Option B: our own relay on the VPS (deploy/setup-turn.sh fills in both values).
+    TURN_URLS = os.environ.get("TURN_URLS")  # comma-separated
+    TURN_SECRET = os.environ.get("TURN_SECRET")
+    # Option C: any other TURN server, TURN_URLS with fixed credentials.
     TURN_USERNAME = os.environ.get("TURN_USERNAME")
     TURN_CREDENTIAL = os.environ.get("TURN_CREDENTIAL")
     # Speaking coach bot. Without a key the coach runs in a simple built-in practice mode.
