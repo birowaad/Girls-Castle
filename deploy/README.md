@@ -5,6 +5,7 @@ Step-by-step Arabic guide (buying the server, setup, moving from Render, backups
 | File | What it does |
 |---|---|
 | `setup-server.sh` | One-time setup of a fresh server: PostgreSQL, Python, gunicorn (systemd), nginx, firewall, security updates, nightly backups. Safe to re-run. |
+| `setup-turn.sh` | Voice relay (coturn) so voice rooms connect between different networks. Run once after certbot; safe to re-run. |
 | `import-from-render.sh` | Copies the whole Render database into the server's database (`pg_dump` → `pg_restore`). |
 | `deploy.sh` | Updates the site to the latest `main` (installed as `castle-deploy`; also run by `.github/workflows/deploy.yml`). |
 | `backup.sh` | Nightly database dump + weekly uploaded-files archive in `/srv/girls-castle/backups` (installed as `castle-backup`). |
