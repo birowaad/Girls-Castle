@@ -60,7 +60,7 @@ class Config:
     # Render (and most hosts) sit behind one proxy: trust its X-Forwarded-For so visitors and rate limits use real addresses
     PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "1" if os.environ.get("RENDER") else "0"))
     ALLOWED_UPLOADS = {"pdf", "docx", "pptx", "png", "jpg", "jpeg", "mp3", "m4a", "webm", "ogg", "wav", "mp4"}
-    # Voice rooms. "builtin" = audio-only WebRTC inside the platform (no time limit, low data use).
+    # Voice rooms. "builtin" = WebRTC voice (optional camera) inside the platform (no time limit, low data use).
     # "jitsi" = embed a self-hosted / JaaS Jitsi domain instead (the public meet.jit.si cuts embedded calls after 5 min).
     # Telegram reminder bot (create it with @BotFather). Leave empty to use in-platform notifications only.
     TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -71,6 +71,11 @@ class Config:
     ABSENCE_NUDGES = os.environ.get("ABSENCE_NUDGES", "1") == "1"
     VOICE_PROVIDER = os.environ.get("VOICE_PROVIDER", "builtin")
     VOICE_MAX_PEERS = int(os.environ.get("VOICE_MAX_PEERS", 8))  # direct (peer-to-peer) mode
+    # Optional cameras: how many may be on at once in one room. Without the media server every camera is sent
+    # separately to each viewer, so the limit is lower. 0 = no cameras.
+    VIDEO_MAX_CAMS = int(os.environ.get("VIDEO_MAX_CAMS", 4))
+    VIDEO_MAX_CAMS_SFU = int(os.environ.get("VIDEO_MAX_CAMS_SFU", 8))
+    VIDEO_BITRATE = int(os.environ.get("VIDEO_BITRATE", 150_000))  # bits per second for one 320x240 camera
     # Media server (Cloudflare Realtime SFU). When set, every room uses it: each member sends her voice once,
     # whatever the group size, and all traffic runs over Cloudflare's network (works on restrictive mobile networks).
     # Sign in with Google (Google Cloud → APIs & Services → Credentials → OAuth client, type "Web application")

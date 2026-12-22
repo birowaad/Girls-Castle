@@ -29,7 +29,7 @@
 .ach-tower.t0 { background: #efe3dc; color: var(--burgundy); }
 .ach-totals { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 
-.screen-share { margin-top: 14px; }
+.screen-share { margin-top: 0; }
 .screen-share .screen-view { width: 100%; max-height: 70vh; object-fit: contain; background: #2a1013; border-radius: 14px;
   display: block; }
 .screen-share .screen-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }

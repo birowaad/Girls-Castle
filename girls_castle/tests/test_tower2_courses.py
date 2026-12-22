@@ -135,7 +135,7 @@ def test_light_screen_share(app, data):
     assert b.get(base + "/state").get_json()["on"] is False
     assert a.post(base, data=JPEG, content_type="image/jpeg").get_json()["v"] == 1
     st = b.get(base + "/state").get_json()
-    assert st == {"on": True, "v": 1, "mine": False, "who": "Sara", "sample": 3}
+    assert st == {"on": True, "v": 1, "mine": False, "who": "Sara", "sample": 3, "player": {"on": False}}
     img = b.get(base + ".jpg?v=1")
     assert img.data == JPEG and img.headers["Content-Type"] == "image/jpeg"
     assert a.post(base, data=b"", content_type="image/jpeg").get_json()["v"] == 1     # keep-alive, same picture
@@ -150,14 +150,16 @@ def test_light_screen_share(app, data):
     assert a.get(base + "/state").get_json()["on"] is False
 
 
-def test_screen_share_only_in_course_session_rooms(app, data):
+def test_screen_share_in_ordinary_rooms_for_members_inside(app, data):
     plain = PracticeRoom(title="Chat", host_id=data["member"], capacity=4)
     db.session.add(plain); db.session.flush()
     db.session.add(RoomMember(room_id=plain.id, user_id=data["member"], last_seen=utcnow()))
     db.session.commit()
-    a = Fresh(app.test_client()); login(a, "member@t.dev")
-    assert "data-screen" not in a.get(f"/practice/room/{plain.id}").get_data(as_text=True)
-    assert a.post(f"/practice/room/{plain.id}/screen", data=JPEG, content_type="image/jpeg").status_code == 403
+    a, b = Fresh(app.test_client()), Fresh(app.test_client())
+    login(a, "member@t.dev"); login(b, "member2@t.dev")
+    assert "data-screen" in a.get(f"/practice/room/{plain.id}").get_data(as_text=True)
+    assert a.post(f"/practice/room/{plain.id}/screen", data=JPEG, content_type="image/jpeg").status_code == 200
+    assert b.post(f"/practice/room/{plain.id}/screen", data=JPEG, content_type="image/jpeg").status_code == 403   # not in it
 
 
 def test_generated_events_keep_the_course(app, data):

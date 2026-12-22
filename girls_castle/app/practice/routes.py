@@ -153,17 +153,14 @@ def room(room_id):
         return redirect(url_for("practice.index"))
     root = room.parent or room
     left = room.seconds_left() if room.is_open else None
+    from .player import can_start, playable_lessons
     return render_template("practice/room.html", room=room, root=root, can_manage=_can_manage(room), seconds_left=left,
                            can_extend=_can_extend(room),
-                           screen_on=_screen_enabled(room),
+                           can_play=can_start(room), lessons=playable_lessons(room) if room.is_open and can_start(room) else [],
+                           max_cams=_max_cams(),
                            voice_provider=current_app.config["VOICE_PROVIDER"],
                            jitsi=current_app.config["JITSI_DOMAIN"], voice_max=current_app.config["VOICE_MAX_PEERS"],
                            confirm=ConfirmForm())
-
-
-def _screen_enabled(room):
-    from .screen import screen_enabled
-    return screen_enabled(room)
 
 
 @bp.route("/room/<int:room_id>/messages")
@@ -301,7 +298,7 @@ def hide_message(msg_id):
     return jsonify({"ok": True})
 
 
-# ---------------------------------------------------------------- built-in voice (audio-only WebRTC)
+# ---------------------------------------------------------------- built-in voice (WebRTC), cameras optional
 # The server only relays the short handshake messages; the audio itself goes directly between phones
 # (or through the TURN relay when a mobile network blocks direct connections). Nothing is recorded.
 PEER_TIMEOUT = 20  # seconds without a poll before someone is considered gone
@@ -323,8 +320,13 @@ def _active_peers(room_id):
     return VoicePeer.query.filter(VoicePeer.room_id == room_id, VoicePeer.last_seen >= cutoff).all()
 
 
+def _max_cams():
+    return current_app.config["VIDEO_MAX_CAMS_SFU" if sfu.enabled() else "VIDEO_MAX_CAMS"]
+
+
 def _peer_json(p):
-    return {"id": p.user_id, "sid": p.sid, "name": p.user.full_name, "muted": p.muted, "pub": bool(p.track_name)}
+    return {"id": p.user_id, "sid": p.sid, "name": p.user.full_name, "muted": p.muted, "pub": bool(p.track_name),
+            "cam": p.cam, "cam_pub": bool(p.cam_track), "view": p.view}
 
 
 def _me(room_id, sid):
@@ -361,10 +363,12 @@ def voice_join(room_id):
         db.session.add(me)
     me.sid, me.muted, me.last_seen = secrets.token_hex(8), False, utcnow()
     me.sfu_pub, me.sfu_sub, me.track_name = pub, sub, None
+    me.cam, me.view, me.cam_track = False, False, None   # the camera is always off when she joins
     voice_open(current_user.id, room.id, me.sid)
     db.session.commit()
     return jsonify({"me": current_user.id, "sid": me.sid, "ice": ice_servers(), "mode": "sfu" if use_sfu else "mesh",
-                    "max": cap, "bitrate": current_app.config["VOICE_BITRATE"], "peers": [_peer_json(p) for p in others]})
+                    "max": cap, "bitrate": current_app.config["VOICE_BITRATE"],
+                    "video_bitrate": current_app.config["VIDEO_BITRATE"], "max_cams": _max_cams(), "peers": [_peer_json(p) for p in others]})
 
 
 @bp.route("/room/<int:room_id>/voice/poll")
@@ -375,6 +379,10 @@ def voice_poll(room_id):
     me.last_seen = utcnow()
     me.muted = request.args.get("muted") == "1"
     peers = [p for p in _active_peers(room.id) if p.user_id != current_user.id]
+    # her camera: accepted while the room is under its limit (one already on keeps its place)
+    want_cam = request.args.get("cam") == "1"
+    me.cam = want_cam and (me.cam or sum(1 for p in peers if p.cam) < _max_cams())
+    me.view = request.args.get("view") == "1"
     talk = voice_beat(current_user.id, room.id, me.sid, me.muted, bool(peers))
     _seen(room)
     after = request.args.get("after", 0, type=int)
@@ -388,6 +396,7 @@ def voice_poll(room_id):
     return jsonify({
         "peers": [_peer_json(p) for p in peers],
         "talk_seconds": talk,
+        "cam": me.cam,
         "signals": [{"id": s.id, "from": s.from_user_id, "sid": s.from_sid, "kind": s.kind, "payload": s.payload}
                     for s in signals],
     })
@@ -479,7 +488,8 @@ def well_done():
 
 # ---------------------------------------------------------------- media-server (SFU) mode
 # The browser never sees the app secret or another member's session: it asks this server, which checks the room
-# and talks to the SFU. Each member publishes ONE audio track; the others subscribe to it.
+# and talks to the SFU. Each member publishes ONE audio track, and one video
+# track if she turns her camera on; the others subscribe to them (video only if they want to see it).
 def _sfu_me(room_id):
     if not sfu.enabled():
         abort(404)
@@ -505,15 +515,21 @@ def _sfu_reply(fn):
 def sfu_push(room_id):
     room, me, data = _sfu_me(room_id)
     sdp, mid = data.get("sdp"), str(data.get("mid") or "")
-    if not isinstance(sdp, str) or len(sdp) > 20000 or not mid or len(mid) > 8:
+    if not isinstance(sdp, str) or len(sdp) > 60000 or not mid or len(mid) > 8:
         abort(400)
-    name = f"u{current_user.id}-{me.sid}"
+    cam = data.get("kind") == "cam"
+    if cam and not me.cam:
+        abort(409)      # the room's camera limit (voice_poll) said no
+    name = f"{'c' if cam else 'u'}{current_user.id}-{me.sid}"
 
     def go():
         out = sfu.call("POST", f"/sessions/{me.sfu_pub}/tracks/new", {
             "sessionDescription": {"type": "offer", "sdp": sdp},
             "tracks": [{"location": "local", "mid": mid, "trackName": name}]})
-        me.track_name = name
+        if cam:
+            me.cam_track = name
+        else:
+            me.track_name = name
         db.session.commit()
         return {"sessionDescription": out.get("sessionDescription"), "tracks": out.get("tracks", [])}
     return _sfu_reply(go)
@@ -525,17 +541,25 @@ def sfu_push(room_id):
 def sfu_pull(room_id):
     room, me, data = _sfu_me(room_id)
     ids = [i for i in (data.get("users") or []) if isinstance(i, int)][:50]
-    targets = [p for p in _active_peers(room.id) if p.user_id in ids and p.user_id != current_user.id and p.track_name]
+    cams = [i for i in (data.get("cams") or []) if isinstance(i, int)][:50]
+    targets = []        # (peer, track name, is it her camera?)
+    for p in _active_peers(room.id):
+        if p.user_id == current_user.id:
+            continue
+        if p.user_id in ids and p.track_name:
+            targets.append((p, p.track_name, False))
+        if p.user_id in cams and p.cam and p.cam_track:
+            targets.append((p, p.cam_track, True))
     if not targets:
         return jsonify({"tracks": [], "map": {}})
 
     def go():
         out = sfu.call("POST", f"/sessions/{me.sfu_sub}/tracks/new", {
-            "tracks": [{"location": "remote", "sessionId": p.sfu_pub, "trackName": p.track_name} for p in targets]})
+            "tracks": [{"location": "remote", "sessionId": p.sfu_pub, "trackName": name} for p, name, _ in targets]})
         return {"sessionDescription": out.get("sessionDescription"),
                 "requiresImmediateRenegotiation": out.get("requiresImmediateRenegotiation", False),
                 "tracks": [{k: t.get(k) for k in ("mid", "trackName", "errorCode")} for t in out.get("tracks", [])],
-                "map": {p.track_name: {"id": p.user_id, "sid": p.sid} for p in targets}}
+                "map": {name: {"id": p.user_id, "sid": p.sid, "cam": cam} for p, name, cam in targets}}
     return _sfu_reply(go)
 
 
@@ -561,4 +585,4 @@ def sfu_close(room_id):
         return jsonify({"ok": True})
     return _sfu_reply(lambda: sfu.call("PUT", f"/sessions/{me.sfu_sub}/tracks/close",
                                        {"tracks": [{"mid": m} for m in mids], "force": True}) and {"ok": True})
-from . import screen  # noqa: E402,F401  (light screen sharing for course sessions)
+from . import screen, player  # noqa: E402,F401  (light screen sharing; watching a lesson together)
