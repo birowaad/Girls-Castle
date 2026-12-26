@@ -165,6 +165,8 @@ class Event(TimestampMixin, db.Model):
     # The event's tower is its course's tower (app/tower2_courses.py event_tower).
     program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_events_program", ondelete="SET NULL"), index=True)
     lesson_id = db.Column(db.Integer, db.ForeignKey("lessons.id", name="fk_events_lesson", ondelete="SET NULL"))
+    # The batch this event is for: all its students get the reminders without booking (app/events/audience.py)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_events_batch", ondelete="SET NULL"), index=True)
 
     creator = db.relationship("User")
     room = db.relationship("PracticeRoom")
@@ -172,6 +174,7 @@ class Event(TimestampMixin, db.Model):
     book_part = db.relationship("BookPart")
     program = db.relationship("Program")
     lesson = db.relationship("Lesson")
+    batch = db.relationship("Batch")
     rsvps = db.relationship("EventRSVP", back_populates="event", cascade="all, delete-orphan")
 
     def seats_left(self):
@@ -212,10 +215,12 @@ class EventTemplate(TimestampMixin, db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     # a course's weekly practice session (Tower 2): copied onto every event made from this template
     program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_event_templates_program", ondelete="CASCADE"), index=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_event_templates_batch", ondelete="SET NULL"), index=True)
     # platform-time dates staff cancelled, e.g. "2026-12-28,2026-12-30": the generator leaves them empty
     skip_dates = db.Column(db.Text)
     host = db.relationship("User")
     program = db.relationship("Program")
+    batch = db.relationship("Batch")
 
     def skipped(self):
         return set(filter(None, (self.skip_dates or "").split(",")))

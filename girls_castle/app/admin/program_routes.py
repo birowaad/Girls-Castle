@@ -65,6 +65,8 @@ def delete_program(program):
 
     # rows elsewhere that only point at this programme: keep them, drop the link
     Event.query.filter(Event.lesson_id.in_(lesson_ids)).update({Event.lesson_id: None}, **nosync)
+    for model in (Event, EventTemplate):
+        model.query.filter(model.batch_id.in_(batch_ids)).update({model.batch_id: None}, **nosync)
     Event.query.filter(Event.template_id.in_(template_ids)).update({Event.template_id: None}, **nosync)
     CoachMessage.query.filter(CoachMessage.program_id == pid).update({CoachMessage.program_id: None}, **nosync)
     MemberProfile.query.filter(MemberProfile.program_interest_id == pid).update(
