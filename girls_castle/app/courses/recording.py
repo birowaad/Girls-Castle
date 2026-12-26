@@ -21,6 +21,11 @@ TYPES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/x-
 MIMES = {"webm": "audio/webm", "ogg": "audio/ogg", "m4a": "audio/mp4", "mp3": "audio/mpeg", "wav": "audio/wav"}
 
 
+def length(seconds):
+    """90 -> "1:30"."""
+    return "%d:%02d" % divmod(int(seconds or 0), 60)
+
+
 def extension(file_storage):
     mime = (file_storage.mimetype or "").split(";")[0].strip().lower()
     if mime in TYPES:

@@ -19,7 +19,7 @@
     var live = $(".rec-live"), timeEl = $(".rec-time"), bar = $(".rec-bar"), preview = $(".rec-preview");
     var msg = $(".rec-msg"), fileInput = $(".rec-input");
     if (!bStart) return;   // closed task
-    var rec = null, stream = null, chunks = [], started = 0, timer = null, blob = null, seconds = 0, ext = "webm";
+    var rec = null, stream = null, chunks = [], started = 0, timer = null, blob = null, seconds = 0, ext = "webm", offline = false;
 
     function show(el, on) { if (el) el.hidden = !on; }
     function say(text) { msg.textContent = text || ""; }
@@ -47,7 +47,7 @@
           blob = new Blob(chunks, { type: (rec.mimeType || type || "audio/webm").split(";")[0] });
           preview.src = URL.createObjectURL(blob); show(preview, true); show(live, false);
           show(bStop, false); show(bSend, true); show(bRedo, true); show(bDiscard, true); show(bStart, false);
-          say(seconds < 5 ? d.lShort : "");
+          say(seconds < 5 ? d.lShort : notSent());
           bSend.disabled = seconds < 5;
         };
         rec.start(1000);
@@ -58,24 +58,41 @@
       }).catch(function () { say(d.lNoMic); var det = root.querySelector(".rec-file"); if (det) det.open = true; });
     }
     function stop() { if (rec && rec.state !== "inactive") rec.stop(); }
-    function send() {
-      if (!blob) return;
+    /* after "stop" the recording is only on her phone: say so, and say when it is shorter than the task needs */
+    function notSent() {
+      var s = Math.round(seconds);
+      return need && s < need ? d.lNotEnough.replace("{have}", fmt(s)).replace("{need}", fmt(need)) : d.lNotSent;
+    }
+    function build(token) {
       var fd = new FormData();
-      fd.append("csrf_token", d.csrf);
+      fd.append("csrf_token", token);
       fd.append("seconds", String(Math.round(seconds)));
       fd.append("audio", blob, "recording." + ext);
+      return { body: fd };
+    }
+    function failed(text) {
+      say(text); bSend.disabled = false; bRedo.disabled = false; bDiscard.disabled = false; bSend.textContent = d.lRetry;
+    }
+    function send() {
+      if (!blob) return;
+      offline = false;
       bSend.disabled = true; bRedo.disabled = true; bDiscard.disabled = true; say(d.lSending);
-      fetch(d.url, { method: "POST", body: fd, credentials: "same-origin" }).then(function (r) {
-        return r.json().catch(function () { return { ok: false }; });
-      }).then(function (j) {
-        if (j && j.ok) {
+      window.gcSave(d.url, build).then(function (r) {
+        var j = r.data;
+        if (r.ok && j.ok) {
+          blob = null;        // it is on the server: she may leave the page
           if (j.done_url) { window.location.href = j.done_url; return; }
           say(j.message || ""); setTimeout(function () { window.location.reload(); }, 1600);
         } else {
-          say((j && j.error) || d.lRetry); bSend.disabled = false; bRedo.disabled = false; bDiscard.disabled = false; bSend.textContent = d.lRetry;
+          failed(r.signedOut ? d.lSignedOut : (j && j.error) || d.lRetry);
         }
-      }).catch(function () { say(d.lRetry); bSend.disabled = false; bRedo.disabled = false; bDiscard.disabled = false; bSend.textContent = d.lRetry; });
+      }).catch(function () { offline = true; failed(d.lRetry); });
     }
+    window.addEventListener("online", function () { if (offline) send(); });
+    /* leaving now would lose a recording she has not sent */
+    window.addEventListener("beforeunload", function (e) {
+      if (blob || (rec && rec.state === "recording")) { e.preventDefault(); e.returnValue = ""; }
+    });
     /* drop the attempt she has not sent yet; a recording sent earlier stays as it is */
     function discard() {
       blob = null; chunks = []; seconds = 0; delete root.dataset.reached;
@@ -94,13 +111,19 @@
       if (!f) return;
       var a = new Audio(); a.preload = "metadata";
       a.onloadedmetadata = function () {
-        seconds = isFinite(a.duration) ? a.duration : 0;
+        if (isFinite(a.duration)) return ready();
+        // files recorded by a browser carry no length: jump to the end so the browser works it out
+        a.ondurationchange = function () { if (isFinite(a.duration)) { a.ondurationchange = null; ready(); } };
+        a.currentTime = 1e7;
+      };
+      function ready() {
+        seconds = a.duration;
         blob = f; var n = (f.name || "").toLowerCase();
         ext = n.slice(n.lastIndexOf(".") + 1) || "m4a";
         preview.src = a.src; show(preview, true); show(bSend, true); show(bStart, true); show(bRedo, false); show(bDiscard, true);
-        bSend.disabled = seconds < 5; say(seconds < 5 ? d.lShort : fmt(seconds));
-      };
-      a.onerror = function () { say(d.lShort); };
+        bSend.disabled = seconds < 5; say(seconds < 5 ? d.lShort : fmt(seconds) + " · " + notSent());
+      }
+      a.onerror = function () { say(d.lBadFile); };
       a.src = URL.createObjectURL(f);
     });
   }

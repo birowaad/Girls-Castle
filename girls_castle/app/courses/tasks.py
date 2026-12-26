@@ -97,6 +97,25 @@ def saved_answers(prog):
         return {}
 
 
+def progress_row(user_id, lesson_id):
+    """Her progress row for a lesson, made when there is none, locked until the commit. Two requests can arrive together
+    ("started" and "completed" from the video, a double tap, the background check): the second one finds the first
+    one's row instead of failing and losing what it came to save."""
+    from sqlalchemy.exc import IntegrityError
+    from ..extensions import db
+    from ..models import LessonProgress
+    q = LessonProgress.query.filter_by(user_id=user_id, lesson_id=lesson_id).populate_existing().with_for_update()
+    prog = q.first()
+    if prog is None:
+        try:
+            with db.session.begin_nested():
+                prog = LessonProgress(user_id=user_id, lesson_id=lesson_id, status="started", watched_seconds=0)
+                db.session.add(prog)
+        except IntegrityError:
+            prog = q.first()
+    return prog
+
+
 # ---------------------------------------------------------------- today's tasks
 def local_day(dt):
     return (dt + LOCAL_OFFSET).date()

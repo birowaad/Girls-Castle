@@ -85,17 +85,38 @@ def day_turn(batch, ls):
 
 
 def pairs_for(ls, batch, create=True):
-    """The day's pairs for this partner-call lesson (made once, then kept)."""
+    """The day's pairs for this partner-call lesson (made once, then kept). A student whose seat was confirmed after
+    the pairs were made is added to them, so she can do the day's call too."""
     from ..models import PartnerPair
     rows = PartnerPair.query.filter_by(lesson_id=ls.id, batch_id=batch.id).order_by(PartnerPair.id).all()
-    if rows or not create:
+    if not create:
         return rows
+    if rows:
+        return rows if ls.is_closed() else _add_newcomers(rows, ls, batch)
     for group in round_robin(batch_students(batch), day_turn(batch, ls)):
         if len(group) < 2:
             continue
         row = PartnerPair(lesson_id=ls.id, batch_id=batch.id, user_ids=",".join(map(str, group)))
         db.session.add(row)
         rows.append(row)
+    db.session.flush()
+    return rows
+
+
+def _add_newcomers(rows, ls, batch):
+    """Students of the batch who are in no pair yet: two and two together, a single one joins the smallest pair."""
+    from ..models import PartnerPair
+    paired = {i for p in rows for i in p.ids()}
+    new = [i for i in batch_students(batch) if i not in paired]
+    while len(new) > 1:
+        row = PartnerPair(lesson_id=ls.id, batch_id=batch.id, user_ids=f"{new.pop(0)},{new.pop(0)}")
+        db.session.add(row)
+        rows.append(row)
+    if new:
+        pair = min(rows, key=lambda p: len(p.ids()))
+        pair.user_ids += f",{new[0]}"
+        if pair.room is not None:
+            pair.room.capacity = len(pair.ids())
     db.session.flush()
     return rows
 
@@ -163,14 +184,12 @@ def talk_seconds(user_id, room_id):
 
 def complete(user_id, ls, late=None):
     """Mark a lesson done for her (no request user needed). Returns True when it was newly completed."""
-    from ..models import LessonProgress, ProgressRecord, User
+    from ..models import ProgressRecord, User
     from ..services import check_achievements
-    prog = LessonProgress.query.filter_by(user_id=user_id, lesson_id=ls.id).first()
-    if prog and prog.status == "completed":
+    from .tasks import progress_row
+    prog = progress_row(user_id, ls.id)
+    if prog.status == "completed":
         return False
-    if not prog:
-        prog = LessonProgress(user_id=user_id, lesson_id=ls.id, status="started", watched_seconds=0)
-        db.session.add(prog)
     now = utcnow()
     prog.status, prog.completed_at = "completed", now
     prog.is_late = ls.is_late(now) if late is None else late

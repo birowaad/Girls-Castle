@@ -4,15 +4,18 @@
 {% set marked = prog and prog.teacher_score is not none %}
 {% set need = ls.record_seconds or 0 %}
 <div class="recorder" id="recorder" data-recorder data-url="{{ url_for('courses.record', lesson_id=ls.id) }}" data-need="{{ need }}"
-     data-csrf="{{ csrf_token() }}"
      data-l-start="{{ t('rec.start') }}" data-l-stop="{{ t('rec.stop') }}" data-l-again="{{ t('rec.again') }}"
      data-l-send="{{ t('rec.send') }}" data-l-sending="{{ t('rec.sending') }}" data-l-retry="{{ t('rec.retry') }}"
-     data-l-no-mic="{{ t('rec.no_mic') }}" data-l-reached="{{ t('rec.reached') }}" data-l-short="{{ t('rec.too_short') }}">
+     data-l-no-mic="{{ t('rec.no_mic') }}" data-l-reached="{{ t('rec.reached') }}" data-l-short="{{ t('rec.too_short') }}"
+     data-l-not-sent="{{ t('rec.not_sent') }}" data-l-not-enough="{{ t('rec.not_enough') }}" data-l-bad-file="{{ t('rec.bad_file') }}"
+     data-l-signed-out="{{ t('save.signed_out') }}">
   <p style="margin-top:0">{{ icon('mic') }}
     {% if need %}<b>{{ t('rec.need', n=need // 60) }}</b>{% else %}<b>{{ t('rec.need_any') }}</b>{% endif %}
     <small class="muted" style="display:block">{{ t('rec.help') }}</small></p>
   {% if prog and prog.audio_key %}
   <div class="rec-sent" style="margin:8px 0">
+    {% if prog.status != 'completed' %}<p class="rec-short" role="status" style="margin:0 0 6px"><span class="chip chip-wait">{{ t('rec.incomplete') }}</span>
+      {{ t('rec.saved_short', need='%d:%02d' % (need // 60, need % 60), have='%d:%02d' % ((prog.audio_seconds or 0) // 60, (prog.audio_seconds or 0) % 60)) }}</p>{% endif %}
     <small class="muted">{{ t('rec.yours', len='%d:%02d' % ((prog.audio_seconds or 0) // 60, (prog.audio_seconds or 0) % 60)) }}</small>
     <audio controls preload="none" src="{{ url_for('courses.recording_file', progress_id=prog.id) }}" style="width:100%"></audio>
     {% if not marked and (teacher or not ls.is_closed()) %}
