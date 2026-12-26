@@ -1,18 +1,31 @@
-{# Today's partner call (app/courses/partners.py). Needs: ls, partner (or None when she is not in the plan's batch). #}
+{# Today's partner call (app/courses/partners.py). Needs: ls, prog, partner (or None when she is not in the plan's batch). #}
+{% set done = prog and prog.status == 'completed' %}
 {% if partner and partner.pair %}
   {% set mins = (partner.seconds // 60) %}{% set need = (partner.need // 60) %}
+  {% set by_her = done and partner.seconds < partner.need %}{# she pressed "Done": the call was with someone else #}
   <p style="margin-top:0">❤️ {{ t('partner.with') }}
     <b>{% for u in partner.partners %}{{ u.first_name or u.full_name }}{% if not loop.last %} {{ t('partner.and') }} {% endif %}{% endfor %}</b></p>
   {% if ls.body_ar or ls.body_en %}<p class="muted" style="margin:0 0 8px">{{ t('partner.topic') }}</p>{% endif %}
+  {% if not by_her %}
   <div class="row" style="justify-content:flex-start;gap:10px;margin:6px 0">
     <b>{{ t('partner.minutes', have=mins, need=need) }}</b></div>
   <div class="ph-progress" style="margin:6px 0 12px"><span style="width:{{ [100, (partner.seconds / partner.need * 100)|round|int]|min }}%"></span></div>
-  {% if prog and prog.status == 'completed' %}<p><span class="chip chip-gold">{{ t('partner.done') }}</span></p>
-  {% elif ls.is_closed() %}<p class="muted">{{ t('due.closed') }}</p>
-  {% else %}
-  <a class="btn btn-primary" href="{{ url_for('courses.partner_room', lesson_id=ls.id) }}">🎧 {{ t('partner.enter') }}</a>
-  <small class="muted" style="display:block;margin-top:8px">{{ t('partner.help', n=need) }}</small>
   {% endif %}
+  {% if done %}<p><span class="chip chip-gold">{{ t('partner.done_other' if by_her else 'partner.done') }}</span></p>{% endif %}
+  {% if ls.is_closed() %}{% if not done %}<p class="muted">{{ t('due.closed') }}</p>{% endif %}
+  {% elif not done or by_her %}
+  <a class="btn {{ 'btn-outline' if done else 'btn-primary' }}" href="{{ url_for('courses.partner_room', lesson_id=ls.id) }}">🎧 {{ t('partner.enter') }}</a>
+  {% if not done %}<small class="muted" style="display:block;margin-top:8px">{{ t('partner.help', n=need) }}</small>{% endif %}
+  {% endif %}
+{% elif done %}
+  <p><span class="chip chip-gold">{{ t('partner.done') }}</span></p>
 {% else %}
   <p class="muted">{{ t('partner.no_pair') }}</p>
+{% endif %}
+{% if not done and ls.is_released() and not ls.is_closed() %}
+<form method="post" action="{{ url_for('courses.partner_done', lesson_id=ls.id) }}" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p style="margin:0 0 8px" id="partner-other">{{ t('partner.other') }}</p>
+  <button class="btn btn-outline" type="submit" aria-describedby="partner-other">✓ {{ t('partner.mark_done') }}</button>
+</form>
 {% endif %}

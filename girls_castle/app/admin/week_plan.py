@@ -70,7 +70,7 @@ def week_plan(program_id):
 @role_required(*ALL_STAFF)
 def partner_pairs(program_id):
     """One day's partner-call pairs: who talks with whom, their minutes, and swapping two students."""
-    from ..models import Lesson, User
+    from ..models import Lesson, LessonProgress, User
     from ..courses import partners
     program = db.get_or_404(Program, program_id)
     if not _can_manage_program(program):
@@ -99,13 +99,15 @@ def partner_pairs(program_id):
     pairs = partners.pairs_for(ls, batch)
     db.session.commit()
     need = (wp.load(program).get("partner_minutes") or 10) * 60
+    finished = {r.user_id for r in LessonProgress.query.filter_by(lesson_id=ls.id, status="completed")}
     rows = []
     for p in pairs:
         people = []
         for uid in p.ids():
             u = db.session.get(User, uid)
             secs = partners.talk_seconds(uid, p.room_id)
-            people.append({"user": u, "minutes": secs // 60, "done": secs >= need})
+            people.append({"user": u, "minutes": secs // 60, "done": secs >= need,
+                           "other": secs < need and uid in finished})     # she pressed "Done" herself
         rows.append({"pair": p, "people": people})
     everyone = sorted((x["user"] for r in rows for x in r["people"]), key=lambda u: (u.full_name or "").lower())
     return render_template("admin/partner_pairs.html", program=program, batch=batch, ls=ls, calls=calls, rows=rows,

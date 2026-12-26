@@ -86,6 +86,52 @@ def test_partner_call_pairs_private_room_and_done_by_talk_time(app, client, data
     assert LessonProgress.query.filter_by(lesson_id=sat.id, user_id=data["member2"]).first() is None
 
 
+def test_done_button_when_she_called_someone_else(app, client, data):
+    p, b, m3 = _setup(app, data)
+    calls, live = _plan(client, p, b)
+    sat = calls[SAT]
+    login(client, "member@t.dev")
+    assert "partner-done" in client.get(f"/courses/lesson/{sat.id}").get_data(as_text=True)
+    r = client.post(f"/courses/lesson/{sat.id}/partner-done")
+    assert r.headers["Location"].endswith(f"/courses/well-done?lesson={sat.id}")
+    row = LessonProgress.query.filter_by(lesson_id=sat.id, user_id=data["member"]).one()
+    assert row.status == "completed" and row.completed_at and not row.is_late
+    html = client.get(f"/courses/lesson/{sat.id}").get_data(as_text=True)
+    assert "partner-done" not in html and "partner-room" in html      # her assigned partner may still want the call
+    assert sat.title_en in client.get("/my-castle/done").get_data(as_text=True)
+    # pressing twice, or talking in the pair's room later, changes nothing
+    first = row.completed_at
+    client.post(f"/courses/lesson/{sat.id}/partner-done")
+    client.get(f"/courses/lesson/{sat.id}/partner-room")
+    room_id = PartnerPair.query.filter_by(lesson_id=sat.id).one().room_id
+    for uid in (data["member"], data["member2"]):
+        db.session.add(VoiceSession(user_id=uid, room_id=room_id, sid=f"v{uid}", seconds=11 * 60))
+    db.session.commit()
+    sweep()
+    assert LessonProgress.query.filter_by(lesson_id=sat.id, user_id=data["member"]).one().completed_at == first
+    assert LessonProgress.query.filter_by(lesson_id=sat.id, user_id=data["member2"]).one().status == "completed"
+    # only for partner calls, and not after the task has closed
+    live.publish_at = utcnow() - timedelta(hours=1)
+    sun = calls[SUN]
+    sun.publish_at, sun.due_at = utcnow() - timedelta(days=30), utcnow() - timedelta(days=29)
+    db.session.commit()
+    assert client.post(f"/courses/lesson/{live.id}/partner-done").status_code == 404
+    client.post(f"/courses/lesson/{sun.id}/partner-done")
+    assert LessonProgress.query.filter_by(lesson_id=sun.id, user_id=data["member"]).first() is None
+
+
+def test_trainer_sees_who_pressed_done(app, client, data):
+    p, b, m3 = _setup(app, data)
+    calls, _live = _plan(client, p, b)
+    login(client, "member@t.dev")
+    client.post(f"/courses/lesson/{calls[SAT].id}/partner-done")
+    client.post("/auth/logout")
+    g.pop("lang", None)
+    login(client, "trainer@t.dev")
+    html = client.get(f"/admin/programs/{p.id}/partners?lesson={calls[SAT].id}").get_data(as_text=True)
+    assert html.count('class="chip chip-gold">✓') == 1
+
+
 def test_pair_room_is_only_for_the_pair(app, client, data):
     p, b, m3 = _setup(app, data)
     calls, _live = _plan(client, p, b)

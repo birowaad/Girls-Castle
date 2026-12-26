@@ -169,6 +169,8 @@ def _dated_week(client, p, b, due_in=timedelta(days=1)):
 def test_daily_challenge_done_when_recording_is_long_enough(app, client, data, tmp_path):
     p, b = _setup(app, data, tmp_path, start=wp.week_saturday(date.today()))
     ls = _dated_week(client, p, b)[("challenge", SAT)]
+    ls.due_at = (utcnow() + timedelta(days=1)).replace(hour=9)   # same day in Sudan and Makkah, at any hour the test runs
+    db.session.commit()
     login(client, "member@t.dev")
     page = client.get(f"/courses/lesson/{ls.id}").get_data(as_text=True)
     assert "التسليم حتى " in page and "بتوقيت السودان (" in page and "بتوقيت مكة)" in page

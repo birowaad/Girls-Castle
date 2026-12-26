@@ -7,7 +7,8 @@ classic round-robin ("circle") schedule over the students sorted by id, turned b
 started, so everyone meets everyone before anyone repeats. With an odd number one pair becomes a trio. The pairs are
 made the first time anyone opens that day's task and are then kept, so the trainer can swap students between pairs.
 Each pair gets a private voice room (PracticeRoom.kind == "pair", only the pair and the team can enter). The task
-counts as done by itself once she has talked for the template's minutes in that room (voice time, VoiceSession).
+counts as done by itself once she has talked for the template's minutes in that room (voice time, VoiceSession). When
+she talked with someone else instead, she presses "Done" herself (courses.partner_done).
 
 Live session
 ------------
