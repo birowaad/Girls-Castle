@@ -277,7 +277,7 @@ def progress(lesson_id):
     if status not in ("started", "completed"):
         abort(400)
     if status == "completed" and (ls.kind == "task" or ls.slot in ("partner", "live")):
-        abort(400)  # tasks are completed by submitting work; partner calls / live sessions by themselves
+        abort(400)  # tasks are completed by submitting work; partner calls by talk time or partner_done(); live sessions by attendance
     if status == "completed" and ls.quiz:
         status = "started"  # a lesson with checked questions is done once she passes them (see quiz())
     prog = _save_progress(ls, status, data.get("seconds", 0))
@@ -407,6 +407,23 @@ def partner_room(lesson_id):
     room = partners.pair_room(pair, current_user.id)
     db.session.commit()
     return redirect(url_for("practice.room", room_id=room.id))
+
+
+@bp.route("/lesson/<int:lesson_id>/partner-done", methods=["POST"])
+@member_access_required
+def partner_done(lesson_id):
+    """"Done" button of the partner call: she talked with someone other than her assigned partner, so there is no talk
+    time in the pair's room to count. Her word is enough; the trainer sees it on the day's pairs page."""
+    ls = db.get_or_404(Lesson, lesson_id)
+    if not can_view_course(ls.module.program) or not ConfirmForm().validate_on_submit():
+        abort(403)
+    if ls.slot != "partner" or not ls.is_released():
+        abort(404)
+    if ls.is_closed():
+        flash(t("due.closed"), "error")
+    elif _save_progress(ls, "completed").just_done:
+        return redirect(url_for("courses.well_done", lesson=ls.id))
+    return redirect(url_for("courses.lesson", lesson_id=ls.id))
 
 
 @bp.route("/live/<int:lesson_id>")

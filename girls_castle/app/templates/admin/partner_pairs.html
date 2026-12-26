@@ -18,7 +18,7 @@
       <p style="margin:0 0 6px"><b>{{ t('pp.pair_n', n=loop.index) }}</b>{% if r.pair.room_id %} <small class="muted">· {{ t('pp.room_open') }}</small>{% endif %}</p>
       <ul class="list" style="margin:0">{% for x in r.people %}
         <li class="row"><span>{{ x.user.full_name }}</span>
-          <span class="chip {% if x.done %}chip-gold{% endif %}">{{ x.minutes }}/{{ need }} {{ t('pp.min') }}</span></li>{% endfor %}</ul>
+          {% if x.other %}<span class="chip chip-gold">✓ {{ t('pp.other') }}</span>{% else %}<span class="chip {% if x.done %}chip-gold{% endif %}">{{ x.minutes }}/{{ need }} {{ t('pp.min') }}</span>{% endif %}</li>{% endfor %}</ul>
     </article>
     {% else %}<p class="panel muted">{{ t('pp.no_students') }}</p>{% endfor %}
   </div>
