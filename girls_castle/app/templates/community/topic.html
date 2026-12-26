@@ -33,7 +33,7 @@
     <details style="margin-top:10px"><summary>{{ t('community.reply') }}</summary>
       <form class="form" method="post" action="{{ url_for('community.comment', post_id=p.id) }}" style="max-width:none;margin-top:8px">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="field"><label for="c-{{ p.id }}">{{ t('community.your_comment') }}</label><textarea id="c-{{ p.id }}" name="body" required maxlength="1000"></textarea></div>
+        <div class="field"><label for="c-{{ p.id }}">{{ t('community.your_comment') }}</label><textarea id="c-{{ p.id }}" name="body" required maxlength="1000" data-emoji="{{ t('emoji.open') }}"></textarea></div>
         <button class="btn btn-outline btn-sm" type="submit">{{ t('community.reply') }}</button></form>
     </details>
     <details style="margin-top:6px"><summary>{{ t('community.report') }}</summary>

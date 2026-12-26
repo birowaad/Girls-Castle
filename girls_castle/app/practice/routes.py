@@ -1,3 +1,5 @@
+import re
+
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, current_app, make_response
 from flask import session as cookie
 from flask_login import login_required, current_user
@@ -300,7 +302,10 @@ def hide_message(msg_id):
 
 # ---------------------------------------------------------------- built-in voice (WebRTC), cameras optional
 # The server only relays the short handshake messages; the audio itself goes directly between phones
-# (or through the TURN relay when a mobile network blocks direct connections). Nothing is recorded.
+# (or through the TURN relay when a mobile network blocks direct connections). The server never records.
+# A room's host, trainers and staff can record the voices in their own browser (static/js/room-record.js): the file
+# is saved on their device only, everyone in the call sees who is recording, and a member's voice is in it only after
+# she agrees to that recording.
 PEER_TIMEOUT = 20  # seconds without a poll before someone is considered gone
 SIGNAL_KINDS = {"offer", "answer", "ice", "bye", "reset"}  # reset = rebuild a broken connection
 
@@ -326,7 +331,20 @@ def _max_cams():
 
 def _peer_json(p):
     return {"id": p.user_id, "sid": p.sid, "name": p.user.full_name, "muted": p.muted, "pub": bool(p.track_name),
-            "cam": p.cam, "cam_pub": bool(p.cam_track), "view": p.view}
+            "cam": p.cam, "cam_pub": bool(p.cam_track), "view": p.view,
+            "hand": int(p.hand_at.timestamp() * 1000) if p.hand_at else 0}
+
+
+def _cams_locked(room):
+    return (room.parent or room).cams_locked
+
+
+REC_ID = re.compile(r"[0-9a-f]{16}")
+
+
+def _rec_param(name):
+    v = request.args.get(name) or ""
+    return v if REC_ID.fullmatch(v) else None
 
 
 def _me(room_id, sid):
@@ -357,11 +375,15 @@ def voice_join(room_id):
             current_app.logger.warning("SFU session failed: %s", exc)
             return jsonify({"error": "media"}), 503
     VoiceSignal.query.filter_by(room_id=room.id, to_user_id=current_user.id).delete()
+    now = utcnow()
     me = VoicePeer.query.filter_by(room_id=room.id, user_id=current_user.id).first()
     if not me:
         me = VoicePeer(room_id=room.id, user_id=current_user.id, sid="")
         db.session.add(me)
-    me.sid, me.muted, me.last_seen = secrets.token_hex(8), False, utcnow()
+    if not me.last_seen or me.last_seen < now - timedelta(minutes=2):
+        me.hand_at = None       # an old visit; a short network drop keeps her place in the queue
+    me.sid, me.muted, me.last_seen = secrets.token_hex(8), False, now
+    me.rec_id = me.rec_yes = None       # her page repeats both with every poll
     me.sfu_pub, me.sfu_sub, me.track_name = pub, sub, None
     me.cam, me.view, me.cam_track = False, False, None   # the camera is always off when she joins
     voice_open(current_user.id, room.id, me.sid)
@@ -380,9 +402,20 @@ def voice_poll(room_id):
     me.muted = request.args.get("muted") == "1"
     peers = [p for p in _active_peers(room.id) if p.user_id != current_user.id]
     # her camera: accepted while the room is under its limit (one already on keeps its place)
-    want_cam = request.args.get("cam") == "1"
+    locked = _cams_locked(room) and not _can_manage(room)
+    want_cam = request.args.get("cam") == "1" and not locked
     me.cam = want_cam and (me.cam or sum(1 for p in peers if p.cam) < _max_cams())
     me.view = request.args.get("view") == "1"
+    # recording: one at a time, managers only
+    other = next((p for p in peers if p.rec_id), None)
+    me.rec_id = _rec_param("rec") if not other and _can_manage(room) else None
+    me.rec_yes = _rec_param("rec_yes")
+    recorder = me if me.rec_id else other
+    rec = None
+    if recorder:
+        rec = {"id": recorder.rec_id, "who": recorder.user.full_name, "mine": recorder is me}
+        if recorder is me:      # whose voices may go into the file
+            rec["yes"] = [p.user_id for p in peers if p.rec_yes == me.rec_id]
     talk = voice_beat(current_user.id, room.id, me.sid, me.muted, bool(peers))
     _seen(room)
     after = request.args.get("after", 0, type=int)
@@ -396,7 +429,9 @@ def voice_poll(room_id):
     return jsonify({
         "peers": [_peer_json(p) for p in peers],
         "talk_seconds": talk,
-        "cam": me.cam,
+        "cam": me.cam, "cams_locked": _cams_locked(room), "cam_allowed": not locked,
+        "hand": int(me.hand_at.timestamp() * 1000) if me.hand_at else 0,
+        "rec": rec,
         "signals": [{"id": s.id, "from": s.from_user_id, "sid": s.from_sid, "kind": s.kind, "payload": s.payload}
                     for s in signals],
     })
@@ -419,6 +454,43 @@ def voice_signal(room_id):
                                to_user_id=target.user_id, to_sid=target.sid, kind=kind, payload=payload))
     db.session.commit()
     return jsonify({"ok": True})
+
+
+@bp.route("/room/<int:room_id>/voice/hand", methods=["POST"])
+@login_required
+@limiter.limit("60 per minute")
+def voice_hand(room_id):
+    """Raise or lower her hand. The host, trainers and staff can also lower another member's (after she spoke)."""
+    room = _voice_room(room_id)
+    data = request.get_json(silent=True) or {}
+    p = _me(room.id, data.get("sid"))
+    up = data.get("up") is True
+    target = data.get("user")
+    if target is not None and target != current_user.id:
+        if up or not isinstance(target, int) or not _can_manage(room):
+            abort(403)
+        p = VoicePeer.query.filter_by(room_id=room.id, user_id=target).first()
+        if not p:
+            return jsonify({"ok": True})
+    if not up:
+        p.hand_at = None
+    elif not p.hand_at:
+        p.hand_at = utcnow()
+    db.session.commit()
+    return jsonify({"ok": True, "hand": int(p.hand_at.timestamp() * 1000) if p.hand_at else 0})
+
+
+@bp.route("/room/<int:room_id>/voice/cams", methods=["POST"])
+@login_required
+def voice_cams(room_id):
+    """The host locks or unlocks the cameras of the whole room (breakouts included)."""
+    room = _voice_room(room_id)
+    if not _can_manage(room):
+        abort(403)
+    root = room.parent or room
+    root.cams_locked = (request.get_json(silent=True) or {}).get("locked") is True
+    db.session.commit()
+    return jsonify({"ok": True, "locked": root.cams_locked})
 
 
 @bp.route("/room/<int:room_id>/voice/leave", methods=["POST"])
@@ -518,7 +590,7 @@ def sfu_push(room_id):
     if not isinstance(sdp, str) or len(sdp) > 60000 or not mid or len(mid) > 8:
         abort(400)
     cam = data.get("kind") == "cam"
-    if cam and not me.cam:
+    if cam and (not me.cam or (_cams_locked(room) and not _can_manage(room))):
         abort(409)      # the room's camera limit (voice_poll) said no
     name = f"{'c' if cam else 'u'}{current_user.id}-{me.sid}"
 

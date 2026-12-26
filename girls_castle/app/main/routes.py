@@ -117,7 +117,7 @@ def guidelines():
     return render_template("guidelines.html")
 
 
-LEGAL_UPDATED = "2026-12-16"  # change when the privacy policy or terms change
+LEGAL_UPDATED = "2026-12-26"  # change when the privacy policy or terms change
 
 
 @bp.route("/privacy")
@@ -251,6 +251,13 @@ def referral(code):
 @bp.route("/how-it-works")
 def how_it_works():
     return render_template("how_it_works.html", plans=PLANS)
+
+
+@bp.route("/app")
+def install_app():
+    """How to put the platform on the phone or computer as an app (static/js/app.js shows the button where the
+    browser can install it by itself, otherwise the steps for that device)."""
+    return render_template("install_app.html")
 
 
 @bp.route("/start")

@@ -1,0 +1,118 @@
+"""Practice rooms: raised hand, camera lock, recording with consent, the small call window; and the installable app."""
+import json
+import os
+from datetime import timedelta
+
+from app.extensions import db
+from app.models import PracticeRoom, VoicePeer
+from app.models.base import utcnow
+from tests.test_room_video import _two
+from tests.test_voice import Fresh, login, _room
+from tests.test_voice_sfu import fake  # noqa: F401
+
+ONE, TWO = "a" * 16, "b" * 16
+
+
+def _call(app, data):
+    """member hosts the room; member2 is a guest in the same call."""
+    room = _room(data)
+    room.host_id = data["member"]; db.session.commit()
+    host, guest = _two(app)
+    base = f"/practice/room/{room.id}/voice"
+    sh, sg = host.post(base + "/join").get_json()["sid"], guest.post(base + "/join").get_json()["sid"]
+    return room, base, (lambda q="": host.get(f"{base}/poll?sid={sh}{q}").get_json()), \
+        (lambda q="": guest.get(f"{base}/poll?sid={sg}{q}").get_json()), host, guest, sh, sg
+
+
+def test_hands_keep_their_order_and_the_host_can_lower_them(app, data):
+    room, base, ph, pg, host, guest, sh, sg = _call(app, data)
+    assert pg()["hand"] == 0
+    first = guest.post(base + "/hand", json={"sid": sg, "up": True}).get_json()["hand"]
+    assert first and guest.post(base + "/hand", json={"sid": sg, "up": True}).get_json()["hand"] == first   # keeps her place
+    assert ph()["peers"][0]["hand"] == first and pg()["hand"] == first
+    host.post(base + "/hand", json={"sid": sh, "up": True})
+    assert guest.post(base + "/hand", json={"sid": sg, "up": False, "user": data["member"]}).status_code == 403
+    assert host.post(base + "/hand", json={"sid": sh, "up": True, "user": data["member2"]}).status_code == 403
+    assert guest.post(base + "/hand", json={"sid": "old", "up": True}).status_code == 409
+    # a short drop keeps her hand up; coming back after a long time does not
+    sid = guest.post(base + "/join").get_json()["sid"]
+    assert guest.get(f"{base}/poll?sid={sid}").get_json()["hand"] == first
+    VoicePeer.query.filter_by(user_id=data["member2"]).first().last_seen = utcnow() - timedelta(minutes=5)
+    db.session.commit()
+    sid = guest.post(base + "/join").get_json()["sid"]
+    assert guest.get(f"{base}/poll?sid={sid}").get_json()["hand"] == 0
+    guest.post(base + "/hand", json={"sid": sid, "up": True})
+    assert host.post(base + "/hand", json={"sid": sh, "up": False, "user": data["member2"]}).status_code == 200
+    assert ph()["peers"][0]["hand"] == 0
+
+
+def test_the_host_locks_the_cameras(app, data):
+    room, base, ph, pg, host, guest, sh, sg = _call(app, data)
+    assert pg("&cam=1")["cam"] is True
+    assert guest.post(base + "/cams", json={"locked": True}).status_code == 403
+    assert host.post(base + "/cams", json={"locked": True}).get_json()["locked"] is True
+    got = pg("&cam=1")
+    assert got["cam"] is False and got["cam_allowed"] is False and got["cams_locked"] is True
+    assert ph("&cam=1")["cam"] is True                                  # she can still show herself
+    sub = PracticeRoom(title="B", host_id=data["member"], parent_id=room.id); db.session.add(sub); db.session.commit()
+    b = f"/practice/room/{sub.id}/voice"
+    guest.get(f"/practice/room/{sub.id}")
+    sid = guest.post(b + "/join").get_json()["sid"]
+    assert guest.get(f"{b}/poll?sid={sid}&cam=1").get_json()["cam"] is False      # breakouts follow
+    host.post(base + "/cams", json={"locked": False})
+    assert pg("&cam=1")["cam"] is True
+
+
+def test_camera_lock_also_blocks_the_media_server(app, data, fake):  # noqa: F811
+    room, base, ph, pg, host, guest, sh, sg = _call(app, data)
+    pg("&cam=1")
+    host.post(base + "/cams", json={"locked": True})
+    assert guest.post(base + "/sfu/push", json={"sid": sg, "sdp": "v=0", "mid": "1", "kind": "cam"}).status_code == 409
+
+
+def test_recording_is_for_managers_and_needs_each_members_yes(app, data):
+    room, base, ph, pg, host, guest, sh, sg = _call(app, data)
+    assert pg(f"&rec={ONE}")["rec"] is None and ph()["rec"] is None      # a guest cannot record
+    assert ph("&rec=<script>")["rec"] is None
+    r = ph(f"&rec={ONE}")["rec"]
+    assert r["mine"] and r["yes"] == []
+    seen = pg()["rec"]
+    assert seen["id"] == ONE and not seen["mine"] and seen["who"] == "Sara Member" and "yes" not in seen
+    pg(f"&rec_yes={TWO}")
+    assert ph(f"&rec={ONE}")["rec"]["yes"] == []                         # a yes to another recording does not count
+    pg(f"&rec_yes={ONE}")
+    assert ph(f"&rec={ONE}")["rec"]["yes"] == [data["member2"]]
+    pg()                                                                 # she changed her mind
+    assert ph(f"&rec={ONE}")["rec"]["yes"] == []
+    # one recording at a time
+    t = Fresh(app.test_client()); login(t, "trainer@t.dev"); t.get(f"/practice/room/{room.id}")
+    st = t.post(base + "/join").get_json()["sid"]
+    got = t.get(f"{base}/poll?sid={st}&rec={TWO}").get_json()["rec"]
+    assert got["id"] == ONE and not got["mine"]
+    ph()
+    assert t.get(f"{base}/poll?sid={st}&rec={TWO}").get_json()["rec"]["mine"] is True
+
+
+def test_room_page_has_the_new_tools(app, data):
+    room, base, ph, pg, host, guest, sh, sg = _call(app, data)
+    for lang in ("ar", "en"):
+        guest.get(f"/lang/{lang}")
+        html = guest.get(f"/practice/room/{room.id}").get_data(as_text=True)
+        for bit in ("data-v-hand", "data-v-camlock", "data-r-ask", "data-mini", "data-emoji", "room-keep.js", "room-record.js"):
+            assert bit in html, bit
+        assert 'data-manage="false"' in html
+        for missing in ("voice.hand_", "voice.rec_", "mini.", "emoji.open"):
+            assert f">{missing}" not in html and f'"{missing}' not in html, missing
+
+
+def test_app_page_and_manifest(app, client):
+    for lang in ("ar", "en"):
+        client.get(f"/lang/{lang}")
+        html = client.get("/app").get_data(as_text=True)
+        assert html.count("data-install-for") == 3 and "app.ios1" not in html
+    m = json.loads(client.get("/static/manifest.json").get_data(as_text=True))
+    assert m["id"] == "/" and m["display"] == "standalone"
+    for icon in m["icons"]:
+        assert os.path.isfile(os.path.join(app.static_folder, icon["src"].replace("/static/", "")))
+    for url in [m["start_url"]] + [s["url"] for s in m["shortcuts"]]:
+        assert client.get(url).status_code in (200, 302), url

@@ -82,6 +82,8 @@ class PracticeRoom(TimestampMixin, db.Model):
     # batch's live session (only that batch). NULL = an ordinary room listed for every member.
     kind = db.Column(db.String(8))
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_practice_rooms_batch", ondelete="SET NULL"))
+    # The host locked the cameras: nobody but the room's managers may turn one on (its breakouts follow it).
+    cams_locked = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
     host = db.relationship("User")
     parent = db.relationship("PracticeRoom", remote_side=[id], backref=db.backref("breakouts", order_by="PracticeRoom.id"))
@@ -469,6 +471,11 @@ class VoicePeer(db.Model):
     cam = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     view = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     cam_track = db.Column(db.String(80))   # media-server mode: set once her camera is published
+    hand_at = db.Column(db.DateTime)       # raised hand: since when (first raised speaks first)
+    # Session recording (made in the recorder's own browser, app/practice/routes.py): rec_id is set on the member
+    # who is recording; rec_yes is the recording this member agreed to have her voice in.
+    rec_id = db.Column(db.String(16))
+    rec_yes = db.Column(db.String(16))
     user = db.relationship("User")
 
 

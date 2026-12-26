@@ -48,7 +48,7 @@ with app.app_context():
         db.session.add(u)
         us.append(u)
     db.session.flush()
-    r = PracticeRoom(title="Call test", host_id=us[0].id, capacity=8, duration_minutes=60,
+    r = PracticeRoom(title="Call test", host_id=us[0].id, capacity=8, duration_minutes=30,      # 30: the host is offered "+5 min"
                      ends_at=utcnow() + timedelta(minutes=60))
     db.session.add(r)
     db.session.flush()

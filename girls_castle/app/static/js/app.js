@@ -21,6 +21,18 @@ document.addEventListener("DOMContentLoaded", function () {
   if (navigator.onLine === false) show(bar.dataset.off, true);
 })();
 
+// Her call was cut because its page was closed or reloaded (room-keep.js notes it): offer the way back for 10 minutes.
+(function () {
+  var bar = document.querySelector("[data-room-back]");
+  if (!bar || window.top !== window || document.getElementById("room")) return;
+  var r = null;
+  try { r = JSON.parse(localStorage.getItem("gc-room")); } catch (e) {}
+  if (!r || !/^\/practice\/room\/\d+$/.test(r.url) || Date.now() - r.at > 600000) return;
+  if (!r.left && Date.now() - r.at < 75000) return;    // the call is still on in another tab
+  bar.querySelector("a").href = r.url; bar.querySelector("b").textContent = r.title; bar.hidden = false;
+  bar.querySelector("button").addEventListener("click", function () { bar.hidden = true; try { localStorage.removeItem("gc-room"); } catch (e) {} });
+})();
+
 // Installable app + offline reading of saved pages.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
@@ -28,6 +40,29 @@ if ("serviceWorker" in navigator) {
     if (/\/auth\/logout/.test(e.target.action || "") && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage("logout");
   });
 }
+
+// Install as an app: the button where the browser offers it (Chrome, Edge, Android), otherwise the steps for her device.
+(function () {
+  var box = document.querySelector("[data-install]"), offer = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); offer = e;
+    if (box) box.querySelector("[data-install-now]").hidden = false;
+  });
+  if (!box) return;
+  var ua = navigator.userAgent, now = box.querySelector("[data-install-now]"), done = box.querySelector("[data-install-done]");
+  var ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  var kind = ios ? "ios" : /android/i.test(ua) ? "android" : "computer";
+  var mine = box.querySelector('[data-install-for="' + kind + '"]');
+  if (mine) { mine.open = true; mine.parentNode.insertBefore(mine, mine.parentNode.firstChild); }
+  var finished = function () { now.hidden = true; done.hidden = false; };
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) finished();
+  window.addEventListener("appinstalled", finished);
+  now.querySelector("button").addEventListener("click", function () {
+    if (!offer) return;
+    var o = offer; offer = null; o.prompt();      // each offer can be used once; the browser sends another if she says no
+    o.userChoice.then(function (c) { if (c.outcome === "accepted") finished(); });
+  });
+})();
 
 // Signed-in layout: sidebar drawer on phones, close pop-up menus when clicking elsewhere.
 (function () {
@@ -44,7 +79,7 @@ if ("serviceWorker" in navigator) {
   });
   // Search: changing the scope re-runs the search
   var scope = document.getElementById("app-scope");
-  if (scope) scope.addEventListener("change", function () { if (document.getElementById("app-q").value.trim()) scope.form.submit(); });
+  if (scope) scope.addEventListener("change", function () { if (document.getElementById("app-q").value.trim()) scope.form.requestSubmit ? scope.form.requestSubmit() : scope.form.submit(); });
 })();
 
 // Home: topic slides (swipe or dots, gentle auto-advance) and next-event countdown.

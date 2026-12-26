@@ -3,7 +3,9 @@
 // - The server only relays the handshake; audio goes phone-to-phone or through a TURN relay.
 // - Reconnects by itself after a network drop (also after the phone slept or the tab was in the background),
 //   rebuilds a single connection that stays broken, and picks the microphone up again if the phone took it away
-//   (an incoming phone call, a Bluetooth headset switching off). Nothing is recorded.
+//   (an incoming phone call, a Bluetooth headset switching off).
+// - Raised hands, the camera lock and the small interface other room scripts use (window.castleCall: room-record.js,
+//   room-keep.js) are here too.
 // - Cameras are off until she presses the button, small on purpose (320x240, ~12 frames/s), and are sent only to
 //   members who want to see them. Each poll tells the server "my camera is on" and "I want to see video".
 (function () {
@@ -31,6 +33,15 @@
       tiles = box.querySelector("[data-v-tiles]"), camNote = box.querySelector("[data-v-camnote]");
   var CAM = { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 12, max: 15 }, facingMode: "user" };
   var camTrack = null, camOk = false, maxCams = 0, videoBitrate = 150000, myTile = null;
+  var btnLock = box.querySelector("[data-v-camlock]"), btnHand = box.querySelector("[data-v-hand]"),
+      btnLockAll = box.querySelector("[data-v-lockall]"), hostBar = box.querySelector("[data-v-host]");
+  var manage = box.dataset.manage === "true", hand = 0, handBusy = 0, last = null, extra = [];   // last = newest poll answer
+  var camLocked = false;                                      // her own lock, remembered on this device
+  try { camLocked = localStorage.getItem("gc-cam-lock") === "1"; } catch (e) {}
+  function camAllowed() { return !camLocked && !(last && last.cam_allowed === false); }
+  function emit(name, detail, cancelable) {
+    return document.dispatchEvent(new CustomEvent(name, { detail: detail || {}, cancelable: !!cancelable }));
+  }
   var camTr = null, camPending = null, camBusy = false;       // media-server mode: her camera's place in pubPC
   var UPLOAD_MAX = 400000;                                    // phone-to-phone: all copies of her camera together
   var net = navigator.connection || {};
@@ -81,21 +92,68 @@
   }
 
   function render() {
-    announcePeers(); renderCams();
+    announcePeers(); announceHands(); renderCams();
+    // rebuilt every poll: keep the keyboard on a "lower her hand" button if it was there
+    var focused = list.contains(document.activeElement) ? document.activeElement.dataset.hand : null;
     list.innerHTML = "";
-    var mine = document.createElement("li");
+    var mine = document.createElement("li"), queue = handQueue();
     mine.className = "v-peer v-ok";
     mine.textContent = L.you + (muted ? " · " + L.muted : "");
+    handBadge(mine, "me", queue);
     list.appendChild(mine);
-    Object.keys(peers).forEach(function (id) {
+    Object.keys(peers).sort(function (a, b) { return (peers[a].hand || Infinity) - (peers[b].hand || Infinity) || a - b; }).forEach(function (id) {
       var p = peers[id], li = document.createElement("li");
       var st = p.state === "connected" ? L.connected : (p.state === "failed" ? L.weak : L.connecting);
       li.className = "v-peer " + (p.state === "connected" ? "v-ok" : "v-wait");
       li.textContent = p.name + " · " + st + (p.muted ? " · " + L.muted : "") + (p.cam ? " · " + L.cam_on : "");
+      handBadge(li, id, queue);
       list.appendChild(li);
     });
+    if (focused) { var again = list.querySelector('[data-hand="' + focused + '"]'); if (again) again.focus(); }
     var n = Object.keys(peers).length;
     if (active) say(n ? L.in_call.replace("{n}", n + 1) : L.alone);
+  }
+
+  // ------------------------------------------------------------------ raised hands (first raised speaks first)
+  function handQueue() {
+    var q = Object.keys(peers).filter(function (id) { return peers[id].hand; }).map(function (id) { return { id: id, at: peers[id].hand }; });
+    if (hand) q.push({ id: "me", at: hand });
+    return q.sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.id; });
+  }
+  function handBadge(li, id, queue) {
+    var n = queue.indexOf(id) + 1;
+    if (!n) return;
+    li.classList.add("v-hand");
+    var can = manage && id !== "me", b = document.createElement(can ? "button" : "span");
+    b.className = "v-hand-badge"; b.textContent = "✋ " + n;
+    if (can) {
+      b.type = "button"; b.dataset.hand = id; b.title = L.hand_lower.replace("{name}", peers[id].name);
+      b.setAttribute("aria-label", b.title);
+      b.addEventListener("click", function () { peers[id].hand = 0; post("/hand", { sid: sid, user: +id, up: false }).catch(function () {}); render(); });
+    } else b.setAttribute("aria-label", L.hand_n.replace("{n}", n));
+    li.appendChild(b);
+  }
+  var knownHands = {};
+  function announceHands() {
+    var now = {};
+    Object.keys(peers).forEach(function (id) {
+      if (!peers[id].hand) return;
+      now[id] = true;
+      if (!knownHands[id] && active && window.castleAnnounce) castleAnnounce(L.hand_up.replace("{name}", peers[id].name), manage);
+    });
+    knownHands = now;
+  }
+  function handLabel() {
+    btnHand.textContent = "✋ " + (hand ? L.hand_down : L.hand_raise);
+    btnHand.setAttribute("aria-pressed", hand ? "true" : "false");
+  }
+  function setHand(up) {
+    if (!active) return;
+    hand = up ? Date.now() : 0; handLabel(); render();
+    var turn = ++handBusy;                 // answers to polls sent before this click are out of date
+    post("/hand", { sid: sid, up: up }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d && turn === handBusy) { hand = d.hand; handLabel(); } }).catch(function () {})
+      .then(function () { if (turn === handBusy) handBusy = 0; render(); });
   }
 
   function closePeer(id) {
@@ -171,13 +229,22 @@
   function camLabel() {
     btnCam.textContent = camTrack ? L.cam_stop : L.cam_start;
     btnCam.setAttribute("aria-pressed", camTrack ? "true" : "false");
+    btnCam.disabled = !camAllowed();
+    btnLock.hidden = btnCam.hidden;
+    btnLock.textContent = camLocked ? "🔓 " + L.camlock_off : "🔒 " + L.camlock_on;
+    btnLock.setAttribute("aria-pressed", camLocked ? "true" : "false");
+    var all = !!(last && last.cams_locked);
+    btnLockAll.hidden = btnCam.hidden;
+    btnLockAll.textContent = all ? "🔓 " + L.lockall_off : "🔒 " + L.lockall_on;
+    btnLockAll.setAttribute("aria-pressed", all ? "true" : "false");
   }
   function camSay(text) { camNote.textContent = text || ""; camNote.hidden = !text; }
   function camStart() {
+    if (!camAllowed()) return;
     btnCam.disabled = true; camSay("");
     navigator.mediaDevices.getUserMedia({ video: CAM, audio: false }).then(function (s) {
       btnCam.disabled = false;
-      if (!active) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      if (!active || !camAllowed()) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       camTrack = s.getVideoTracks()[0];
       camTrack.addEventListener("ended", function () { if (camTrack === this) camStop(); });   // another app took it
       camLabel(); render(); poll();          // the server says whether there is room for one more camera
@@ -196,7 +263,7 @@
 
   function makePeer(info) {
     var pc = new RTCPeerConnection({ iceServers: ice, bundlePolicy: "max-bundle" });
-    var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, cam: info.cam, view: info.view, pc: pc,
+    var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, cam: info.cam, view: info.view, hand: info.hand, pc: pc,
               initiator: me < info.id, queue: [], candOut: [], state: "new", since: Date.now(), resetAt: info.resetAt || 0 };
     peers[info.id] = p;
     stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, stream); });
@@ -278,7 +345,7 @@
   // A connection that keeps failing (after the ICE restarts above) is closed and made again, on both sides:
   // a fresh connection also gets fresh relay (TURN) credentials and a new path.
   function rebuild(p) {
-    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, cam: p.cam, view: p.view, resetAt: Date.now() };
+    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, cam: p.cam, view: p.view, hand: p.hand, resetAt: Date.now() };
     closePeer(p.id);
     return makePeer(info);
   }
@@ -305,9 +372,10 @@
   function poll() {
     if (!active || rejoining) return;
     clearTimeout(pollTimer);
-    var sentAt = Date.now(), askedSid = sid, askedCam = camTrack;
+    var sentAt = Date.now(), askedSid = sid, askedCam = camTrack, askedHand = handBusy;
     fetch(base + "/poll?sid=" + sid + "&after=" + lastSignal + "&muted=" + (muted ? 1 : 0) +
-          "&cam=" + (camTrack ? 1 : 0) + "&view=" + (viewOn && maxCams ? 1 : 0), { credentials: "same-origin" })
+          "&cam=" + (camTrack ? 1 : 0) + "&view=" + (viewOn && maxCams ? 1 : 0) +
+          extra.map(function (f) { return f(); }).join(""), { credentials: "same-origin" })
       .then(function (r) {
         if (askedSid !== sid || rejoining) return null;   // an older request, from before she rejoined
         if (r.status === 403) { stop(L.closed); return null; }
@@ -331,6 +399,12 @@
         // the old connections on this side cannot recover: start over with a new session (everyone rebuilds).
         if (gap && Object.keys(peers).length) { rejoin(); return; }
         showTalk(d.talk_seconds || 0, d.peers.length);
+        var wasAllowed = !last || last.cam_allowed !== false;
+        last = d;
+        if (!askedHand && !handBusy) { hand = d.hand; handLabel(); }
+        camLabel();
+        if (!d.cam_allowed && wasAllowed) { if (camTrack) camStop(L.cams_locked); else camSay(L.cams_locked); }
+        else if (d.cam_allowed && !wasAllowed) camSay("");
         if (camTrack && askedCam === camTrack) {
           if (d.cam) camOk = true; else { camStop(L.cam_full.replace("{n}", maxCams)); }
         }
@@ -340,13 +414,14 @@
           seen[info.id] = true;
           var p = peers[info.id];
           if (p && p.sid !== info.sid) { closePeer(info.id); p = null; }  // she rejoined: start fresh
-          if (!p) makePeer(info); else { p.muted = info.muted; p.cam = info.cam; p.view = info.view; }
+          if (!p) makePeer(info); else { p.muted = info.muted; p.cam = info.cam; p.view = info.view; p.hand = info.hand; }
         });
         Object.keys(peers).forEach(function (id) { if (!seen[id]) closePeer(id); });
         d.signals.forEach(function (s) { lastSignal = Math.max(lastSignal, s.id); onSignal(s); });
         checkStuck(); meshCam();
         render();
       })
+      .then(function () { if (active && last) emit("castle:call", last); })
       .catch(function () { failures++; say(L.reconnecting, true); })
       .then(schedule);
   }
@@ -392,6 +467,8 @@
         me = d.me; sid = d.sid; ice = d.ice; bitrate = d.bitrate || bitrate; active = true; failures = 0; lastSignal = 0; lastOk = Date.now();
         mode = d.mode || "mesh"; maxPeers = d.max || maxPeers;
         maxCams = d.max_cams || 0; videoBitrate = d.video_bitrate || videoBitrate; btnCam.hidden = !maxCams; camLabel();
+        last = null; hand = 0; btnHand.hidden = false; handLabel(); hostBar.hidden = !manage; camLabel();
+        emit("castle:call-start");
         btnJoin.hidden = true; btnMute.hidden = false; btnLeave.hidden = false; box.querySelector("[data-v-meter]").hidden = false;
         startMeter(); render();
         if (mode === "sfu") return sfuStart(d.peers).then(schedule, function () { rejoin(); });
@@ -447,9 +524,10 @@
 
   function stop(message, quiet) {
     if (!active && !quiet) return;
-    var wasActive = active; active = false; rejoining = false; clearTimeout(pollTimer);
+    var wasActive = active; active = false; hand = 0; last = null; btnHand.hidden = true; hostBar.hidden = true; rejoining = false; clearTimeout(pollTimer);
     if (camTrack) camStop();
-    camSay(""); btnCam.hidden = true; camOk = false;
+    camSay(""); btnCam.hidden = true; camOk = false; camLabel();
+    if (wasActive) emit("castle:call-end", { replaced: message === L.replaced });
     if (mode === "sfu") sfuTeardown();
     Object.keys(peers).forEach(function (id) { send(peers[id], "bye", {}); closePeer(id); });
     if (wasActive && sid) post("/leave", { sid: sid }, true)
@@ -458,7 +536,8 @@
         if (!d || active) return;
         // She left (or the room closed): open the end-of-session screen with her minutes and new total.
         // Not when the call moved to another tab of hers (that tab carries on).
-        if (d.summary_url && message !== L.replaced) { location.href = d.summary_url; return; }
+        // A script that still holds something of hers (an unsaved recording, a page open over the room) shows the link instead.
+        if (d.summary_url && message !== L.replaced && emit("castle:call-summary", { url: d.summary_url, text: d.text }, true)) { location.href = d.summary_url; return; }
         if (d.text && timeBox) { timeBox.textContent = d.text; timeBox.hidden = false; }
       })
       .catch(function () {});
@@ -539,7 +618,7 @@
       var p = peers[info.id];
       if (p && p.sid !== info.sid) { sfuDrop(info.id); p = null; }       // she rejoined: new track
       if (!p) { p = peers[info.id] = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, state: "new", mid: null, vmid: null }; }
-      p.muted = info.muted; p.name = info.name; p.cam = info.cam;
+      p.muted = info.muted; p.name = info.name; p.cam = info.cam; p.hand = info.hand;
       if (info.pub && p.mid == null && !p.pulling) { p.pulling = true; p.state = "connecting"; want.push(info.id); }
       // her camera is received only while this member wants to see video
       if (viewOn && info.cam && info.cam_pub && p.vmid == null && !p.vpulling) { p.vpulling = true; cams.push(info.id); }
@@ -652,6 +731,19 @@
     render();
   });
   btnCam.addEventListener("click", function () { if (camTrack) camStop(); else camStart(); });
+  btnLock.addEventListener("click", function () {
+    camLocked = !camLocked;
+    try { localStorage.setItem("gc-cam-lock", camLocked ? "1" : "0"); } catch (e) {}
+    if (camLocked && camTrack) camStop();
+    camLabel(); camSay(camLocked ? L.camlock_note : "");
+  });
+  btnLockAll.addEventListener("click", function () {
+    var want = !(last && last.cams_locked);
+    btnLockAll.disabled = true;
+    post("/cams", { locked: want }).then(function (r) { if (r.ok && last) { last.cams_locked = want; camLabel(); } })
+      .catch(function () {}).then(function () { btnLockAll.disabled = false; });
+  });
+  btnHand.addEventListener("click", function () { setHand(!hand); });
   btnView.addEventListener("click", function () { viewOn = !viewOn; render(); poll(); });
   btnSound.addEventListener("click", function () {
     Object.keys(peers).forEach(function (id) { if (peers[id].audio) peers[id].audio.play().catch(function () {}); });
@@ -670,4 +762,19 @@
     Object.keys(peers).forEach(function (id) { var a = peers[id].audio; if (a && a.paused) a.play().catch(function () { btnSound.hidden = false; }); });
   });
   window.addEventListener("pagehide", function () { if (active && sid) post("/leave", { sid: sid }, true); });
+
+  window.castleCall = {
+    active: function () { return active; },
+    post: post, poll: poll, labels: L, manage: manage,
+    query: extra,                         // functions whose text is added to every poll ("&rec=...")
+    mic: function () { return stream; },  // changes when the microphone is taken again
+    muted: function () { return muted; },
+    hand: function () { return hand; },
+    // the others in the call, with the voice stream each one is heard from
+    peers: function () {
+      return Object.keys(peers).map(function (id) {
+        var p = peers[id]; return { id: +id, name: p.name, muted: p.muted, hand: p.hand, voice: p.audio ? p.audio.srcObject : null };
+      });
+    }
+  };
 })();
