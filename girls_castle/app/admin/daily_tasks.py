@@ -135,9 +135,13 @@ def grading(program_id):
         abort(403)
     if request.method == "POST":
         _confirm()
-        prog = db.get_or_404(LessonProgress, request.form.get("progress_id", type=int))
+        prog = (LessonProgress.query.filter_by(id=request.form.get("progress_id", type=int))
+                .with_for_update().first_or_404())
         if prog.lesson.module.program_id != program.id:
             abort(404)
+        if prog.lesson.records and prog.status != "completed":   # she deleted it while this page was open
+            flash(t("grade.withdrawn", name=prog.user.first_name), "info")
+            return redirect(url_for("admin.grading", program_id=program.id))
         score = request.form.get("score", type=int)
         if score is None or not 0 <= score <= 100:
             flash(t("grade.bad_score"), "error")

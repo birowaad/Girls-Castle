@@ -341,7 +341,9 @@ def record(lesson_id):
     seconds = request.form.get("seconds", type=int) or 0
     if seconds < MIN_RECORD:
         return jsonify({"ok": False, "error": t("rec.too_short")}), 400
-    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
+    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).with_for_update().first()
+    if prog and prog.teacher_score is not None:      # the trainer's mark belongs to the recording she heard
+        return jsonify({"ok": False, "error": t("rec.locked")}), 400
     if not prog:
         prog = LessonProgress(user_id=current_user.id, lesson_id=ls.id, status="started", watched_seconds=0)
         db.session.add(prog)
@@ -355,14 +357,37 @@ def record(lesson_id):
     if seconds < need:
         return jsonify({"ok": True, "done": False, "seconds": seconds,
                         "message": t("rec.saved_short", need=need // 60, have=max(1, round(seconds / 60)))})
-    was_graded = prog.teacher_score is not None
     prog = _save_progress(ls, "completed")
-    if ls.teacher_checked and (prog.just_done or not was_graded):
+    if ls.teacher_checked:
         _tell_trainers(ls, prog)
     out = {"ok": True, "done": True, "seconds": seconds, "message": t("rec.saved")}
     if prog.just_done:
         out["done_url"] = url_for("courses.well_done", lesson=ls.id)
     return jsonify(out)
+
+
+@bp.route("/lesson/<int:lesson_id>/record/delete", methods=["POST"])
+@member_access_required
+@limiter.limit("40 per hour")
+def record_delete(lesson_id):
+    """She deletes her own recording so she can send a new one. Not once the trainer has marked it (the mark belongs
+    to that recording), and not after the task closed (she could not send another)."""
+    from . import recording
+    ls = db.get_or_404(Lesson, lesson_id)
+    if not can_view_course(ls.module.program) or not ConfirmForm().validate_on_submit():
+        abort(403)
+    # locked so that a mark the trainer is saving at this moment is seen here
+    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).with_for_update().first()
+    if not ls.records or not prog or not prog.audio_key:
+        flash(t("rec.nothing"), "info")
+    elif prog.teacher_score is not None:
+        flash(t("rec.locked"), "error")
+    elif ls.is_closed() and not _is_teacher():
+        flash(t("due.closed"), "error")
+    else:
+        recording.withdraw(prog)
+        flash(t("rec.deleted"), "success")
+    return redirect(url_for("courses.lesson", lesson_id=ls.id) + "#recorder")
 
 
 @bp.route("/lesson/<int:lesson_id>/partner-room")
