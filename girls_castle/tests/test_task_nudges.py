@@ -1,0 +1,215 @@
+"""Daily course tasks on Telegram: new tasks, cheers, evening nudge, help offer, limits and switches."""
+from datetime import datetime, timedelta
+
+import pytest
+
+from app.extensions import db
+from app.models import (Batch, CourseModule, Enrollment, Lesson, LessonProgress, Notification, TaskHelpRequest, TaskNudge,
+                        User)
+from app.telegram import absence, bot, team
+from app.telegram import task_nudges as tn
+from tests.conftest import login
+
+DAY = datetime(2027, 1, 12)     # a Tuesday; times below are UTC, the student is in Sudan (UTC+2)
+MORNING, EVENING = DAY + timedelta(hours=7), DAY + timedelta(hours=17)
+
+
+@pytest.fixture
+def tg(app, monkeypatch):
+    app.config.update(TELEGRAM_BOT_TOKEN="123:ABC", TELEGRAM_BOT_USERNAME="GirlsCastleBot", SITE_URL="https://castle.example")
+    sent, alerts = [], []
+    monkeypatch.setattr(bot, "call", lambda method, payload, timeout=8: sent.append((method, payload)) or {"ok": True})
+    monkeypatch.setattr(team, "alert", lambda key, text: alerts.append((key, text)) or True)
+    return sent, alerts
+
+
+@pytest.fixture
+def student(data):
+    b = db.session.get(Batch, data["batch"])
+    b.start_date, b.end_date, b.status = (DAY - timedelta(days=30)).date(), (DAY + timedelta(days=30)).date(), "running"
+    u = db.session.get(User, data["member"])
+    u.preferred_language = "ar"
+    u.profile.country, u.profile.telegram_chat_id, u.profile.telegram_username = "sudan", "777", "sara_member"
+    u.last_seen_at = DAY
+    db.session.add(Enrollment(user_id=u.id, batch_id=b.id, status="active", created_at=DAY - timedelta(days=30)))
+    db.session.add(CourseModule(program_id=b.program_id, title_en="W", title_ar="أ"))
+    db.session.commit()
+    return u
+
+
+def task(title, opens=DAY + timedelta(hours=5), due=None, **kw):
+    ls = Lesson(module_id=CourseModule.query.first().id, kind=kw.pop("kind", "task"), title_ar=title, title_en=title + " en",
+                publish_at=opens, due_at=due, **kw)
+    db.session.add(ls)
+    db.session.commit()
+    return ls
+
+
+def finish(user, ls, at):
+    db.session.add(LessonProgress(user_id=user.id, lesson_id=ls.id, status="completed", completed_at=at))
+    db.session.commit()
+
+
+def run(app, now):
+    with app.test_request_context():
+        return tn.run_task_nudges(now)
+
+
+def texts(sent):
+    return [p["text"] for m, p in sent if m == "sendMessage"]
+
+
+def test_new_tasks_come_in_one_message_once(app, student, tg):
+    sent, _ = tg
+    task("تحدي <الثلاثاء>", due=DAY + timedelta(hours=20, minutes=59))
+    task("شادوينق", kind="video", slot="shadowing", due=DAY + timedelta(days=3, hours=20))
+    assert run(app, MORNING) == 1 and run(app, MORNING + timedelta(minutes=10)) == 0
+    [msg] = texts(sent)
+    assert "Sara" in msg and "تحدي &lt;الثلاثاء&gt;" in msg and "🎧 شادوينق" in msg and "/tasks_off" in msg
+    assert "آخر موعد اليوم 10:59 م" in msg and "حتى يوم الجمعة" in msg      # her clock, not Riyadh's
+    button = sent[0][1]["reply_markup"]["inline_keyboard"][0][0]
+    assert button["url"] == "https://castle.example/courses/speaking-course"
+
+
+def test_a_task_added_later_gets_its_own_message_up_to_the_limit(app, student, tg):
+    sent, _ = tg
+    for i in range(3):
+        task(f"مهمة{i}", opens=MORNING + timedelta(hours=i))
+        run(app, MORNING + timedelta(hours=i, minutes=5))
+    assert len(texts(sent)) == 2 and "مهمة1" in texts(sent)[1] and "مهمة0" not in texts(sent)[1]
+    assert run(app, EVENING) == 1                       # the third waits for the evening message
+    assert "مهمة2" in texts(sent)[2]
+    assert run(app, EVENING + timedelta(hours=1)) == 0
+
+
+def test_quiet_hours_follow_her_own_time_zone(app, student, tg):
+    task("مهمة")
+    assert run(app, DAY + timedelta(hours=5, minutes=30)) == 0      # 7:30 in Sudan
+    student.profile.tz_offset = -300
+    db.session.commit()
+    assert run(app, DAY + timedelta(hours=12)) == 0                 # 7:00 in New York
+    assert run(app, DAY + timedelta(hours=13, minutes=10)) == 1
+
+
+def test_cheer_when_all_done_and_mention_of_the_evening_message(app, student, tg):
+    sent, _ = tg
+    a, b = task("أولى"), task("ثانية")
+    run(app, MORNING)
+    finish(student, a, MORNING)
+    assert run(app, EVENING) == 1
+    assert "خلصتي 1 من 2" in texts(sent)[-1] and "ثانية" in texts(sent)[-1] and "أولى" not in texts(sent)[-1]
+    finish(student, b, EVENING)
+    assert run(app, EVENING + timedelta(minutes=10)) == 1
+    assert TaskNudge.query.filter_by(kind="done").count() == 1
+    assert run(app, EVENING + timedelta(minutes=20)) == 0
+
+
+def test_late_finish_is_cheered_with_the_next_tasks(app, student, tg):
+    sent, _ = tg
+    y = task("أمس", opens=DAY - timedelta(hours=19))
+    finish(student, y, DAY - timedelta(hours=3, minutes=30))
+    task("اليوم")
+    run(app, MORNING)
+    assert "أمس خلصتي كل مهامك" in texts(sent)[0]
+
+
+def _pile(n=3):
+    return [task(f"قديمة{i}", opens=DAY - timedelta(days=i + 2), due=DAY - timedelta(days=i + 1)) for i in range(n)]
+
+
+def _press(app, choice, chat="777"):
+    return app.test_client().post("/telegram/webhook", json={"callback_query": {
+        "id": "9", "data": "help:" + choice, "message": {"chat": {"id": int(chat), "type": "private"}}}},
+        headers={"X-Telegram-Bot-Api-Secret-Token": bot.webhook_secret()})
+
+
+def test_help_offer_then_request_reaches_trainer_and_team(app, client, student, data, tg, monkeypatch):
+    sent, alerts = tg
+    _pile()
+    assert run(app, EVENING) == 1
+    assert "3 مهام" in texts(sent)[0]
+    assert [r[0]["callback_data"] for r in sent[0][1]["reply_markup"]["inline_keyboard"]] == ["help:tasks", "help:time", "help:ok"]
+    assert run(app, EVENING + timedelta(days=1)) == 0           # not every evening
+    monkeypatch.setattr(tn, "utcnow", lambda: EVENING)
+    assert _press(app, "time").status_code == 200
+    req = TaskHelpRequest.query.one()
+    assert (req.reason, req.waiting, req.status) == ("time", 3, "open")
+    assert "وصل طلبك" in texts(sent)[-1] and "Sara Member @sara_member" in alerts[0][1]
+    assert [n.user_id for n in Notification.query.filter_by(message_key="notif.task_help")] == [data["trainer"]]
+    _press(app, "tasks")
+    assert TaskHelpRequest.query.count() == 1 and "واصل من قبل" in texts(sent)[-1]
+
+    login(client, "trainer2@t.dev")                             # another trainer: neither sees nor closes it
+    assert "Sara Member" not in client.get("/admin/follow-up").get_data(as_text=True)
+    assert client.post(f"/admin/follow-up/help/{req.id}/done").status_code == 403
+    client.post("/auth/logout")
+    client = app.test_client()
+    login(client, "trainer@t.dev")
+    assert 'id="help"' in client.get("/admin/follow-up").get_data(as_text=True)
+    client.post(f"/admin/follow-up/help/{req.id}/done")
+    assert db.session.get(TaskHelpRequest, req.id).status == "done"
+
+
+def test_ok_button_and_strangers_open_nothing(app, student, tg):
+    _press(app, "ok")
+    _press(app, "tasks", chat="555")
+    assert TaskHelpRequest.query.count() == 0
+
+
+def test_backlog_leaves_out_closed_live_and_before_she_joined(app, student, tg):
+    task("مقفولة", opens=DAY - timedelta(days=13), due=DAY - timedelta(days=12))
+    task("حصة", opens=DAY - timedelta(days=2), due=DAY - timedelta(days=1), slot="live")
+    _pile(2)
+    assert run(app, EVENING) == 0
+    task("ثالثة", opens=DAY - timedelta(days=5))
+    Enrollment.query.first().created_at = DAY - timedelta(days=4)
+    db.session.commit()
+    assert run(app, EVENING) == 0
+    Enrollment.query.first().created_at = DAY - timedelta(days=9)
+    db.session.commit()
+    assert run(app, EVENING) == 1
+
+
+def test_absence_message_and_long_absence_silence_the_tasks(app, student, tg):
+    _pile()
+    db.session.add(absence.AbsenceNudge(user_id=student.id, anchor=DAY.date(), step=3, telegram_ok=True,
+                                        sent_at=EVENING - timedelta(minutes=5)))
+    db.session.commit()
+    assert run(app, EVENING) == 0
+    db.session.query(absence.AbsenceNudge).delete()
+    student.last_seen_at = student.created_at = DAY - timedelta(days=8)
+    student.last_login_at = None
+    db.session.commit()
+    task("جديدة")
+    assert run(app, EVENING) == 0
+
+
+def test_switches(app, client, student, tg):
+    sent, _ = tg
+    task("مهمة")
+    say = lambda text: app.test_client().post("/telegram/webhook", json={
+        "message": {"chat": {"id": 777, "type": "private"}, "text": text}},
+        headers={"X-Telegram-Bot-Api-Secret-Token": bot.webhook_secret()})
+    say("/tasks_off")
+    assert run(app, MORNING) == 0 and student.profile.telegram_reminders
+    say("/tasks_on")
+    login(client, "member@t.dev")
+    client.post("/my-castle/telegram/settings", data={"action": "tasks_toggle"})
+    assert run(app, MORNING) == 0
+    client.post("/my-castle/telegram/settings", data={"action": "tasks_toggle"})
+    assert run(app, MORNING) == 1
+
+
+def test_weekly_plan_of_another_batch_is_not_sent(app, student, tg):
+    task("خطة", week_no=1, weekday=1, slot="challenge")
+    assert run(app, MORNING) == 0
+
+
+def test_browser_time_zone_is_remembered(app, client, data):
+    client.set_cookie("tzo", "120")
+    login(client, "member@t.dev")
+    u = db.session.get(User, data["member"])
+    u.last_seen_at = None
+    db.session.commit()
+    client.get("/")
+    assert db.session.get(User, data["member"]).profile.tz_offset == 120

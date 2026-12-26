@@ -56,7 +56,8 @@ def create_app(config_class=Config):
             return
         if current_user.is_authenticated:
             from .telegram.absence import touch
-            touch(current_user._get_current_object())
+            from .events.timing import parse_offset
+            touch(current_user._get_current_object(), parse_offset(request.cookies.get("tzo")))
 
     @login_manager.unauthorized_handler
     def unauthorized():

@@ -215,6 +215,10 @@ password hashes, so keep it private. Files on the server disk (lesson materials 
   Setup: open @BotFather in Telegram → `/newbot` → copy the token. On Render set `TELEGRAM_BOT_TOKEN`,
   `TELEGRAM_BOT_USERNAME` (without @) and `SITE_URL` (e.g. `https://girls-castle.onrender.com`). The webhook is
   registered automatically (or run `flask telegram-webhook`). Members can send `/stop` to the bot at any time.
+- **Daily task messages** (`app/telegram/task_nudges.py`) — students of a running batch who linked the bot get their new
+  course tasks when they open, an evening nudge or a cheer, and an offer of help when 3 or more tasks pile up (her answer
+  shows on *Admin → Absence follow-up* and reaches her trainer and the team group). At most 3 messages a day, 8:00 to
+  22:00 her time. She stops them from *My Castle* or with `/tasks_off`; `TASK_NUDGES=0` turns them off for everyone.
 - **Certificates** — when a member completes every released lesson of a course she is notified and can claim a
   certificate (she confirms the name to print). Printable A4 certificate (Print / Save as PDF) with a QR code and a
   public verification page `/certificate/<code>` that shows only the printed name, course, level and date.

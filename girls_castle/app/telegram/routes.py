@@ -15,10 +15,11 @@ bp = Blueprint("telegram", __name__)
 
 REPLIES = {
     "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في القلعة قبلها بيوم وقبلها بنصف ساعة، "
-              "ورسائل متابعة لطيفة من فريق دورتك لو غبتي كم يوم 🤍\n"
-              "✅ Linked! You'll get reminders here 1 day and 30 minutes before your sessions, and a friendly "
-              "check-in from your course team if you're away for a few days.\n\n"
-              "لإيقاف التذكيرات أرسلي /stop",
+              "ومهام كورسك اليومية أول ما تنزل، ورسائل متابعة لطيفة من فريق دورتك لو غبتي كم يوم 🤍\n"
+              "✅ Linked! You'll get reminders here 1 day and 30 minutes before your sessions, your daily course "
+              "tasks when they open, and a friendly check-in from your course team if you're away for a few days.\n\n"
+              "لإيقاف تذكيرات المهام فقط أرسلي /tasks_off، ولإيقاف كل التذكيرات /stop\n"
+              "To stop task reminders only send /tasks_off, to stop everything /stop",
     "unknown": "أهلًا بكِ في بوت تذكيرات القلعة 🌸\nلربط حسابك افتحي المنصة ← قلعتي ← «تذكيرات تلغرام».\n\n"
                "Welcome to the Girls' Castle reminder bot. To link your account, open the platform → My Castle → "
                "“Telegram reminders”.",
@@ -53,6 +54,8 @@ def settings():
         pr.telegram_link_token = None
     elif action == "toggle":
         pr.telegram_reminders = not pr.telegram_reminders
+    elif action == "tasks_toggle":
+        pr.task_reminders = not pr.task_reminders
     elif action == "email_toggle":
         pr.email_reminders = not pr.email_reminders
     else:
@@ -71,7 +74,11 @@ def webhook():
     got = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
     if not hmac.compare_digest(got, bot.webhook_secret()):
         abort(403)
-    msg = (request.get_json(silent=True) or {}).get("message") or {}
+    update = request.get_json(silent=True) or {}
+    if update.get("callback_query"):
+        _button(update["callback_query"])
+        return jsonify(ok=True)
+    msg = update.get("message") or {}
     chat = msg.get("chat") or {}
     text = (msg.get("text") or "").strip()
     if chat.get("type") in ("group", "supergroup"):
@@ -96,6 +103,10 @@ def webhook():
         MemberProfile.query.filter_by(telegram_chat_id=chat_id).update({"telegram_chat_id": None})
         db.session.commit()
         bot.send(chat_id, REPLIES["stopped"])
+    elif text in ("/tasks_off", "/tasks_on") and (
+            pr := MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()):
+        from .task_nudges import set_wanted
+        bot.send(chat_id, set_wanted(pr, text == "/tasks_on"))
     else:
         pr = MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()
         if pr:   # a linked member writing back (often answering an absence message): pass it to the course team
@@ -104,6 +115,21 @@ def webhook():
         else:
             bot.send(chat_id, REPLIES["unknown"])
     return jsonify(ok=True)
+
+
+def _button(query):
+    """A member pressed a button under a bot message (the help offer, app/telegram/task_nudges.py)."""
+    chat = (query.get("message") or {}).get("chat") or {}
+    data = query.get("data") or ""
+    bot.answered(query.get("id"))
+    if chat.get("type") != "private" or not data.startswith("help:"):
+        return
+    pr = MemberProfile.query.filter_by(telegram_chat_id=str(chat.get("id"))).first()
+    if pr is None:
+        bot.send(str(chat.get("id")), REPLIES["unknown"])
+        return
+    from .task_nudges import answer_help
+    bot.send(pr.telegram_chat_id, answer_help(pr, data.removeprefix("help:")))
 
 
 @bp.route("/reminders/email/stop/<token>", methods=["GET", "POST"])

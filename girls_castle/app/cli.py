@@ -158,6 +158,14 @@ def register_cli(app):
         with app.test_request_context(base_url=bot.site_url() or "http://localhost"):
             click.echo(f"Absence messages: {run_absence_nudges(force=force)}, welcome-backs: {welcome_back()}")
 
+    @app.cli.command("task-nudges")
+    def task_nudges():
+        """Run one round of the daily task messages (also run by the background loop)."""
+        from .telegram.task_nudges import run_task_nudges
+        from .telegram import bot
+        with app.test_request_context(base_url=bot.site_url() or "http://localhost"):
+            click.echo(f"Task messages: {run_task_nudges()}")
+
     @app.cli.command("events-generate")
     @click.option("--days", default=7, show_default=True)
     def events_generate(days):

@@ -21,6 +21,40 @@ class AbsenceNudge(db.Model):
     user = db.relationship("User")
 
 
+class TaskNudge(db.Model):
+    """A daily-task message on Telegram (kind new | evening | done | help) or a task already announced (kind "task").
+    `key` is what must not repeat (a day, or lesson:opening day); the unique key also stops a second worker."""
+    __tablename__ = "task_nudges"
+    __table_args__ = (db.UniqueConstraint("user_id", "kind", "key", name="uq_task_nudge"),)
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_task_nudges_user", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    day = db.Column(db.Date, nullable=False, index=True)      # her local day, for the daily limit
+    kind = db.Column(db.String(10), nullable=False)
+    key = db.Column(db.String(32), nullable=False)
+    telegram_ok = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
+    sent_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
+class TaskHelpRequest(db.Model):
+    """Her tasks piled up and she asked for help from the bot. reason: tasks (needs explaining) | time (lighter plan)."""
+    __tablename__ = "task_help_requests"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_task_help_user", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_task_help_batch", ondelete="CASCADE"),
+                         nullable=False, index=True)
+    reason = db.Column(db.String(10), nullable=False)
+    waiting = db.Column(db.Integer, nullable=False, default=0, server_default="0")   # unfinished tasks when she asked
+    status = db.Column(db.String(10), nullable=False, default="open", server_default="open", index=True)  # open | done
+    handled_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_task_help_handled_by", ondelete="SET NULL"))
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    done_at = db.Column(db.DateTime)
+
+    user = db.relationship("User", foreign_keys=[user_id])
+    batch = db.relationship("Batch")
+
+
 SKILL_REQUEST_SKILLS = ("grammar", "pronunciation")
 SKILL_REQUEST_STATUSES = ("open", "planned", "done")
 

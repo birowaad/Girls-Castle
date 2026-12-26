@@ -129,11 +129,13 @@ def lang_of(user):
     return "ar" if (user.preferred_language or "ar") == "ar" else "en"
 
 
-def touch(user):
-    """Remember that she opened the platform. Writes at most every 30 minutes per member."""
+def touch(user, tz_offset=None):
+    """Remember that she opened the platform, and her time zone. Writes at most every 30 minutes per member."""
     now = utcnow()
     if user.last_seen_at is None or user.last_seen_at < now - SEEN_EVERY:
         user.last_seen_at = now
+        if tz_offset is not None and user.profile is not None:
+            user.profile.tz_offset = tz_offset
         try:
             db.session.commit()
         except Exception:
