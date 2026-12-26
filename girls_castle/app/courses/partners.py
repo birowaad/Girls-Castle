@@ -222,8 +222,11 @@ def live_window(sess, now=None):
 
 
 def live_room(sess, ls, host_id):
-    """The batch's platform room for this live session (made when the trainer or a student first joins)."""
+    """The batch's platform room for this live session (made when the trainer or a student first joins). Its host is
+    the batch's trainer, whoever opens it first (host_id is used only while the batch has no trainer account)."""
     from ..models import PracticeRoom
+    if sess.batch and sess.batch.instructor and sess.batch.instructor.user_id:
+        host_id = sess.batch.instructor.user_id
     room = PracticeRoom.query.filter_by(kind="live", batch_id=sess.batch_id, title=ls.title_ar[:160]).filter(
         PracticeRoom.created_at >= sess.starts_at - timedelta(hours=2)).first()
     if room is None:

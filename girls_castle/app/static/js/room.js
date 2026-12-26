@@ -5,19 +5,59 @@
   var csrf = document.querySelector('meta[name="csrf-token"]').content;
   var log = root.querySelector("[data-log]"), last = 0, manage = root.dataset.canManage === "true";
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  var chat = root.querySelector("[data-chat]"), L = JSON.parse(chat.dataset.labels), runs = chat.dataset.runs === "true";
+  var pinBox = chat.querySelector("[data-pinned]"), note = chat.querySelector("[data-chat-note]"), form = root.querySelector("[data-send]");
+  var quickBox = chat.querySelector("[data-quick]"), pinned = null, quietIds = [];
+  function send(url, body) {
+    return fetch(url, { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf }, body: JSON.stringify(body || {}) })
+      .then(function (r) { if (!r.ok) { var e = new Error(r.status); e.status = r.status; throw e; } return r; });
+  }
+  function soon() { quiet = 0; clearTimeout(timer); poll(); }
+  function say(text) { if (note) { note.textContent = text || ""; note.hidden = !text; } }
+  function tool(row, name, act) {
+    var b = el("button", "rc-tool", L[name]); b.type = "button"; b.dataset.tool = name;
+    b.addEventListener("click", function () {
+      b.disabled = true;
+      Promise.resolve(act()).then(function () { say(""); soon(); }, function () { say(L.failed); }).then(function () { b.disabled = false; });
+    });
+    row.appendChild(b); return b;
+  }
+  // What the host decided, on the page as it is now: the pinned comment, removed comments, members whose comments she stopped.
+  function rules(d) {
+    pinned = d.pinned; pinBox.hidden = !pinned;
+    if (pinned) { pinBox.querySelector("[data-pin-who]").textContent = pinned.user + ":"; pinBox.querySelector("[data-pin-text]").textContent = pinned.body; }
+    d.hidden.forEach(function (id) { var r = log.querySelector('[data-id="' + id + '"]'); if (r) r.remove(); });
+    quietIds = d.quiet;
+    log.querySelectorAll('[data-tool="pin"], [data-tool="quiet"]').forEach(function (b) {
+      var row = b.closest("[data-id]"), on = b.dataset.tool === "pin" ? !!pinned && pinned.id === +row.dataset.id : quietIds.indexOf(+row.dataset.uid) !== -1;
+      b.textContent = L[(on ? "un" : "") + b.dataset.tool]; b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    if (!form) return;
+    var was = form.dataset.quiet === "1";
+    if (d.me_quiet === was) return;
+    form.dataset.quiet = d.me_quiet ? "1" : "";
+    form.querySelectorAll("input, button").forEach(function (x) { x.disabled = d.me_quiet; });
+    quickBox.hidden = d.me_quiet; say(d.me_quiet ? L.me_quiet : "");
+    var reacts = root.querySelector("[data-v-react]");
+    if (reacts) reacts.querySelectorAll("button").forEach(function (x) { x.disabled = d.me_quiet; });
+  }
   function add(m) {
-    var row = el("div", "post");
+    var row = el("div", "post"); row.dataset.id = m.id; row.dataset.uid = m.uid;
     row.style.padding = "10px 12px"; row.style.alignSelf = m.mine ? "flex-end" : "flex-start"; row.style.maxWidth = "85%";
     if (m.mine) row.style.background = "var(--d-tint-2, #fbd9d1)";
     var meta = el("div", "post-meta", m.user + " · " + m.time);
     var body = el("div", null, m.body); body.setAttribute("dir", "auto"); body.style.whiteSpace = "pre-line";
     row.appendChild(meta); row.appendChild(body);
-    if (manage) {
-      var h = el("button", "btn btn-ghost", root.dataset.hideLabel); h.type = "button"; h.style.minHeight = "28px";
-      h.addEventListener("click", function () {
-        fetch(root.dataset.hide.replace("/0/", "/" + m.id + "/"), { method: "POST", headers: { "X-CSRFToken": csrf } }).then(function () { row.remove(); });
+    if (manage || runs) {
+      var tools = el("div", "rc-tools"); row.appendChild(tools);
+      if (runs) tool(tools, "pin", function () { return send(chat.dataset.pin.replace("/0/", "/" + m.id + "/"), { on: !(pinned && pinned.id === m.id) }); });
+      if (manage) tool(tools, "hide", function () { return send(root.dataset.hide.replace("/0/", "/" + m.id + "/")).then(function () { row.remove(); }); });
+      if (runs && !m.mine && !m.host) tool(tools, "quiet", function () {
+        var on = quietIds.indexOf(m.uid) === -1;
+        if (on && !window.confirm(L.quiet_sure.replace("{name}", m.user))) return;
+        return send(chat.dataset.quiet, { user: m.uid, on: on });
       });
-      row.appendChild(h);
     }
     log.appendChild(row);
   }
@@ -37,10 +77,11 @@
       .then(function (d) {
         errors = 0;
         var atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-        var fresh = first ? 0 : d.messages.filter(function (m) { return !m.mine; }).length;
+        var news = first ? [] : d.messages.filter(function (m) { return !m.mine; });
         first = false;
         d.messages.forEach(function (m) { add(m); last = Math.max(last, m.id); });
-        if (fresh) document.dispatchEvent(new CustomEvent("castle:chat", { detail: { n: fresh } }));
+        rules(d);
+        if (news.length) document.dispatchEvent(new CustomEvent("castle:chat", { detail: { n: news.length, last: news[news.length - 1] } }));
         quiet = d.messages.length ? 0 : quiet + 1;
         if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
         if (d.files) document.dispatchEvent(new CustomEvent("castle:files", { detail: { v: d.files } }));
@@ -76,17 +117,30 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { quiet = 0; clearTimeout(timer); poll(); } });
   window.addEventListener("online", function () { errors = 0; clearTimeout(timer); poll(); });
   document.addEventListener("castle:chat-poll", function () { clearTimeout(timer); poll(); });
+  // In a call the voice poll says which comment is the newest, so it shows at once also when the chat was quiet.
+  document.addEventListener("castle:call", function (e) { if (!first && !busy && e.detail.chat > last && e.detail.chat !== asked) { asked = e.detail.chat; soon(); } });
+  var asked = 0;
   poll();
-  var form = root.querySelector("[data-send]");
+  function comment(body) {
+    return send(root.dataset.messages, { body: body })
+      .then(function () { say(""); soon(); setTimeout(function () { log.scrollTop = log.scrollHeight; }, 300); },
+            function (e) { if (e.status === 403) soon(); else say(L.failed); throw e; });
+  }
+  var pinOff = chat.querySelector("[data-unpin]");
+  if (pinOff) pinOff.addEventListener("click", function () {
+    if (pinned) send(chat.dataset.pin.replace("/0/", "/" + pinned.id + "/"), { on: false }).then(soon, function () { say(L.failed); });
+  });
+  if (quickBox) quickBox.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b || b.disabled) return;
+    b.disabled = true; setTimeout(function () { b.disabled = false; }, 3000);       // not the same words twice by a double tap
+    comment(b.textContent).catch(function () {});
+  });
   if (form) form.addEventListener("submit", function (e) {
     e.preventDefault();
     var input = form.querySelector("input"), body = input.value.trim();
     if (!body) return;
     input.value = "";
-    fetch(root.dataset.messages, { method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-CSRFToken": csrf }, body: JSON.stringify({ body: body }) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); quiet = 0; clearTimeout(timer); poll(); setTimeout(function () { log.scrollTop = log.scrollHeight; }, 300); })
-      .catch(function () { input.value = body; });  // keep the text so she can resend
+    comment(body).catch(function () { input.value = body; });  // keep the text so she can resend
   });
   var vb = root.querySelector("[data-voice]"), frame = root.querySelector("[data-voice-frame]");
   if (vb) vb.addEventListener("click", function () {

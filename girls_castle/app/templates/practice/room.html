@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/room.css', v=asset_v) }}">
 <section class="section room-calm" style="padding-top:24px"><div class="container" id="room"
   data-messages="{{ url_for('practice.messages', room_id=room.id) }}" data-hide="{{ url_for('practice.hide_message', msg_id=0) }}"
-  data-can-manage="{{ 'true' if can_manage else 'false' }}" data-hide-label="{{ t('admin.hide') }}"
+  data-can-manage="{{ 'true' if can_manage else 'false' }}"
   {% if seconds_left is not none %}data-left="{{ seconds_left }}" data-warn="{{ t('practice.warn_2min') }}" data-ended="{{ t('practice.time_up') }}"{% endif %}>
   <div class="row">
     <div>{% if room.parent %}<a href="{{ url_for('practice.room', room_id=room.parent.id) }}">← {{ room.parent.title }}</a>{% else %}<a href="{{ url_for('practice.index') }}">← {{ t('nav.practice') }}</a>{% endif %}
@@ -35,7 +35,7 @@
         <div data-voice-frame hidden style="margin-top:12px"></div>
         {% elif room.is_open %}
         {% set vl = {
-          'you': t('voice.you'), 'muted': t('voice.muted'), 'connected': t('voice.connected'), 'connecting': t('voice.connecting'),
+          'you': t('voice.you'), 'muted': t('voice.muted'), 'connecting': t('voice.connecting'),
           'weak': t('voice.weak'), 'in_call': t('voice.in_call'), 'alone': t('voice.alone'), 'reconnecting': t('voice.reconnecting'),
           'replaced': t('voice.replaced'), 'closed': t('voice.closed'), 'unsupported': t('voice.unsupported'), 'mic_ask': t('voice.mic_ask'),
           'joining': t('voice.joining'), 'full': t('voice.full', n=voice_max), 'error': t('voice.error'), 'mic_denied': t('voice.mic_denied'),
@@ -47,9 +47,10 @@
           'view_on': t('voice.view_on'), 'view_off': t('voice.view_off') } %}
         {% for k in ['hand_raise', 'hand_down', 'hand_up', 'hand_lower', 'hand_n', 'camlock_on', 'camlock_off', 'camlock_note', 'lockall_on', 'lockall_off', 'cams_locked',
           'rec_start', 'rec_stop', 'rec_starting', 'rec_on', 'rec_ready', 'rec_failed', 'rec_busy', 'rec_unsupported', 'rec_replace', 'rec_drop_sure',
+          'mic_open', 'mic_off', 'mic_off_btn', 'mic_off_note', 'mic_ok_note', 'mic_turn_note', 'mic_close', 'mic_close_t', 'mic_allow', 'mic_allow_t', 'mics_done_off', 'mics_done_on', 'mics_failed', 'hand_ask', 'react_by',
           'rec_ask', 'rec_in', 'rec_out', 'rec_yes', 'rec_no', 'rec_yes_now', 'rec_no_now'] %}{% set _ = vl.update({k: t('voice.' ~ k)}) %}{% endfor %}
         <div data-voicebox data-base="{{ url_for('practice.room', room_id=room.id) }}/voice" data-labels='{{ vl|tojson }}'
-          data-manage="{{ 'true' if can_manage else 'false' }}" data-title="{{ room.title }}">
+          data-manage="{{ 'true' if can_manage else 'false' }}" data-mics="{{ 'true' if can_mics else 'false' }}" data-title="{{ room.title }}">
           {# before the call: one calm step, the microphone. After joining this gives way to the round buttons. #}
           <div class="v-lobby" data-v-lobby>
             <span class="v-orb" aria-hidden="true">{{ icon('mic') }}</span>
@@ -69,7 +70,12 @@
           <div class="v-away" data-away data-labels='{{ al|tojson }}' role="status" hidden><p data-away-text></p>
             <button class="btn btn-outline btn-sm" type="button" data-away-ok>{{ t('away.ok') }}</button></div>
           <p class="v-status muted" data-v-status role="status">{{ t('voice.note') }}</p>
+          {# the host closed or opened her microphone (static/js/voice.js) #}
+          <p class="v-micnote" data-v-micnote role="status" hidden></p>
+          {# the small microphone on each member's circle #}
+          <template data-v-icons><span class="v-mic is-open">{{ icon('mic') }}</span><span class="v-mic is-shut">{{ icon('mic-off') }}</span><span class="v-mic is-off">{{ icon('lock') }}</span></template>
           <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>
+          <div class="v-float" data-v-float aria-hidden="true"></div>
           <div class="v-bar" role="group" aria-label="{{ t('room.controls') }}" data-v-bar hidden>
             {{ round('data-v-mute', 'mic', 'mic-off', t('voice.mute'), 'v-btn-mic') }}
             {{ round('data-v-cam', 'cam-off', 'cam', t('voice.cam_start')) }}
@@ -78,9 +84,14 @@
             {{ round('data-v-pip', 'float', 'float', t('away.float'), title=t('away.float_t'), pressed=False) }}
             {{ round('data-v-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}
           </div>
+          {# quick reactions: float up with her name for a few seconds on everyone's page #}
+          <div class="v-react" role="group" aria-label="{{ t('rreact.title') }}" data-v-react hidden>{% for code, e in reactions.items() %}<button type="button" data-react="{{ code }}" aria-label="{{ t('rreact.' ~ code) }}" title="{{ t('rreact.' ~ code) }}">{{ e }}</button>{% endfor %}</div>
           <p class="v-talk" data-v-time hidden></p>
           <div class="v-host" data-v-host hidden>
             <strong>{{ t('voice.host_tools') }}</strong>
+            {% if can_mics %}<span class="chips"><button class="btn btn-primary btn-sm" type="button" data-v-muteall>{{ icon('mic-off') }} {{ t('voice.mics_off') }}</button>
+              <button class="btn btn-outline btn-sm" type="button" data-v-openall>{{ icon('mic') }} {{ t('voice.mics_on') }}</button></span>
+            <small class="muted">{{ t('voice.mics_help') }}</small>{% endif %}
             <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-v-lockall aria-pressed="false" hidden><span class="i-off">{{ icon('lock') }}</span><span class="i-on">{{ icon('unlock') }}</span> <span data-l>{{ t('voice.lockall_on') }}</span></button>
               <button class="btn btn-outline btn-sm" type="button" data-r-toggle aria-pressed="false"><span class="i-off">{{ icon('rec') }}</span><span class="i-on">{{ icon('stop') }}</span> <span data-l>{{ t('voice.rec_start') }}</span></button></span>
             <small class="muted">{{ t('voice.rec_help') }}</small>
@@ -104,6 +115,24 @@
         {% else %}
         <h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2><p class="muted">{{ t('practice.closed') }}</p>
         {% endif %}
+      </div>
+      {# comments, right under the call. Labels and tools for static/js/room.js #}
+      {% set cl = {'hide': t('admin.hide'), 'pin': t('rchat.pin'), 'unpin': t('rchat.unpin'), 'quiet': t('rchat.quiet'), 'unquiet': t('rchat.unquiet'),
+          'quiet_sure': t('rchat.quiet_sure'), 'me_quiet': t('rchat.me_quiet'), 'failed': t('rchat.failed')} %}
+      <div class="panel room-chat" data-chat data-labels='{{ cl|tojson }}' data-runs="{{ 'true' if can_mics else 'false' }}"
+        data-pin="{{ url_for('practice.pin_message', msg_id=0) }}" data-quiet="{{ url_for('practice.quiet', room_id=room.id) }}">
+        <h2>{{ icon('chat') }} {{ t('practice.chat') }}</h2>
+        <div class="rc-pin" data-pinned hidden><b>📌 <span class="sr-only">{{ t('rchat.pinned') }}</span></b><p dir="auto"><strong data-pin-who></strong> <span data-pin-text></span></p>
+          {% if can_mics %}<button class="rc-tool" type="button" data-unpin>{{ t('rchat.unpin') }}</button>{% endif %}</div>
+        <div class="rc-log" data-log aria-live="polite"></div>
+        {% if room.is_open %}
+        <p class="rc-note" data-chat-note role="status" hidden></p>
+        <div class="rc-quick" role="group" aria-label="{{ t('rchat.quick') }}" data-quick>{% for k in ['q1', 'q2', 'q3', 'q4'] %}<button type="button">{{ t('rchat.' ~ k) }}</button>{% endfor %}</div>
+        <form class="rc-send" data-send>
+          <label for="msg" class="skip">{{ t('practice.message') }}</label>
+          <input id="msg" name="body" maxlength="1000" autocomplete="off" data-emoji="{{ t('emoji.open') }}" placeholder="{{ t('practice.message_ph') }}">
+          <button class="btn btn-primary" type="submit">{{ t('practice.send') }}</button>
+        </form>{% endif %}
       </div>
       {% if room.is_open %}
       <details class="room-guide" data-room-guide><summary>{{ icon('heart') }} <span>{{ t('guide.title') }}</span></summary>{% include "partials/room_guide.html" %}</details>
@@ -149,16 +178,6 @@
       </div>
       {% endif %}
       {% include "partials/room_files.html" %}
-      <div class="panel">
-        <h2>{{ icon('chat') }} {{ t('practice.chat') }}</h2>
-        <div data-log aria-live="polite" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;background:var(--d-tint, #fdf6f3);border-radius:14px"></div>
-        {% if room.is_open %}
-        <form data-send style="display:flex;gap:8px;margin-top:10px">
-          <label for="msg" class="skip">{{ t('practice.message') }}</label>
-          <input id="msg" name="body" maxlength="1000" autocomplete="off" data-emoji="{{ t('emoji.open') }}" placeholder="{{ t('practice.message_ph') }}" style="flex:1;min-width:0;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
-          <button class="btn btn-primary" type="submit">{{ t('practice.send') }}</button>
-        </form>{% endif %}
-      </div>
     </div>
     <aside class="side" style="display:flex;flex-direction:column;gap:16px">
       <div class="panel"><h2>{{ t('practice.members') }}</h2><ul class="list" data-members>{% for m in room.members %}<li class="who">{{ avatar(m.user.full_name, 30, m.user) }} {{ m.user.full_name }}</li>{% endfor %}</ul></div>
