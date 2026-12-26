@@ -6,6 +6,9 @@
 //   (an incoming phone call, a Bluetooth headset switching off).
 // - Raised hands, the camera lock and the small interface other room scripts use (window.castleCall: room-record.js,
 //   room-keep.js) are here too.
+// - The host, trainers and staff run the microphones: they close one or all, and allow a member to talk. A microphone
+//   they closed is switched off here, stays off until they allow it, and the others' browsers do not play it either,
+//   so it works the same phone to phone and through the media server.
 // - Cameras are off until she presses the button, small on purpose (320x240, ~12 frames/s), and are sent only to
 //   members who want to see them. Each poll tells the server "my camera is on" and "I want to see video".
 (function () {
@@ -45,6 +48,10 @@
   function emit(name, detail, cancelable) {
     return document.dispatchEvent(new CustomEvent(name, { detail: detail || {}, cancelable: !!cancelable }));
   }
+  // microphones: blocked = the host closed hers
+  var mics = box.dataset.mics === "true", blocked = false, micSending = 0, micSentAt = 0,
+      micNote = box.querySelector("[data-v-micnote]"), btnMuteAll = box.querySelector("[data-v-muteall]"),
+      btnOpenAll = box.querySelector("[data-v-openall]"), icons = box.querySelector("[data-v-icons]"), drawn = "";
   var camTr = null, camPending = null, camBusy = false;       // media-server mode: her camera's place in pubPC
   var UPLOAD_MAX = 400000;                                    // phone-to-phone: all copies of her camera together
   var net = navigator.connection || {};
@@ -54,7 +61,7 @@
   // The round buttons keep their picture: only the words change (the picture follows aria-pressed, css/room.css).
   function label(btn, text) { (btn.querySelector("[data-l]") || btn).textContent = text; }
   function layout(on) {
-    ["lobby", "head", "bar"].forEach(function (k) { box.querySelector("[data-v-" + k + "]").hidden = k === "lobby" ? on : !on; });
+    ["lobby", "head", "bar", "react"].forEach(function (k) { box.querySelector("[data-v-" + k + "]").hidden = k === "lobby" ? on : !on; });
     box.classList.toggle("is-live", on);
   }
   function post(path, body, keepalive) {
@@ -101,35 +108,139 @@
   }
 
   // One member in the circle: her initial, her name and what she needs to know about the connection.
-  function person(li, name, state, isMuted) {
+  function person(li, name, state, isMuted, off) {
     var n = document.createElement("span"), s = document.createElement("small");
     li.dataset.i = (name || "?").trim().charAt(0).toUpperCase();
     li.classList.toggle("is-muted", !!isMuted);
+    li.appendChild(icons.content.querySelector(off ? ".is-off" : isMuted ? ".is-shut" : ".is-open").cloneNode(true));
     n.className = "v-name"; n.dir = "auto"; n.textContent = name; li.appendChild(n);
     if (state) { s.className = "v-state"; s.textContent = state; li.appendChild(s); }
   }
 
   function render() {
     announcePeers(); announceHands(); renderCams();
-    // rebuilt every poll: keep the keyboard on a "lower her hand" button if it was there
-    var focused = list.contains(document.activeElement) ? document.activeElement.dataset.hand : null;
+    Object.keys(peers).forEach(function (id) { hush(peers[id]); });
+    var n = Object.keys(peers).length;
+    if (active) say(n ? L.in_call.replace("{n}", n + 1) : L.alone);
+    // Rebuilt only when something in it changed, so a button never disappears under a finger.
+    var now = JSON.stringify([active, muted, blocked, hand, Object.keys(peers).map(function (id) {
+      var p = peers[id]; return [id, p.name, p.state, p.muted, p.off, p.host, p.cam, p.hand];
+    })]);
+    if (now === drawn) return;
+    drawn = now;
+    // keep the keyboard on the button it was on
+    var at = list.contains(document.activeElement) ? document.activeElement.dataset : {},
+        focused = at.hand ? '[data-hand="' + at.hand + '"]' : at.mic ? '[data-mic="' + at.mic + '"]' : null;
     list.innerHTML = "";
     var mine = document.createElement("li"), queue = handQueue();
     mine.className = "v-peer v-ok";
-    person(mine, L.you, muted ? L.muted : "", muted);
+    person(mine, L.you, blocked ? L.mic_off : muted ? L.muted : L.mic_open, muted, blocked);
     handBadge(mine, "me", queue);
     list.appendChild(mine);
     Object.keys(peers).sort(function (a, b) { return (peers[a].hand || Infinity) - (peers[b].hand || Infinity) || a - b; }).forEach(function (id) {
       var p = peers[id], li = document.createElement("li");
-      var st = p.state === "connected" ? L.connected : (p.state === "failed" ? L.weak : L.connecting);
+      var st = p.state === "failed" ? L.weak : L.connecting, mic = p.off ? L.mic_off : p.muted ? L.muted : L.mic_open;
       li.className = "v-peer " + (p.state === "connected" ? "v-ok" : "v-wait");
-      person(li, p.name, p.state === "connected" && p.muted ? L.muted : st + (p.muted ? " · " + L.muted : "") + (p.cam ? " · " + L.cam_on : ""), p.muted);
+      person(li, p.name, (p.state === "connected" ? "" : st + " · ") + mic + (p.cam ? " · " + L.cam_on : ""), p.muted, p.off);
       handBadge(li, id, queue);
+      if (mics && !p.host) micButton(li, p);
       list.appendChild(li);
     });
-    if (focused) { var again = list.querySelector('[data-hand="' + focused + '"]'); if (again) again.focus(); }
-    var n = Object.keys(peers).length;
-    if (active) say(n ? L.in_call.replace("{n}", n + 1) : L.alone);
+    if (focused) { var again = list.querySelector(focused); if (again) again.focus(); }
+    if (btnOpenAll) btnOpenAll.disabled = !(last && last.mics_locked) && !Object.keys(peers).some(function (id) { return peers[id].off; });
+  }
+
+  // ------------------------------------------------------------------ quick reactions, and new comments, over the call
+  var reactBar = box.querySelector("[data-v-react]"), floats = box.querySelector("[data-v-float]"), seenReact = {};
+  function float(cls, big, who, text) {
+    var f = document.createElement("span"), n = document.createElement("b");
+    f.className = cls; f.dir = "auto";
+    if (big) { var e = document.createElement("i"); e.textContent = big; f.appendChild(e); }
+    n.textContent = who; f.appendChild(n);
+    if (text) f.appendChild(document.createTextNode(" " + (text.length > 90 ? text.slice(0, 90) + "…" : text)));
+    f.style.setProperty("--x", big ? Math.round(Math.random() * 60 - 30) + "%" : "0%");
+    floats.appendChild(f);
+    while (floats.children.length > 6) floats.firstChild.remove();
+    setTimeout(function () { f.classList.add("is-out"); }, 4000);
+    setTimeout(function () { f.remove(); }, 4600);
+  }
+  function showReact(code, who, mine) {
+    var b = reactBar.querySelector('[data-react="' + code + '"]');
+    if (!b) return;
+    float("v-pop", b.textContent, who);
+    emit("castle:react", { emoji: b.textContent, name: who });
+    if (!mine && window.castleAnnounce) castleAnnounce(L.react_by.replace("{name}", who).replace("{what}", b.title));
+  }
+  function readReacts(list) {
+    list.forEach(function (info) {
+      var r = info.react;
+      if (r && r[1] > (seenReact[info.id] || 0)) { seenReact[info.id] = r[1]; showReact(r[0], info.name); }
+    });
+  }
+  reactBar.addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b || !active || reactBar.classList.contains("is-wait")) return;
+    reactBar.classList.add("is-wait");                     // one at a time: a short rest between two
+    setTimeout(function () { reactBar.classList.remove("is-wait"); }, 1200);
+    post("/react", { sid: sid, e: b.dataset.react }).then(function (r) {
+      if (r.ok) showReact(b.dataset.react, L.you, true);
+      else if (r.status === 403) document.dispatchEvent(new CustomEvent("castle:chat-poll"));      // the chat says why
+    }).catch(function () {});
+  });
+  document.addEventListener("castle:chat", function (e) {
+    if (active && e.detail.last) float("v-say", "", e.detail.last.user + ":", e.detail.last.body);
+  });
+
+  // ------------------------------------------------------------------ microphones run by the host
+  function hush(p) { if (p.audio) p.audio.muted = !!p.off; }
+  function micButton(li, p) {
+    var b = document.createElement("button");
+    b.type = "button"; b.dataset.mic = p.id; b.className = "v-mic-btn" + (p.off ? " is-allow" : "");
+    b.textContent = p.off ? L.mic_allow : L.mic_close;
+    b.setAttribute("aria-label", (p.off ? L.mic_allow_t : L.mic_close_t).replace("{name}", p.name));
+    b.addEventListener("click", function () {
+      var allow = !!p.off;
+      setMics({ user: p.id, allow: allow }, function () { p.off = !allow; if (allow) p.hand = 0; else p.muted = true; });
+    });
+    li.appendChild(b);
+  }
+  function setMics(body, apply) {
+    micSending++;
+    var said = body.user ? "" : body.allow ? L.mics_done_on : L.mics_done_off;
+    return post("/mics", body).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      apply(); camSay(""); if (said && window.castleAnnounce) castleAnnounce(said, true);
+    }).catch(function () { camSay(L.mics_failed); })
+      .then(function () { micSending--; micSentAt = Date.now(); render(); if (active) poll(); });
+  }
+  function setAll(allow) {
+    btnMuteAll.disabled = btnOpenAll.disabled = true;
+    setMics({ allow: allow }, function () {
+      if (last) last.mics_locked = !allow;
+      Object.keys(peers).forEach(function (id) { var p = peers[id]; if (!p.host) { p.off = !allow; if (!allow) p.muted = true; } });
+    }).then(function () { btnMuteAll.disabled = false; drawn = ""; render(); });
+  }
+  function micSay(text, loud) {
+    micNote.textContent = text || ""; micNote.hidden = !text;
+    if (loud && text && window.castleAnnounce) castleAnnounce(text, true);
+  }
+  function setMuted(want) {
+    muted = want;
+    if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
+    micLabel();
+  }
+  function micLabel() {
+    label(btnMute, blocked ? L.mic_off_btn : muted ? L.unmute : L.mute);
+    btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
+  }
+  // The host's decision about her own microphone. turn = she had raised her hand and the host gave her the word:
+  // then it opens by itself. Otherwise she opens it when she is ready.
+  function micRule(ok, turn) {
+    if (blocked === !ok) return;
+    blocked = !ok;
+    if (blocked) setMuted(true); else if (turn) setMuted(false); else micLabel();
+    handLabel();
+    micSay(blocked ? L.mic_off_note : turn ? L.mic_turn_note : L.mic_ok_note, true);
   }
 
   // ------------------------------------------------------------------ raised hands (first raised speaks first)
@@ -161,8 +272,9 @@
     });
     knownHands = now;
   }
+  function handText() { return hand ? L.hand_down : blocked ? L.hand_ask : L.hand_raise; }
   function handLabel() {
-    label(btnHand, hand ? L.hand_down : L.hand_raise);
+    label(btnHand, handText());
     btnHand.setAttribute("aria-pressed", hand ? "true" : "false");
   }
   function setHand(up) {
@@ -281,7 +393,8 @@
 
   function makePeer(info) {
     var pc = new RTCPeerConnection({ iceServers: ice, bundlePolicy: "max-bundle" });
-    var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, cam: info.cam, view: info.view, hand: info.hand, pc: pc,
+    var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, off: info.off, host: info.host,
+              cam: info.cam, view: info.view, hand: info.hand, pc: pc,
               initiator: me < info.id, queue: [], candOut: [], state: "new", since: Date.now(), resetAt: info.resetAt || 0 };
     peers[info.id] = p;
     stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, stream); });
@@ -301,6 +414,7 @@
         p.audio.autoplay = true; p.audio.setAttribute("playsinline", "");
         box.appendChild(p.audio);
       }
+      hush(p);
       p.audio.srcObject = e.streams[0] || new MediaStream([e.track]);
       p.audio.play().catch(function () { btnSound.hidden = false; });  // iPhone may need one more tap
     };
@@ -363,7 +477,7 @@
   // A connection that keeps failing (after the ICE restarts above) is closed and made again, on both sides:
   // a fresh connection also gets fresh relay (TURN) credentials and a new path.
   function rebuild(p) {
-    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, cam: p.cam, view: p.view, hand: p.hand, resetAt: Date.now() };
+    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, off: p.off, host: p.host, cam: p.cam, view: p.view, hand: p.hand, resetAt: Date.now() };
     closePeer(p.id);
     return makePeer(info);
   }
@@ -419,8 +533,15 @@
         // the old connections on this side cannot recover: start over with a new session (everyone rebuilds).
         if (gap && Object.keys(peers).length) { rejoin(); return; }
         showTalk(d.talk_seconds || 0, d.peers.length);
+        readReacts(d.peers);
         var wasAllowed = !last || last.cam_allowed !== false;
+        // An answer from before the host's last press on a microphone button would undo it on her screen for a moment.
+        if (micSending || sentAt < micSentAt) {
+          if (last) d.mics_locked = last.mics_locked;
+          d.peers.forEach(function (info) { var p = peers[info.id]; if (p) { info.off = p.off; info.muted = info.muted || p.off; } });
+        }
         last = d;
+        micRule(d.mic_allowed !== false, !!hand && !d.hand && !askedHand && !handBusy);
         if (!askedHand && !handBusy) { hand = d.hand; handLabel(); }
         camLabel();
         if (!d.cam_allowed && wasAllowed) { if (camTrack) camStop(L.cams_locked); else camSay(L.cams_locked); }
@@ -434,7 +555,7 @@
           seen[info.id] = true;
           var p = peers[info.id];
           if (p && p.sid !== info.sid) { closePeer(info.id); p = null; }  // she rejoined: start fresh
-          if (!p) makePeer(info); else { p.muted = info.muted; p.cam = info.cam; p.view = info.view; p.hand = info.hand; }
+          if (!p) makePeer(info); else { p.muted = info.muted; p.off = info.off; p.host = info.host; p.cam = info.cam; p.view = info.view; p.hand = info.hand; }
         });
         Object.keys(peers).forEach(function (id) { if (!seen[id]) closePeer(id); });
         d.signals.forEach(function (s) { lastSignal = Math.max(lastSignal, s.id); onSignal(s); });
@@ -491,6 +612,7 @@
         mode = d.mode || "mesh"; maxPeers = d.max || maxPeers;
         maxCams = d.max_cams || 0; videoBitrate = d.video_bitrate || videoBitrate; btnCam.hidden = !maxCams; camLabel();
         last = null; hand = 0; btnHand.hidden = false; handLabel(); hostBar.hidden = !manage; camLabel();
+        micRule(d.mic_allowed !== false, false);      // before anything is sent: the room may be muted
         emit("castle:call-start");
         btnJoin.hidden = true; btnMute.hidden = false; btnLeave.hidden = false; layout(true); box.querySelector("[data-v-meter]").hidden = false;
         startMeter(); render();
@@ -588,7 +710,7 @@
     btnJoin.hidden = false; btnJoin.disabled = false; btnMute.hidden = true; btnLeave.hidden = true; btnSound.hidden = true;
     box.querySelector("[data-v-meter]").hidden = true;
     if (timeBox) timeBox.hidden = true;
-    muted = false; label(btnMute, L.mute); btnMute.setAttribute("aria-pressed", "false"); layout(false); list.innerHTML = ""; sid = null; renderCams();
+    muted = blocked = false; micLabel(); micSay(""); layout(false); list.innerHTML = ""; drawn = ""; sid = null; renderCams();
     say(message || L.left);
   }
 
@@ -642,7 +764,7 @@
       if (p.mid == null || !midStream[p.mid]) return;
       if (!p.audio) {
         p.audio = document.createElement("audio"); p.audio.autoplay = true; p.audio.setAttribute("playsinline", "");
-        box.appendChild(p.audio);
+        box.appendChild(p.audio); hush(p);
       }
       if (p.audio.srcObject !== midStream[p.mid]) {
         p.audio.srcObject = midStream[p.mid];
@@ -660,8 +782,8 @@
       seen[info.id] = true;
       var p = peers[info.id];
       if (p && p.sid !== info.sid) { sfuDrop(info.id); p = null; }       // she rejoined: new track
-      if (!p) { p = peers[info.id] = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, state: "new", mid: null, vmid: null }; }
-      p.muted = info.muted; p.name = info.name; p.cam = info.cam; p.hand = info.hand;
+      if (!p) { p = peers[info.id] = { id: info.id, sid: info.sid, name: info.name, state: "new", mid: null, vmid: null }; }
+      p.muted = info.muted; p.off = info.off; p.host = info.host; p.name = info.name; p.cam = info.cam; p.hand = info.hand;
       if (info.pub && p.mid == null && !p.pulling) { p.pulling = true; p.state = "connecting"; want.push(info.id); }
       // her camera is received only while this member wants to see video
       if (viewOn && info.cam && info.cam_pub && p.vmid == null && !p.vpulling) { p.vpulling = true; cams.push(info.id); }
@@ -751,6 +873,7 @@
         .then(function (d) {
           if (!active) return;
           sid = d.sid; ice = d.ice; mode = d.mode || mode; lastOk = Date.now();
+          micRule(d.mic_allowed !== false, false);
           if (mode === "sfu") return sfuStart(d.peers);
           d.peers.forEach(makePeer);
         })
@@ -768,10 +891,8 @@
   btnJoin.addEventListener("click", join);
   btnLeave.addEventListener("click", function () { stop(); });
   btnMute.addEventListener("click", function () {
-    muted = !muted;
-    if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
-    label(btnMute, muted ? L.unmute : L.mute);
-    btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
+    if (blocked) { micSay(L.mic_off_note, true); return; }     // only the host can open it: how to ask her
+    setMuted(!muted); micSay("");
     if (window.castleAnnounce) castleAnnounce(muted ? L.you_muted : L.you_unmuted, true);
     render();
   });
@@ -788,6 +909,10 @@
     post("/cams", { locked: want }).then(function (r) { if (r.ok && last) { last.cams_locked = want; camLabel(); } })
       .catch(function () {}).then(function () { btnLockAll.disabled = false; });
   });
+  if (mics) {
+    btnMuteAll.addEventListener("click", function () { setAll(false); });
+    btnOpenAll.addEventListener("click", function () { setAll(true); });
+  }
   btnHand.addEventListener("click", function () { setHand(!hand); });
   btnView.addEventListener("click", function () { viewOn = !viewOn; render(); poll(); });
   btnSound.addEventListener("click", function () {
@@ -818,11 +943,12 @@
     query: extra,                         // functions whose text is added to every poll ("&rec=...")
     mic: function () { return stream; },  // changes when the microphone is taken again
     muted: function () { return muted; },
-    hand: function () { return hand; },
+    blocked: function () { return blocked; },      // the host closed her microphone
+    hand: function () { return hand; }, handText: handText,
     // the others in the call, with the voice stream each one is heard from
     peers: function () {
       return Object.keys(peers).map(function (id) {
-        var p = peers[id]; return { id: +id, name: p.name, muted: p.muted, hand: p.hand, voice: p.audio ? p.audio.srcObject : null };
+        var p = peers[id]; return { id: +id, name: p.name, muted: p.muted, hand: p.hand, voice: p.audio && !p.off ? p.audio.srcObject : null };
       });
     }
   };

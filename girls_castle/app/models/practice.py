@@ -84,6 +84,9 @@ class PracticeRoom(TimestampMixin, db.Model):
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_practice_rooms_batch", ondelete="SET NULL"))
     # The host locked the cameras: nobody but the room's managers may turn one on (its breakouts follow it).
     cams_locked = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # "Mute everyone": only the room's managers, and members they allow (RoomLimit), may open their microphones.
+    # Each room has its own: members sent to a breakout room can talk there.
+    mics_locked = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
     host = db.relationship("User")
     parent = db.relationship("PracticeRoom", remote_side=[id], backref=db.backref("breakouts", order_by="PracticeRoom.id"))
@@ -119,6 +122,19 @@ class RoomMember(TimestampMixin, db.Model):
     user = db.relationship("User")
 
 
+class RoomLimit(db.Model):
+    """What the host decided about one member of a room. A row of its own, so leaving and coming back does not undo it.
+    mic: True = she may talk although everyone is muted, False = closed for her, NULL = the room's rule (mics_locked).
+    quiet: she cannot send comments or reactions (kept on the main room, so it holds in its breakout rooms too)."""
+    __tablename__ = "room_limits"
+    room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_room_limits_room", ondelete="CASCADE"),
+                        primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_room_limits_user", ondelete="CASCADE"),
+                        primary_key=True)
+    mic = db.Column(db.Boolean)
+    quiet = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
+
 class ChatMessage(db.Model):
     __tablename__ = "chat_messages"
     id = db.Column(db.Integer, primary_key=True)
@@ -127,6 +143,7 @@ class ChatMessage(db.Model):
     body = db.Column(db.String(1000), nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False, index=True)
     is_hidden = db.Column(db.Boolean, default=False, nullable=False)
+    is_pinned = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())   # one per room, on top
     room = db.relationship("PracticeRoom", back_populates="messages")
     user = db.relationship("User")
 
@@ -512,6 +529,8 @@ class VoicePeer(db.Model):
     # who is recording; rec_yes is the recording this member agreed to have her voice in.
     rec_id = db.Column(db.String(16))
     rec_yes = db.Column(db.String(16))
+    react = db.Column(db.String(8))        # her last quick reaction (REACTIONS in app/practice/routes.py) and when
+    react_at = db.Column(db.DateTime)
     user = db.relationship("User")
 
 

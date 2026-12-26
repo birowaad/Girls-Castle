@@ -10,7 +10,7 @@
   var note = $("[data-m-note]"), cams = $("[data-m-cams]"), mute = $("[data-m-mute]"), handB = $("[data-m-hand]"),
       leave = $("[data-m-leave]"), backB = $("[data-m-back]"), closeB = $("[data-m-close]"), done = $("[data-m-summary]"),
       time = $("[data-m-time]"), badge = $("[data-m-chat]");
-  var pip = null, FILE = /\/(files?|session-file|live)\/\d+/;      // files and outside meetings still open in a tab of their own
+  var reacted = "", pip = null, FILE = /\/(files?|session-file|live)\/\d+/;      // files and outside meetings still open in a tab of their own
   var ROOM = /^\/practice\/room\/\d+\/?$/, OUT = /^\/(auth\/(logout|login)|practice\/room\/\d+\/(leave|close))\/?$/;
   var L = JSON.parse(mini.dataset.labels);
   document.body.insertBefore(mini, document.body.firstChild);
@@ -136,16 +136,17 @@
     var on = call.active(), t = room.querySelector("[data-timer]"), rec = window.castleRecording;
     var peers = on ? call.peers() : [], hands = peers.filter(function (p) { return p.hand; });
     time.textContent = on && t && !t.hidden ? room.querySelector("[data-timer-text]").textContent : "";
-    note.textContent = !on ? (rec && rec.pending() ? L.rec_save : L.ended)
+    note.textContent = on && reacted ? reacted :
+      !on ? (rec && rec.pending() ? L.rec_save : L.ended)
       : rec && rec.asking() ? L.rec_ask
       : hands.length ? L.hand_up.replace("{name}", hands[0].name)
       : peers.length ? L.in_call.replace("{n}", peers.length + 1) : L.alone;
     mini.classList.toggle("is-ended", !on);
     [mute, handB, leave].forEach(function (b) { b.hidden = !on; });
     closeB.hidden = on || !!(rec && rec.pending());
-    mute.querySelector("[data-l]").textContent = call.muted() ? L.unmute : L.mute; mute.setAttribute("aria-pressed", call.muted() ? "true" : "false");
+    mute.querySelector("[data-l]").textContent = call.blocked() ? call.labels.mic_off_btn : call.muted() ? L.unmute : L.mute; mute.setAttribute("aria-pressed", call.muted() ? "true" : "false");
     handB.setAttribute("aria-pressed", call.hand() ? "true" : "false");
-    handB.querySelector("[data-l]").textContent = call.hand() ? call.labels.hand_down : call.labels.hand_raise;
+    handB.querySelector("[data-l]").textContent = call.handText();
     badge.hidden = !unread; badge.textContent = "💬 " + unread;
     // up to two of the others' cameras, from the streams the room already receives
     var src = on ? Array.prototype.slice.call(room.querySelectorAll(".v-tile:not(.v-me) video"), 0, 2) : [];
@@ -163,6 +164,11 @@
   backB.addEventListener("click", function () { if (pip) { window.focus(); pip.close(); } if (frame) back(true); });
   closeB.addEventListener("click", function () { if (pip) pip.close(); mini.hidden = true; });
   document.addEventListener("castle:call", draw);
+  var reactedOff = null;          // someone's reaction, for a few seconds
+  document.addEventListener("castle:react", function (e) {
+    reacted = e.detail.emoji + " " + e.detail.name; draw();
+    clearTimeout(reactedOff); reactedOff = setTimeout(function () { reacted = ""; draw(); }, 4000);
+  });
   document.addEventListener("castle:chat", function (e) { if (frame) { unread += e.detail.n; draw(); } });
   // The call ended while she is on another page: do not pull her away from what she is doing there.
   document.addEventListener("castle:call-end", function () { draw(); forget(); });

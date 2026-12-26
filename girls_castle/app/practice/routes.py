@@ -11,7 +11,7 @@ from ..i18n import translate as t
 import secrets
 from datetime import timedelta
 
-from ..models import (PracticeRoom, RoomMember, ChatMessage, VoicePeer, VoiceSignal, LEVELS, ROOM_MINUTES,
+from ..models import (PracticeRoom, RoomMember, ChatMessage, VoicePeer, VoiceSignal, RoomLimit, LEVELS, User, ROOM_MINUTES,
                       ROOM_DEFAULT_MINUTES, ROOM_SEATS, ROOM_EXTEND_MINUTES, ROOM_MAX_MINUTES)
 from ..models.base import utcnow
 from ..voice.ice import ice_servers
@@ -40,9 +40,36 @@ def _room_allowed(room):
     return bool(ev and ev.is_public and EventRSVP.query.filter_by(event_id=ev.id, user_id=current_user.id).first())
 
 
+def _team(user):
+    return user.is_staff or user.has_role("trainer")
+
+
 def _can_manage(room):
+    """The host, trainers and staff. A batch's live session belongs to its trainer: a student who happened to open
+    the room first is not its host."""
     root = room.parent or room
-    return current_user.is_staff or current_user.has_role("trainer") or root.host_id == current_user.id
+    return _team(current_user) or (root.host_id == current_user.id and root.kind != "live")
+
+
+def _runs_mics(room, user):
+    """Who opens and closes the others' microphones, pins a comment or stops a member's comments: the host, trainers
+    and staff. In a private partner call the two students are equals, so only the team can."""
+    root = room.parent or room
+    return _team(user) or (root.host_id == user.id and root.kind is None)
+
+
+def _limit(room, user_id):
+    """The row that holds the host's decisions about this member (made if missing)."""
+    row = db.session.get(RoomLimit, (room.id, user_id))
+    if row is None:
+        row = RoomLimit(room_id=room.id, user_id=user_id)
+        db.session.add(row)
+    return row
+
+
+def _quiet(room):
+    """Members whose comments and reactions the host stopped (the same in the room and its breakouts)."""
+    return [r.user_id for r in RoomLimit.query.filter_by(room_id=room.parent_id or room.id, quiet=True)]
 
 
 def close_expired():
@@ -161,7 +188,8 @@ def room(room_id):
     left = room.seconds_left() if room.is_open else None
     from .player import can_start, playable_lessons
     from .files import panel
-    return render_template("practice/room.html", room=room, root=root, can_manage=_can_manage(room), seconds_left=left,
+    return render_template("practice/room.html", room=room, root=root, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
+                           seconds_left=left,
                            can_extend=_can_extend(room),
                            can_play=can_start(room), lessons=playable_lessons(room) if room.is_open and can_start(room) else [],
                            max_cams=_max_cams(), fp=panel(room),
@@ -184,8 +212,16 @@ def messages(room_id):
     _seen(room)
     db.session.commit()
     from .files import version
+    pin = ChatMessage.query.filter_by(room_id=room.id, is_pinned=True, is_hidden=False).first()
+    hidden = (db.session.query(ChatMessage.id).filter(ChatMessage.room_id == room.id, ChatMessage.is_hidden.is_(True))
+              .order_by(ChatMessage.id.desc()).limit(200).all())
+    quiet, runs = _quiet(room), _runs_mics(room, current_user)
     return jsonify({
+        "pinned": {"id": pin.id, "user": pin.user.full_name, "body": pin.body} if pin else None,
+        "hidden": [i for i, in hidden],                       # taken off the pages that already show them
+        "quiet": quiet if runs else [], "me_quiet": current_user.id in quiet,
         "messages": [{"id": m.id, "user": m.user.full_name, "mine": m.user_id == current_user.id, "body": m.body,
+                      "uid": m.user_id, "host": _runs_mics(room, m.user),
                       "time": m.created_at.strftime("%H:%M")} for m in rows],
         "members": [rm.user.full_name for rm in room.present()],
         "open": room.is_open,
@@ -201,6 +237,8 @@ def post_message(room_id):
     room = db.get_or_404(PracticeRoom, room_id)
     if not _room_allowed(room) or not room.is_open or (current_user.id not in room.member_ids() and not _can_manage(room)):
         abort(403)
+    if current_user.id in _quiet(room):
+        return jsonify({"error": "quiet"}), 403
     body = ((request.get_json(silent=True) or {}).get("body") or "").strip()[:1000]
     if not body:
         abort(400)
@@ -307,6 +345,43 @@ def hide_message(msg_id):
     return jsonify({"ok": True})
 
 
+@bp.route("/message/<int:msg_id>/pin", methods=["POST"])
+@login_required
+def pin_message(msg_id):
+    """Keep one comment on top of the room's chat, or take it down again."""
+    m = db.get_or_404(ChatMessage, msg_id)
+    on = (request.get_json(silent=True) or {}).get("on")
+    if not _runs_mics(m.room, current_user):
+        abort(403)
+    if not isinstance(on, bool) or m.is_hidden:
+        abort(400)
+    ChatMessage.query.filter_by(room_id=m.room_id, is_pinned=True).update({"is_pinned": False})
+    m.is_pinned = on
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+@bp.route("/room/<int:room_id>/quiet", methods=["POST"])
+@login_required
+def quiet(room_id):
+    """Stop a member's comments and reactions in this room, or allow them again. She can still listen and talk."""
+    room = db.get_or_404(PracticeRoom, room_id)
+    data = request.get_json(silent=True) or {}
+    target, on = data.get("user"), data.get("on")
+    if not _runs_mics(room, current_user):
+        abort(403)
+    if type(target) is not int or not isinstance(on, bool):
+        abort(400)
+    user = db.session.get(User, target)
+    if not user or not ChatMessage.query.filter_by(room_id=room.id, user_id=target).first():
+        abort(404)
+    if _runs_mics(room, user):
+        abort(403)
+    _limit(room.parent or room, target).quiet = on
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
 # ---------------------------------------------------------------- built-in voice (WebRTC), cameras optional
 # The server only relays the short handshake messages; the audio itself goes directly between phones
 # (or through the TURN relay when a mobile network blocks direct connections). The server never records.
@@ -314,6 +389,10 @@ def hide_message(msg_id):
 # is saved on their device only, everyone in the call sees who is recording, and a member's voice is in it only after
 # she agrees to that recording.
 PEER_TIMEOUT = 20  # seconds without a poll before someone is considered gone
+# Quick reactions: shown for a few seconds with her name. They travel with the poll every page already makes, so they
+# cost a slow network almost nothing.
+REACTIONS = {"clap": "👏", "heart": "❤️", "flower": "🌸", "thumb": "👍", "smile": "😊", "laugh": "😂"}
+REACT_SECONDS = 10   # after this a reaction is old: a page that comes back does not show it
 SIGNAL_KINDS = {"offer", "answer", "ice", "bye", "reset"}  # reset = rebuild a broken connection
 
 
@@ -336,8 +415,29 @@ def _max_cams():
     return current_app.config["VIDEO_MAX_CAMS_SFU" if sfu.enabled() else "VIDEO_MAX_CAMS"]
 
 
-def _peer_json(p):
-    return {"id": p.user_id, "sid": p.sid, "name": p.user.full_name, "muted": p.muted, "pub": bool(p.track_name),
+HOST_AWAY = 120  # seconds: when nobody who runs the microphones has been in the call for this long, they are free again
+
+
+def _mic_rule(room):
+    """allowed(user): may she open her microphone now? The host's decisions hold while someone who runs the
+    microphones is in the call (a short drop of hers does not count), so a room is never left silent."""
+    choices = {m.user_id: m.mic for m in RoomLimit.query.filter(RoomLimit.room_id == room.id, RoomLimit.mic.isnot(None))}
+    if not room.mics_locked and not choices:
+        return lambda user: True
+    cutoff = utcnow() - timedelta(seconds=HOST_AWAY)
+    if not any(_runs_mics(room, p.user) for p in VoicePeer.query.filter(VoicePeer.room_id == room.id, VoicePeer.last_seen >= cutoff)):
+        return lambda user: True
+    return lambda user: _runs_mics(room, user) or choices.get(user.id, not room.mics_locked)
+
+
+def _peer_json(p, room, allowed):
+    """off = the host closed her microphone (the others' browsers then do not play her voice either);
+    host = she is one of those who run the microphones."""
+    off = not allowed(p.user)
+    return {"id": p.user_id, "sid": p.sid, "name": p.user.full_name, "muted": p.muted or off, "pub": bool(p.track_name),
+            "off": off, "host": _runs_mics(room, p.user),
+            "react": [p.react, int(p.react_at.timestamp() * 1000)]
+            if p.react and p.react_at and p.react_at > utcnow() - timedelta(seconds=REACT_SECONDS) else None,
             "cam": p.cam, "cam_pub": bool(p.cam_track), "view": p.view,
             "hand": int(p.hand_at.timestamp() * 1000) if p.hand_at else 0}
 
@@ -389,15 +489,19 @@ def voice_join(room_id):
         db.session.add(me)
     if not me.last_seen or me.last_seen < now - timedelta(minutes=2):
         me.hand_at = None       # an old visit; a short network drop keeps her place in the queue
-    me.sid, me.muted, me.last_seen = secrets.token_hex(8), False, now
+    me.sid, me.last_seen = secrets.token_hex(8), now
+    db.session.flush()
+    allowed = _mic_rule(room)
+    me.muted = not allowed(current_user)
     me.rec_id = me.rec_yes = None       # her page repeats both with every poll
     me.sfu_pub, me.sfu_sub, me.track_name = pub, sub, None
     me.cam, me.view, me.cam_track = False, False, None   # the camera is always off when she joins
     voice_open(current_user.id, room.id, me.sid)
     db.session.commit()
-    return jsonify({"me": current_user.id, "sid": me.sid, "ice": ice_servers(), "mode": "sfu" if use_sfu else "mesh",
+    return jsonify({"me": current_user.id, "sid": me.sid, "mic_allowed": not me.muted, "ice": ice_servers(), "mode": "sfu" if use_sfu else "mesh",
                     "max": cap, "bitrate": current_app.config["VOICE_BITRATE"],
-                    "video_bitrate": current_app.config["VIDEO_BITRATE"], "max_cams": _max_cams(), "peers": [_peer_json(p) for p in others]})
+                    "video_bitrate": current_app.config["VIDEO_BITRATE"], "max_cams": _max_cams(),
+                    "peers": [_peer_json(p, room, allowed) for p in others]})
 
 
 @bp.route("/room/<int:room_id>/voice/poll")
@@ -406,7 +510,9 @@ def voice_poll(room_id):
     room = _voice_room(room_id)
     me = _me(room.id, request.args.get("sid"))
     me.last_seen = utcnow()
-    me.muted = request.args.get("muted") == "1"
+    allowed = _mic_rule(room)
+    mic_ok = allowed(current_user)
+    me.muted = request.args.get("muted") == "1" or not mic_ok
     peers = [p for p in _active_peers(room.id) if p.user_id != current_user.id]
     # her camera: accepted while the room is under its limit (one already on keeps its place)
     locked = _cams_locked(room) and not _can_manage(room)
@@ -423,7 +529,8 @@ def voice_poll(room_id):
         rec = {"id": recorder.rec_id, "who": recorder.user.full_name, "mine": recorder is me}
         if recorder is me:      # whose voices may go into the file
             rec["yes"] = [p.user_id for p in peers if p.rec_yes == me.rec_id]
-    talk = voice_beat(current_user.id, room.id, me.sid, me.muted, bool(peers))
+    # muted by the host is not idle: her listening time and her attendance keep counting
+    talk = voice_beat(current_user.id, room.id, me.sid, me.muted and mic_ok, bool(peers))
     _seen(room)
     after = request.args.get("after", 0, type=int)
     signals = (VoiceSignal.query.filter(VoiceSignal.room_id == room.id, VoiceSignal.to_user_id == current_user.id,
@@ -434,7 +541,9 @@ def voice_poll(room_id):
                              VoiceSignal.created_at < utcnow() - timedelta(minutes=2)).delete()
     db.session.commit()
     return jsonify({
-        "peers": [_peer_json(p) for p in peers],
+        "peers": [_peer_json(p, room, allowed) for p in peers],
+        "mic_allowed": mic_ok, "mics_locked": room.mics_locked,
+        "chat": db.session.query(db.func.max(ChatMessage.id)).filter(ChatMessage.room_id == room.id).scalar() or 0,
         "talk_seconds": talk,
         "cam": me.cam, "cams_locked": _cams_locked(room), "cam_allowed": not locked,
         "hand": int(me.hand_at.timestamp() * 1000) if me.hand_at else 0,
@@ -485,6 +594,52 @@ def voice_hand(room_id):
         p.hand_at = utcnow()
     db.session.commit()
     return jsonify({"ok": True, "hand": int(p.hand_at.timestamp() * 1000) if p.hand_at else 0})
+
+
+@bp.route("/room/<int:room_id>/voice/react", methods=["POST"])
+@login_required
+@limiter.limit("60 per minute")
+def voice_react(room_id):
+    room = _voice_room(room_id)
+    data = request.get_json(silent=True) or {}
+    me = _me(room.id, data.get("sid"))
+    if not isinstance(data.get("e"), str) or data["e"] not in REACTIONS:
+        abort(400)
+    if current_user.id in _quiet(room):
+        return jsonify({"error": "quiet"}), 403
+    me.react, me.react_at = data["e"], utcnow()
+    db.session.commit()
+    return jsonify({"ok": True})
+
+
+@bp.route("/room/<int:room_id>/voice/mics", methods=["POST"])
+@login_required
+@limiter.limit("120 per minute")
+def voice_mics(room_id):
+    """The host's control of the microphones: {"allow": bool} for everyone, {"user": id, "allow": bool} for one member.
+    Closing takes effect by itself in every browser. Opening gives permission: a member who raised her hand asked for
+    it, so hers opens at once; another one opens it herself, because nobody else may switch on a woman's microphone."""
+    room = _voice_room(room_id)
+    if not _runs_mics(room, current_user):
+        abort(403)
+    data = request.get_json(silent=True) or {}
+    allow, target = data.get("allow"), data.get("user")
+    if not isinstance(allow, bool) or ("user" in data and type(target) is not int):
+        abort(400)
+    if target is None:
+        room.mics_locked = not allow
+        RoomLimit.query.filter_by(room_id=room.id).update({"mic": None})
+    else:
+        peer = VoicePeer.query.filter_by(room_id=room.id, user_id=target).first()
+        if not peer:
+            abort(404)
+        if _runs_mics(room, peer.user):
+            abort(403)
+        _limit(room, target).mic = allow
+        if allow:
+            peer.hand_at = None         # it is her turn now
+    db.session.commit()
+    return jsonify({"ok": True, "locked": room.mics_locked})
 
 
 @bp.route("/room/<int:room_id>/voice/cams", methods=["POST"])

@@ -53,7 +53,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // hands
   await C.click('[data-v-hand]'); await sleep(400); await B.click('[data-v-hand]');
-  R.handOrder = await until(async () => (await A.$$eval('.v-hand-badge', e => e.map(x => x.parentNode.textContent))).join('|').match(/Dana.*✋ 1\|Basma.*✋ 2/));
+  R.handOrder = await until(async () => (await A.$$eval('.v-hand-badge', e => e.map(x => x.parentNode.textContent))).join('|').match(/Dana.*✋ 1[^|]*\|\s*Basma.*✋ 2/));
   await shot(A, 'hands-host-ar');
   await A.click('button.v-hand-badge >> nth=0');
   R.hostLowersHand = await until(async () => await C.getAttribute('[data-v-hand]', 'aria-pressed') === 'false');
