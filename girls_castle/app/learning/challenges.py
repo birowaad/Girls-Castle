@@ -18,7 +18,7 @@ from ..models.base import utcnow
 from ..services import notify
 from .routes import bp
 
-ROOM_CHOICES = ROOM_MINUTES + [45, 60]   # a trainer's lesson can run longer than a members' room
+ROOM_CHOICES = ROOM_MINUTES + [60]   # a trainer's lesson can run longer than a members' room
 
 
 def is_trainer(user):

@@ -101,6 +101,19 @@ def test_host_can_add_five_minutes(app, data):
     assert room.duration_minutes == 60                                        # never past an hour
 
 
+def test_45_minute_room(app, data):
+    a = Fresh(app.test_client()); login(a, "member@t.dev")
+    assert 'name="minutes" value="45"' in a.get("/practice/").get_data(as_text=True)
+    room = _new(a, minutes="45")
+    assert room.duration_minutes == 45
+    left = a.get(f"/practice/room/{room.id}/messages").get_json()["left"]     # what the countdown and the notes use
+    assert 44 * 60 < left <= 45 * 60
+    for _ in range(5):
+        a.post(f"/practice/room/{room.id}/extend")
+    db.session.refresh(room)
+    assert room.duration_minutes == 60                                        # +5 still stops at an hour
+
+
 def test_breakouts_end_with_the_main_room(app, data):
     a = Fresh(app.test_client()); login(a, "member@t.dev")
     room = _new(a, capacity="6")
