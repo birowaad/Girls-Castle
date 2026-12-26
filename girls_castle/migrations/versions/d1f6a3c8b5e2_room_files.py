@@ -1,7 +1,7 @@
 """files attached to events and session rooms
 
 Revision ID: d1f6a3c8b5e2
-Revises: c8d2f5a1e7b4
+Revises: a4d9e2b7c6f1
 Create Date: 2026-12-26 15:20:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'd1f6a3c8b5e2'
-down_revision = 'c8d2f5a1e7b4'
+down_revision = 'a4d9e2b7c6f1'
 branch_labels = None
 depends_on = None
 

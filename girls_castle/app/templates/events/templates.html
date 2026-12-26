@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "events/_parts.html" import type_icon with context %}
+{% from "events/_form.html" import batch_field with context %}
 {% block title %}{{ t('evtpl.title') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
@@ -19,7 +20,7 @@
           <strong dir="auto">{{ it.title }}</strong>
           <span class="chip {{ 'chip-ok' if it.is_active else '' }}">{{ t('evtpl.on') if it.is_active else t('evtpl.off') }}</span>
           <p class="muted" style="margin:2px 0;font-size:.9rem">{{ t('events.type.' ~ it.event_type) }}{% if it.category %} · {{ t('cat.' ~ it.category) }}{% endif %} · {{ it.duration_minutes }} {{ t('events.min') }} · {{ it.local_time }} ({{ t('evtpl.platform_time') }})</p>
-          <p class="muted" style="margin:0;font-size:.85rem">{% set ds = it.weekday_list() %}{% if ds|length == 7 %}{{ t('events.daily') }}{% else %}{% for d in ds %}{{ t('day.short.' ~ d) }}{{ t('events.list_sep') if not loop.last }}{% endfor %}{% endif %} · {{ t('evtpl.upcoming', n=upcoming.get(it.id, 0)) }}</p>
+          <p class="muted" style="margin:0;font-size:.85rem">{% set ds = it.weekday_list() %}{% if ds|length == 7 %}{{ t('events.daily') }}{% else %}{% for d in ds %}{{ t('day.short.' ~ d) }}{{ t('events.list_sep') if not loop.last }}{% endfor %}{% endif %} · {{ t('evtpl.upcoming', n=upcoming.get(it.id, 0)) }}{% if it.batch %} · {{ t('events.for_batch', batch=tr(it.batch.program, 'name') ~ ' · ' ~ it.batch.name) }}{% endif %}</p>
         </div>
         <a class="btn btn-outline btn-sm" href="{{ url_for('events.templates', edit=it.id) }}#form">{{ t('common.edit') }}</a>
         <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="toggle"><input type="hidden" name="tpl_id" value="{{ it.id }}"><button class="btn btn-ghost btn-sm" type="submit">{{ t('evtpl.turn_off') if it.is_active else t('evtpl.turn_on') }}</button></form>
@@ -43,6 +44,7 @@
           <div class="field"><label for="tp-dur">{{ t('admin.duration_min') }}</label><input id="tp-dur" type="number" name="duration" min="10" max="120" value="{{ edit.duration_minutes if edit else 20 }}"></div>
           <div class="field"><label for="tp-cap">{{ t('admin.capacity') }}</label><input id="tp-cap" type="number" name="capacity" min="2" max="50" value="{{ edit.capacity if edit else 8 }}"></div>
         </div>
+        {{ batch_field(edit) }}
         <label class="check"><input type="checkbox" name="is_active" value="1" {% if not edit or edit.is_active %}checked{% endif %}><span>{{ t('evtpl.active_box') }}</span></label>
         {% if edit and upcoming.get(edit.id) %}<label class="check"><input type="checkbox" name="apply_upcoming" value="1" checked><span>{{ t('evtpl.apply_upcoming', n=upcoming[edit.id]) }}</span></label>{% endif %}
         <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>

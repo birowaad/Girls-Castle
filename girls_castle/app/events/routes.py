@@ -16,8 +16,9 @@ from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom,
 from ..models.base import utcnow
 from ..services import notify
 from ..storage import delete_keys
+from .audience import batch_choices, batch_from_form, invited, seats_for
 from .edit import apply_template, cancel, move, template_values, update_details
-from .timing import (member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
+from .timing import (clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
                      TIMES_OF_DAY)
 
 bp = Blueprint("events", __name__)
@@ -42,11 +43,7 @@ def chip_match(ev, chip):
 
 def ftime(local_dt, lang=None):
     """12-hour clock: 6:30 PM / 6:30 م."""
-    lang = lang or get_locale()
-    h = local_dt.hour % 12 or 12
-    pm = local_dt.hour >= 12
-    suffix = ("م" if pm else "ص") if lang == "ar" else ("PM" if pm else "AM")
-    return f"{h}:{local_dt.minute:02d} {suffix}"
+    return clock(local_dt, lang or get_locale())
 
 
 def fday(d):
@@ -133,7 +130,7 @@ def index():
                            level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
                            going=going, saved=saved, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
                            categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
-                           event_minutes=EVENT_MINUTES, confirm=ConfirmForm(), **helpers(off))
+                           event_minutes=EVENT_MINUTES, batches=batch_choices(), confirm=ConfirmForm(), **helpers(off))
 
 
 def _book_for_event(form):
@@ -177,7 +174,8 @@ def new():
     if book:
         etype = "book_club"
     level = f.get("level") if f.get("level") in LEVELS else None
-    capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
+    batch_id = batch_from_form(f)
+    capacity = seats_for(batch_id, min(max(f.get("capacity", type=int) or 8, 2), 50))
     duration = min(max(f.get("duration", type=int) or 45, 15), 180)
     category = f.get("category") if f.get("category") in TOPIC_CATEGORIES else None
     description = (f.get("description") or "").strip()[:2000]
@@ -205,7 +203,7 @@ def new():
                    starts_at=to_utc(ls, off), duration_minutes=duration, capacity=capacity,
                    created_by_id=current_user.id, room_id=room.id, is_public=is_public, event_type=etype,
                    book_id=book.id if book else None, book_part_id=part.id if part else None,
-                   is_featured=featured or kind == "official", series_id=series,
+                   batch_id=batch_id, is_featured=featured or kind == "official", series_id=series,
                    repeat_days=",".join(map(str, days)) if series else None, repeat_until=until if series else None)
         db.session.add(ev)
         db.session.flush()
@@ -224,6 +222,7 @@ def detail(event_id):
     off = member_offset()
     now = utcnow()
     going = current_user.is_authenticated and any(r.user_id == current_user.id for r in ev.rsvps)
+    is_invited = invited(ev, current_user)
     saved = current_user.is_authenticated and any(s.user_id == current_user.id for s in ev.saves)
     room_open = ev.starts_at - timedelta(minutes=15) <= now <= ev.starts_at + timedelta(minutes=ev.duration_minutes + 30)
     is_owner = current_user.is_authenticated and (ev.created_by_id == current_user.id or current_user.is_staff)
@@ -244,7 +243,7 @@ def detail(event_id):
     attendees = [r.user for r in ev.rsvps]
     from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
-    return render_template("events/detail.html", ev=ev, going=going, saved=saved, room_open=room_open or is_owner,
+    return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
                            ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, **helpers(off))
@@ -258,7 +257,7 @@ def rsvp(event_id):
         abort(400)
     action = request.form.get("action")  # join | cancel; empty keeps the old toggle behaviour
     existing = EventRSVP.query.filter_by(event_id=ev.id, user_id=current_user.id).first()
-    if not existing and not ev.is_public and not current_user.has_full_access:
+    if not existing and not ev.is_public and not current_user.has_full_access and not invited(ev, current_user):
         flash(t("membership.locked_event"), "info")
         return redirect(url_for("main.membership"))
     added = False
@@ -340,7 +339,7 @@ def edit(event_id):
     if request.method == "GET":
         return render_template("events/edit.html", ev=ev, series_left=len(_this_and_next(ev)), categories=TOPIC_CATEGORIES,
                                levels=LEVELS, event_types=EVENT_TYPES, event_minutes=EVENT_MINUTES,
-                               can_templates=current_user.is_staff, confirm=ConfirmForm(), **helpers(off))
+                               can_templates=current_user.is_staff, batches=batch_choices(ev.batch), confirm=ConfirmForm(), **helpers(off))
     if not ConfirmForm().validate_on_submit():
         abort(400)
     f = request.form
@@ -362,7 +361,8 @@ def edit(event_id):
     values = {"title": title, "description": (f.get("description") or "").strip()[:2000],
               "category": f.get("category") if f.get("category") in TOPIC_CATEGORIES else None,
               "level": f.get("level") if f.get("level") in LEVELS else None,
-              "capacity": min(max(f.get("capacity", type=int) or ev.capacity, 2), 50)}
+              "batch_id": batch_from_form(f, ev.batch)}
+    values["capacity"] = seats_for(values["batch_id"], min(max(f.get("capacity", type=int) or ev.capacity, 2), 50))
     etype = f.get("event_type")
     if not ev.book_id and etype in EVENT_TYPES and (current_user.is_staff or etype not in ("coach", "club")):
         values["event_type"] = etype
@@ -447,6 +447,7 @@ def templates():
             tpl.weekdays = ",".join(map(str, days))
             tpl.duration_minutes = min(max(f.get("duration", type=int) or 20, 10), 120)
             tpl.capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
+            tpl.batch_id = batch_from_form(f, tpl.batch)
             tpl.is_active = bool(f.get("is_active"))
             db.session.add(tpl)
             n = apply_template(tpl, before, by_id=current_user.id) if before and f.get("apply_upcoming") else 0
@@ -458,4 +459,5 @@ def templates():
     upcoming = {tid: n for tid, n in db.session.query(Event.template_id, db.func.count(Event.id))
                 .filter(Event.template_id.isnot(None), Event.starts_at >= utcnow()).group_by(Event.template_id)}
     return render_template("events/templates.html", items=items, edit=edit, upcoming=upcoming, event_types=EVENT_TYPES,
-                           categories=TOPIC_CATEGORIES, levels=LEVELS, confirm=ConfirmForm())
+                           categories=TOPIC_CATEGORIES, levels=LEVELS, batches=batch_choices(edit.batch if edit else None),
+                           confirm=ConfirmForm())

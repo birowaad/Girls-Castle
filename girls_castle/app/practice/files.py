@@ -17,6 +17,7 @@ from datetime import timedelta
 from flask import request, jsonify, abort, flash, redirect, url_for, render_template
 from flask_login import login_required, current_user
 
+from ..events.audience import invited
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t
@@ -88,7 +89,7 @@ def prepare(upload):
 
 
 def can_open(root):
-    """Attendees only: she booked the event, or joined the room (or one of its breakouts)."""
+    """Attendees only: she booked the event, is in the batch it is for, or joined the room (or one of its breakouts)."""
     if not current_user.is_authenticated:
         return False
     if _can_manage(root):
@@ -96,6 +97,9 @@ def can_open(root):
     if not _room_allowed(root):
         return False
     if root.kind:        # a course's private room: _room_allowed already means her pair or her batch
+        return True
+    ev = Event.query.filter_by(room_id=root.id).first()
+    if ev and invited(ev, current_user):        # a student of the batch the event is for: no booking needed
         return True
     booked = (EventRSVP.query.join(Event, Event.id == EventRSVP.event_id)
               .filter(Event.room_id == root.id, EventRSVP.user_id == current_user.id).first())

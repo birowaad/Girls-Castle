@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from app.extensions import db
-from app.models import PracticeRoom, RoomFile, User
+from app.models import Enrollment, PAID_ENROLLMENT, PracticeRoom, RoomFile, User
 from app.models.base import utcnow
 from app.practice.files import MAX_FILES, purge_old
 from tests.test_voice import Fresh, login
@@ -151,3 +151,13 @@ def test_old_files_of_ordinary_rooms_are_purged(app, data, folder):
     assert purge_old() == 0
     assert purge_old(utcnow() + timedelta(days=31)) == 1
     assert {f.room_id for f in RoomFile.query} == {ev.room_id, live.id} and len(os.listdir(folder)) == 2
+
+
+def test_students_of_the_events_batch_open_without_booking(app, data):
+    ev = _ev(data["admin"], _soon(), batch_id=data["batch"])
+    _send(_as(app, "admin@t.dev"), ev.room_id)
+    url = f"/practice/room/{ev.room_id}/files/{RoomFile.query.one().id}"
+    student = _as(app, "member2@t.dev")
+    assert student.get(url).status_code == 403
+    db.session.add(Enrollment(user_id=data["member2"], batch_id=data["batch"], status=PAID_ENROLLMENT[0])); db.session.commit()
+    assert student.get(url).status_code == 200 and url in student.get(f"/events/{ev.id}").get_data(as_text=True)
