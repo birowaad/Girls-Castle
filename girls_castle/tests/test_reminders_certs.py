@@ -1,5 +1,5 @@
 """Telegram reminders and course-completion certificates."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -59,6 +59,40 @@ def test_reminders_sent_once_each(app, data, tg):
     assert Notification.query.filter(Notification.user_id == u.id, Notification.message_key.like("notif.reminder_%")).count() == 2
     texts = [p["text"] for m, p in tg if m == "sendMessage"]
     assert any("Grammar Spot" in x for x in texts) and tg[-1][1]["reply_markup"]["inline_keyboard"][0][0]["url"].startswith("https://castle.example")
+
+
+@pytest.mark.parametrize("lang, now, word, wrong", [
+    # the session is on Saturday 2026-12-26 at 19:30 in Sudan, 20:30 in Makkah (17:30 UTC)
+    ("ar", datetime(2026, 12, 25, 17, 31), "غدًا", "اليوم"),      # booked early: the evening before
+    ("ar", datetime(2026, 12, 25, 21, 59), "غدًا", "اليوم"),      # 23:59 in Sudan
+    ("ar", datetime(2026, 12, 25, 22, 0), "اليوم", "غدًا"),       # midnight in Sudan, still the 25th in UTC
+    ("ar", datetime(2026, 12, 26, 15, 0), "اليوم", "غدًا"),       # booked a few hours before
+    ("en", datetime(2026, 12, 25, 17, 31), "is tomorrow", "today"),
+    ("en", datetime(2026, 12, 26, 15, 0), "is today", "tomorrow"),
+])
+def test_day_reminder_names_the_right_day(app, client, data, tg, lang, now, word, wrong):
+    from app.telegram.reminders import run_due_reminders
+    u = db.session.get(User, data["member"])
+    u.profile.telegram_chat_id, u.preferred_language = "555", lang
+    ev = Event(kind="official", title="Hello", starts_at=datetime(2026, 12, 26, 17, 30), created_by_id=data["admin"],
+               is_published=True)
+    db.session.add(ev); db.session.flush(); db.session.add(EventRSVP(event_id=ev.id, user_id=u.id)); db.session.commit()
+    with app.test_request_context():
+        assert run_due_reminders(now=now) == 1
+        assert run_due_reminders(now=now + timedelta(hours=1)) == 0   # crossing midnight never sends it again
+    text = tg[-1][1]["text"]
+    assert word in text and wrong not in text
+    assert ("8:30 م بتوقيت مكة" if lang == "ar" else "8:30 PM Makkah time") in text
+
+
+@pytest.mark.parametrize("lang", ["ar", "en"])
+def test_in_platform_reminder_has_no_relative_day(app, lang):
+    """She may read it a day later, when "tomorrow" is wrong. reminder_24h is the key of notifications sent before."""
+    from app.i18n import translate
+    for key in ("today", "tomorrow", "24h"):
+        text = translate(f"notif.reminder_{key}", lang, title="Hello", when="WHEN")
+        assert "Hello" in text and ("WHEN" in text or key == "24h")
+        assert not any(w in text for w in ("اليوم", "غدًا", "today", "tomorrow"))
 
 
 def test_paused_reminders_still_notify_in_app(app, data, tg):
