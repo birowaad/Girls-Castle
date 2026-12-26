@@ -126,3 +126,21 @@ def test_weekly_series_and_template_keep_the_batch(app, client, data):
     client.post("/events/templates", data={**tpl, "tpl_id": row.id, "batch_id": str(data["batch"]), "apply_upcoming": "1"})
     assert all(e.batch_id == data["batch"] and e.capacity == 3 for e in evs)
     assert client.get(f"/events/templates?edit={row.id}").status_code == 200
+
+
+def test_one_hour_reminder_on_telegram(app, data, monkeypatch):
+    from app.telegram import bot
+    app.config.update(TELEGRAM_BOT_TOKEN="1:A", TELEGRAM_BOT_USERNAME="GirlsCastleBot", SITE_URL="https://castle.example")
+    sent = []
+    monkeypatch.setattr(bot, "call", lambda method, payload, timeout=8: sent.append(payload) or {"ok": True})
+    db.session.get(User, data["member"]).profile.telegram_chat_id = "555"
+    _seat(data["member"], data["batch"])
+    ev = _event(data, batch_id=data["batch"])
+    with app.test_request_context():
+        assert run_due_reminders(now=START - timedelta(minutes=61)) == 0
+        assert run_due_reminders(now=START - timedelta(minutes=60)) == 2      # the student and the host
+        assert run_due_reminders(now=START - timedelta(minutes=40)) == 0
+        assert run_due_reminders(now=START - timedelta(minutes=30)) == 2      # the 30-minute one still follows
+    assert _reminded("1h") == {data["admin"], data["member"]}
+    assert len(sent) == 2 and "within the hour" in sent[0]["text"] and "6:00 PM Sudan" in sent[0]["text"]
+    assert sent[0]["reply_markup"]["inline_keyboard"][0][0]["url"].endswith(f"/events/{ev.id}")

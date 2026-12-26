@@ -14,9 +14,9 @@ from . import bot, team
 bp = Blueprint("telegram", __name__)
 
 REPLIES = {
-    "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في القلعة قبلها بيوم وقبلها بنصف ساعة، "
+    "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في القلعة قبلها بيوم وبساعة وبنصف ساعة، "
               "ومهام كورسك اليومية أول ما تنزل، ورسائل متابعة لطيفة من فريق دورتك لو غبتي كم يوم 🤍\n"
-              "✅ Linked! You'll get reminders here 1 day and 30 minutes before your sessions, your daily course "
+              "✅ Linked! You'll get reminders here 1 day, 1 hour and 30 minutes before your sessions, your daily course "
               "tasks when they open, and a friendly check-in from your course team if you're away for a few days.\n\n"
               "لإيقاف تذكيرات المهام فقط أرسلي /tasks_off، ولإيقاف كل التذكيرات /stop\n"
               "To stop task reminders only send /tasks_off, to stop everything /stop",
