@@ -7,6 +7,7 @@
   {% include "admin/_nav.html" %}
   <div class="row"><a href="{{ url_for('admin.teach') }}">← {{ t('teach.title') }}</a>
     <span class="chips"><a class="btn {{ 'btn-primary' if to_grade_n else 'btn-outline' }} btn-sm" href="{{ url_for('admin.grading', program_id=program.id) }}">{{ t('grade.open', n=to_grade_n) }}</a>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.done_tasks', program_id=program.id, batch=batch_id) }}">✓ {{ t('donelog.title') }}</a>
     <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=program.id) }}">{{ t('course.content') }}</a>
     <a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_report', program_id=program.id) }}">{{ t('course.report') }}</a></span></div>
   <h1 style="margin-top:10px">{{ t('daily.title') }} · {{ tr(program, 'name') }}</h1>
@@ -33,7 +34,7 @@
     <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('daily.done_col') }}</th>
       {% for ls in b.lessons %}<th>{{ tr(ls, 'title') }}<br><small class="muted">{{ t('lesson.kind.' ~ ls.kind) }}{% if ls.quiz %} · {{ t('quiz.auto_checked') }}{% endif %}{% if ls.teacher_checked %} · {{ t('lesson.review.teacher') }}{% endif %} · {{ b.per_lesson[ls.id] }}/{{ b.students }}</small></th>{% endfor %}</tr></thead>
     <tbody>{% for r in b.rows %}
-      <tr><td>{{ r.user.full_name }}</td>
+      <tr><td><a href="{{ url_for('admin.done_tasks', program_id=program.id, member=r.user.id) }}">{{ r.user.full_name }}</a></td>
         <td><span class="chip {% if r.all %}chip-gold{% endif %}">{{ r.done }}/{{ b.lessons|length }}</span>{% if r.avg is not none %} <small class="muted">· {{ r.avg }}%</small>{% endif %}</td>
         {% for ls in b.lessons %}{% set g = b.grid.get((r.user.id, ls.id)) %}
         <td>{% if g and g.status == 'completed' %}<span class="chip chip-gold" aria-label="{{ t('lesson.status.completed') }}">✓</span>{% elif g %}<span class="chip" aria-label="{{ t('lesson.status.started') }}">…</span>{% else %}<span class="muted" aria-label="{{ t('lesson.status.new') }}">—</span>{% endif %}

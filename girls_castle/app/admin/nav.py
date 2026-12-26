@@ -16,6 +16,7 @@ GROUPS = [
     ("adminnav.courses", [
         ("admin.batches", "admin.batches", False,
          ("admin.batch_form", "admin.batch_detail", "admin.session_form", "admin.attendance")),
+        ("admin.done_home", "donelog.title", False, ("admin.done_tasks",)),
         ("admin.follow_up", "fu.title", False, ()),
         ("admin.clinic", "clinic.admin_title", False, ()),
         ("admin.programs", "admin.programs", True,

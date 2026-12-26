@@ -1,0 +1,31 @@
+{# Finished tasks as a table (app/done_log.py entries). Needs: rows; show_member (admin: adds the student's name and what
+   she sent; also needs program, batch_id, days, and member when only one student is shown), show_course (her own page: adds the course). #}
+<div class="table-wrap done-table"><table>
+  <thead><tr><th>{{ t('donelog.col_date') }}</th>{% if show_member and not member %}<th>{{ t('auth.full_name') }}</th>{% endif %}
+    <th>{{ t('donelog.col_task') }}</th>{% if show_course %}<th>{{ t('donelog.col_course') }}</th>{% endif %}<th>{{ t('donelog.col_kind') }}</th>
+    <th>{{ t('donelog.col_result') }}</th><th>{{ t('donelog.col_work') if show_member else t('donelog.col_note') }}</th></tr></thead>
+  <tbody>
+  {% for r in rows %}{% set p = r.progress %}{% set e = r.entry %}
+    <tr>
+      <td class="done-date">{{ fdate(r.at + local_offset) }}<br><small class="muted" dir="ltr">{{ (r.at + local_offset).strftime('%H:%M') }}</small></td>
+      {% if show_member and not member %}<td><a href="{{ url_for('admin.done_tasks', program_id=program.id, member=r.user.id, batch=batch_id, days=days) }}">{{ r.user.full_name }}</a></td>{% endif %}
+      <td><a dir="auto" href="{{ url_for('courses.lesson', lesson_id=r.item.id) if p else url_for('learning.challenge', challenge_id=r.item.id) }}">{{ tr(r.item, 'title') }}</a></td>
+      {% if show_course %}<td>{{ tr(r.program, 'name') if r.program else t('today.castle') }}</td>{% endif %}
+      <td><span class="chip">{{ t(r.kind) }}</span>{% if r.week %}<br><small class="muted">{{ t('wp.week_n', n=r.week) }}</small>{% endif %}</td>
+      <td>{% if r.teacher_score is not none %}<span class="chip chip-gold">{{ t('today.teacher_score', n=r.teacher_score) }}</span>
+        {% elif r.awaiting %}{% if show_member %}<a class="chip chip-wait" href="{{ url_for('admin.grading', program_id=program.id) }}#p{{ p.id }}">{{ t('today.awaiting') }}</a>{% else %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span>{% endif %}
+        {% elif r.score is none %}<span class="chip chip-ok">✓ {{ t('lesson.status.completed') }}</span>{% endif %}
+        {% if r.score is not none %}<span class="chip chip-gold">{{ t('today.score', n=r.score) }}</span>{% endif %}
+        {% if r.late %}<span class="chip chip-wait">{{ t('due.sent_late') }}</span>{% endif %}</td>
+      <td>{% if show_member %}
+          {% if p and p.audio_key %}<details><summary>🎙 {{ '%d:%02d' % ((p.audio_seconds or 0) // 60, (p.audio_seconds or 0) % 60) }}</summary><audio controls preload="none" src="{{ url_for('courses.recording_file', progress_id=p.id) }}" style="width:240px"></audio></details>{% endif %}
+          {% set text = p.submission if p else e.answer %}
+          {% if text %}<details><summary>{{ t('lesson.view_work') }}</summary><p dir="auto" style="white-space:pre-line;max-width:280px">{{ text }}</p></details>{% endif %}
+          {% if e and e.link and e.link.startswith(('http://', 'https://')) %}<a href="{{ e.link }}" target="_blank" rel="noopener nofollow">{{ t('donelog.link') }}</a>{% endif %}
+        {% endif %}
+        {% if r.feedback %}<p dir="auto" style="margin:0;white-space:pre-line;max-width:280px">{% if show_member %}<small class="muted">{{ t('donelog.col_note') }}:</small> {% endif %}{{ r.feedback }}</p>
+        {% elif not show_member %}<span class="muted">—</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
