@@ -10,8 +10,8 @@
     <p class="eyebrow" style="color:#f3d7a6;margin:0">{% if program.is_free %}{{ t('t2c.tower_chip') }} · {{ t('t2c.free') }}{% else %}{{ t('course.content') }}{% endif %}</p>
     {% if program.is_free and tr(program, 'summary') %}<p style="color:#fbe4e1;margin:0 0 8px" dir="auto">{{ tr(program, 'summary') }}</p>{% endif %}
     <h1 style="color:#fff">{{ tr(program, 'name') }}</h1>
-    <p style="color:#fbe4e1;margin:0 0 10px">{{ t('course.done_of', done=p.done, total=p.total) }} · {{ p.pct }}%</p>
-    {{ progress(p.pct, tr(program, 'name')) }}
+    <p style="color:#fbe4e1;margin:0 0 10px">{% if whole.current %}{{ t('cprog.week_of', n=whole.current, total=whole.weeks|length) }} · {% endif %}{{ t('cprog.of_course', pct=whole.pct) }}</p>
+    {{ progress(whole.pct, t('cprog.title')) }}
     <a class="btn btn-primary" style="margin-top:14px" href="{{ url_for('coach.page', slug=program.slug) }}">{{ icon('chat') }} {{ t('coach.open') }}</a>
     {% if p.total and p.done >= p.total %}<a class="btn btn-gold-solid" style="margin-top:14px" href="{{ url_for('courses.certificate', slug=program.slug) }}">{{ icon('cap') }} {{ t('cert.get') }}</a>
     {% else %}<p style="color:#f3d7a6;margin:12px 0 0;font-size:.92rem">{{ icon('cap') }} {{ t('cert.after_all', n=p.total - p.done) }}</p>{% endif %}
@@ -32,12 +32,34 @@
       {% if today.late %}<h3>{{ t('ctask.late', n=today.late_n) }}</h3>
       <ul class="list">{% for ls in today.late %}<li class="row"><a href="{{ url_for('courses.lesson', lesson_id=ls.id) }}">{{ tr(ls, 'title') }}</a><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span></li>{% endfor %}</ul>{% endif %}
     </div>
+    {% if daily %}
     <div class="panel" id="achievement">
-      <h2 style="margin-top:0">{{ icon('cap') }} {{ t('ctask.my_level') }}</h2>
-      <p style="font-size:1.6rem;margin:0"><strong>{{ ach.pct }}%</strong> <span class="chip chip-gold">{{ t('ctask.level.' ~ ach.level) }}</span></p>
-      {{ progress(ach.pct, t('ctask.my_level')) }}
-      <p class="muted" style="margin-bottom:0">{{ t('course.done_of', done=ach.done, total=ach.total) }}{% if ach.avg_score is not none %} · {{ t('ctask.avg_score', score=ach.avg_score, n=ach.checked) }}{% endif %}</p>
+      <h2 style="margin-top:0">{{ icon('target') }} {{ t('ctask.my_level') }}</h2>
+      {% if daily.of == 'week' %}<p class="muted" style="margin:0">{{ t('ctask.no_new_today') }}</p>{% endif %}
+      {% if daily[daily.of].total %}
+      <p style="font-size:1.6rem;margin:0"><strong>{{ daily.pct }}%</strong> <span class="chip chip-gold">{{ t('ctask.day_level.' ~ daily.level) }}</span></p>
+      {{ progress(daily.pct, t('ctask.my_level')) }}
+      <p class="muted" style="margin:6px 0 0">{{ t('ctask.today_done' if daily.of == 'today' else 'ctask.week_done', done=daily[daily.of].done, total=daily[daily.of].total) }}</p>
+      {% endif %}
+      <h3 style="margin:16px 0 8px;font-size:1rem">{{ t('ctask.this_week') }}{% if daily.week.total and daily.of == 'today' %} <small class="muted">· {{ daily.week.done }}/{{ daily.week.total }}</small>{% endif %}</h3>
+      <ol class="cp-days">{% for d in daily.days %}
+        <li class="cp-{{ d.state }}" {% if d.is_today %}aria-current="date"{% endif %}><span>{{ t('ctask.d.' ~ d.weekday) }}</span>
+          <b>{% if d.total %}{{ d.done }}/{{ d.total }}{% else %}–{% endif %}</b></li>{% endfor %}</ol>
     </div>
+    {% endif %}
+  </div>
+  <div class="panel" id="course-progress" style="margin-top:18px">
+    <h2 style="margin-top:0">{{ icon('cap') }} {{ t('cprog.title') }}</h2>
+    <p style="font-size:1.6rem;margin:0"><strong>{{ whole.pct }}%</strong> <span class="chip chip-gold">{{ t('ctask.level.' ~ whole.level) }}</span></p>
+    {{ progress(whole.pct, t('cprog.title')) }}
+    <p class="muted" style="margin:6px 0 0">{{ t('cprog.open_done', done=whole.done, total=whole.total) }}{% if ach.avg_score is not none %} · {{ t('ctask.avg_score', score=ach.avg_score, n=ach.checked) }}{% endif %}</p>
+    {% if whole.weeks %}
+    <ol class="cp-weeks">{% for w in whole.weeks %}
+      <li class="cp-{{ w.state }}" {% if w.state == 'current' %}aria-current="step"{% endif %}><strong>{{ t('cprog.week', n=w.week) }}</strong>
+        {{ progress(w.pct, t('cprog.week', n=w.week)) }}
+        <small class="muted">{% if w.state == 'ahead' and not w.done %}{{ t('cprog.ahead') }}{% elif w.total %}{{ w.pct }}% · {{ w.done }}/{{ w.total }}{% else %}{{ t('cprog.no_tasks') }}{% endif %}</small></li>{% endfor %}</ol>
+    <p class="muted" style="margin:12px 0 0;font-size:.9rem">{{ t('cprog.help') }}</p>
+    {% endif %}
   </div>
   {% if together %}{% include "courses/_together.html" %}{% endif %}
   {% for m in program.modules %}

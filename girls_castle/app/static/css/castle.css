@@ -2479,3 +2479,20 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .rf-pick.is-busy { opacity: .6; pointer-events: none; }
 .rf-help { font-size: .88rem; margin: 8px 0 0; }
 .rf-status { margin: 8px 0 0; font-weight: 700; }
+
+/* ---------- course page: daily tasks by day, the course by weeks (app/courses/progress.py) ---------- */
+.cp-days, .cp-weeks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cp-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cp-days li { text-align: center; padding: 6px 0; border: 1.5px solid var(--line); border-radius: 12px; font-size: .74rem; }
+.cp-days li > span { display: block; color: var(--muted); }
+.cp-days b { font-size: .95rem; color: var(--ink); }
+.cp-days .cp-full { background: var(--d-gold-tint, #f6e8d3); border-color: #c69a52; }
+.cp-days .cp-full b { color: var(--gold-text); }
+.cp-days .cp-part { background: var(--d-tint, #fde8e4); }
+.cp-days .cp-ahead, .cp-days .cp-empty { border-style: dashed; }
+.cp-days [aria-current] { outline: 2px solid var(--d-accent, var(--burgundy)); outline-offset: 1px; }
+.cp-weeks { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; margin-top: 16px; }
+.cp-weeks li { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.cp-weeks .bar { margin: 6px 0; }
+.cp-weeks .cp-current { background: var(--d-gold-tint, #f6e8d3); border-color: #c69a52; }
+.cp-weeks .cp-ahead { border-style: dashed; }
