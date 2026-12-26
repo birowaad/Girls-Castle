@@ -45,6 +45,7 @@ HELP_EVERY = 5                       # days
 AWAY_DAYS = 7
 KEEP_DAYS = 60
 MAX_LISTED = 6
+PARTNER = "partner"                  # "your partner is waiting" (courses/partner_away.py): outside the daily limit
 TASK = "task"                        # TaskNudge.kind of a task already announced (not a message itself)
 REASONS = ("tasks", "time")          # what she can ask for from the help offer
 
@@ -280,7 +281,7 @@ def _nudge(user_id, tasks, done, sent, joined, away_msg, asked, now):
     day = local.date()
     if not WAKING[0] <= local.hour < WAKING[1]:
         return False
-    messages = [m for m in sent if m[0] != TASK]
+    messages = [m for m in sent if m[0] not in (TASK, PARTNER)]
     today = [m for m in messages if m[2] == day]
     away_today = [at for at in away_msg if (at + here).date() == day]
     if len(today) + len(away_today) >= MAX_PER_DAY:

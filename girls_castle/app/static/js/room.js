@@ -84,11 +84,31 @@
         if (news.length) document.dispatchEvent(new CustomEvent("castle:chat", { detail: { n: news.length, last: news[news.length - 1] } }));
         quiet = d.messages.length ? 0 : quiet + 1;
         if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
+        if (d.partner) partner(d.partner);
         if (d.files) document.dispatchEvent(new CustomEvent("castle:files", { detail: { v: d.files } }));
         if (typeof d.left === "number") syncTimer(d.left, d.open);
       }).catch(function () { errors++; })
       .then(function () { busy = false; schedule(); });
   }
+  // Partner call: a partner is missing. The server says what to show; the button moves her to another pair's room.
+  var pBox = root.querySelector("[data-partner]"), pText = pBox && pBox.querySelector("[data-partner-text]"),
+      pBtn = pBox && pBox.querySelector("button"), pBusy = false;
+  function partner(p) {
+    if (!pBox || pBusy) return;
+    pBox.hidden = !p.text; pBtn.hidden = !p.can;
+    if (pText.textContent !== p.text) pText.textContent = p.text;
+  }
+  if (pBox) pBox.addEventListener("submit", function (e) {
+    e.preventDefault(); if (pBusy) return;
+    pBusy = pBtn.disabled = true;
+    fetch(pBox.action, { method: "POST", credentials: "same-origin", headers: { Accept: "application/json" }, body: new FormData(pBox) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        pText.textContent = d.text;
+        if (d.url) { if (window.castleKeep) castleKeep.open(d.url); else location.href = d.url; return; }
+        pBusy = pBtn.disabled = false;
+      }).catch(function () { pText.textContent = L.failed; pBusy = pBtn.disabled = false; });
+  });
   // Room timer: counts down on the phone itself (no extra network), corrected by each chat poll.
   // A gentle note 2 minutes before the end; at zero the server closes the room and the page reloads.
   var timerBox = root.querySelector("[data-timer]"), timerText = root.querySelector("[data-timer-text]");

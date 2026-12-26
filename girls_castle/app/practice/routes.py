@@ -185,10 +185,17 @@ def room(room_id):
         flash(t("practice.full"), "error")
         return redirect(url_for("practice.index"))
     root = room.parent or room
+    away = away_lesson = None
+    if room.kind == "pair" and room.is_open:     # a partner call: tell the partner who is not here yet
+        from ..courses import partner_away
+        from ..models import PartnerPair
+        partner_away.entered(room, current_user)
+        away = partner_away.room_note(room, current_user)
+        away_lesson = PartnerPair.query.filter_by(room_id=room.id).first().lesson_id if away else None
     left = room.seconds_left() if room.is_open else None
     from .player import can_start, playable_lessons
     from .files import panel
-    return render_template("practice/room.html", room=room, root=root, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
+    return render_template("practice/room.html", room=room, root=root, away=away, away_lesson=away_lesson, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
                            seconds_left=left,
                            can_extend=_can_extend(room),
                            can_play=can_start(room), lessons=playable_lessons(room) if room.is_open and can_start(room) else [],
@@ -216,6 +223,10 @@ def messages(room_id):
     hidden = (db.session.query(ChatMessage.id).filter(ChatMessage.room_id == room.id, ChatMessage.is_hidden.is_(True))
               .order_by(ChatMessage.id.desc()).limit(200).all())
     quiet, runs = _quiet(room), _runs_mics(room, current_user)
+    away = None
+    if room.kind == "pair" and room.is_open:
+        from ..courses.partner_away import room_note
+        away = room_note(room, current_user)
     return jsonify({
         "pinned": {"id": pin.id, "user": pin.user.full_name, "body": pin.body} if pin else None,
         "hidden": [i for i, in hidden],                       # taken off the pages that already show them
@@ -224,7 +235,7 @@ def messages(room_id):
                       "uid": m.user_id, "host": _runs_mics(room, m.user),
                       "time": m.created_at.strftime("%H:%M")} for m in rows],
         "members": [rm.user.full_name for rm in room.present()],
-        "open": room.is_open,
+        "open": room.is_open, "partner": away,       # partner call: is someone missing (courses/partner_away.py)
         "left": room.seconds_left() if room.is_open else 0,
         "files": version(room.parent_id or room.id),
     })

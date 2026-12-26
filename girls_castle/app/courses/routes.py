@@ -182,6 +182,10 @@ def lesson(lesson_id):
         batch = partners.student_batch(current_user.id, program)
         if ls.slot == "partner" and batch:
             partner = partners.partner_status(current_user.id, ls, batch)
+            if partner["pair"]:
+                from . import partner_away
+                st = partner_away.state(current_user.id, ls, partner["pair"])
+                partner["away"] = {"text": partner_away.note(st), "can": st["can"]}
         elif ls.slot == "live" and ls.live_session is not None:
             partners.sync_attendance(ls)
             live = {"sess": ls.live_session, "open": partners.live_window(ls.live_session)[0],
@@ -407,6 +411,35 @@ def partner_room(lesson_id):
     room = partners.pair_room(pair, current_user.id)
     db.session.commit()
     return redirect(url_for("practice.room", room_id=room.id))
+
+
+@bp.route("/lesson/<int:lesson_id>/partner-absent", methods=["POST"])
+@member_access_required
+def partner_absent(lesson_id):
+    """"My partner is absent": she joins another pair of the same day (app/courses/partner_away.py). The room page
+    asks with fetch and gets {"url"} to go to, or {"text"} to show."""
+    from . import partner_away, partners
+    ls = db.get_or_404(Lesson, lesson_id)
+    program = ls.module.program
+    if not can_view_course(program) or not ConfirmForm().validate_on_submit():
+        abort(403)
+    if ls.slot != "partner" or not ls.is_released():
+        abort(404)
+    batch = partners.student_batch(current_user.id, program)
+    result, pair = partner_away.join_other(current_user.id, ls, batch) if batch else ("no", None)
+    db.session.commit()
+    here = url_for("courses.lesson", lesson_id=ls.id)
+    url = url_for("practice.room", room_id=pair.room_id) if result == "moved" else None
+    if result == "moved":
+        text = t("away.p_moved")
+    elif result == "none":
+        text = t("away.p_searching")
+    else:
+        text = (partner_away.note(partner_away.state(current_user.id, ls, pair)) if pair else "") or t("away.p_no")
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify({"url": url, "text": text})
+    flash(text, "success" if url else "info")
+    return redirect(url or here)
 
 
 @bp.route("/lesson/<int:lesson_id>/partner-done", methods=["POST"])

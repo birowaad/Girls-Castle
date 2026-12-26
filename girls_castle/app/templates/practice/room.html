@@ -25,6 +25,13 @@
   </div>
   <p class="lr-warn" data-timer-warn role="status" hidden></p>
 
+  {% if away %}{# partner call: a partner is missing. static/js/room.js keeps it up to date #}
+  <form class="v-away" data-partner method="post" action="{{ url_for('courses.partner_absent', lesson_id=away_lesson) }}" {% if not away.text %}hidden{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p data-partner-text role="status">{{ away.text }}</p>
+    <button class="btn btn-primary btn-sm" type="submit" {% if not away.can %}hidden{% endif %}>{{ t('partner.absent') }}</button>
+  </form>{% endif %}
+
   <div class="split" style="margin-top:18px">
     <div class="main" style="display:flex;flex-direction:column;gap:16px">
       <div class="panel v-panel">
