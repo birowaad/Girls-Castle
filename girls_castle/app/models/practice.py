@@ -531,6 +531,7 @@ class VoicePeer(db.Model):
     rec_yes = db.Column(db.String(16))
     react = db.Column(db.String(8))        # her last quick reaction (REACTIONS in app/practice/routes.py) and when
     react_at = db.Column(db.DateTime)
+    net = db.Column(db.Integer)            # how good her connection is, 0-100, measured by her own browser (voice.js)
     user = db.relationship("User")
 
 
