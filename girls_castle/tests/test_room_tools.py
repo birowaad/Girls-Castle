@@ -98,10 +98,10 @@ def test_room_page_has_the_new_tools(app, data):
     for lang in ("ar", "en"):
         guest.get(f"/lang/{lang}")
         html = guest.get(f"/practice/room/{room.id}").get_data(as_text=True)
-        for bit in ("data-v-hand", "data-v-camlock", "data-r-ask", "data-mini", "data-emoji", "room-keep.js", "room-record.js"):
+        for bit in ("data-v-hand", "data-v-camlock", "data-r-ask", "data-mini", "data-emoji", "room-keep.js", "room-record.js", "data-away", "data-v-pip", "room-away.js"):
             assert bit in html, bit
         assert 'data-manage="false"' in html
-        for missing in ("voice.hand_", "voice.rec_", "mini.", "emoji.open"):
+        for missing in ("voice.hand_", "voice.rec_", "mini.", "emoji.open", "away.", "guide."):
             assert f">{missing}" not in html and f'"{missing}' not in html, missing
 
 
@@ -109,9 +109,10 @@ def test_app_page_and_manifest(app, client):
     for lang in ("ar", "en"):
         client.get(f"/lang/{lang}")
         html = client.get("/app").get_data(as_text=True)
-        assert html.count("data-install-for") == 3 and "app.ios1" not in html
+        assert html.count("data-install-for") == 3 and "app.ios1" not in html and "app.ios_calls" not in html
     m = json.loads(client.get("/static/manifest.json").get_data(as_text=True))
     assert m["id"] == "/" and m["display"] == "standalone"
+    assert m["launch_handler"]["client_mode"][0] == "focus-existing"      # a link does not load over a running call
     for icon in m["icons"]:
         assert os.path.isfile(os.path.join(app.static_folder, icon["src"].replace("/static/", "")))
     for url in [m["start_url"]] + [s["url"] for s in m["shortcuts"]]:

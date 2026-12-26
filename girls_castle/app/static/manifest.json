@@ -6,6 +6,7 @@
   "start_url": "/my-castle/",
   "scope": "/",
   "display": "standalone",
+  "launch_handler": {"client_mode": ["focus-existing", "auto"]},
   "orientation": "any",
   "background_color": "#fdf6f3",
   "theme_color": "#800008",

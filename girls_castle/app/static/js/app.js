@@ -41,6 +41,21 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+// A platform link (an event reminder, for example) opened while the installed app is already running arrives here
+// (launch_handler in manifest.json) instead of loading over the open page, which would cut a call.
+if ("launchQueue" in window && window.top === window) {
+  (function () {
+    var since = Date.now();
+    launchQueue.setConsumer(function (p) {
+      // the launch that opened this very page is handed over as well, at once: nothing to do for it
+      if (!p.targetURL || Date.now() - since < 1000) return;
+      var u = new URL(p.targetURL);
+      if (u.origin !== location.origin || u.pathname === "/my-castle/") return;      // the app's icon: just come back to it
+      if (window.castleKeep) castleKeep.open(u.href); else location.href = u.href;
+    });
+  })();
+}
+
 // Install as an app: the button where the browser offers it (Chrome, Edge, Android), otherwise the steps for her device.
 (function () {
   var box = document.querySelector("[data-install]"), offer = null;

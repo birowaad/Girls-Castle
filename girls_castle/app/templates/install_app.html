@@ -11,6 +11,7 @@
     <details class="panel" data-install-for="{{ kind }}">
       <summary><strong>{{ t('app.' ~ kind) }}</strong></summary>
       <ol>{% for i in [1, 2, 3] %}<li>{{ t('app.' ~ kind ~ i) }}</li>{% endfor %}</ol>
+      {% if kind == 'ios' %}<p class="muted">{{ t('app.ios_calls') }}</p>{% endif %}
     </details>
     {% endfor %}
   </div>
