@@ -14,36 +14,80 @@ from .extensions import db
 from .models.base import utcnow
 
 # ---------------------------------------------------------------- voice-room time
-BEAT_MAX_GAP = 30          # seconds; a longer silence between heartbeats (closed / frozen / sleeping tab) is not counted
+# Her time in a session runs from her first entry to the last moment she was in it (Abeer, 2026-12-26):
+#   - being connected with at least one other member counts;
+#   - a short absence (she left and came back, the network froze, her partner dropped out for a moment) counts too, once
+#     she is back, when it is not longer than ABSENCE_MAX. A longer one is not counted, and nobody counts after her last
+#     moment in the call;
+#   - "present most of the time": the absences counted are never more than the time she was really connected, so opening
+#     the room for a moment now and then does not collect minutes;
+#   - time already counted in another room (a breakout room, a second tab) is never counted again.
+# One VoiceSession row = one visit with its short absences. Coming back after a longer absence opens another row, and
+# every total adds the rows up.
+BEAT_MAX_GAP = 30          # seconds; heartbeats this close together = connected without a break
+ABSENCE_MAX = 10 * 60       # seconds; the longest absence that is still part of her visit
 MUTED_IDLE_LIMIT = 30 * 60  # muted without a break for longer than this: an idle tab, stop counting until she unmutes
-SESSION_MAX = 4 * 3600      # one join never counts for more than 4 hours
+SESSION_MAX = 4 * 3600      # one visit never counts for more than 4 hours
+SITTING_HOURS = 6           # visits to the same room this recent are shown to her together, as one session
 
 
 def voice_open(user_id, room_id, sid):
-    """She joined the voice call: start a new timing row."""
+    """She joined the voice call: carry on with her visit if she was here a few minutes ago, else start a new row."""
     from .models import VoiceSession
     now = utcnow()
+    row = (VoiceSession.query.filter_by(user_id=user_id, room_id=room_id)
+           .order_by(VoiceSession.started_at.desc(), VoiceSession.id.desc()).first())
+    if row is not None and (now - (row.counted_to or row.last_beat)).total_seconds() <= ABSENCE_MAX:
+        row.sid, row.last_beat, row.muted_since = sid, now, None
+        return
     db.session.add(VoiceSession(user_id=user_id, room_id=room_id, sid=sid, started_at=now, last_beat=now))
 
 
 def voice_beat(user_id, room_id, sid, muted, others):
-    """Heartbeat from her browser. Time counts only while someone else is in the call with her.
-    Returns the seconds counted for this call so far (shown live in the room)."""
+    """Heartbeat from her browser (rules above). Returns her seconds in this session so far (shown live in the room)."""
     from .models import VoiceSession
     row = VoiceSession.query.filter_by(user_id=user_id, room_id=room_id, sid=sid).first()
     if row is None:
         return 0
     now = utcnow()
-    gap = (now - row.last_beat).total_seconds()
     if muted:
         row.muted_since = row.muted_since or row.last_beat
     else:
         row.muted_since = None
     idle = row.muted_since is not None and (now - row.muted_since).total_seconds() > MUTED_IDLE_LIMIT
-    if 0 < gap <= BEAT_MAX_GAP and others and not idle:
-        row.seconds = min(row.seconds + int(round(gap)), SESSION_MAX)
+    if others and not idle:
+        _count(row, now)
     row.last_beat = now
-    return row.seconds
+    return voice_added(user_id, room_id, now=now)
+
+
+def _count(row, now):
+    """Add the time since the last counted moment to her visit."""
+    from .models import VoiceSession
+    since = row.counted_to or row.last_beat
+    elsewhere = (db.session.query(func.max(VoiceSession.counted_to))
+                 .filter(VoiceSession.user_id == row.user_id, VoiceSession.id != row.id,
+                         VoiceSession.counted_to > since).scalar())
+    gap = int(round((now - (elsewhere or since)).total_seconds()))
+    connected = (row.seconds or 0) - (row.bridged_seconds or 0)
+    away = row.away_seconds or 0
+    if 0 < gap <= BEAT_MAX_GAP:
+        connected += gap
+    elif BEAT_MAX_GAP < gap <= ABSENCE_MAX and row.counted_to:
+        away += gap
+    connected = min(connected, SESSION_MAX)
+    row.away_seconds = away
+    row.bridged_seconds = min(away, connected, SESSION_MAX - connected)
+    row.seconds = connected + row.bridged_seconds
+    row.counted_to = now
+
+
+def voice_added(user_id, room_id, now=None):
+    """Seconds counted for her in one session: all her visits to this room in the last hours, not only the latest."""
+    from .models import VoiceSession
+    return int(db.session.query(func.coalesce(func.sum(VoiceSession.seconds), 0)).filter(
+        VoiceSession.user_id == user_id, VoiceSession.room_id == room_id,
+        VoiceSession.last_beat >= (now or utcnow()) - timedelta(hours=SITTING_HOURS)).scalar() or 0)
 
 
 # ---------------------------------------------------------------- practice time
@@ -79,18 +123,6 @@ def fmt_hm(minutes, lang="ar"):
     if not h:
         return f"{m} د" if ar else f"{m} min"
     return (f"{h} س {m} د" if ar else f"{h} h {m} min") if m else (f"{h} س" if ar else f"{h} h")
-
-
-def voice_added(user_id, room_id, sid=None, since=None):
-    """Seconds counted for her in one room: for one join (sid), or for every join since a time."""
-    from .models import VoiceSession
-    q = db.session.query(func.coalesce(func.sum(VoiceSession.seconds), 0)).filter(
-        VoiceSession.user_id == user_id, VoiceSession.room_id == room_id)
-    if sid:
-        q = q.filter(VoiceSession.sid == sid)
-    if since:
-        q = q.filter(VoiceSession.last_beat >= since)
-    return int(q.scalar() or 0)
 
 
 MINUTE_KINDS = ("lesson", "event", "club", "room", "challenge", "study")

@@ -255,6 +255,7 @@ def leave(room_id):
         abort(400)
     member = RoomMember.query.filter_by(room_id=room_id, user_id=current_user.id).first()
     since = member.created_at if member and member.created_at else utcnow() - timedelta(hours=6)
+    _last_beat(VoicePeer.query.filter_by(room_id=room_id, user_id=current_user.id).first())
     RoomMember.query.filter_by(room_id=room_id, user_id=current_user.id).delete()
     VoicePeer.query.filter_by(room_id=room_id, user_id=current_user.id).delete()
     res = _practice_added(room_id, since=since)
@@ -301,6 +302,7 @@ def close(room_id):
     # the host's own call ends too: show her the end-of-session screen if her minutes counted
     peer = VoicePeer.query.filter_by(room_id=room.id, user_id=current_user.id).first()
     if peer:
+        _last_beat(peer)
         db.session.delete(peer)
         res = _practice_added(room.id, sid=peer.sid)
         if res.get("summary_url"):
@@ -676,21 +678,32 @@ def voice_leave(room_id):
     sid = data.get("sid")
     p = VoicePeer.query.filter_by(room_id=room_id, user_id=current_user.id, sid=sid).first()
     if p:
+        _last_beat(p)
         db.session.delete(p)
         VoiceSignal.query.filter_by(room_id=room_id, to_user_id=current_user.id).delete()
     return jsonify(_practice_added(room_id, sid=sid) if sid else {"ok": True})
 
 
+def _last_beat(peer):
+    """She is leaving the call: count the few seconds since her last poll."""
+    if peer:
+        voice_beat(peer.user_id, peer.room_id, peer.sid, peer.muted,
+                   any(p.user_id != peer.user_id for p in _active_peers(peer.room_id)))
+
+
 def _practice_added(room_id, sid=None, since=None):
-    """When she leaves: the minutes this call (or this visit) added to her practice time, her new total, and any
-    badge or title it unlocked. When minutes were added, the end-of-session screen is prepared (summary_url).
-    Commits."""
+    """When she leaves the call (sid) or the room page (since = when she opened it): the minutes this session added to
+    her practice time, with every time she left and came back, her new total, and any badge or title it unlocked.
+    When minutes were added, the end-of-session screen is prepared (summary_url). Commits."""
     from ..journey import voice_added, refresh, fmt_hm
     from ..i18n import get_locale
-    from ..models import MemberAchievement
+    from ..models import MemberAchievement, VoiceSession
     owned = {ma.achievement_id for ma in MemberAchievement.query.filter_by(user_id=current_user.id)}
     old_rank = current_user.profile.rank if current_user.profile else None
-    added = voice_added(current_user.id, room_id, sid=sid, since=since) // 60
+    calls = VoiceSession.query.filter_by(user_id=current_user.id, room_id=room_id)
+    calls = calls.filter_by(sid=sid) if sid else calls.filter(VoiceSession.last_beat >= since)
+    # nothing to show when she was not in the call this time (or the call moved to another tab of hers)
+    added = voice_added(current_user.id, room_id) // 60 if calls.first() else 0
     stats = refresh(current_user)          # new badges / title right away, not at her next visit
     db.session.flush()
     new_badges = [ma.achievement.code for ma in MemberAchievement.query.filter_by(user_id=current_user.id)
@@ -700,8 +713,14 @@ def _practice_added(room_id, sid=None, since=None):
     res = {"ok": True, "added": added, "total": stats["minutes"],
            "text": t("voice.added", added=fmt_hm(added, lang), total=fmt_hm(stats["minutes"], lang)) if added else ""}
     if added:
+        gained = new_rank if old_rank and new_rank != old_rank else None
+        prev = cookie.get("gc_done") or {}
+        if prev.get("room") == room_id and int(utcnow().timestamp()) - int(prev.get("at", 0)) < SUMMARY_FRESH:
+            # she left this session before and came back: keep what she earned then on the final screen
+            new_badges = list(dict.fromkeys((prev.get("badges") or []) + new_badges))
+            gained = gained or prev.get("rank")
         cookie["gc_done"] = {"room": room_id, "added": added, "badges": new_badges,
-                             "rank": new_rank if old_rank and new_rank != old_rank else None,
+                             "rank": gained,
                              "at": int(utcnow().timestamp())}
         res["summary_url"] = url_for("practice.well_done")
     db.session.commit()

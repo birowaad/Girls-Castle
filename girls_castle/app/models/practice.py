@@ -590,19 +590,22 @@ class ReminderLog(db.Model):
 
 
 class VoiceSession(db.Model):
-    """Real time one member spent in a room's voice call. Each join opens a row; every heartbeat (the browser's
-    poll, every few seconds) adds the time since the last one, so a closed or frozen tab simply stops counting."""
+    """One visit of a member to a room's voice call, from her first entry, short absences included. Every heartbeat
+    (the browser's poll, every few seconds) adds the time since the last one; the rules are in app/journey.py."""
     __tablename__ = "voice_sessions"
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_voice_sessions_user", ondelete="CASCADE"),
                         nullable=False, index=True)
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_voice_sessions_room", ondelete="SET NULL"),
                         index=True)
-    sid = db.Column(db.String(32), nullable=False, index=True)   # the VoicePeer join this row belongs to
+    sid = db.Column(db.String(32), nullable=False, index=True)   # her latest VoicePeer join in this visit
     started_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
     last_beat = db.Column(db.DateTime, nullable=False, default=utcnow)
     muted_since = db.Column(db.DateTime)                          # muted without a break since then
-    seconds = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    seconds = db.Column(db.Integer, nullable=False, default=0, server_default="0")   # what counts (bridged included)
+    counted_to = db.Column(db.DateTime)                           # the last moment that counted
+    away_seconds = db.Column(db.Integer, nullable=False, default=0, server_default="0")     # her short absences
+    bridged_seconds = db.Column(db.Integer, nullable=False, default=0, server_default="0")  # ... counted in seconds
 
 
 class RoomPlayer(db.Model):
