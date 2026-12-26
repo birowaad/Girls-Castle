@@ -1,7 +1,7 @@
 """Rename the weekly "presentation" task to "summary" (الملخص)
 
 Revision ID: c8d2f5a1e7b4
-Revises: b6e1d4a9c7f3
+Revises: c4e8a1f6d3b7
 Create Date: 2026-12-26 15:00:00
 
 Data only: titles and texts already saved for course lessons, course modules, the course rooms and members'
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 
 
 revision = 'c8d2f5a1e7b4'
-down_revision = 'b6e1d4a9c7f3'
+down_revision = 'c4e8a1f6d3b7'
 branch_labels = None
 depends_on = None
 
