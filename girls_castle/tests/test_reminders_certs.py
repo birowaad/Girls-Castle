@@ -85,6 +85,27 @@ def test_day_reminder_names_the_right_day(app, client, data, tg, lang, now, word
     assert ("8:30 م بتوقيت مكة" if lang == "ar" else "8:30 PM Makkah time") in text
 
 
+@pytest.mark.parametrize("zone, now, word, when", [
+    (120, datetime(2026, 12, 26, 15, 0), "اليوم", "7:30 م بتوقيت السودان"),
+    (180, datetime(2026, 12, 26, 15, 0), "اليوم", "7:30 م بتوقيت السودان (8:30 م بتوقيتك)"),
+    (180, datetime(2026, 12, 25, 21, 30), "اليوم", "بتوقيتك"),      # past midnight for her, not yet in Sudan
+    (-300, datetime(2026, 12, 26, 4, 0), "غدًا", "(12:30 م بتوقيتك)"),   # 23:00 on the 25th for her
+])
+def test_reminder_in_her_own_zone(app, data, tg, zone, now, word, when):
+    from app.telegram.reminders import run_due_reminders
+    u = db.session.get(User, data["member"])
+    u.profile.telegram_chat_id, u.profile.tz_offset, u.preferred_language = "555", zone, "ar"
+    ev = Event(kind="official", title="Hello", starts_at=datetime(2026, 12, 26, 17, 30), created_by_id=data["admin"],
+               is_published=True)
+    db.session.add(ev); db.session.flush(); db.session.add(EventRSVP(event_id=ev.id, user_id=u.id)); db.session.commit()
+    with app.test_request_context():
+        assert run_due_reminders(now=now) == 1
+    text = tg[-1][1]["text"]
+    assert word in text and when in text and "مكة" not in text
+    note = Notification.query.filter(Notification.user_id == u.id, Notification.message_key.like("notif.reminder_%")).one()
+    assert when in note.param_dict()["when_ar"] and "مكة" not in note.param_dict()["when_ar"]
+
+
 @pytest.mark.parametrize("lang", ["ar", "en"])
 def test_in_platform_reminder_has_no_relative_day(app, lang):
     """She may read it a day later, when "tomorrow" is wrong. reminder_24h is the key of notifications sent before."""

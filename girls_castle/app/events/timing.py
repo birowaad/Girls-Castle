@@ -45,16 +45,29 @@ def clock(local_dt, lang):
     return f"{local_dt.hour % 12 or 12}:{local_dt.minute:02d} {suffix}"
 
 
-def when_text(dt, lang):
-    """An event time (UTC) for messages, where her own zone is unknown: the date with Sudan and Makkah time."""
+def saved_offset(user):
+    """Her zone for messages sent when she is not on the site: what her browser last reported, None if not known yet."""
+    return user.profile.tz_offset if user and user.profile else None
+
+
+def when_text(dt, lang, offset=None):
+    """An event time (UTC) for messages. Sudan time always comes first (most members are there), then the time in
+    her own zone when it differs, or Makkah time when her zone (`offset`) is not known."""
     from ..i18n import format_date
-    sudan, makkah = to_local(dt, SUDAN_OFFSET), to_local(dt, DEFAULT_OFFSET)
-    names = ("بتوقيت السودان", "بتوقيت مكة") if lang == "ar" else ("Sudan time", "Makkah time")
-    day = format_date(sudan, lang=lang)
-    if makkah.date() == sudan.date():
-        return f"{day}، {clock(sudan, lang)} {names[0]} ({clock(makkah, lang)} {names[1]})" if lang == "ar" else \
-            f"{day}, {clock(sudan, lang)} {names[0]} ({clock(makkah, lang)} {names[1]})"
-    return f"{day} {clock(sudan, lang)} {names[0]} ({format_date(makkah, lang=lang)} {clock(makkah, lang)} {names[1]})"
+    ar = lang == "ar"
+    sudan = to_local(dt, SUDAN_OFFSET)
+    first = f"{clock(sudan, lang)} {'بتوقيت السودان' if ar else 'Sudan time'}"
+    day, sep = format_date(sudan, lang=lang), "، " if ar else ", "
+    if offset == SUDAN_OFFSET:
+        return f"{day}{sep}{first}"
+    if offset is None:
+        other, name = to_local(dt, DEFAULT_OFFSET), "بتوقيت مكة" if ar else "Makkah time"
+    else:
+        other, name = to_local(dt, offset), "بتوقيتك" if ar else "your time"
+    second = f"{clock(other, lang)} {name}"
+    if other.date() != sudan.date():
+        return f"{day} {first} ({format_date(other, lang=lang)} {second})"
+    return f"{day}{sep}{first} ({second})"
 
 
 def offset_label(offset):

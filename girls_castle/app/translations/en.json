@@ -3150,6 +3150,7 @@
   "events.updated": "The event was updated.",
   "events.updated_n": "{n} dates were updated.",
   "notif.event_updated": "Updated: “{title}”, {when} (Makkah time), {n} minutes",
+  "notif.event_moved": "Updated: “{title}”, {when}, {n} minutes",
   "evtpl.apply_upcoming": "Also update the events already scheduled ({n})",
   "evtpl.applied": "{n} upcoming events were updated.",
   "voice.hand_raise": "Raise hand",

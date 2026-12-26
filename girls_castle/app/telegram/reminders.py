@@ -9,7 +9,7 @@ from flask import current_app, url_for
 from sqlalchemy.exc import IntegrityError
 
 from ..events.audience import recipient_ids
-from ..events.timing import SUDAN_OFFSET, to_local, when_text
+from ..events.timing import SUDAN_OFFSET, saved_offset, to_local, when_text
 from ..extensions import db
 from ..models import Event, ReminderLog, User
 from ..models.base import utcnow
@@ -32,9 +32,11 @@ TEXT = {
 DAY = {"ar": {True: "اليوم", False: "غدًا"}, "en": {True: "today", False: "tomorrow"}}
 
 
-def _is_today(ev, now):
-    """The first reminder can also go out late (booked or linked a few hours before), so say which day it really is."""
-    return to_local(ev.starts_at, SUDAN_OFFSET).date() == to_local(now, SUDAN_OFFSET).date()
+def _is_today(ev, now, offset=None):
+    """The first reminder can also go out late (booked or linked a few hours before), so say which day it really is
+    for her (in Sudan when her zone is not known)."""
+    offset = SUDAN_OFFSET if offset is None else offset
+    return to_local(ev.starts_at, offset).date() == to_local(now, offset).date()
 
 
 def run_due_reminders(now=None):
@@ -44,7 +46,6 @@ def run_due_reminders(now=None):
     events = (Event.query.filter(Event.is_published.is_(True), Event.starts_at > now,
                                  Event.starts_at <= now + timedelta(hours=24)).all())
     for ev in events:
-        today = _is_today(ev, now)
         for kind, before, until in WINDOWS:
             if not (ev.starts_at - before <= now < ev.starts_at - until):
                 continue
@@ -58,17 +59,19 @@ def run_due_reminders(now=None):
                     db.session.rollback()
                     continue
                 user = db.session.get(User, uid)
+                zone = saved_offset(user)
+                today = _is_today(ev, now, zone)
                 link = bot.site_url() + (url_for("practice.room", room_id=ev.room_id) if ev.room_id and kind == "30m"
                                          else url_for("events.detail", event_id=ev.id))
                 # she may read it days later, so the texts of these keys give the date and never "today" / "tomorrow"
                 key = "30m" if kind == "30m" else "today" if today else "tomorrow"
                 notify(user.id, "notif.reminder_" + key, link, title=ev.title,
-                       when=when_text(ev.starts_at, "en"), when_ar=when_text(ev.starts_at, "ar"))
+                       when=when_text(ev.starts_at, "en", zone), when_ar=when_text(ev.starts_at, "ar", zone))
                 pr = user.profile
                 if bot.enabled() and pr and pr.telegram_chat_id and pr.telegram_reminders:
                     lang = "ar" if (user.preferred_language or "ar") == "ar" else "en"
                     msg = TEXT[lang][kind].format(title=html.escape(ev.title), day=DAY[lang][today],
-                                                  when=when_text(ev.starts_at, lang))
+                                                  when=when_text(ev.starts_at, lang, zone))
                     log.telegram_ok = bot.send(pr.telegram_chat_id, msg, (TEXT[lang]["btn"][kind], link))
                 db.session.commit()
                 sent += 1
