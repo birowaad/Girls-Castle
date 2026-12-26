@@ -75,11 +75,11 @@
         .chw-tr select,.chw-tr input{width:100%;min-width:0}
         @media (max-width:640px){.chw-tr{grid-template-columns:1fr 1fr}.chw-th{display:none}}
         .chw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
-        .chw-week{border:1px solid rgba(110,30,60,.18);border-radius:14px;padding:12px;background:rgba(255,255,255,.7)}
-        .chw-week.is-ready{border-color:#2e7d4f}
+        .chw-week{border:1px solid rgba(110,30,60,.18);border-radius:14px;padding:12px;background:rgba(var(--d-veil, 255,255,255), 0.7)}
+        .chw-week.is-ready{border-color:var(--d-ok-ink, #2e7d4f)}
         .chw-week header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-        .chw-ok{color:#1d6b3a}.chw-miss{color:#8a1010}
-        .chip.chw-ok{background:#e3f4e9}
+        .chw-ok{color:var(--d-ok-ink, #1d6b3a)}.chw-miss{color:var(--d-ruby, #8a1010)}
+        .chip.chw-ok{background:var(--d-ok, #e3f4e9)}
         .chw-list{margin:6px 0;padding-inline-start:18px;font-size:.92rem}
         .chw-list li{margin-bottom:6px}
         .chw-act{margin-top:8px}.chw-act summary{cursor:pointer;font-weight:600}
@@ -103,7 +103,7 @@
             <small class="muted">· {{ t('level.' ~ x.level) if x.level else t('ch.all_levels') }} · {{ x.starts_on.strftime('%d/%m') }}–{{ x.ends_on.strftime('%d/%m') }}{% if x.trainer %} · {{ x.trainer.full_name }}{% endif %} · {{ ('مشاركات ' ~ x.count() ~ '، أكملت ' ~ x.count('done', 'reviewed')) if ar else (x.count() ~ ' in, ' ~ x.count('done', 'reviewed') ~ ' finished') }}</small>
             {% if not x.is_published %}<span class="chip">{{ 'مسودّة' if ar else 'Draft' }}</span>{% endif %}
             {% if x.program %}<span class="chip chip-gold">{{ t('ch.tower1_chip', name=tr(x.program, 'name')) }}</span>{% endif %}
-            {% if not x.video_url %}<span class="chip" style="background:#fdecea;color:#8a1010">{{ 'بلا فيديو' if ar else 'no video' }}</span>{% endif %}
+            {% if not x.video_url %}<span class="chip" style="background:var(--d-tint, #fdecea);color:var(--d-ruby, #8a1010)">{{ 'بلا فيديو' if ar else 'no video' }}</span>{% endif %}
           </span>
           <span><a href="{{ url_for('admin.challenge_edit', challenge_id=x.id) }}">{{ t('common.edit') }}</a> · <a href="{{ url_for('learning.challenge', challenge_id=x.id) }}">{{ 'المشاركات' if ar else 'Entries' }}</a></span></li>
         {% else %}<li class="muted">{{ 'لا توجد تحديات بعد.' if ar else 'No challenges yet.' }}</li>{% endfor %}</ul>

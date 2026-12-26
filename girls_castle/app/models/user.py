@@ -121,6 +121,8 @@ class MemberProfile(TimestampMixin, db.Model):
     email_reminders = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())
     # Accessibility mode for blind and low-vision members: larger text, high contrast, no motion, read-aloud.
     a11y_mode = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
+    # "dark" or "light" once she used the moon/sun switch; NULL = follow her device
+    theme = db.Column(db.String(5))
     # Weekly practice goal in minutes (voice rooms, live sessions and events) and her current member title.
     weekly_goal_minutes = db.Column(db.Integer, default=60, nullable=False, server_default="60")
     # When she closed the Tower 2 "how studying works here" card (NULL = show it on her first visit)

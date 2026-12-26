@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('fu.title') }}{% endblock %}
 {% block content %}
-{% set colors = {'ok': ('#e6f4ea', '#1d5a2e'), 'watch': ('#fbf1d6', '#7a5a00'), 'worry': ('#fde3cf', '#8a3b06'), 'alert': ('#f9dede', '#8c1d2c')} %}
+{% set colors = {'ok': ('var(--d-ok, #e6f4ea)', 'var(--d-ok-ink, #1d5a2e)'), 'watch': ('var(--d-gold-tint, #fbf1d6)', 'var(--d-gold-ink, #7a5a00)'), 'worry': ('var(--d-tint-2, #fde3cf)', 'var(--d-gold-ink, #8a3b06)'), 'alert': ('var(--d-tint-2, #f9dede)', 'var(--d-ruby, #8c1d2c)')} %}
 <section class="section"><div class="container">
   {% include "admin/_nav.html" %}
   <div class="row"><h1>{{ t('fu.title') }}</h1></div>

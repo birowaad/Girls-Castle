@@ -1,0 +1,71 @@
+/* Girls' Castle at night: the whole night palette lives here.
+   castle.css (and the page sheets) write colours as var(--d-NAME, DAY COLOUR). By day no --d-* name exists,
+   so the day colour is used unchanged. `python tools/theme_css.py` adds these tokens to new styles.
+   Warm wine-brown surfaces instead of black; text pairs meet WCAG AA (tests/test_theme.py checks them). */
+@media screen {
+  html.dark {
+    color-scheme: dark;
+    /* shared names used all over castle.css */
+    --ivory: #1d1114;          /* page */
+    --card: #2a191d;
+    --peach: #47262d;
+    --ink: #f5e8e1;
+    --muted: #cdb3ad;
+    --gold-text: #e6c07c;
+    --line: #4f3338;
+    --coral: #b5786f;          /* borders of form fields: 3:1 on the card */
+    --burgundy: #7f2135;       /* as a background, under white text */
+    --burgundy-dark: #45121d;
+    --ruby: #a82a3e;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    --shadow-hover: 0 20px 40px rgba(0, 0, 0, .5);
+    /* surfaces */
+    --d-card: #2a191d;
+    --d-tint: #352125;
+    --d-tint-2: #47262d;
+    --d-gold-tint: #3d2d1c;
+    --d-ok: #1d3526;
+    --d-info: #1d2e3a;
+    --d-veil: 42, 25, 29;      /* r, g, b of half-transparent white boxes */
+    --d-ring: #3c262b;         /* the white ring around pictures */
+    --d-line: #4f3338;
+    --d-side: #5a0f1b;         /* the members' side menu */
+    --d-side-2: #380a12;
+    --d-bar: #d0566c;          /* progress bars */
+    --d-dim: .8;               /* faded items: a little less faded than by day */
+    /* text and icons */
+    --d-ink: #f5e8e1;
+    --d-soft: #cdb3ad;
+    --d-accent: #f4b9ae;       /* burgundy titles, links, outlines */
+    --d-ruby: #ff9f97;         /* ruby text, errors */
+    --d-gold-ink: #e6c07c;
+    --d-ok-ink: #9fdcae;
+    --d-info-ink: #a9d3ee;
+    --d-on: #fff5f0;           /* light text on a burgundy box: the same day and night */
+    --d-on-gold: #3b0a10;      /* dark text on a gold box: the same day and night */
+  }
+  /* form fields without a colour of their own (:where keeps this weaker than any other rule) */
+  :where(html.dark) :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=submit]), select, textarea) { background-color: var(--card); color: var(--ink); }
+  :where(html.dark) :where(button) { background-color: var(--d-tint-2); color: var(--ink); border-color: var(--line); }
+  :where(html.dark) ::file-selector-button { background-color: var(--d-tint-2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+  :where(html.dark) :where(input) { accent-color: var(--d-bar); }
+  /* flowers in the page corner: warmer and softer, their pale edges would show as grey smoke on a dark page */
+  html.dark .bloom-art { filter: sepia(.5) hue-rotate(-28deg) saturate(1.5) brightness(.8); }
+  html.dark .bloom-blossom .bloom-art { opacity: .16; -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent); mask-image: radial-gradient(closest-side, #000 35%, transparent); }
+  /* accessibility mode at night: near-black surfaces, near-white text, clear borders */
+  html.dark.a11y {
+    --ivory: #0f0709; --card: #170b0e; --peach: #3a171f; --ink: #ffffff; --muted: #fbeae3; --gold-text: #ffdf9e; --line: #fbeae3; --coral: #fbeae3;
+    --d-card: #170b0e; --d-tint: #221115; --d-tint-2: #3a171f; --d-gold-tint: #2c1f10; --d-ok: #0f2618; --d-info: #101f2a; --d-veil: 23, 11, 14;
+    --d-line: #fbeae3; --d-ink: #ffffff; --d-soft: #fbeae3; --d-accent: #ffd3ca; --d-ruby: #ffc0ba; --d-gold-ink: #ffdf9e; --d-ok-ink: #c4f2cf; --d-info-ink: #cfe9fb;
+  }
+  /* a box that keeps its day colours at night (add the class keep-day) */
+  html.dark .keep-day {
+    color-scheme: light;
+    --ivory: #FFF9F3; --card: #ffffff; --peach: #F8E4DC; --ink: #5a141e; --muted: #8a6a6f; --gold-text: #8a5a1e; --line: #e8d4ca; --coral: #D98D82;
+    --burgundy: #651522; --burgundy-dark: #4A101A; --ruby: #A51F32;
+    --d-card: initial; --d-tint: initial; --d-tint-2: initial; --d-gold-tint: initial; --d-ok: initial; --d-info: initial; --d-veil: initial; --d-ring: initial; --d-bar: initial; --d-dim: initial;
+    --d-line: initial; --d-ink: initial; --d-soft: initial; --d-accent: initial; --d-ruby: initial; --d-gold-ink: initial; --d-ok-ink: initial; --d-info-ink: initial;
+    --d-on: initial; --d-on-gold: initial;
+    color: var(--ink);
+  }
+}

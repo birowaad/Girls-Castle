@@ -6,7 +6,9 @@ body{margin:0;font-family:Tajawal,Inter,system-ui,sans-serif;background:#fdf6f3;
 .card{background:#fff;border:1.5px solid #e9c9bf;border-radius:22px;padding:28px 22px;max-width:420px}
 h1{color:#800008;margin:.2em 0}a,button{display:inline-block;margin:6px;padding:11px 20px;border-radius:999px;background:#800008;color:#fff;text-decoration:none;border:0;font:inherit;cursor:pointer}
 p[lang=en]{direction:ltr;font-family:Inter,system-ui,sans-serif;color:#6b4a4d}
-</style></head><body><div class="card">
+html.dark{color-scheme:dark}html.dark body{background:#1d1114;color:#f5e8e1}html.dark .card{background:#2a191d;border-color:#4f3338}html.dark h1{color:#f4b9ae}html.dark p[lang=en]{color:#cdb3ad}
+</style><script>try{var t=localStorage.getItem("gc_theme")}catch(e){}
+if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")</script></head><body><div class="card">
 <h1>لا يوجد اتصال الآن</h1>
 <p>هذه الصفحة غير محفوظة على جوالك. القصص والصفحات التي فتحتِها من قبل متاحة بدون إنترنت.</p>
 <p lang="en">You're offline. Stories and pages you opened before are still available.</p>
