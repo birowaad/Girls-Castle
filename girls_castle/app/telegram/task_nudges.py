@@ -398,7 +398,7 @@ def answer_help(profile, choice):
 
 STAFF_TEXT = {
     "ar": {"head": "🤝 طلب مساعدة من طالبة", "tasks": "محتاجة مساعدة في المهام", "time": "وقتها ضيق وعايزة خطة أخف",
-           "waiting": "مهام متراكمة: {n}", "end": "تواصلي معها بالخاص، ثم علّمي الطلب «تم» في: لوحة الإدارة ← متابعة الغياب",
+           "waiting": "مهام متراكمة: {n}", "end": "تواصلي معها بالخاص، ثم اضغطي «تم التواصل» في: لوحة الإدارة ← متابعة الغياب",
            "btn": "افتحي الطلبات"},
     "en": {"head": "🤝 A student asked for help", "tasks": "She needs help with the tasks",
            "time": "She is short on time and would like a lighter plan", "waiting": "Tasks waiting: {n}",
