@@ -15,7 +15,7 @@ from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom,
                       SUPER_ADMIN, ADMIN)
 from ..models.base import utcnow
 from ..services import notify
-from .edit import apply_template, move, template_values, update_details
+from .edit import apply_template, cancel, move, template_values, update_details
 from .timing import (member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
                      TIMES_OF_DAY)
 
@@ -388,16 +388,14 @@ def delete(event_id):
     ev = db.get_or_404(Event, event_id)
     if not _can_edit(ev) or not ConfirmForm().validate_on_submit():
         abort(403)
-    targets = _this_and_next(ev) if request.form.get("scope") == "series" else [ev]
-    for e in targets:
-        for r in e.rsvps:
-            if r.user_id != current_user.id:
-                notify(r.user_id, "notif.event_cancelled", url_for("events.index"), title=e.title, title_ar=e.title)
-        if e.room:
-            e.room.is_open = False
-        db.session.delete(e)
+    series = request.form.get("scope") == "series"
+    tpl = db.session.get(EventTemplate, ev.template_id) if series and ev.template_id else None
+    for e in _this_and_next(ev) if series else [ev]:
+        cancel(e, by_id=current_user.id)
+    if tpl:   # "this and the next dates" also means the ones the template has not made yet
+        tpl.is_active = False
     db.session.commit()
-    flash(t("flash.deleted"), "info")
+    flash(t("evtpl.stopped") if tpl else t("flash.deleted"), "info")
     return redirect(url_for("events.index"))
 
 

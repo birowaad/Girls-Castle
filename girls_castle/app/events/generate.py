@@ -58,7 +58,7 @@ def generate(days=7, offset=DEFAULT_OFFSET):
         wanted = tpl.weekday_list()
         for i in range(days):
             d = today + timedelta(days=i)
-            if d.weekday() not in wanted:
+            if d.weekday() not in wanted or d.isoformat() in tpl.skipped():
                 continue
             starts = to_utc(datetime(d.year, d.month, d.day, hh, mm), offset)
             if starts <= now or _slot_taken(tpl, starts):

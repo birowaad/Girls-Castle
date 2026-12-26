@@ -3123,5 +3123,6 @@
   "app.computer1": "Open girls-castle.com in Chrome or Edge.",
   "app.computer2": "Click the install icon at the end of the address bar.",
   "app.computer3": "Click “Install”. The Castle then appears among your apps.",
-  "app.offline": "Book Club pages you opened before work offline. Sessions and lessons need a connection."
+  "app.offline": "Book Club pages you opened before work offline. Sessions and lessons need a connection.",
+  "evtpl.stopped": "This and the next dates are cancelled, and the daily template is switched off so it does not create them again. You can turn it on from the templates page."
 }

@@ -212,8 +212,13 @@ class EventTemplate(TimestampMixin, db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     # a course's weekly practice session (Tower 2): copied onto every event made from this template
     program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_event_templates_program", ondelete="CASCADE"), index=True)
+    # platform-time dates staff cancelled, e.g. "2026-12-28,2026-12-30": the generator leaves them empty
+    skip_dates = db.Column(db.Text)
     host = db.relationship("User")
     program = db.relationship("Program")
+
+    def skipped(self):
+        return set(filter(None, (self.skip_dates or "").split(",")))
 
     def weekday_list(self):
         return [int(d) for d in (self.weekdays or "").split(",") if d.strip().isdigit()]

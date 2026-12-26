@@ -137,3 +137,19 @@ def test_template_edit_updates_upcoming_events(app, client, data):
     # without the box the scheduled events stay as they were
     _template(client, tpl_id=tpl.id, title="Daily 3")
     assert Event.query.filter_by(title="Daily 3").count() == 0
+
+
+def test_cancelled_template_event_stays_cancelled(app, client, data):
+    login(client, "admin@t.dev")
+    tpl = _template(client)
+    n = generate(7)
+    ev = Event.query.order_by(Event.starts_at.desc()).first()
+    db.session.add(ReminderLog(event_id=ev.id, user_id=data["admin"], kind="24h")); db.session.commit()
+    client.post(f"/events/{ev.id}/delete")
+    assert ReminderLog.query.count() == 0   # sent reminders no longer block the cancellation
+    assert generate(7) == 0 and Event.query.count() == n - 1 and tpl.is_active
+    _template(client, tpl_id=tpl.id, local_time="21:00", apply_upcoming="1")   # nor does a new time bring it back
+    generate(7)
+    assert tpl.skip_dates and tpl.skip_dates not in {(e.starts_at + timedelta(hours=3)).date().isoformat() for e in Event.query}
+    client.post(f"/events/{Event.query.order_by(Event.starts_at).first().id}/delete", data={"scope": "series"})
+    assert Event.query.count() == 0 and not tpl.is_active and generate(7) == 0

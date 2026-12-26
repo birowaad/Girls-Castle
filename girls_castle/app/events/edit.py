@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from flask import url_for
 
 from ..extensions import db
-from ..models import Event, ReminderLog
+from ..models import Event, EventTemplate, ReminderLog
 from ..models.base import utcnow
 from ..services import notify
 from ..telegram.reminders import WINDOWS
@@ -52,6 +52,22 @@ def move(ev, starts, duration, by_id=None, now=None):
             notify(r.user_id, "notif.event_updated", url_for("events.detail", event_id=ev.id),
                    title=ev.title, title_ar=ev.title, when=when, n=duration)
     return True
+
+
+def cancel(ev, by_id=None):
+    """Delete an event: tell the members who booked, close its room, and keep a template from making it again."""
+    for r in ev.rsvps:
+        if r.user_id != by_id:
+            notify(r.user_id, "notif.event_cancelled", url_for("events.index"), title=ev.title, title_ar=ev.title)
+    if ev.room:
+        ev.room.is_open = False
+    tpl = db.session.get(EventTemplate, ev.template_id) if ev.template_id else None
+    if tpl:
+        today = to_local(utcnow(), DEFAULT_OFFSET).date().isoformat()
+        day = to_local(ev.slot_at or ev.starts_at, DEFAULT_OFFSET).date().isoformat()
+        tpl.skip_dates = ",".join(sorted(d for d in tpl.skipped() | {day} if d >= today)) or None
+    ReminderLog.query.filter_by(event_id=ev.id).delete()   # they point at the event and would block deleting it
+    db.session.delete(ev)
 
 
 def template_values(tpl):

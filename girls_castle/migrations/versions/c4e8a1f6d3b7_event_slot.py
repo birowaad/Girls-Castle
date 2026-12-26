@@ -1,4 +1,4 @@
-"""events: remember the template slot, so a moved event is not created again at its old time
+"""events: remember the template slot, and on templates the cancelled dates, so a moved or cancelled event is not created again
 
 Revision ID: c4e8a1f6d3b7
 Revises: b6e1d4a9c7f3
@@ -22,9 +22,13 @@ def upgrade():
     with op.batch_alter_table('events', schema=None) as batch_op:
         batch_op.drop_constraint('uq_event_template_start', type_='unique')
         batch_op.create_unique_constraint('uq_event_template_slot', ['template_id', 'slot_at'])
+    with op.batch_alter_table('event_templates', schema=None) as batch_op:
+        batch_op.add_column(sa.Column('skip_dates', sa.Text(), nullable=True))
 
 
 def downgrade():
+    with op.batch_alter_table('event_templates', schema=None) as batch_op:
+        batch_op.drop_column('skip_dates')
     # Moved events go back to their slot's time: the old rule allows one event per template and start time.
     op.execute("UPDATE events SET starts_at = slot_at WHERE template_id IS NOT NULL AND slot_at IS NOT NULL")
     with op.batch_alter_table('events', schema=None) as batch_op:
