@@ -3049,5 +3049,18 @@
   "pl.how_title": "How does it work?",
   "pl.how1": "The host or the trainer shows the lesson, and everyone follows at the same moment.",
   "pl.how2": "Nothing loads until you press \"Watch with the group\". On YouTube pick 144p or 240p if your network is weak.",
-  "pl.how3": "Mute your microphone while the lesson plays, so its sound does not echo in the call."
+  "pl.how3": "Mute your microphone while the lesson plays, so its sound does not echo in the call.",
+  "events.edit_cancel": "Go back without saving",
+  "events.edit": "Edit this event",
+  "events.edit_help": "If you change the time or the length, everyone who booked gets a notification and keeps her seat.",
+  "events.edit_from_template": "This event comes from a daily template. Changes here do not change the template itself.",
+  "events.edit_template": "Edit the template",
+  "events.edit_scope": "Apply the changes to",
+  "events.edit_one": "This date only",
+  "events.edit_series": "This and the next dates ({n})",
+  "events.updated": "The event was updated.",
+  "events.updated_n": "{n} dates were updated.",
+  "notif.event_updated": "Updated: “{title}”, {when} (Makkah time), {n} minutes",
+  "evtpl.apply_upcoming": "Also update the events already scheduled ({n})",
+  "evtpl.applied": "{n} upcoming events were updated."
 }

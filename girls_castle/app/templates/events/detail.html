@@ -82,6 +82,7 @@
         <a class="btn btn-outline" href="{{ share_url }}" data-share data-title="{{ ev.title }}" data-copied="{{ t('events.link_copied') }}">{{ t('events.share') }}</a>
         {% if current_user.is_authenticated and current_user.is_staff %}{{ post_button(url_for('events.feature', event_id=ev.id), t('events.unfeature') if ev.is_featured else t('events.make_featured'), 'btn btn-ghost') }}{% endif %}
         {% if is_owner %}
+          {% if not ended %}<a class="btn btn-outline" href="{{ url_for('events.edit', event_id=ev.id) }}">{{ t('events.edit') }}</a>{% endif %}
           <form method="post" action="{{ url_for('events.delete', event_id=ev.id) }}" data-confirm-cancel="{{ t('events.delete_confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost" type="submit">{{ t('events.delete') }}</button></form>
           {% if series_left > 1 %}<form method="post" action="{{ url_for('events.delete', event_id=ev.id) }}" data-confirm-cancel="{{ t('events.delete_confirm') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="scope" value="series"><button class="btn btn-ghost" type="submit">{{ t('events.delete_series', n=series_left) }}</button></form>{% endif %}
         {% endif %}

@@ -1,0 +1,18 @@
+{# Fields shared by the "schedule" form (e = none) and the "edit event" page (e = the event). #}
+{% macro event_fields(e=none) %}
+      <div class="field ev-wide"><label for="ev-title">{{ t('events.topic') }}</label><input id="ev-title" type="text" name="title" required minlength="3" maxlength="160" placeholder="{{ t('events.topic_ph') }}" value="{{ e.title if e else '' }}" dir="auto"></div>
+      <div class="field ev-wide"><label for="ev-desc">{{ t('events.description') }}</label><textarea id="ev-desc" name="description" maxlength="2000" placeholder="{{ t('events.description_ph') }}" dir="auto">{{ e.description or '' if e else '' }}</textarea></div>
+      {% if not (e and e.book_id) %}<div class="field"><label for="ev-type">{{ t('events.type_label') }}</label><select id="ev-type" name="event_type">{% for et in event_types if current_user.is_staff or et not in ('coach', 'club') or (e and e.event_type == et) %}<option value="{{ et }}" {% if e and e.event_type == et %}selected{% endif %}>{{ t('events.type.' ~ et) }}</option>{% endfor %}</select></div>{% endif %}
+      <div class="field"><label for="ev-cat">{{ t('events.interest') }}</label><select id="ev-cat" name="category">{% if e %}<option value="">—</option>{% endif %}{% for c in categories %}<option value="{{ c }}" {% if e and e.category == c %}selected{% endif %}>{{ t('cat.' ~ c) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="ev-level">{{ t('auth.level') }}</label><select id="ev-level" name="level"><option value="">{{ t('programs.all_levels') }}</option>{% for lv in levels %}<option value="{{ lv }}" {% if e and e.level == lv %}selected{% endif %}>{{ t('level.' ~ lv) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="ev-start">{{ t('events.starts_local', tz=tz_label) }}</label><input id="ev-start" type="datetime-local" name="starts_at" required value="{{ local(e.starts_at).strftime('%Y-%m-%dT%H:%M') if e else '' }}"></div>
+      {% set cur = e.duration_minutes if e else 20 %}
+      <div class="field"><label for="ev-dur">{{ t('admin.duration_min') }}</label><select id="ev-dur" name="duration">{% for m in (event_minutes if cur in event_minutes else (event_minutes + [cur])|sort) %}<option value="{{ m }}" {% if m == cur %}selected{% endif %}>{{ m }} {{ t('events.min') }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="ev-cap">{{ t('admin.capacity') }}</label><input id="ev-cap" type="number" name="capacity" min="2" max="50" value="{{ e.capacity if e else 8 }}"></div>
+{% endmacro %}
+
+{% macro staff_boxes(e=none) %}
+      {% if current_user.is_staff %}<div class="ev-wide"><label class="check"><input type="checkbox" name="kind" value="official" {% if e and e.kind == 'official' %}checked{% endif %}><span>{{ t('events.official_box') }}</span></label>
+      <label class="check"><input type="checkbox" name="is_featured" value="1" {% if e and e.is_featured %}checked{% endif %}><span>{{ t('events.featured_box') }}</span></label>
+      <label class="check"><input type="checkbox" name="is_public" value="1" {% if e and e.is_public %}checked{% endif %}><span>{{ t('events.public_box') }}</span></label></div>{% endif %}
+{% endmacro %}

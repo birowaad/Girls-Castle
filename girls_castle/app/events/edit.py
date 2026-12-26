@@ -1,0 +1,84 @@
+"""Changing events that are already scheduled: one event, the rest of its series, or every upcoming event of a template."""
+from datetime import datetime, timedelta
+
+from flask import url_for
+
+from ..extensions import db
+from ..models import Event, ReminderLog
+from ..models.base import utcnow
+from ..services import notify
+from ..telegram.reminders import WINDOWS
+from .timing import DEFAULT_OFFSET, to_local, to_utc
+
+ROOM_FIELDS = ("title", "level", "capacity")   # kept the same on the event's voice room
+TEMPLATE_FIELDS = ("title", "description", "event_type", "category", "level", "capacity")
+
+
+def update_details(ev, values):
+    """Set the event's own fields (not its time). Seats never drop below the bookings already made."""
+    values = dict(values)
+    if "capacity" in values:
+        values["capacity"] = max(values["capacity"], len(ev.rsvps))
+    for field, value in values.items():
+        setattr(ev, field, value)
+        if ev.room and field in ROOM_FIELDS:
+            setattr(ev.room, field, value)
+
+
+def move(ev, starts, duration, by_id=None, now=None):
+    """Set the start (UTC) and length, move the room's timer along, and tell the members who booked.
+    Returns True if anything changed."""
+    now = now or utcnow()
+    new_start = starts != ev.starts_at
+    if not new_start and duration == ev.duration_minutes:
+        return False
+    ev.starts_at, ev.duration_minutes = starts, duration
+    room = ev.room
+    if room:
+        if room.ends_at:   # rooms without a timer stay without one
+            room.duration_minutes = duration
+            room.ends_at = starts + timedelta(minutes=duration + 30)
+            for b in room.breakouts:
+                b.ends_at = room.ends_at
+        if new_start:
+            room.is_open = True
+    if new_start:   # a reminder that is due again at the new time must be sent again
+        for kind, before, _ in WINDOWS:
+            if starts - before > now:
+                ReminderLog.query.filter_by(event_id=ev.id, kind=kind).delete()
+    when = to_local(starts, DEFAULT_OFFSET).strftime("%Y-%m-%d %H:%M")
+    for r in ev.rsvps:
+        if r.user_id != by_id:
+            notify(r.user_id, "notif.event_updated", url_for("events.detail", event_id=ev.id),
+                   title=ev.title, title_ar=ev.title, when=when, n=duration)
+    return True
+
+
+def template_values(tpl):
+    return {k: getattr(tpl, k) for k in TEMPLATE_FIELDS + ("duration_minutes", "local_time", "weekdays")}
+
+
+def apply_template(tpl, before, by_id=None, now=None):
+    """Carry an edited template over to its upcoming events. `before` is template_values() from before the edit:
+    whatever staff changed by hand on a single event is kept. Dates on a weekday the template no longer has stay
+    as they are (members may have booked them). Returns how many events changed."""
+    now = now or utcnow()
+    hh, mm = (int(x) for x in tpl.local_time.split(":"))
+    changed = 0
+    for ev in Event.query.filter(Event.template_id == tpl.id, Event.starts_at > now).all():
+        values = {k: getattr(tpl, k) for k in TEMPLATE_FIELDS
+                  if getattr(tpl, k) != before[k] and (getattr(ev, k) or None) == (before[k] or None)}
+        update_details(ev, values)
+        ev.repeat_days = tpl.weekdays
+        starts = ev.starts_at
+        slot = ev.slot_at or ev.starts_at
+        day = to_local(slot, DEFAULT_OFFSET).date()
+        if tpl.local_time != before["local_time"] and day.weekday() in tpl.weekday_list():
+            new_slot = to_utc(datetime(day.year, day.month, day.day, hh, mm), DEFAULT_OFFSET)
+            if new_slot > now:
+                starts = new_slot if ev.starts_at == slot else ev.starts_at
+                ev.slot_at = new_slot
+        duration = tpl.duration_minutes if ev.duration_minutes == before["duration_minutes"] else ev.duration_minutes
+        moved = move(ev, starts, duration, by_id=by_id, now=now)
+        changed += bool(values or moved)
+    return changed
