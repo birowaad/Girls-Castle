@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import field, google_button with context %}
+{% from "partials/macros.html" import field, google_button, open_in_browser with context %}
 {% block title %}{{ t('nav.login') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container" style="max-width:520px">
   <h1>{{ t('auth.login_title') }}</h1>
   <div class="card">
+  {{ open_in_browser() }}
   {{ google_button(request.args.get('next')) }}
   <form class="form" method="post" novalidate>
     {{ form.hidden_tag() }}

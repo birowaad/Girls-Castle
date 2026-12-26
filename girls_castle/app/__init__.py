@@ -1,6 +1,6 @@
 import logging
 
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, current_app, render_template, request, redirect, url_for, flash, jsonify
 
 from config import Config
 from .extensions import db, login_manager, migrate, csrf, limiter
@@ -184,6 +184,14 @@ def _stale_page(error):
     message = i18n.translate("error.stale_page")
     if request.is_json or request.headers.get("X-CSRFToken") is not None:
         return jsonify({"ok": False, "error": message, "csrf": generate_csrf()}), 400
+    if request.blueprint == "auth":
+        # Some in-app browsers (Telegram, Facebook...) keep no cookies, so sign-up can never get through there: no
+        # flash message would survive either. Say so on the spot and offer the way out to her own browser.
+        if current_app.config["SESSION_COOKIE_NAME"] not in request.cookies:
+            return render_template("auth/no_cookies.html"), 400
+        if not request.referrer:            # in-app browsers may drop the referrer: back to the same form
+            flash(message, "error")
+            return redirect(request.full_path if request.query_string else request.path)
     back = urlparse(request.referrer or "")
     if back.netloc != request.host or not back.path.startswith("/") or back.path.startswith("//"):
         return error        # not sent from one of our pages: refused as before

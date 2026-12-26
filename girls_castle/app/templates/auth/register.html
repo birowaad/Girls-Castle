@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import field, google_button with context %}
+{% from "partials/macros.html" import field, google_button, open_in_browser with context %}
 {% from "partials/icons.html" import photo with context %}
 {% block title %}{{ t('auth.register_title') }}{% endblock %}
 {% block content %}
@@ -8,6 +8,18 @@
     <p class="eyebrow">Join the Castle</p>
     <h1>{{ t('auth.register_title') }}</h1>
     <p class="lead">{{ t('auth.register_intro') }}</p>
+    {% if form.errors or human_error %}
+    {# The page comes back at its top, far from the box that needs fixing: say what is missing here, with links. #}
+    <div class="flash flash-error" role="alert" id="form-problems" tabindex="-1">
+      <p style="margin:0 0 6px">{{ t('auth.not_created') }}</p>
+      <ul style="margin:0">
+        {% for f in form if f.errors and f.id != 'csrf_token' %}<li><a href="#{{ f.id }}" style="color:inherit">{{ t(f.label.text) }}</a>: {{ t(f.errors[0]) }}</li>{% endfor %}
+        {% if human_error %}<li><a href="#human-check" style="color:inherit">{{ t('human.title') }}</a>: {{ t('human.tick_error' if turnstile_key else 'human.error') }}</li>{% endif %}
+      </ul>
+      <p style="margin:6px 0 0">{{ t('auth.retype_password') }}</p>
+    </div>
+    {% endif %}
+    {{ open_in_browser() }}
     {{ google_button() }}
     <form class="form" method="post" novalidate>
       {{ form.hidden_tag() }}
@@ -48,7 +60,7 @@
       {% if human_check_on %}
       {# Left empty by people; many bots fill every box. Hidden from eyes and screen readers. #}
       <div class="hc-trap" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-      <fieldset class="field human-check">
+      <fieldset class="field human-check" id="human-check">
         <legend>{{ t('human.title') }}</legend>
         {% if turnstile_key %}
         <div class="cf-turnstile" data-sitekey="{{ turnstile_key }}" data-language="{{ lang }}" data-theme="light"></div>
@@ -93,7 +105,9 @@
   .pw-status b[data-level="weak"] { color: var(--d-ruby, #b3261e); } .pw-status b[data-level="medium"] { color: var(--d-gold-ink, #8a5a10); } .pw-status b[data-level="strong"] { color: var(--d-ok-ink, #2e7d4f); }
   .pw-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .pw-note { margin: 6px 0 0; font-size: .9rem; }
-  .hc-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  /* Hidden where it stands. Never push it off to the left: on a right-to-left page that adds
+     10000px of empty scroll area, and phones open the page on that blank part. */
+  .hc-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .human-check .hc-row { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
   .human-check .hc-img { border-radius: 10px; border: 1px solid var(--d-line, #ead3cb); background: var(--d-tint, #fbf3ef); }
   .human-check input { max-width: 200px; letter-spacing: .2em; }

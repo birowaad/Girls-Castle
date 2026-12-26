@@ -1216,7 +1216,6 @@
   "legal.dev": "Platform designed & developed by",
   "google.continue": "Continue with Google",
   "google.or": "or with your email",
-  "google.webview": "If Google shows an error, open this page in Chrome or Safari (menu ⋮ → Open in browser), then try again.",
   "google.failed": "We couldn't sign you in with Google. Please try again, or use your email and password.",
   "google.cancelled": "Google sign-in was cancelled.",
   "google.other_account": "This email is already linked to a different Google account. Sign in with your password instead.",
@@ -3377,5 +3376,14 @@
   "away.computer": "Move between pages and programs as you like and the session goes on. Just don't close this tab.",
   "guide.away": "Moving around",
   "guide.away_t": "Open any Castle page and the session stays in a small window. Go back from it whenever you like.",
-  "app.ios_calls": "For voice sessions on iPhone, join from Safari: the installed app may stop the microphone when you leave it or lock the screen."
+  "app.ios_calls": "For voice sessions on iPhone, join from Safari: the installed app may stop the microphone when you leave it or lock the screen.",
+  "auth.not_created": "Your account isn't created yet. Please fix the following and send again:",
+  "auth.retype_password": "Type your password and the verification code again before sending.",
+  "webview.hint": "You're inside an app's own browser, such as Telegram's. If sign-up doesn't go through here, open this page in your phone's browser.",
+  "webview.open": "Open in browser",
+  "webview.copy": "Copy link",
+  "webview.copied": "Copied ✓ Paste it in your browser",
+  "webview.no_cookies_title": "That didn't go through",
+  "webview.no_cookies": "This browser doesn't keep the cookies needed to sign up or log in. Open the page in Chrome or Safari and try again.",
+  "webview.retry": "Try again here"
 }
