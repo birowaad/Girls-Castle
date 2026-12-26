@@ -25,7 +25,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..courses.partners import batch_students
 from ..courses.tasks import local_day
-from ..courses.week_plan import plan_batch
+from ..courses.week_plan import daily_due, due_parts, plan_batch
 from ..extensions import db
 from ..models import (AbsenceNudge, CourseModule, Enrollment, Lesson, LessonProgress, MemberProfile, Role, TaskHelpRequest,
                       TaskNudge, User, ADMIN, SUPER_ADMIN)
@@ -65,7 +65,8 @@ TEXT = {
                     "صوتك اليوم أحسن من أمس، وبكرة أحسن من اليوم 🎙",
                     "كل مهمة بتخلصيها بترفع ليكي طابق جديد في قلعتك 🏰",
                     "خدي نفس، افتحي أول مهمة، وتوكلي على الله 🌸"),
-        "due_today": "آخر موعد اليوم {time}", "due_day": "حتى يوم {day}", "at": "الساعة {time}", "more": "و{n} غيرها",
+        "due_today": "آخر موعد اليوم {time}", "due_tomorrow": "آخر موعد بكرة {time}",
+        "due_day": "آخر موعد يوم {day} {time}", "at": "الساعة {time}", "more": "و{n} غيرها",
         "evening_some": "يا {name}، خلصتي {done} من {total} من مهام اليوم 👏\nباقي ليكي:",
         "evening_none": "مساء الخير يا {name} 🌙\nمهام اليوم لسه مستنياكي، وفي وقت كفاية:",
         "evening_end": ("اختاري واحدة بس وابدئي بيها، والقليل المستمر بيعمل فرق كبير 🤍",
@@ -102,7 +103,7 @@ TEXT = {
                     "Your voice today is better than yesterday 🎙",
                     "Every task you finish adds a floor to your castle 🏰",
                     "Take a breath, open the first task and go for it 🌸"),
-        "due_today": "due today {time}", "due_day": "due {day}", "at": "at {time}", "more": "and {n} more",
+        "due_today": "due today {time}", "due_tomorrow": "due tomorrow {time}", "due_day": "due {day} {time}", "at": "at {time}", "more": "and {n} more",
         "evening_some": "{name}, you've done {done} of {total} of today's tasks 👏\nStill open:",
         "evening_none": "Good evening, {name} 🌙\nToday's tasks are still waiting for you, and there is time:",
         "evening_end": ("Pick just one and start there. A little every day makes a big difference 🤍",
@@ -187,9 +188,9 @@ def _listing(tasks, lang, now, offset):
         if t.slot == "live" and t.starts_at:
             line += " · " + tx["at"].format(time=_clock(t.starts_at + here, lang))
         elif t.due_at and t.due_at > now:
-            due = t.due_at + here
-            line += " · " + (tx["due_today"].format(time=_clock(due, lang)) if due.date() == (now + here).date()
-                             else tx["due_day"].format(day=tx["days"][due.weekday()]))
+            due_day, at = due_parts(t.due_at, lang, offset)
+            key = {0: "due_today", 1: "due_tomorrow"}.get((due_day - (now + here).date()).days, "due_day")
+            line += " · " + tx[key].format(day=tx["days"][due_day.weekday()], time=at)
         lines.append(line)
     if len(tasks) > MAX_LISTED:
         lines.append(tx["more"].format(n=len(tasks) - MAX_LISTED))
@@ -343,10 +344,10 @@ def _away(user, now):
 
 
 def _yesterday_uncheered(tasks, done, keys, now):
-    """She finished all of yesterday's tasks too late in the evening for the cheer."""
+    """She finished all of yesterday's tasks by their deadline this morning, too late for the evening cheer."""
     y = local_day(now) - timedelta(days=1)
     mine = [t for t in tasks if local_day(t.publish_at) == y and t.slot != "live"]
-    return bool(mine) and all(t.id in done and done[t.id] and local_day(done[t.id]) == y for t in mine) \
+    return bool(mine) and all(t.id in done and done[t.id] and done[t.id] <= daily_due(y) for t in mine) \
         and ("done", str(y)) not in keys
 
 

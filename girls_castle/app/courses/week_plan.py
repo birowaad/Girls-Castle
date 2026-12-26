@@ -2,7 +2,7 @@
 
 The template (Program.week_plan, JSON) says which day holds which task:
 
-    presentation  opens on one day (Saturday) and is due on another (Thursday); she records it, the trainer marks it
+    presentation  opens on one day (Saturday) and is due on another (Thursday morning); she records it, the trainer marks it
                   (its name on the site is "الملخص" / "Summary"; only the slot value kept the old word)
     shadowing     a video on each chosen day (Sunday and Tuesday)
     challenge     a short daily recording on each chosen day; its length comes from the minute ladder
@@ -14,17 +14,22 @@ Each filled task is an ordinary Lesson in the module "Week N", tagged with week_
 course is reused for the next batch by picking the new batch: nothing has to be scheduled again.
 
 Weeks run Saturday to Friday. Week 1 is the week holding the batch's start date (days before it open on the start
-date). Times are the platform's day (Riyadh); the database keeps UTC.
+date). Opening times are the platform's day (Riyadh); the database keeps UTC.
+
+Deadlines are at 08:00 Sudan time (most students are there): the summary on its due day, every other task on the
+morning after the day it opens.
 """
 import json
 import re
 from datetime import date, datetime, time, timedelta
 
 from ..extensions import db
-from .tasks import LOCAL_OFFSET
+from ..events.timing import DEFAULT_OFFSET, SUDAN_OFFSET, clock, to_local
+from .tasks import LOCAL_OFFSET, local_day
 
 SAT_FIRST = [5, 6, 0, 1, 2, 3, 4]          # Python weekday numbers, Saturday first
 SLOTS = ("live", "presentation", "shadowing", "challenge", "partner")
+DUE_AT = "08:00"                           # Sudan time, for every deadline
 LATE_GRACE = timedelta(days=7)             # a late task can still be sent this long after its due date
 MAX_WEEKS = 16
 UPLOAD_MB = 200                            # pictures / files added to a task in the week form (videos: use YouTube)
@@ -170,21 +175,49 @@ def to_utc(day, hhmm):
     return datetime.combine(day, time.fromisoformat(hhmm)) - LOCAL_OFFSET
 
 
-def end_of_day_utc(day):
-    return datetime.combine(day, time(23, 59)) - LOCAL_OFFSET
+def due_utc(day):
+    """The deadline moment (UTC) of a due day."""
+    return datetime.combine(day, time.fromisoformat(DUE_AT)) - timedelta(minutes=SUDAN_OFFSET)
+
+
+def daily_due(day):
+    """The deadline (UTC) of a daily task that opened on this day: the next morning."""
+    return due_utc(day + timedelta(days=1))
+
+
+def due_parts(dt, lang, offset=None):
+    """(date, time text) of a deadline (UTC) for a member whose zone is `offset` (None = not known). Sudan time comes
+    first, then her own (or Makkah time). Where it falls on another date for her, only her own time is given."""
+    ar = lang == "ar"
+    sudan, other = to_local(dt, SUDAN_OFFSET), to_local(dt, DEFAULT_OFFSET if offset is None else offset)
+    if other == sudan:
+        return sudan.date(), clock(sudan, lang)
+    name = ("بتوقيت مكة" if ar else "Makkah time") if offset is None else ("بتوقيتك" if ar else "your time")
+    second = f"{clock(other, lang)} {name}"
+    if other.date() != sudan.date():
+        return other.date(), second
+    return sudan.date(), f"{clock(sudan, lang)} {'بتوقيت السودان' if ar else 'Sudan time'} ({second})"
+
+
+def due_text(dt):
+    """A deadline (UTC) for the pages, in the visitor's language and zone: Sunday 27 December 2026, 8:00 AM."""
+    from flask import request
+    from ..events.timing import parse_offset
+    from ..i18n import format_date, get_locale, translate
+    lang = get_locale()
+    day, at = due_parts(dt, lang, parse_offset(request.cookies.get("tzo")))
+    return f"{translate(f'day.{day.weekday()}', lang)} {format_date(day, lang=lang)}{'،' if lang == 'ar' else ','} {at}"
 
 
 def lesson_dates(plan, start, ls):
     """(publish_at, due_at) in UTC for a planned lesson, from the batch's start date."""
     opens = slot_day(start, ls.week_no, ls.weekday)
     if ls.slot == "presentation":
-        gap = (SAT_FIRST.index(plan["pres_due"]) - SAT_FIRST.index(ls.weekday)) % 7
-        due = opens + timedelta(days=gap)
-    elif ls.slot == "shadowing":   # any day of its week (until Friday)
-        due = week_saturday(start) + timedelta(days=7 * ls.week_no - 1)
-    else:                          # the daily challenge, the partner call, the live session: that day
-        due = opens
-    return to_utc(opens, plan["at"]), end_of_day_utc(max(due, opens))
+        gap = (plan["pres_due"] - opens.weekday()) % 7 or 7     # the first due day after it opens
+        due = due_utc(opens + timedelta(days=gap))
+    else:
+        due = daily_due(opens)
+    return to_utc(opens, plan["at"]), due
 
 
 def live_start(plan, start, ls):
@@ -215,7 +248,11 @@ def sync_live(plan, batch, ls):
 
 
 def _date_lesson(plan, batch, ls, now):
-    ls.publish_at, ls.due_at = lesson_dates(plan, batch.start_date, ls)
+    opens, due = lesson_dates(plan, batch.start_date, ls)
+    # saving the plan again never makes an already open task late: a deadline that would now be in the past is left as is
+    if not (ls.due_at and due <= now and ls.publish_at and local_day(ls.publish_at) == local_day(opens)):
+        ls.due_at = due
+    ls.publish_at = opens
     ls.release_notified = ls.publish_at <= now
     if ls.slot == "live":
         sync_live(plan, batch, ls)

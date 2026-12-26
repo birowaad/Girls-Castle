@@ -61,12 +61,13 @@ def texts(sent):
 
 def test_new_tasks_come_in_one_message_once(app, student, tg):
     sent, _ = tg
-    task("تحدي <الثلاثاء>", due=DAY + timedelta(hours=20, minutes=59))
-    task("شادوينق", kind="video", slot="shadowing", due=DAY + timedelta(days=3, hours=20))
+    task("تحدي <الثلاثاء>", due=DAY + timedelta(days=1, hours=6))
+    task("شادوينق", kind="video", slot="shadowing", due=DAY + timedelta(days=1, hours=6))
+    task("ملخص", slot="presentation", due=DAY + timedelta(days=2, hours=6))
     assert run(app, MORNING) == 1 and run(app, MORNING + timedelta(minutes=10)) == 0
     [msg] = texts(sent)
     assert "Sara" in msg and "تحدي &lt;الثلاثاء&gt;" in msg and "🎧 شادوينق" in msg and "/tasks_off" in msg
-    assert "آخر موعد اليوم 10:59 م" in msg and "حتى يوم الجمعة" in msg      # her clock, not Riyadh's
+    assert msg.count("آخر موعد بكرة 8:00 ص\n") == 2 and "آخر موعد يوم الخميس 8:00 ص\n" in msg      # her clock: Sudan
     button = sent[0][1]["reply_markup"]["inline_keyboard"][0][0]
     assert button["url"] == "https://castle.example/courses/speaking-course"
 
@@ -111,6 +112,23 @@ def test_late_finish_is_cheered_with_the_next_tasks(app, student, tg):
     task("اليوم")
     run(app, MORNING)
     assert "أمس خلصتي كل مهامك" in texts(sent)[0]
+
+
+def test_finishing_before_the_morning_deadline_counts_for_yesterday(app, student, tg):
+    sent, _ = tg
+    y = task("أمس", opens=DAY - timedelta(hours=19), due=DAY + timedelta(hours=6))
+    finish(student, y, DAY + timedelta(hours=5, minutes=50))        # 7:50 in Sudan, ten minutes before the deadline
+    task("اليوم", due=DAY + timedelta(days=1, hours=6))
+    run(app, MORNING)
+    assert "أمس خلصتي كل مهامك" in texts(sent)[0]
+
+
+def test_deadline_shows_sudan_time_then_hers(app, student, tg):
+    sent, _ = tg
+    student.profile.tz_offset = 180
+    task("مهمة", due=DAY + timedelta(days=1, hours=6))
+    run(app, MORNING)
+    assert "آخر موعد بكرة 8:00 ص بتوقيت السودان (9:00 ص بتوقيتك)" in texts(sent)[0]
 
 
 def _pile(n=3):

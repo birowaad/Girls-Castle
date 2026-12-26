@@ -341,7 +341,7 @@ class Lesson(TimestampMixin, BilingualMixin, db.Model):
         return bool(c and (now or utcnow()) > c)
 
     def local(self, field):
-        """publish_at / due_at / close_at on the platform's clock (Riyadh), for showing."""
+        """publish_at / due_at / close_at on the platform's clock (Riyadh). Pages show deadlines with week_plan.due_text."""
         from ..courses.tasks import LOCAL_OFFSET
         value = self.close_at() if field == "close_at" else getattr(self, field)
         return value + LOCAL_OFFSET if value else None
