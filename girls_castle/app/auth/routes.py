@@ -42,7 +42,7 @@ def _team_signup_alert(user, google=False):
 
 
 @bp.route("/register", methods=["GET", "POST"])
-@limiter.limit("10 per minute", methods=["POST"])   # friends often sign up together on one Wi-Fi
+@limiter.limit("40 per minute", methods=["POST"])   # friends share one Wi-Fi, and a mobile network one address for many
 def register():
     if current_user.is_authenticated:
         return redirect(url_for("member.dashboard"))

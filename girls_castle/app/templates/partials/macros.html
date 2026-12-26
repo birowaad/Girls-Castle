@@ -57,6 +57,41 @@
 
 {% macro notif_text(n) %}{% set p = n.param_dict() %}{% if lang == 'ar' %}{% for k in ['name','program','title','room','when'] %}{% if p.get(k ~ '_ar') %}{% set _ = p.update({k: p[k ~ '_ar']}) %}{% endif %}{% endfor %}{% endif %}{{ t(n.message_key, **p) }}{% endmacro %}
 
+{# "Open in the browser": shown by itself inside in-app browsers (Telegram, WhatsApp, Facebook, Instagram), where Google
+   refuses sign-in and cookies can be blocked. always=True shows it everywhere (the "cookies are blocked" page). #}
+{% macro open_in_browser(always=False) %}
+<div class="card" data-open-browser{% if not always %} hidden{% endif %} style="margin-bottom:16px">
+  <p style="margin-top:0">{{ t('webview.hint') }}</p>
+  <div class="row">
+    <a class="btn btn-primary btn-sm" href="#" data-open-now hidden>{{ t('webview.open') }}</a>
+    <button class="btn btn-outline btn-sm" type="button" data-copy-link data-done="{{ t('webview.copied') }}">{{ t('webview.copy') }}</button>
+  </div>
+  <input type="text" dir="ltr" readonly hidden data-link-box aria-label="{{ t('webview.copy') }}" style="width:100%;margin-top:10px">
+</div>
+<script>
+  (function () {
+    var box = document.querySelector("[data-open-browser]"), ua = navigator.userAgent || "", url = location.href.split("#")[0];
+    var ios = /iPhone|iPad|iPod/.test(ua);
+    var inApp = /Telegram|WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(ua) || !!window.TelegramWebviewProxy || (ios && !/Safari\//.test(ua));
+    if (inApp) box.hidden = false;
+    var open = box.querySelector("[data-open-now]"), copy = box.querySelector("[data-copy-link]"), field = box.querySelector("[data-link-box]");
+    if (/Android/.test(ua) && inApp) {      // Android hands an intent: link to the phone's own browser
+      open.href = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
+      open.hidden = false;
+    }
+    copy.addEventListener("click", function () {
+      function done() { copy.textContent = copy.dataset.done; }
+      function byHand() {                   // no clipboard here: show the link, selected, for her to copy
+        field.value = url; field.hidden = false; field.focus(); field.select();
+        try { if (document.execCommand("copy")) done(); } catch (e) {}
+      }
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, byHand);
+      else byHand();
+    });
+  })();
+</script>
+{% endmacro %}
+
 {% macro google_button(next=None) %}
 {% if google_signin %}
 <div class="oauth">
@@ -64,14 +99,8 @@
     <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>
     <span>{{ t('google.continue') }}</span>
   </a>
-  <p class="muted small" data-webview-hint hidden>{{ t('google.webview') }}</p>
   <div class="or"><span>{{ t('google.or') }}</span></div>
 </div>
-<script>
-  // Google refuses sign-in inside in-app browsers (Telegram, Facebook, Instagram): tell her to open the page in Chrome or Safari.
-  (function () { var ua = navigator.userAgent || "";
-    if (/Telegram|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(ua)) { var h = document.querySelector("[data-webview-hint]"); if (h) h.hidden = false; } })();
-</script>
 {% endif %}
 {% endmacro %}
 

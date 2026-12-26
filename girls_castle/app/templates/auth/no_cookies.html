@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import open_in_browser with context %}
+{% block title %}{{ t('webview.no_cookies_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:520px">
+  <h1>{{ t('webview.no_cookies_title') }}</h1>
+  <p class="lead">{{ t('webview.no_cookies') }}</p>
+  {{ open_in_browser(always=True) }}
+  <a class="btn btn-outline" href="{{ request.path }}">{{ t('webview.retry') }}</a>
+</div></section>
+{% endblock %}
