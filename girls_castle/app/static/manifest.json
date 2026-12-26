@@ -1,17 +1,26 @@
 {
+  "id": "/",
   "name": "Girls' Castle — القلعة",
   "short_name": "Girls' Castle",
   "description": "Women-only English speaking community · مجتمع نسائي لتعلّم الإنجليزية",
-  "start_url": "/",
+  "start_url": "/my-castle/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#fdf6f3",
   "theme_color": "#800008",
   "lang": "ar",
   "dir": "auto",
+  "categories": ["education", "social"],
   "icons": [
-    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "غرف التدرّب · Practice rooms", "short_name": "غرف التدرّب", "url": "/practice/", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "الفعاليات · Events", "short_name": "الفعاليات", "url": "/events/", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]},
+    {"name": "مدرّبة المحادثة · Speaking coach", "short_name": "المدرّبة", "url": "/coach/", "icons": [{"src": "/static/icons/icon-192.png", "sizes": "192x192"}]}
   ]
 }

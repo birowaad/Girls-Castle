@@ -1,7 +1,7 @@
 """events: remember the template slot, so a moved event is not created again at its old time
 
 Revision ID: c4e8a1f6d3b7
-Revises: a8d2f6b4c1e9
+Revises: b6e1d4a9c7f3
 Create Date: 2026-12-26 13:30:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'c4e8a1f6d3b7'
-down_revision = 'a8d2f6b4c1e9'
+down_revision = 'b6e1d4a9c7f3'
 branch_labels = None
 depends_on = None
 

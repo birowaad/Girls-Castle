@@ -20,7 +20,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label for="cmp-q{{ '-pop' if popup else '' }}">{{ t('companion.ask_label', name=companion_name) }}</label>
     <div class="cmp-row">
-      <textarea id="cmp-q{{ '-pop' if popup else '' }}" name="text" rows="2" maxlength="800" required dir="auto" data-cmp-input placeholder="{{ t('companion.placeholder') }}"></textarea>
+      <textarea id="cmp-q{{ '-pop' if popup else '' }}" name="text" rows="2" maxlength="800" required dir="auto" data-cmp-input data-emoji="{{ t('emoji.open') }}" placeholder="{{ t('companion.placeholder') }}"></textarea>
       <button class="btn btn-primary" type="submit">{{ t('companion.send') }}</button>
     </div>
     <p class="cmp-note muted">{{ t('companion.note') }}</p>
