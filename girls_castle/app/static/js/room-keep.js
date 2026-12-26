@@ -29,7 +29,7 @@
     document.body.insertBefore(frame, pip ? document.body.firstChild : mini.nextSibling);
     // the room underneath: still running, but out of reach of the keyboard and screen readers
     away = Array.prototype.filter.call(document.body.children, function (el) {
-      return el !== frame && el !== mini && !el.inert && !/^(SCRIPT|STYLE|LINK)$/.test(el.tagName) && el.id !== "gc-live" && el.id !== "gc-alert";
+      return el !== frame && el !== mini && !el.inert && !el.matches("[data-r-sheet]") && !/^(SCRIPT|STYLE|LINK)$/.test(el.tagName) && el.id !== "gc-live" && el.id !== "gc-alert";
     });
     away.forEach(function (el) { el.inert = true; });
     document.documentElement.classList.add("has-room-page");
@@ -105,6 +105,7 @@
       var f = e.target;
       if (e.defaultPrevented || !holding() || f.method === "dialog" || (f.target && f.target !== "_self")) return;
       var path = new URL(f.action, w.location.href).pathname;
+      if (OUT.test(path) && window.castleRecording && castleRecording.hold(f)) { e.preventDefault(); return; }   // save it first
       if (OUT.test(path)) { leaving = true; forget(); if (w !== window) f.target = "_top"; return; }
       if (w !== window) return;
       if (f.hasAttribute("data-live")) { e.preventDefault(); live(f); return; }

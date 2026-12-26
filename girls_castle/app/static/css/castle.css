@@ -2418,9 +2418,7 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .v-host small { flex: 1 1 100%; }
 .v-ask { margin-top: 12px; padding: 14px 16px; border: 1.5px solid var(--d-accent, var(--burgundy)); border-radius: 14px; background: var(--d-tint, #fff6f3); }
 .v-ask p { margin: 0 0 10px; }
-.v-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; }
-.v-rec audio { max-width: 100%; }
-.v-host[hidden], .v-ask[hidden], .v-rec[hidden] { display: none; }
+.v-host[hidden], .v-ask[hidden] { display: none; }
 .rec-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #c4122f; margin-inline-end: 8px; }
 
 /* The call in a small window over another page (room-keep.js) */

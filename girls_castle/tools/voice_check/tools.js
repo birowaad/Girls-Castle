@@ -70,7 +70,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   R.hostUnlock = await until(async () => !(await C.isDisabled('[data-v-cam]')));
   await C.click('[data-v-cam]');
 
-  // recording: B agrees, C does not
+  // recording: B agrees, C does not. The button is in the main row, for the host only
+  R.recordButton = await see(A, '.v-bar [data-r-toggle]') && !(await C.$('[data-r-toggle]')) && !(await C.$('[data-r-sheet]'));
   await A.click('[data-r-toggle]');
   R.everyoneAsked = await until(async () => await see(B, '[data-r-ask]') && await see(C, '[data-r-ask]'));
   R.nobodyInBefore = /1 من 3/.test(await text(A, '[data-r-note]'));
@@ -113,7 +114,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // the file
   await A.click('[data-r-toggle]');
-  R.fileReady = await until(() => see(A, '[data-r-save]'));
+  R.fileReady = await until(() => see(A, '[data-r-save]'));      // the window opens by itself
+  await A.click('[data-r-later]');
+  R.waitsInRoom = !(await see(A, '[data-r-save]')) && await see(A, '[data-r-open]');
+  await shot(A, 'record-waiting-ar');
+  // closing the room with an unsaved recording: asked to save first, the room stays open
+  await A.click('form[action$="/close"] button');
+  R.closeAsksToSave = await until(() => see(A, '[data-r-save]')) && A.url().endsWith('/practice/room/1') && await sidOf(A) === sid;
+  await A.keyboard.press('Escape'); await A.click('[data-r-open]');
   const l = await loud(A); console.log('recording', JSON.stringify(l));
   R.agreedVoiceIn = l.sec > 5 && l.B > 0.02;
   R.refusedVoiceOut = l.C < l.B / 50;
@@ -121,6 +129,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await shot(A, 'record-ready-ar');
   const [d] = await Promise.all([A.waitForEvent('download'), A.click('[data-r-save]')]);
   console.log('file', d.suggestedFilename(), fs.statSync(await d.path()).size); R.saved = /Call test .*\.webm/.test(d.suggestedFilename());
+  await A.click('[data-r-later]'); R.savedStrip = !(await see(A, '[data-r-save]')) && await see(A, '.v-saverec.is-saved');
   R.bannerGone = await until(async () => !(await see(B, '[data-r-ask]')));
 
   // phone: small window, then leaving from it
@@ -142,6 +151,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await C.keyboard.press('Escape'); R.emojiCloses = !(await see(C, '.emo-panel')) && await C.evaluate(() => document.activeElement.id === 'msg');
   await C.keyboard.press('Enter');
   R.emojiSent = await until(async () => /Hi 🥰/.test(await text(A, '[data-log]')));
+
+  // the host leaves the room while recording, from a phone-sized screen: save, then go on
+  await A.setViewportSize({ width: 390, height: 844 });
+  await A.click('[data-r-toggle]'); await until(async () => /●/.test(await text(A, '[data-r-note]'))); await sleep(1500);
+  await A.locator('[data-v-bar]').scrollIntoViewIfNeeded(); await shot(A, 'record-host-mobile-ar');
+  await A.click('form[action$="/room/1/leave"] button');
+  R.leaveAsksToSave = await until(() => see(A, '[data-r-save]')) && A.url().endsWith('/practice/room/1');
+  await shot(A, 'record-ready-mobile-ar');
+  await Promise.all([A.waitForEvent('download'), A.click('[data-r-save]')]); await sleep(200);
+  await A.click('[data-r-later]');
+  R.thenLeaves = await until(() => !A.url().endsWith('/practice/room/1'));
 
   R.noPageErrors = !errors.length; if (errors.length) console.log(errors);
   console.log('RESULT', JSON.stringify(R), Object.keys(R).filter(k => !R[k]).join(',') || 'ALL OK');
