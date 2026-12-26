@@ -15,7 +15,7 @@
   function setup(root) {
     var $ = function (sel) { return root.querySelector(sel); };
     var d = root.dataset, need = parseInt(d.need || "0", 10);
-    var bStart = $(".rec-start"), bStop = $(".rec-stop"), bSend = $(".rec-send"), bRedo = $(".rec-redo");
+    var bStart = $(".rec-start"), bStop = $(".rec-stop"), bSend = $(".rec-send"), bRedo = $(".rec-redo"), bDiscard = $(".rec-discard");
     var live = $(".rec-live"), timeEl = $(".rec-time"), bar = $(".rec-bar"), preview = $(".rec-preview");
     var msg = $(".rec-msg"), fileInput = $(".rec-input");
     if (!bStart) return;   // closed task
@@ -46,13 +46,13 @@
           stopStream(); clearInterval(timer);
           blob = new Blob(chunks, { type: (rec.mimeType || type || "audio/webm").split(";")[0] });
           preview.src = URL.createObjectURL(blob); show(preview, true); show(live, false);
-          show(bStop, false); show(bSend, true); show(bRedo, true); show(bStart, false);
+          show(bStop, false); show(bSend, true); show(bRedo, true); show(bDiscard, true); show(bStart, false);
           say(seconds < 5 ? d.lShort : "");
           bSend.disabled = seconds < 5;
         };
         rec.start(1000);
         started = Date.now(); seconds = 0; tick(); timer = setInterval(tick, 500);
-        show(live, true); show(preview, false); show(bStart, false); show(bRedo, false); show(bSend, false); show(bStop, true);
+        show(live, true); show(preview, false); show(bStart, false); show(bRedo, false); show(bDiscard, false); show(bSend, false); show(bStop, true);
         say("");
         bStop.focus();
       }).catch(function () { say(d.lNoMic); var det = root.querySelector(".rec-file"); if (det) det.open = true; });
@@ -64,7 +64,7 @@
       fd.append("csrf_token", d.csrf);
       fd.append("seconds", String(Math.round(seconds)));
       fd.append("audio", blob, "recording." + ext);
-      bSend.disabled = true; bRedo.disabled = true; say(d.lSending);
+      bSend.disabled = true; bRedo.disabled = true; bDiscard.disabled = true; say(d.lSending);
       fetch(d.url, { method: "POST", body: fd, credentials: "same-origin" }).then(function (r) {
         return r.json().catch(function () { return { ok: false }; });
       }).then(function (j) {
@@ -72,11 +72,20 @@
           if (j.done_url) { window.location.href = j.done_url; return; }
           say(j.message || ""); setTimeout(function () { window.location.reload(); }, 1600);
         } else {
-          say((j && j.error) || d.lRetry); bSend.disabled = false; bRedo.disabled = false; bSend.textContent = d.lRetry;
+          say((j && j.error) || d.lRetry); bSend.disabled = false; bRedo.disabled = false; bDiscard.disabled = false; bSend.textContent = d.lRetry;
         }
-      }).catch(function () { say(d.lRetry); bSend.disabled = false; bRedo.disabled = false; bSend.textContent = d.lRetry; });
+      }).catch(function () { say(d.lRetry); bSend.disabled = false; bRedo.disabled = false; bDiscard.disabled = false; bSend.textContent = d.lRetry; });
+    }
+    /* drop the attempt she has not sent yet; a recording sent earlier stays as it is */
+    function discard() {
+      blob = null; chunks = []; seconds = 0; delete root.dataset.reached;
+      if (preview.src) { preview.pause(); URL.revokeObjectURL(preview.src); preview.removeAttribute("src"); }
+      if (fileInput) fileInput.value = "";
+      show(preview, false); show(bSend, false); show(bRedo, false); show(bDiscard, false); show(bStart, true);
+      say(""); bStart.focus();
     }
     bStart.addEventListener("click", start);
+    bDiscard.addEventListener("click", discard);
     bStop.addEventListener("click", stop);
     bRedo.addEventListener("click", function () { show(preview, false); start(); });
     bSend.addEventListener("click", send);
@@ -88,7 +97,7 @@
         seconds = isFinite(a.duration) ? a.duration : 0;
         blob = f; var n = (f.name || "").toLowerCase();
         ext = n.slice(n.lastIndexOf(".") + 1) || "m4a";
-        preview.src = a.src; show(preview, true); show(bSend, true); show(bStart, true); show(bRedo, false);
+        preview.src = a.src; show(preview, true); show(bSend, true); show(bStart, true); show(bRedo, false); show(bDiscard, true);
         bSend.disabled = seconds < 5; say(seconds < 5 ? d.lShort : fmt(seconds));
       };
       a.onerror = function () { say(d.lShort); };

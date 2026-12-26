@@ -53,6 +53,23 @@ def save(prog, file_storage, seconds):
     return prog
 
 
+def withdraw(prog):
+    """She deletes her sent recording to send a new one: the task goes back to "not done", so the points and the
+    activity it added are taken back until the new recording arrives. The caller has checked that the trainer has not
+    marked it and that the task is still open. Commits, then deletes the file."""
+    from ..models import ProgressRecord
+    old = (prog.audio_store, prog.audio_key)
+    if prog.status == "completed":
+        row = (ProgressRecord.query.filter_by(user_id=prog.user_id, kind="activity", note=f"Lesson: {prog.lesson.title_en}")
+               .order_by(ProgressRecord.id.desc()).first())
+        if row:       # written by courses.routes._save_progress; sending again writes a new one
+            db.session.delete(row)
+    prog.status, prog.completed_at, prog.is_late = "started", None, False
+    prog.audio_key = prog.audio_store = prog.audio_seconds = None
+    db.session.commit()
+    remove(*old)
+
+
 def remove(store_name, key):
     from ..storage import get_storage
     try:

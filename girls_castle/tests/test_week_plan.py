@@ -259,3 +259,92 @@ def test_links_pictures_and_files_on_any_task(app, client, data, tmp_path):
     assert r.headers["Location"].endswith(back) and db.session.get(LessonFile, lf.id) is None
     r = client.post(f"/admin/lesson-files/999/delete", data={"back": "https://evil.example/"})
     assert r.status_code == 404
+
+
+def _send(client, ls, seconds=130):
+    return client.post(f"/courses/lesson/{ls.id}/record", data={"seconds": seconds, "audio": _audio()},
+                       content_type="multipart/form-data")
+
+
+def test_member_deletes_her_recording_and_sends_a_new_one(app, client, data, tmp_path):
+    from app.journey import contribution, points
+    from app.models import User, ProgressRecord
+    p, b = _setup(app, data, tmp_path, start=wp.week_saturday(date.today()))
+    ls = _dated_week(client, p, b)[("challenge", SAT)]
+    login(client, "member@t.dev")
+    user = db.session.get(User, data["member"])
+    url = f"/courses/lesson/{ls.id}/record/delete"
+    assert url not in client.get(f"/courses/lesson/{ls.id}").get_data(as_text=True)       # nothing sent yet
+    client.post(url)                                                                     # and nothing breaks
+    before = points(contribution(user))
+    _send(client, ls)
+    earned = points(contribution(user))
+    prog = LessonProgress.query.filter_by(lesson_id=ls.id).one()
+    pid, key = prog.id, prog.audio_key
+    page = client.get(f"/courses/lesson/{ls.id}").get_data(as_text=True)
+    assert url in page and "احذفي التسجيل" in page and "انتهى موعد التسليم" not in page
+    client.get("/lang/en")
+    from flask import g
+    g.pop("lang", None)       # the test's app context keeps the first page language otherwise
+    assert "Delete recording" in client.get(f"/courses/lesson/{ls.id}").get_data(as_text=True)
+    # another student's request does not touch it
+    client.post("/auth/logout")
+    login(client, "member2@t.dev")
+    assert client.post(url).status_code == 403
+    client.post("/auth/logout")
+    login(client, "member@t.dev")
+    assert client.post(url).status_code == 302
+    prog = db.session.get(LessonProgress, pid)
+    assert (prog.status, prog.audio_key, prog.audio_seconds, prog.completed_at) == ("started", None, None, None)
+    assert not (tmp_path / "course" / key).exists()
+    assert points(contribution(user)) == before                    # the points wait for the new recording
+    assert client.get(f"/courses/recording/{pid}").status_code == 404
+    assert _send(client, ls).json["done"]
+    assert db.session.get(LessonProgress, pid).status == "completed"
+    assert points(contribution(user)) == earned > before           # the same points again, not more
+    assert ProgressRecord.query.filter_by(user_id=user.id, kind="activity").count() == 1
+
+
+def test_marked_or_closed_recordings_cannot_be_deleted(app, client, data, tmp_path):
+    p, b = _setup(app, data, tmp_path, start=wp.week_saturday(date.today()))
+    week = _dated_week(client, p, b)
+    pres, ch = week[("presentation", SAT)], week[("challenge", SAT)]
+    grading = f"/admin/programs/{p.id}/grading"
+    login(client, "member@t.dev")
+    _send(client, pres)
+    prog = LessonProgress.query.filter_by(lesson_id=pres.id).one()
+    client.post(f"/courses/lesson/{pres.id}/record/delete")
+    # the trainer had the page open: her mark is refused because there is no recording behind it
+    client.post("/auth/logout")
+    login(client, "trainer@t.dev")
+    client.post(grading, data={"progress_id": prog.id, "score": 80})
+    assert db.session.get(LessonProgress, prog.id).teacher_score is None
+    assert f"/courses/recording/{prog.id}" not in client.get(grading).get_data(as_text=True)
+    client.post("/auth/logout")
+    login(client, "member@t.dev")
+    assert _send(client, pres, 95).json["done"]
+    assert Notification.query.filter_by(user_id=data["trainer"], message_key="notif.task_to_grade").count() == 2
+    client.post("/auth/logout")
+    login(client, "trainer@t.dev")
+    client.post(grading, data={"progress_id": prog.id, "score": 90})
+    client.post("/auth/logout")
+    login(client, "member@t.dev")
+    key = db.session.get(LessonProgress, prog.id).audio_key
+    page = client.get(f"/courses/lesson/{pres.id}").get_data(as_text=True)
+    assert "record/delete" not in page and "rec-start" not in page and f"/courses/recording/{prog.id}" in page
+    client.post(f"/courses/lesson/{pres.id}/record/delete")
+    assert _send(client, pres).status_code == 400
+    kept = db.session.get(LessonProgress, prog.id)
+    assert kept.audio_key == key and kept.teacher_score == 90 and (tmp_path / "course" / key).exists()
+    # late but open: she is warned first; closed: it stays
+    _send(client, ch)
+    ch.due_at = utcnow() - timedelta(days=2)
+    db.session.commit()
+    page = client.get(f"/courses/lesson/{ch.id}").get_data(as_text=True)
+    assert "record/delete" in page and "rec-start" in page
+    assert ("انتهى موعد التسليم" in page) or ("the due date has passed" in page)
+    ch.due_at = utcnow() - timedelta(days=8)
+    db.session.commit()
+    assert "record/delete" not in client.get(f"/courses/lesson/{ch.id}").get_data(as_text=True)
+    client.post(f"/courses/lesson/{ch.id}/record/delete")
+    assert LessonProgress.query.filter_by(lesson_id=ch.id).one().audio_key
