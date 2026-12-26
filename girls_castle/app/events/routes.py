@@ -11,10 +11,11 @@ from ..decorators import member_access_required, role_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t, get_locale
-from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom, RoomMember, Session, TOPIC_CATEGORIES, LEVELS, EVENT_TYPES,
+from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom, RoomMember, Session, TOPIC_CATEGORIES, LEVELS, EVENT_TYPES, EVENT_MINUTES,
                       SUPER_ADMIN, ADMIN)
 from ..models.base import utcnow
 from ..services import notify
+from .edit import apply_template, cancel, move, template_values, update_details
 from .timing import (member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
                      TIMES_OF_DAY)
 
@@ -131,7 +132,7 @@ def index():
                            level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
                            going=going, saved=saved, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
                            categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
-                           confirm=ConfirmForm(), **helpers(off))
+                           event_minutes=EVENT_MINUTES, confirm=ConfirmForm(), **helpers(off))
 
 
 def _book_for_event(form):
@@ -310,24 +311,91 @@ def feature(event_id):
     return redirect(url_for("events.detail", event_id=ev.id))
 
 
+def _can_edit(ev):
+    return ev.created_by_id == current_user.id or current_user.is_staff
+
+
+def _this_and_next(ev):
+    """The event with the later dates of its weekly series (only itself when it does not repeat)."""
+    if not ev.series_id:
+        return [ev]
+    return Event.query.filter(Event.series_id == ev.series_id, Event.starts_at >= ev.starts_at).order_by(Event.starts_at).all()
+
+
+@bp.route("/<int:event_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit(event_id):
+    """Change a scheduled event, alone or with the next dates of its series. Members who booked are told when the
+    time or the length changes."""
+    ev = db.get_or_404(Event, event_id)
+    if not _can_edit(ev):
+        abort(403)
+    now = utcnow()
+    if ev.ends_at < now:
+        flash(t("events.ended"), "info")
+        return redirect(url_for("events.detail", event_id=ev.id))
+    off = member_offset()
+    if request.method == "GET":
+        return render_template("events/edit.html", ev=ev, series_left=len(_this_and_next(ev)), categories=TOPIC_CATEGORIES,
+                               levels=LEVELS, event_types=EVENT_TYPES, event_minutes=EVENT_MINUTES,
+                               can_templates=current_user.is_staff, confirm=ConfirmForm(), **helpers(off))
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    f = request.form
+    form_off = parse_offset(f.get("tzo"))
+    off = off if form_off is None else form_off
+    title = (f.get("title") or "").strip()[:160]
+    try:
+        starts = to_utc(datetime.strptime(f.get("starts_at", ""), "%Y-%m-%dT%H:%M"), off)
+    except ValueError:
+        starts = None
+    if starts == ev.starts_at.replace(second=0, microsecond=0):
+        starts = ev.starts_at          # untouched: an event that already started can still be edited
+    duration = min(max(f.get("duration", type=int) or ev.duration_minutes, min(15, ev.duration_minutes)), 180)
+    if (len(title) < 3 or not starts or starts + timedelta(minutes=duration) <= now
+            or (starts != ev.starts_at and starts < now - timedelta(minutes=5))):
+        flash(t("events.invalid"), "error")
+        return redirect(url_for("events.edit", event_id=ev.id))
+
+    values = {"title": title, "description": (f.get("description") or "").strip()[:2000],
+              "category": f.get("category") if f.get("category") in TOPIC_CATEGORIES else None,
+              "level": f.get("level") if f.get("level") in LEVELS else None,
+              "capacity": min(max(f.get("capacity", type=int) or ev.capacity, 2), 50)}
+    etype = f.get("event_type")
+    if not ev.book_id and etype in EVENT_TYPES and (current_user.is_staff or etype not in ("coach", "club")):
+        values["event_type"] = etype
+    if current_user.is_staff:
+        values.update(kind="official" if f.get("kind") == "official" else "practice",
+                      is_featured=bool(f.get("is_featured")), is_public=bool(f.get("is_public")))
+
+    targets = _this_and_next(ev) if f.get("scope") == "series" else [ev]
+    shift = starts - ev.starts_at
+    days = (to_local(starts, off).date() - to_local(ev.starts_at, off).date()).days
+    for e in targets:
+        update_details(e, values)
+        if len(targets) > 1 and days:   # the whole series moved to other weekdays
+            e.repeat_days = ",".join(map(str, sorted((d + days) % 7 for d in e.repeat_day_list())))
+            e.repeat_until = e.repeat_until + timedelta(days=days) if e.repeat_until else None
+        move(e, e.starts_at + shift, duration, by_id=current_user.id, now=now)
+    db.session.commit()
+    flash(t("events.updated_n", n=len(targets)) if len(targets) > 1 else t("events.updated"), "success")
+    return redirect(url_for("events.detail", event_id=ev.id))
+
+
 @bp.route("/<int:event_id>/delete", methods=["POST"])
 @login_required
 def delete(event_id):
     ev = db.get_or_404(Event, event_id)
-    if not (ev.created_by_id == current_user.id or current_user.is_staff) or not ConfirmForm().validate_on_submit():
+    if not _can_edit(ev) or not ConfirmForm().validate_on_submit():
         abort(403)
-    targets = [ev]
-    if request.form.get("scope") == "series" and ev.series_id:
-        targets = Event.query.filter(Event.series_id == ev.series_id, Event.starts_at >= ev.starts_at).all()
-    for e in targets:
-        for r in e.rsvps:
-            if r.user_id != current_user.id:
-                notify(r.user_id, "notif.event_cancelled", url_for("events.index"), title=e.title, title_ar=e.title)
-        if e.room:
-            e.room.is_open = False
-        db.session.delete(e)
+    series = request.form.get("scope") == "series"
+    tpl = db.session.get(EventTemplate, ev.template_id) if series and ev.template_id else None
+    for e in _this_and_next(ev) if series else [ev]:
+        cancel(e, by_id=current_user.id)
+    if tpl:   # "this and the next dates" also means the ones the template has not made yet
+        tpl.is_active = False
     db.session.commit()
-    flash(t("flash.deleted"), "info")
+    flash(t("evtpl.stopped") if tpl else t("flash.deleted"), "info")
     return redirect(url_for("events.index"))
 
 
@@ -364,6 +432,7 @@ def templates():
             if len(title) < 3 or not hhmm or not days:
                 flash(t("evtpl.invalid"), "error")
                 return redirect(url_for("events.templates"))
+            before = template_values(tpl) if tpl else None
             tpl = tpl or EventTemplate(host_id=current_user.id)
             tpl.title = title
             tpl.description = (f.get("description") or "").strip()[:2000]
@@ -376,8 +445,9 @@ def templates():
             tpl.capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
             tpl.is_active = bool(f.get("is_active"))
             db.session.add(tpl)
+            n = apply_template(tpl, before, by_id=current_user.id) if before and f.get("apply_upcoming") else 0
             db.session.commit()
-            flash(t("evtpl.saved"), "success")
+            flash(t("evtpl.saved") + (" " + t("evtpl.applied", n=n) if n else ""), "success")
         return redirect(url_for("events.templates"))
     edit = db.session.get(EventTemplate, request.args.get("edit", type=int)) if request.args.get("edit") else None
     items = EventTemplate.query.order_by(EventTemplate.is_active.desc(), EventTemplate.local_time).all()

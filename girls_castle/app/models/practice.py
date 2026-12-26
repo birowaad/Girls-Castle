@@ -133,7 +133,7 @@ class ChatMessage(db.Model):
 class Event(TimestampMixin, db.Model):
     """A scheduled practice discussion (opened by any member) or an official community event (staff)."""
     __tablename__ = "events"
-    __table_args__ = (db.UniqueConstraint("template_id", "starts_at", name="uq_event_template_start"),)
+    __table_args__ = (db.UniqueConstraint("template_id", "slot_at", name="uq_event_template_slot"),)
     id = db.Column(db.Integer, primary_key=True)
     kind = db.Column(db.String(12), default="practice", nullable=False)  # practice | official
     title = db.Column(db.String(160), nullable=False)
@@ -155,6 +155,9 @@ class Event(TimestampMixin, db.Model):
     repeat_days = db.Column(db.String(20))  # local weekdays, Monday=0, e.g. "0,2,4"
     repeat_until = db.Column(db.Date)
     template_id = db.Column(db.Integer, db.ForeignKey("event_templates.id", name="fk_events_template", ondelete="SET NULL"), index=True)
+    # The template slot this event was made for (UTC). It stays put when staff move the event to another time, so
+    # the hourly generator knows the slot is taken and does not create a second event.
+    slot_at = db.Column(db.DateTime)
     # Book Club discussion: the book (and optionally the part of the reading schedule) it is about
     book_id = db.Column(db.Integer, db.ForeignKey("books.id", name="fk_events_book", ondelete="SET NULL"), index=True)
     book_part_id = db.Column(db.Integer, db.ForeignKey("book_parts.id", name="fk_events_book_part", ondelete="SET NULL"))
@@ -183,6 +186,9 @@ class Event(TimestampMixin, db.Model):
         return [int(d) for d in (self.repeat_days or "").split(",") if d.strip().isdigit()]
 
 
+# Lengths offered when scheduling or editing an event.
+EVENT_MINUTES = [15, 20, 25, 30, 45, 60, 90, 120]
+
 # Event types shown as category chips. speaking = casual conversation, listening = shadowing,
 # book_club = read together and pick out vocabulary (also used by the Book Club sessions).
 EVENT_TYPES = ["speaking", "listening", "study", "book_club", "new_member", "coach", "club"]
@@ -206,8 +212,13 @@ class EventTemplate(TimestampMixin, db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     # a course's weekly practice session (Tower 2): copied onto every event made from this template
     program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_event_templates_program", ondelete="CASCADE"), index=True)
+    # platform-time dates staff cancelled, e.g. "2026-12-28,2026-12-30": the generator leaves them empty
+    skip_dates = db.Column(db.Text)
     host = db.relationship("User")
     program = db.relationship("Program")
+
+    def skipped(self):
+        return set(filter(None, (self.skip_dates or "").split(",")))
 
     def weekday_list(self):
         return [int(d) for d in (self.weekdays or "").split(",") if d.strip().isdigit()]

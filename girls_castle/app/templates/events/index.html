@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, avatar, banner_photo, photo with context %}
 {% from "events/_parts.html" import type_icon, tod_icon, save_button, people with context %}
+{% from "events/_form.html" import event_fields, staff_boxes with context %}
 {% block title %}{{ t('nav.events') }}{% endblock %}
 {% block content %}
 <section class="section ev-page" style="padding-top:28px" data-tzo="{{ off }}"><div class="container">
@@ -76,6 +77,7 @@
       </div>
       <div class="ev-card-actions">
         {% if current_user.is_authenticated %}{{ save_button(ev, ev.id in saved, request.full_path) }}{% endif %}
+        {% if current_user.is_authenticated and (current_user.is_staff or ev.created_by_id == current_user.id) %}<a class="ev-details" href="{{ url_for('events.edit', event_id=ev.id) }}" aria-label="{{ t('common.edit') }}: {{ ev.title }}">{{ t('common.edit') }}</a>{% endif %}
         <a class="ev-details" href="{{ url_for('events.detail', event_id=ev.id) }}">{{ t('events.details') }} <span aria-hidden="true">{{ '‹' if text_dir == 'rtl' else '›' }}</span></a>
       </div>
     </li>
@@ -104,22 +106,13 @@
     <form class="form ev-create-form" method="post" action="{{ url_for('events.new') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="tzo" value="{{ off }}" data-tzo-field>
-      <div class="field ev-wide"><label for="ev-title">{{ t('events.topic') }}</label><input id="ev-title" type="text" name="title" required minlength="3" maxlength="160" placeholder="{{ t('events.topic_ph') }}"></div>
-      <div class="field ev-wide"><label for="ev-desc">{{ t('events.description') }}</label><textarea id="ev-desc" name="description" maxlength="2000" placeholder="{{ t('events.description_ph') }}"></textarea></div>
-      <div class="field"><label for="ev-type">{{ t('events.type_label') }}</label><select id="ev-type" name="event_type">{% for et in event_types if current_user.is_staff or et not in ('coach', 'club') %}<option value="{{ et }}">{{ t('events.type.' ~ et) }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="ev-cat">{{ t('events.interest') }}</label><select id="ev-cat" name="category">{% for c in categories %}<option value="{{ c }}">{{ t('cat.' ~ c) }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="ev-level">{{ t('auth.level') }}</label><select id="ev-level" name="level"><option value="">{{ t('programs.all_levels') }}</option>{% for lv in levels %}<option value="{{ lv }}">{{ t('level.' ~ lv) }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="ev-start">{{ t('events.starts_local', tz=tz_label) }}</label><input id="ev-start" type="datetime-local" name="starts_at" required></div>
-      <div class="field"><label for="ev-dur">{{ t('admin.duration_min') }}</label><select id="ev-dur" name="duration">{% for m in [15, 20, 25, 30, 45, 60, 90] %}<option value="{{ m }}" {% if m == 20 %}selected{% endif %}>{{ m }} {{ t('events.min') }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="ev-cap">{{ t('admin.capacity') }}</label><input id="ev-cap" type="number" name="capacity" min="2" max="50" value="8"></div>
+      {{ event_fields() }}
       <fieldset class="field ev-wide ev-repeat"><legend>{{ t('events.repeat_on') }} <small class="muted">({{ t('events.optional') }})</small></legend>
         <div class="ev-weekdays">{% for i in [5, 6, 0, 1, 2, 3, 4] %}<label class="check"><input type="checkbox" name="repeat_days" value="{{ i }}"><span>{{ t('day.short.' ~ i) }}</span></label>{% endfor %}</div>
         <label for="ev-until">{{ t('events.repeat_until') }}</label><input id="ev-until" type="date" name="repeat_until">
         <small class="muted">{{ t('events.repeat_help') }}</small>
       </fieldset>
-      {% if current_user.is_staff %}<div class="ev-wide"><label class="check"><input type="checkbox" name="kind" value="official"><span>{{ t('events.official_box') }}</span></label>
-      <label class="check"><input type="checkbox" name="is_featured" value="1"><span>{{ t('events.featured_box') }}</span></label>
-      <label class="check"><input type="checkbox" name="is_public" value="1"><span>{{ t('events.public_box') }}</span></label></div>{% endif %}
+      {{ staff_boxes() }}
       <div class="ev-wide"><button class="btn btn-primary" type="submit">{{ t('events.schedule') }}</button></div>
     </form>
     {% else %}<p><a href="{{ url_for('auth.login', next=request.path) }}">{{ t('nav.login') }}</a> {{ t('events.login_to_create') }}</p>{% endif %}

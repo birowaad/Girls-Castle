@@ -44,6 +44,7 @@
           <div class="field"><label for="tp-cap">{{ t('admin.capacity') }}</label><input id="tp-cap" type="number" name="capacity" min="2" max="50" value="{{ edit.capacity if edit else 8 }}"></div>
         </div>
         <label class="check"><input type="checkbox" name="is_active" value="1" {% if not edit or edit.is_active %}checked{% endif %}><span>{{ t('evtpl.active_box') }}</span></label>
+        {% if edit and upcoming.get(edit.id) %}<label class="check"><input type="checkbox" name="apply_upcoming" value="1" checked><span>{{ t('evtpl.apply_upcoming', n=upcoming[edit.id]) }}</span></label>{% endif %}
         <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
       </form>
     </aside>

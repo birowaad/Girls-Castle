@@ -1,7 +1,7 @@
 """Turn the active event templates into real events for the coming days.
 
 Run from the admin page ("Create the next 7 days") or `flask events-generate`. It is safe to run again:
-a template never gets two events at the same start time.
+a template never gets two events for the same slot, even after staff move one of them to another time.
 """
 from datetime import datetime, timedelta
 
@@ -40,6 +40,11 @@ def load_starters(host_id):
     return n
 
 
+def _slot_taken(tpl, slot):
+    return Event.query.filter(Event.template_id == tpl.id,
+                              db.func.coalesce(Event.slot_at, Event.starts_at) == slot).first() is not None
+
+
 def generate(days=7, offset=DEFAULT_OFFSET):
     """Create events for active templates over the next `days` days. Returns how many were created."""
     now = utcnow()
@@ -53,10 +58,10 @@ def generate(days=7, offset=DEFAULT_OFFSET):
         wanted = tpl.weekday_list()
         for i in range(days):
             d = today + timedelta(days=i)
-            if d.weekday() not in wanted:
+            if d.weekday() not in wanted or d.isoformat() in tpl.skipped():
                 continue
             starts = to_utc(datetime(d.year, d.month, d.day, hh, mm), offset)
-            if starts <= now or Event.query.filter_by(template_id=tpl.id, starts_at=starts).first():
+            if starts <= now or _slot_taken(tpl, starts):
                 continue
             room = PracticeRoom(title=tpl.title, level=tpl.level, capacity=tpl.capacity, host_id=tpl.host_id,
                                 duration_minutes=tpl.duration_minutes,
@@ -65,7 +70,7 @@ def generate(days=7, offset=DEFAULT_OFFSET):
             db.session.flush()
             ev = Event(kind="practice", title=tpl.title, description=tpl.description, category=tpl.category, level=tpl.level,
                        starts_at=starts, duration_minutes=tpl.duration_minutes, capacity=tpl.capacity,
-                       created_by_id=tpl.host_id, room_id=room.id, event_type=tpl.event_type, template_id=tpl.id,
+                       created_by_id=tpl.host_id, room_id=room.id, event_type=tpl.event_type, template_id=tpl.id, slot_at=starts,
                        series_id=f"tpl{tpl.id}", repeat_days=tpl.weekdays, program_id=tpl.program_id)
             db.session.add(ev)
             db.session.flush()
@@ -73,6 +78,6 @@ def generate(days=7, offset=DEFAULT_OFFSET):
             try:
                 db.session.commit()
                 created += 1
-            except IntegrityError:  # another worker made it a moment ago (unique template_id + starts_at)
+            except IntegrityError:  # another worker made it a moment ago (unique template_id + slot_at)
                 db.session.rollback()
     return created
