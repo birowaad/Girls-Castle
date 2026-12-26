@@ -53,7 +53,7 @@
           'cam_none': t('voice.cam_none'), 'cam_busy': t('voice.cam_busy'), 'cam_full': t('voice.cam_full'),
           'view_on': t('voice.view_on'), 'view_off': t('voice.view_off') } %}
         {% for k in ['hand_raise', 'hand_down', 'hand_up', 'hand_lower', 'hand_n', 'camlock_on', 'camlock_off', 'camlock_note', 'lockall_on', 'lockall_off', 'cams_locked',
-          'rec_start', 'rec_stop', 'rec_starting', 'rec_on', 'rec_ready', 'rec_failed', 'rec_busy', 'rec_unsupported', 'rec_replace', 'rec_drop_sure',
+          'rec_start', 'rec_stop', 'rec_starting', 'rec_on', 'rec_ready', 'rec_failed', 'rec_busy', 'rec_unsupported', 'rec_drop_sure', 'rec_wait', 'rec_save', 'rec_saved', 'rec_again', 'rec_later', 'rec_done', 'rec_go',
           'mic_open', 'mic_off', 'mic_off_btn', 'mic_off_note', 'mic_ok_note', 'mic_turn_note', 'mic_close', 'mic_close_t', 'mic_allow', 'mic_allow_t', 'mics_done_off', 'mics_done_on', 'mics_failed', 'hand_ask', 'react_by', 'net_good', 'net_fair', 'net_weak',
           'rec_ask', 'rec_in', 'rec_out', 'rec_yes', 'rec_no', 'rec_yes_now', 'rec_no_now'] %}{% set _ = vl.update({k: t('voice.' ~ k)}) %}{% endfor %}
         <div data-voicebox data-base="{{ url_for('practice.room', room_id=room.id) }}/voice" data-labels='{{ vl|tojson }}'
@@ -96,26 +96,25 @@
             {{ round('data-v-hand', 'hand', 'hand', t('voice.hand_raise')) }}
             <button class="v-btn v-btn-react" type="button" data-v-reacts aria-expanded="false" aria-controls="v-react"><span class="v-ico" aria-hidden="true">😊</span><span class="v-lbl">{{ t('rreact.open') }}</span></button>
             {{ round('data-v-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}
+            {# host, trainers and staff only: static/js/room-record.js shows it when the call starts #}
+            {% if can_manage %}{{ round('data-r-toggle', 'rec', 'stop', t('voice.rec_start'), 'v-btn-rec', title=t('voice.rec_help')) }}{% endif %}
             {{ round('data-v-cam', 'cam-off', 'cam', t('voice.cam_start')) }}
             {{ round('data-v-camlock', 'unlock', 'lock', t('voice.camlock_on'), title=t('voice.camlock_note')) }}
             {{ round('data-v-pip', 'float', 'float', t('away.float'), title=t('away.float_t'), pressed=False) }}
           </div>
+          <p class="muted" data-r-note role="status" hidden style="margin:8px 0 0"></p>
+          {# a finished recording waits here until she saves or deletes it; the button opens the window below #}
+          <div class="v-saverec" data-r-result hidden><p data-r-wait>{{ t('voice.rec_wait') }}</p>
+            <button class="btn btn-primary" type="button" data-r-open>{{ icon('download') }} {{ t('voice.rec_save') }}</button>
+            <a class="btn btn-outline btn-sm" data-r-summary hidden>{{ t('mini.summary') }}</a></div>
           <p class="v-talk" data-v-time hidden></p>
           <div class="v-host" data-v-host hidden>
             <strong>{{ t('voice.host_tools') }}</strong>
             {% if can_mics %}<span class="chips"><button class="btn btn-primary btn-sm" type="button" data-v-muteall>{{ icon('mic-off') }} {{ t('voice.mics_off') }}</button>
               <button class="btn btn-outline btn-sm" type="button" data-v-openall>{{ icon('mic') }} {{ t('voice.mics_on') }}</button></span>
             <small class="muted">{{ t('voice.mics_help') }}</small>{% endif %}
-            <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-v-lockall aria-pressed="false" hidden><span class="i-off">{{ icon('lock') }}</span><span class="i-on">{{ icon('unlock') }}</span> <span data-l>{{ t('voice.lockall_on') }}</span></button>
-              <button class="btn btn-outline btn-sm" type="button" data-r-toggle aria-pressed="false"><span class="i-off">{{ icon('rec') }}</span><span class="i-on">{{ icon('stop') }}</span> <span data-l>{{ t('voice.rec_start') }}</span></button></span>
+            <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-v-lockall aria-pressed="false" hidden><span class="i-off">{{ icon('lock') }}</span><span class="i-on">{{ icon('unlock') }}</span> <span data-l>{{ t('voice.lockall_on') }}</span></button></span>
             <small class="muted">{{ t('voice.rec_help') }}</small>
-          </div>
-          <p class="muted" data-r-note role="status" hidden style="margin:8px 0 0"></p>
-          <div class="v-rec" data-r-result hidden>
-            <audio controls preload="metadata" data-r-audio></audio>
-            <span class="chips"><a class="btn btn-primary btn-sm" data-r-save>{{ t('voice.rec_save') }}</a>
-              <button class="btn btn-ghost btn-sm" type="button" data-r-drop>{{ t('voice.rec_drop') }}</button>
-              <a class="btn btn-outline btn-sm" data-r-summary hidden>{{ t('mini.summary') }}</a></span>
           </div>
           <div class="v-meter" data-v-meter hidden aria-hidden="true"><span></span></div>
           <button class="btn btn-outline btn-sm" type="button" data-v-sound hidden style="margin-top:8px">{{ t('voice.tap_sound') }}</button>
@@ -230,6 +229,16 @@
     {{ round('data-m-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}</div>
 </div>
 {% endif %}
+{% if room.is_open and can_manage %}
+{# opens by itself the moment a recording ends, also over another page (static/js/room-record.js) #}
+<dialog class="ev-dialog rec-sheet" data-r-sheet aria-labelledby="rec-sheet-h">
+  <h2 id="rec-sheet-h">{{ t('voice.rec_ready_h') }}</h2>
+  <p data-r-sheettext role="status">{{ t('voice.rec_ready') }}</p>
+  <audio controls preload="metadata" data-r-audio></audio>
+  <a class="btn btn-primary rec-save" data-r-save autofocus>{{ icon('download') }} <span data-l>{{ t('voice.rec_save') }}</span></a>
+  <div class="ev-dialog-btns"><button class="btn btn-outline btn-sm" type="button" data-r-later>{{ t('voice.rec_later') }}</button>
+    <button class="btn btn-ghost btn-sm" type="button" data-r-drop>{{ t('voice.rec_drop') }}</button></div>
+</dialog>{% endif %}
 <script src="{{ url_for('static', filename='js/room.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/voice.js', v=asset_v) }}" defer></script>
 {% if room.is_open %}<script src="{{ url_for('static', filename='js/room-record.js', v=asset_v) }}" defer></script>

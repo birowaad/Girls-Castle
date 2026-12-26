@@ -135,3 +135,15 @@ def test_microphone_help_in_the_room_and_on_the_event_page(app, data):
                 assert f">{missing}" not in html and f'"{missing}' not in html.replace('"room.css', ""), (url, missing)
     ev.starts_at = utcnow() - timedelta(days=1); db.session.commit()
     assert "data-mic-try" not in guest.get(f"/events/{ev.id}").get_data(as_text=True)      # nothing to prepare for
+
+
+def test_the_recording_buttons_are_in_the_main_row_for_the_host_only(app, data):
+    room = _room(data)
+    room.host_id = data["member"]; db.session.commit()
+    host, guest = _two(app)
+    page = host.get(f"/practice/room/{room.id}").get_data(as_text=True)
+    row = page[page.index("data-v-bar"):page.index("data-r-note")]
+    assert "data-r-toggle" in row and page.count("data-r-toggle") == 1
+    assert "data-r-sheet" in page and "data-r-save" in page
+    other = guest.get(f"/practice/room/{room.id}").get_data(as_text=True)
+    assert "data-v-bar" in other and "data-r-toggle" not in other and "data-r-save" not in other
