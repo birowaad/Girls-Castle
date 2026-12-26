@@ -1,7 +1,7 @@
 """daily task messages on Telegram, help requests, member time zone
 
 Revision ID: e7b1c4d8a2f9
-Revises: c8d2f5a1e7b4
+Revises: a4d9e2b7c6f1
 Create Date: 2026-12-26 16:00:00
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = 'e7b1c4d8a2f9'
-down_revision = 'c8d2f5a1e7b4'
+down_revision = 'a4d9e2b7c6f1'
 branch_labels = None
 depends_on = None
 
