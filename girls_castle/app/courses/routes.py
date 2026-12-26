@@ -99,10 +99,12 @@ def course(slug):
         flash(t("course.awaiting_payment") if awaiting_payment(program) else t("course.enroll_first"), "info")
         return redirect(url_for("programs.detail", slug=slug))
     from .tasks import todays_tasks, achievement
+    from .progress import daily, overall
     p = course_progress(current_user.id, program)
     released = [ls for m in program.modules for ls in m.lessons if ls.is_released()]
     return render_template("courses/course.html", program=program, p=p, visible=visible_lessons,
                            today=todays_tasks(released, p["status"]), ach=achievement(current_user.id, program, p),
+                           daily=daily(program, p["status"]), whole=overall(current_user.id, program, p["status"]),
                            **_together(program))
 
 
@@ -536,7 +538,8 @@ def well_done():
         p = course_progress(current_user.id, program)
         flat = [x for m in program.modules for x in m.lessons if x.is_released()]
         nxt = next((x for x in flat if p["status"].get(x.id) != "completed"), None)
-        pct = p["pct"]
+        from .progress import overall
+        pct = overall(current_user.id, program, p["status"])["pct"]      # the same number as on the course page
     elif challenge_id:
         c = db.get_or_404(Challenge, challenge_id)
         e = ChallengeEntry.query.filter_by(challenge_id=c.id, user_id=current_user.id).first()
