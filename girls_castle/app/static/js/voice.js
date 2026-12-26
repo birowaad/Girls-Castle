@@ -61,7 +61,7 @@
   // The round buttons keep their picture: only the words change (the picture follows aria-pressed, css/room.css).
   function label(btn, text) { (btn.querySelector("[data-l]") || btn).textContent = text; }
   function layout(on) {
-    ["lobby", "head", "bar", "react"].forEach(function (k) { box.querySelector("[data-v-" + k + "]").hidden = k === "lobby" ? on : !on; });
+    ["lobby", "head", "bar"].forEach(function (k) { box.querySelector("[data-v-" + k + "]").hidden = k === "lobby" ? on : !on; });
     box.classList.toggle("is-live", on);
   }
   function post(path, body, keepalive) {
@@ -178,6 +178,11 @@
       if (r && r[1] > (seenReact[info.id] || 0)) { seenReact[info.id] = r[1]; showReact(r[0], info.name); }
     });
   }
+  // The 😊 button opens the row of reactions right above the call buttons; it stays open until she closes it.
+  var btnReacts = box.querySelector("[data-v-reacts]");
+  function openReacts(on) { reactBar.hidden = !on; btnReacts.setAttribute("aria-expanded", on ? "true" : "false"); }
+  btnReacts.addEventListener("click", function () { openReacts(reactBar.hidden); });
+  reactBar.addEventListener("keydown", function (e) { if (e.key === "Escape") { openReacts(false); btnReacts.focus(); } });
   reactBar.addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (!b || !active || reactBar.classList.contains("is-wait")) return;
@@ -780,7 +785,7 @@
     btnJoin.hidden = false; btnJoin.disabled = false; btnMute.hidden = true; btnLeave.hidden = true; btnSound.hidden = true;
     box.querySelector("[data-v-meter]").hidden = true;
     if (timeBox) timeBox.hidden = true;
-    netStop(); muted = blocked = false; micLabel(); micSay(""); layout(false); list.innerHTML = ""; drawn = ""; sid = null; renderCams();
+    openReacts(false); netStop(); muted = blocked = false; micLabel(); micSay(""); layout(false); list.innerHTML = ""; drawn = ""; sid = null; renderCams();
     say(message || L.left);
   }
 

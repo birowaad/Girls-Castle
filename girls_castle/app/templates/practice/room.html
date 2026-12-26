@@ -81,16 +81,18 @@
           <template data-v-icons><span class="v-mic is-open">{{ icon('mic') }}</span><span class="v-mic is-shut">{{ icon('mic-off') }}</span><span class="v-mic is-off">{{ icon('lock') }}</span></template>
           <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>
           <div class="v-float" data-v-float aria-hidden="true"></div>
+          {# quick reactions: float up with her name for a few seconds on everyone's page. The 😊 button in the row below opens them #}
+          <div class="v-react" role="group" aria-label="{{ t('rreact.title') }}" id="v-react" data-v-react hidden>{% for code, e in reactions.items() %}<button type="button" data-react="{{ code }}" aria-label="{{ t('rreact.' ~ code) }}" title="{{ t('rreact.' ~ code) }}">{{ e }}</button>{% endfor %}</div>
           <div class="v-bar" role="group" aria-label="{{ t('room.controls') }}" data-v-bar hidden>
+            {# the four she needs most come first: on a phone they are the first row #}
             {{ round('data-v-mute', 'mic', 'mic-off', t('voice.mute'), 'v-btn-mic') }}
+            {{ round('data-v-hand', 'hand', 'hand', t('voice.hand_raise')) }}
+            <button class="v-btn v-btn-react" type="button" data-v-reacts aria-expanded="false" aria-controls="v-react"><span class="v-ico" aria-hidden="true">😊</span><span class="v-lbl">{{ t('rreact.open') }}</span></button>
+            {{ round('data-v-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}
             {{ round('data-v-cam', 'cam-off', 'cam', t('voice.cam_start')) }}
             {{ round('data-v-camlock', 'unlock', 'lock', t('voice.camlock_on'), title=t('voice.camlock_note')) }}
-            {{ round('data-v-hand', 'hand', 'hand', t('voice.hand_raise')) }}
             {{ round('data-v-pip', 'float', 'float', t('away.float'), title=t('away.float_t'), pressed=False) }}
-            {{ round('data-v-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}
           </div>
-          {# quick reactions: float up with her name for a few seconds on everyone's page #}
-          <div class="v-react" role="group" aria-label="{{ t('rreact.title') }}" data-v-react hidden>{% for code, e in reactions.items() %}<button type="button" data-react="{{ code }}" aria-label="{{ t('rreact.' ~ code) }}" title="{{ t('rreact.' ~ code) }}">{{ e }}</button>{% endfor %}</div>
           <p class="v-talk" data-v-time hidden></p>
           <div class="v-host" data-v-host hidden>
             <strong>{{ t('voice.host_tools') }}</strong>

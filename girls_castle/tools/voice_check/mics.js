@@ -53,6 +53,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // quick reactions
   const pops = p => p.$$eval('.v-pop', e => e.map(x => x.textContent).join('|'));
+  R.reactionsClosedFirst = !(await B.isVisible('[data-v-react]'));
+  await B.click('[data-v-reacts]'); await A.click('[data-v-reacts]'); await C.click('[data-v-reacts]');
+  R.firstRowOnPhone = await B.evaluate(() => { const y = s => document.querySelector(s).getBoundingClientRect().top; return ['hand', 'reacts', 'leave'].every(k => Math.abs(y(`[data-v-${k}]`) - y('[data-v-mute]')) < 2); });
   await B.click('[data-react=flower]');
   R.reactionShown = await until(async () => /🌸.*Basma/.test(await pops(A)) && /🌸.*Basma/.test(await pops(C)), 5000) && /🌸.*أنتِ/.test(await pops(B));
   await sleep(300); await shot(A, 'reaction-host-ar'); await shot(B, 'reaction-mobile-ar');

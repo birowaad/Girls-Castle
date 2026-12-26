@@ -3200,6 +3200,7 @@
   "voice.mics_failed": "The change did not go through. Check your internet and try again.",
   "voice.mics_help": "A member whose microphone you close cannot open it until you let her. If her hand is raised it opens at once; otherwise she opens it with one tap. Each breakout room has its own microphones.",
   "voice.hand_ask": "Ask to speak",
+  "rreact.open": "React",
   "rreact.title": "React to the session",
   "rreact.clap": "Clapping",
   "rreact.heart": "Heart",
