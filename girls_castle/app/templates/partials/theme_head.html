@@ -1,0 +1,24 @@
+{# Day / night: decided here, before anything is painted, so the wrong colours never flash.
+   Order: her choice on this device, then the choice kept in her account, then the device's own setting. #}
+<script>
+(function (d) {
+  var saved = d.getAttribute("data-theme-saved"), mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+  function pick() {
+    var own = null;
+    try { own = localStorage.getItem("gc_theme"); } catch (e) {}
+    own = own || saved;
+    return own === "dark" || own === "light" ? own : mq && mq.matches ? "dark" : "light";
+  }
+  window.castleTheme = function (theme) {
+    if (theme === "dark" || theme === "light") saved = theme;
+    var dark = pick() === "dark", bar = document.querySelector('meta[name="theme-color"]');
+    d.classList.toggle("dark", dark);
+    d.style.colorScheme = dark ? "dark" : "light";
+    if (bar) bar.content = dark ? "#2a0a10" : "#800008";
+    return dark;
+  };
+  d.classList.add("js");
+  castleTheme();
+  if (mq && mq.addEventListener) mq.addEventListener("change", castleTheme);
+})(document.documentElement);
+</script>

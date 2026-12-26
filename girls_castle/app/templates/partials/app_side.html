@@ -43,6 +43,7 @@
       <a class="btn btn-outline btn-sm" href="{{ url_for('events.index') }}">{{ t('shell.view') }}</a>
     {% endif %}
   </div>
+  {% with theme_word = true %}{% include "partials/theme_toggle.html" %}{% endwith %}
   <a class="app-help only-browser" href="{{ url_for('main.install_app') }}"><span aria-hidden="true">📲</span><span>{{ t('app.nav') }}</span></a>
   <a class="app-help" href="{{ url_for('main.start') }}">{{ icon('bell') }}<span>{{ t('shell.help') }}</span></a>
 </aside>

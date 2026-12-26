@@ -22,7 +22,7 @@
       </form>
       {% if current_user.profile and current_user.profile.avatar %}
       <form method="post" action="{{ url_for('auth.change_avatar') }}" style="margin-top:10px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="remove">
-        <button class="btn-ghost" type="submit" style="color:var(--ruby);text-decoration:underline">{{ t('avatar.remove') }}</button></form>{% endif %}
+        <button class="btn-ghost" type="submit" style="color:var(--d-ruby, var(--ruby));text-decoration:underline">{{ t('avatar.remove') }}</button></form>{% endif %}
     </section>
     <form class="form" method="post" novalidate>
       {{ form.hidden_tag() }}

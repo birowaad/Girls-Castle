@@ -35,7 +35,7 @@
         <td><span class="chip">{{ t('lesson.kind.' ~ r.kind) }}</span></td>
         <td><strong dir="auto">{{ r.title }}</strong>{% if r.text %}<div class="muted" dir="auto" style="font-size:.86rem;white-space:pre-line">{{ r.text }}</div>{% endif %}</td>
         <td>{% for f in r.files %}<div><span class="chip {{ '' if f.excluded else 'chip-gold' }}">{{ t('media.kind.' ~ f.kind) if f.kind in ['video','audio','pdf','image','doc'] else f.kind }}</span>
-          <small dir="ltr">{{ f.name or '' }}</small>{% if f.excluded %} <small style="color:#8a1010">{{ t('tgi.not_in_export') }}</small>{% endif %}</div>{% else %}<small class="muted">—</small>{% endfor %}</td>
+          <small dir="ltr">{{ f.name or '' }}</small>{% if f.excluded %} <small style="color:var(--d-ruby, #8a1010)">{{ t('tgi.not_in_export') }}</small>{% endif %}</div>{% else %}<small class="muted">—</small>{% endfor %}</td>
       </tr>{% endfor %}</tbody>
     </table></div>
     <button class="btn btn-primary" type="submit" style="margin-top:16px" onclick="return confirm('{{ t('tgi.confirm') }}')">{{ t('tgi.create') }}</button>

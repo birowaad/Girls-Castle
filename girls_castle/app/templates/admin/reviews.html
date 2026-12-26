@@ -29,7 +29,7 @@
     </div>
     <p style="margin:6px 0;color:var(--gold);font-size:1.3rem" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}<span style="color:#e6cfc8">{{ '★' * (5 - r.rating) }}</span></p>
     <p class="muted" style="margin:0 0 6px;font-size:.9rem">{% for a in aspects %}{% if r[a] %}{{ t('review.a.' ~ a) }}: {{ r[a] }}/5 · {% endif %}{% endfor %}{% if r.recommend is not none %}{{ t('review.recommend_short') }}: {{ t('review.yes') if r.recommend else t('review.no') }}{% endif %}</p>
-    {% if r.comment %}<blockquote dir="auto" style="margin:8px 0;padding:10px 14px;background:#fdf0ec;border-radius:12px">{{ r.comment }}</blockquote>{% endif %}
+    {% if r.comment %}<blockquote dir="auto" style="margin:8px 0;padding:10px 14px;background:var(--d-tint, #fdf0ec);border-radius:12px">{{ r.comment }}</blockquote>{% endif %}
     <p class="muted" style="font-size:.85rem;margin:0 0 8px">{{ t('review.may_publish') if r.can_publish else t('review.private') }}</p>
     <div class="chips">
       {% for s in ['approved', 'hidden'] if s != r.status %}

@@ -50,8 +50,8 @@
     var q = Q[qi], ok = i === q.a; answers[qi] = i;
     root.querySelectorAll("[data-q-options] button").forEach(function (b, k) {
       b.disabled = true;
-      if (k === q.a) { b.style.background = "#e6f4ea"; b.style.color = "#1d5a2e"; b.style.borderColor = "#2e8b47"; }
-      else if (k === i) { b.style.background = "#fde3e3"; b.style.color = "#8a1010"; b.style.borderColor = "#c0392b"; }
+      if (k === q.a) { b.style.background = "var(--d-ok, #e6f4ea)"; b.style.color = "var(--d-ok-ink, #1d5a2e)"; b.style.borderColor = "var(--d-ok-ink, #2e8b47)"; }
+      else if (k === i) { b.style.background = "var(--d-tint-2, #fde3e3)"; b.style.color = "var(--d-ruby, #8a1010)"; b.style.borderColor = "var(--d-ruby, #c0392b)"; }
     });
     var fb = $("[data-q-feedback]");
     fb.className = "flash " + (ok ? "flash-success" : "flash-error");

@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response, abort, flash
-from flask_login import current_user
+from flask_login import current_user, login_required
 
 from ..extensions import db, limiter
 from ..i18n import translate as t
@@ -170,6 +170,20 @@ def toggle_a11y():
     resp = make_response(redirect(target))
     resp.set_cookie("gc_a11y", "1" if on else "0", max_age=60 * 60 * 24 * 365, samesite="Lax", httponly=True)
     return resp
+
+
+@bp.route("/theme", methods=["POST"])
+@limiter.limit("30 per minute")
+@login_required
+def save_theme():
+    """Keep the day / night choice in her account, for her other devices (js/theme.js)."""
+    from flask import abort
+    theme = request.form.get("theme")
+    if theme not in ("dark", "light") or current_user.profile is None:
+        abort(400)
+    current_user.profile.theme = theme
+    db.session.commit()
+    return "", 204
 
 
 @bp.app_context_processor

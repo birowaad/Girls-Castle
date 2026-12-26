@@ -1,6 +1,6 @@
 /* Tower 2 free courses: study modes, group sessions, the lesson congratulations screen, the achievement log
    and the light screen share. Small on purpose (slow networks). */
-.t2-mode { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.t2-mode { background: var(--d-card, #fff); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
 .t2-mode .btn { display: inline-flex; }
 .t2-propose summary { list-style: none; cursor: pointer; display: inline-flex; }
 .t2-propose summary::-webkit-details-marker { display: none; }
@@ -10,10 +10,10 @@
 .lesson-done { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px;
   background: rgba(58, 20, 24, .55); }
 .lesson-done[hidden] { display: none; }
-.lesson-done-card { max-width: 480px; width: 100%; background: #fff; border: 2px solid #c89858; border-radius: 26px;
+.lesson-done-card { max-width: 480px; width: 100%; background: var(--d-card, #fff); border: 2px solid #c89858; border-radius: 26px;
   padding: 26px 22px; text-align: center; box-shadow: 0 18px 50px rgba(58, 20, 24, .3); }
 .lesson-done-crown { font-size: 2.6rem; color: #c89858; margin: 0; line-height: 1; }
-.lesson-done-card h2 { font-family: var(--serif); color: var(--burgundy); margin: 6px 0 2px; }
+.lesson-done-card h2 { font-family: var(--serif); color: var(--d-accent, var(--burgundy)); margin: 6px 0 2px; }
 .lesson-done-card h2:focus { outline: none; }
 .lesson-done-sub { margin: 0 0 8px; }
 .lesson-done-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
@@ -26,7 +26,7 @@
   background: var(--burgundy); color: #fff; white-space: nowrap; }
 .ach-tower.t2 { background: #c89858; }
 .ach-tower.t3 { background: #8a5a3c; }
-.ach-tower.t0 { background: #efe3dc; color: var(--burgundy); }
+.ach-tower.t0 { background: var(--d-tint, #efe3dc); color: var(--d-accent, var(--burgundy)); }
 .ach-totals { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 
 .screen-share { margin-top: 0; }
@@ -43,11 +43,11 @@
 .t2-step-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
   background: var(--burgundy); color: #fff; font-weight: 800; }
 .t2-intro-rules { margin-top: 10px; }
-.t2-intro-rules summary { cursor: pointer; font-weight: 700; color: var(--burgundy); }
+.t2-intro-rules summary { cursor: pointer; font-weight: 700; color: var(--d-accent, var(--burgundy)); }
 .t2-intro-rules ul { margin: 6px 0 0; padding-inline-start: 20px; }
 .study-timer { margin: 12px 0 16px; }
-.study-clock { font-size: 2.2rem; font-weight: 800; color: var(--burgundy); margin: 0; font-variant-numeric: tabular-nums;
+.study-clock { font-size: 2.2rem; font-weight: 800; color: var(--d-accent, var(--burgundy)); margin: 0; font-variant-numeric: tabular-nums;
   direction: ltr; text-align: center; }
-.study-state { margin: 0 0 8px; color: #7a5a4a; text-align: center; }
-.study-idle { background: #fff6e8; border: 1px solid #c89858; border-radius: 12px; padding: 8px 10px; }
-.study-msg { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 0 0 10px; }
+.study-state { margin: 0 0 8px; color: var(--d-soft, #7a5a4a); text-align: center; }
+.study-idle { background: var(--d-tint, #fff6e8); border: 1px solid #c89858; border-radius: 12px; padding: 8px 10px; }
+.study-msg { background: var(--d-card, #fff); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 0 0 10px; }

@@ -144,7 +144,7 @@
         <ul class="list">{% for f in edit.files %}
           <li><div class="row"><span><span class="chip">{{ t('media.kind.' ~ f.kind) }}</span> {{ f.original_name or ('#' ~ f.id) }}{% if f.size %} <small class="muted">· {{ (f.size / 1048576)|round(1) }} MB</small>{% endif %}{% if f.pages %} <small class="muted">· {{ t('media.n_pages', n=f.pages) }}</small>{% endif %}
             {% if f.status == 'ready' %}<span class="chip chip-gold">{{ t('media.status.ready') }}</span>{% else %}<span class="chip">{{ t('media.status.' ~ f.status) }}</span>{% endif %}
-            {% if f.error %}<small class="muted" style="color:#8a1010"> {{ t(f.error) }}</small>{% endif %}</span>
+            {% if f.error %}<small class="muted" style="color:var(--d-ruby, #8a1010)"> {{ t(f.error) }}</small>{% endif %}</span>
             <span class="chips">
               {% if f.status == 'ready' %}<a class="btn btn-ghost btn-sm" href="{{ url_for('courses.media_page', file_id=f.id, n=1) if f.kind == 'pdf' else url_for('courses.media', file_id=f.id) }}" target="_blank" rel="noopener">{{ t('media.preview') }}</a>{% endif %}
               {% for act in ['up', 'down', 'download', 'delete'] %}

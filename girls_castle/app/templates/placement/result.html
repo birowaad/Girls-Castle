@@ -52,7 +52,7 @@
     <p class="muted" style="margin:0 0 10px;font-size:.9rem" data-plan-count></p>
     {% for wk in plan.weeks %}
     <details class="plan-week" {% if loop.first %}open{% endif %} style="border-top:1px solid var(--line);padding:10px 0">
-      <summary style="cursor:pointer;font-weight:800;color:var(--burgundy)">{{ t('plan.week', n=wk.n) }} · {{ wk[lang] if lang in ('ar','en') else wk.en }}</summary>
+      <summary style="cursor:pointer;font-weight:800;color:var(--d-accent, var(--burgundy))">{{ t('plan.week', n=wk.n) }} · {{ wk[lang] if lang in ('ar','en') else wk.en }}</summary>
       <ul style="list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:8px">
         {% for tk in wk.tasks %}
         <li style="display:flex;gap:10px;align-items:flex-start">

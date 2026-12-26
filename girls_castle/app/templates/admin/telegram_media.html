@@ -26,7 +26,7 @@
       <tr data-file-id="{{ f.id }}" data-lesson="{{ f.lesson_id }}" data-ref="{{ f.source_ref or '' }}" data-name="{{ (f.source_ref or '').split('/')[-1] }}" data-state="{{ f.status }}">
         <td dir="auto"><a href="{{ url_for('admin.content', program_id=program.id, edit=f.lesson_id) }}#lesson-files">{{ tr(f.lesson, 'title') }}</a></td>
         <td><span class="chip">{{ t('media.kind.' ~ f.kind) }}</span> <small dir="ltr">{{ f.source_ref or f.original_name or '' }}</small></td>
-        <td data-match>{% if not f.source_ref %}<small style="color:#8a1010">{{ t('tgi.not_in_export') }}</small>{% else %}—{% endif %}</td>
+        <td data-match>{% if not f.source_ref %}<small style="color:var(--d-ruby, #8a1010)">{{ t('tgi.not_in_export') }}</small>{% else %}—{% endif %}</td>
         <td data-state-cell>{% if f.status == 'ready' %}<span class="chip chip-gold">{{ t('media.status.ready') }}</span>{% else %}{{ t('media.status.' ~ f.status) }}{% if f.error %} · <small>{{ t(f.error) }}</small>{% endif %}{% endif %}</td>
       </tr>{% else %}<tr><td colspan="4" class="muted">{{ t('tgi.no_media') }}</td></tr>{% endfor %}</tbody>
   </table></div>

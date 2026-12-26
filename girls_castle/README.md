@@ -67,6 +67,11 @@ migrations/        Alembic migrations
 tests/             pytest suite
 ```
 
+### Day and night mode
+
+The night palette is in `app/static/css/theme.css`. Other styles write a colour as `var(--d-NAME, DAY COLOUR)`; after adding
+plain colours to a style sheet or template, run `python tools/theme_css.py` and it adds the tokens (the script explains the rest).
+
 ## 5. Languages
 - Switcher in the main navigation (`English | العربية`) on every page → `/lang/<code>`.
 - Preference resolution: the logged-in member's saved preference → session → cookie → `DEFAULT_LANGUAGE`.

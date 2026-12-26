@@ -47,7 +47,7 @@
       <h2 style="margin:0">{{ t('plan.' ~ p.code) }}</h2>
       <p style="margin:0">{% if p.mine != p.price %}<span class="price-was">${{ p.price }}</span>{% endif %}<span class="stat">${{ p.mine }}</span> <span class="muted">/ {{ t('plan.period.' ~ p.code) }}</span></p>
       {% if p.mine != p.price %}<p style="margin:0"><span class="chip chip-gold">{{ t('founding.your_price', discount=founding_cfg.FOUNDING_DISCOUNT) }}</span></p>{% endif %}
-      {% if p.months > 1 %}<p style="margin:0" class="muted">{{ t('plan.per_month', n=('%g' % p.per_month)) }} · <strong style="color:var(--burgundy)">{{ t('plan.save', n=p.save) }}</strong></p>{% else %}<p style="margin:0" class="muted">{{ t('plan.flexible') }}</p>{% endif %}
+      {% if p.months > 1 %}<p style="margin:0" class="muted">{{ t('plan.per_month', n=('%g' % p.per_month)) }} · <strong style="color:var(--d-accent, var(--burgundy))">{{ t('plan.save', n=p.save) }}</strong></p>{% else %}<p style="margin:0" class="muted">{{ t('plan.flexible') }}</p>{% endif %}
       <ul style="margin:0;padding-inline-start:20px">{% for f in features %}<li>{{ t(f) }}</li>{% endfor %}</ul>
       <a class="btn btn-primary" href="{{ trainer_contact }}" target="_blank" rel="noopener">{{ t('membership.subscribe') }}</a>
     </article>

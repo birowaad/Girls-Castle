@@ -180,7 +180,7 @@
     return documentPictureInPicture.requestWindow({ width: 300, height: 260 }).then(function (w) {
       pip = w; w.document.title = roomTitle;
       w.document.documentElement.lang = document.documentElement.lang; w.document.documentElement.dir = document.documentElement.dir;
-      w.document.documentElement.className = document.documentElement.classList.contains("a11y") ? "a11y" : "";
+      w.document.documentElement.className = ["a11y", "dark"].filter(function (c) { return document.documentElement.classList.contains(c); }).join(" ");
       document.querySelectorAll('link[rel="stylesheet"]').forEach(function (l) {
         var c = w.document.createElement("link"); c.rel = "stylesheet"; c.href = l.href; w.document.head.appendChild(c);
       });

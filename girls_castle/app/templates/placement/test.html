@@ -72,12 +72,12 @@
     <div class="bar" style="margin:10px 0 18px"><span data-q-bar style="width:0%"></span></div>
     <div class="panel">
       <p class="muted" style="margin:0"><span class="chip chip-gold" data-q-type></span> {{ t('placement.choose') }}</p>
-      <div dir="ltr" lang="en" data-q-ctx hidden style="margin:14px 0 0;background:#fdf1ef;border-inline-start:4px solid var(--gold);border-radius:12px;padding:12px 14px;line-height:1.7;text-align:left"></div>
+      <div dir="ltr" lang="en" data-q-ctx hidden style="margin:14px 0 0;background:var(--d-tint, #fdf1ef);border-inline-start:4px solid var(--gold);border-radius:12px;padding:12px 14px;line-height:1.7;text-align:left"></div>
       <div data-q-listen hidden style="text-align:center;margin-top:14px">
         <button class="btn btn-primary" type="button" data-q-play>▶ <span>{{ t('placement.listen') }}</span></button>
         <p class="muted" data-q-tts-note style="margin:8px 0 0;font-size:.9rem"></p>
       </div>
-      <p dir="ltr" lang="en" data-q-text style="font-family:var(--serif);font-size:1.6rem;color:var(--burgundy);text-align:center;margin:14px 0;white-space:pre-line"></p>
+      <p dir="ltr" lang="en" data-q-text style="font-family:var(--serif);font-size:1.6rem;color:var(--d-accent, var(--burgundy));text-align:center;margin:14px 0;white-space:pre-line"></p>
       <div dir="ltr" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))" role="group" data-q-options></div>
       <div data-q-feedback role="status" aria-live="polite" style="margin-top:14px"></div>
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" type="button" data-q-next hidden></button></div>
@@ -93,13 +93,13 @@
       </div>
       <div class="panel" style="display:flex;flex-direction:column;gap:12px">
         <p class="eyebrow" style="margin:0">{{ t('placement.speak_for') }}</p>
-        <p dir="ltr" lang="en" data-t-prompt style="font-family:var(--serif);font-size:1.5rem;color:var(--burgundy);margin:0"></p>
+        <p dir="ltr" lang="en" data-t-prompt style="font-family:var(--serif);font-size:1.5rem;color:var(--d-accent, var(--burgundy));margin:0"></p>
         <p data-t-hint class="muted" style="margin:0"></p>
         <div class="row" style="justify-content:flex-start">
           <button class="btn btn-primary" type="button" data-rec>{{ icon('mic') }} <span>{{ t('placement.record') }}</span></button>
-          <strong data-timer style="font-size:1.5rem;color:var(--burgundy)">0:00</strong>
+          <strong data-timer style="font-size:1.5rem;color:var(--d-accent, var(--burgundy))">0:00</strong>
         </div>
-        <div dir="ltr" lang="en" data-transcript aria-live="polite" style="min-height:80px;background:#fdf1ef;border:1.5px dashed var(--coral);border-radius:14px;padding:12px;text-align:left"></div>
+        <div dir="ltr" lang="en" data-transcript aria-live="polite" style="min-height:80px;background:var(--d-tint, #fdf1ef);border:1.5px dashed var(--coral);border-radius:14px;padding:12px;text-align:left"></div>
         <audio controls data-playback hidden style="width:100%"></audio>
         <p class="muted" data-mode style="margin:0;font-size:.9rem"></p>
       </div>

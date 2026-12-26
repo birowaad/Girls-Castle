@@ -151,7 +151,7 @@
       {% include "partials/room_files.html" %}
       <div class="panel">
         <h2>{{ icon('chat') }} {{ t('practice.chat') }}</h2>
-        <div data-log aria-live="polite" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;background:#fdf6f3;border-radius:14px"></div>
+        <div data-log aria-live="polite" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;background:var(--d-tint, #fdf6f3);border-radius:14px"></div>
         {% if room.is_open %}
         <form data-send style="display:flex;gap:8px;margin-top:10px">
           <label for="msg" class="skip">{{ t('practice.message') }}</label>

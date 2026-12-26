@@ -4,16 +4,16 @@
 {% block title %}{{ t('profile.achievements') }}{% endblock %}
 {% block content %}
 <style>
-  .ach { background: #fff; border: 1.5px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); }
+  .ach { background: var(--d-card, #fff); border: 1.5px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); }
   .ach-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 28px; align-items: start; margin-top: 18px; }
   .ach-big { text-align: center; padding: 10px 18px; }
   .ach-big h2 { margin: 14px 0 2px; }
   .ach-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
   .ach-item { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: 16px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: .9rem; text-align: center; border: 1.5px solid transparent; }
-  .ach-item:hover { background: #fdf3ef; }
-  .ach-item[aria-current="true"] { border-color: var(--line); box-shadow: var(--shadow); background: #fff; }
+  .ach-item:hover { background: var(--d-tint, #fdf3ef); }
+  .ach-item[aria-current="true"] { border-color: var(--line); box-shadow: var(--shadow); background: var(--d-card, #fff); }
   .ach-item small { color: var(--gold-text); font-weight: 700; }
-  .ach-mini { width: 80%; height: 6px; background: #f3e4df; border-radius: 99px; overflow: hidden; }
+  .ach-mini { width: 80%; height: 6px; background: var(--d-tint, #f3e4df); border-radius: 99px; overflow: hidden; }
   .ach-mini span { display: block; height: 100%; background: var(--gold-text); }
   @media (max-width: 760px) { .ach-grid { grid-template-columns: 1fr; } }
 </style>
