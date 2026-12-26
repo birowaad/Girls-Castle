@@ -116,7 +116,7 @@ def states(user, items):
             continue
         r, secs = rows.get(i.id), 0
         if i.id in pairs:
-            secs = partners.talk_seconds(user.id, pairs[i.id].room_id)
+            secs = partners.day_seconds(user.id, i.id, pairs[i.id].batch_id)
         if secs:
             need = load(i.module.program).get("partner_minutes") or 10
             out[i] = ("donelog.st_talk", {"have": length(secs), "need": length(need * 60)})

@@ -443,10 +443,33 @@ class PartnerPair(TimestampMixin, db.Model):
     user_ids = db.Column(db.String(40), nullable=False)          # "12,30" or "12,30,41"
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_partner_pairs_room", ondelete="SET NULL"))
     lesson = db.relationship("Lesson")
+    batch = db.relationship("Batch")
     room = db.relationship("PracticeRoom")
 
     def ids(self):
         return [int(x) for x in self.user_ids.split(",") if x]
+
+
+class PartnerMove(TimestampMixin, db.Model):
+    """She pressed "my partner is absent" (app/courses/partner_away.py) and joined another pair of the same day;
+    to_pair_id NULL = no pair was open yet, she is on the waiting list."""
+    __tablename__ = "partner_moves"
+    id = db.Column(db.Integer, primary_key=True)
+    lesson_id = db.Column(db.Integer, db.ForeignKey("lessons.id", name="fk_partner_moves_lesson", ondelete="CASCADE"),
+                          nullable=False, index=True)
+    batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_partner_moves_batch", ondelete="CASCADE"),
+                         nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_partner_moves_user", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    from_pair_id = db.Column(db.Integer, db.ForeignKey("partner_pairs.id", name="fk_partner_moves_from", ondelete="CASCADE"),
+                             nullable=False)
+    to_pair_id = db.Column(db.Integer, db.ForeignKey("partner_pairs.id", name="fk_partner_moves_to", ondelete="CASCADE"))
+    absent_ids = db.Column(db.String(40), nullable=False, default="", server_default="")   # who did not come, "12,30"
+    moved_at = db.Column(db.DateTime)
+    user = db.relationship("User")
+
+    def absent(self):
+        return [int(x) for x in self.absent_ids.split(",") if x]
 
 
 class DailyChallenge(TimestampMixin, BilingualMixin, db.Model):

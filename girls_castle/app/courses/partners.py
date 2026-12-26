@@ -8,7 +8,8 @@ started, so everyone meets everyone before anyone repeats. With an odd number on
 made the first time anyone opens that day's task and are then kept, so the trainer can swap students between pairs.
 Each pair gets a private voice room (PracticeRoom.kind == "pair", only the pair and the team can enter). The task
 counts as done by itself once she has talked for the template's minutes in that room (voice time, VoiceSession). When
-she talked with someone else instead, she presses "Done" herself (courses.partner_done).
+she talked with someone else instead, she presses "Done" herself (courses.partner_done). When a partner does not come:
+partner_away.py.
 
 Live session
 ------------
@@ -113,9 +114,9 @@ def _add_newcomers(rows, ls, batch):
         row = PartnerPair(lesson_id=ls.id, batch_id=batch.id, user_ids=f"{new.pop(0)},{new.pop(0)}")
         db.session.add(row)
         rows.append(row)
-    if new:
-        pair = min(rows, key=lambda p: len(p.ids()))
-        pair.user_ids += f",{new[0]}"
+    if new:         # (a pair everyone moved away from is empty: partner_away.py)
+        pair = min([p for p in rows if p.ids()] or rows, key=lambda p: len(p.ids()))
+        pair.user_ids = ",".join(map(str, pair.ids() + [new[0]]))
         if pair.room is not None:
             pair.room.capacity = len(pair.ids())
     db.session.flush()
@@ -174,13 +175,15 @@ def room_allows(room, user):
 
 
 # ---------------------------------------------------------------- talk time and completion
-def talk_seconds(user_id, room_id):
+def day_seconds(user_id, lesson_id, batch_id):
+    """Her talk time in this day's call, in every pair room she was in: when she moved to another pair (or the trainer
+    swapped her), the minutes of the first room still count."""
     from sqlalchemy import func
-    from ..models import VoiceSession
-    if not room_id:
-        return 0
+    from ..models import PartnerPair, VoiceSession
+    rooms = db.session.query(PartnerPair.room_id).filter(PartnerPair.lesson_id == lesson_id, PartnerPair.batch_id == batch_id,
+                                                         PartnerPair.room_id.isnot(None))
     return int(db.session.query(func.coalesce(func.sum(VoiceSession.seconds), 0))
-               .filter(VoiceSession.user_id == user_id, VoiceSession.room_id == room_id).scalar() or 0)
+               .filter(VoiceSession.user_id == user_id, VoiceSession.room_id.in_(rooms)).scalar() or 0)
 
 
 def complete(user_id, ls, late=None):
@@ -207,7 +210,7 @@ def partner_status(user_id, ls, batch, plan=None):
     plan = plan or load(batch.program)
     need = (plan.get("partner_minutes") or 10) * 60
     pair = my_pair(user_id, ls, batch)
-    secs = talk_seconds(user_id, pair.room_id) if pair else 0
+    secs = day_seconds(user_id, ls.id, batch.id) if pair else 0
     done = False
     if pair and secs >= need and not ls.is_closed():
         done = complete(user_id, ls)
@@ -286,6 +289,6 @@ def sweep(now=None):
         from .week_plan import load
         need = (load(pair.lesson.module.program).get("partner_minutes") or 10) * 60
         for uid in pair.ids():
-            if talk_seconds(uid, pair.room_id) >= need and not pair.lesson.is_closed(now):
+            if day_seconds(uid, pair.lesson_id, pair.batch_id) >= need and not pair.lesson.is_closed(now):
                 complete(uid, pair.lesson)
     db.session.commit()

@@ -96,8 +96,12 @@ def partner_pairs(program_id):
         db.session.commit()
         flash(t("pp.swapped" if ok else "pp.swap_bad"), "success" if ok else "error")
         return redirect(url_for("admin.partner_pairs", program_id=program.id, lesson=ls.id))
-    pairs = partners.pairs_for(ls, batch)
+    pairs = [p for p in partners.pairs_for(ls, batch) if p.ids()]      # empty = its last student joined another pair
     db.session.commit()
+    from ..courses.partner_away import day_moves
+    moves = day_moves(ls, batch)
+    missed = {u.id for m in moves for u in m["absent"]}
+    looking = {m["user"].id for m in moves if m["waiting"]}
     need = (wp.load(program).get("partner_minutes") or 10) * 60
     finished = {r.user_id for r in LessonProgress.query.filter_by(lesson_id=ls.id, status="completed")}
     rows = []
@@ -105,10 +109,15 @@ def partner_pairs(program_id):
         people = []
         for uid in p.ids():
             u = db.session.get(User, uid)
-            secs = partners.talk_seconds(uid, p.room_id)
+            secs = partners.day_seconds(uid, ls.id, batch.id)
+            idle = secs < 60 and uid not in finished
             people.append({"user": u, "minutes": secs // 60, "done": secs >= need,
+                           "absent": idle and uid in missed, "looking": idle and uid in looking,
                            "other": secs < need and uid in finished})     # she pressed "Done" herself
         rows.append({"pair": p, "people": people})
+    for m in moves:
+        m["with"] = [x["user"] for r in rows if r["pair"].id == m["to"] for x in r["people"] if x["user"].id != m["user"].id]
+        m["show"] = not m["waiting"] or any(x["looking"] for r in rows for x in r["people"] if x["user"].id == m["user"].id)
     everyone = sorted((x["user"] for r in rows for x in r["people"]), key=lambda u: (u.full_name or "").lower())
     return render_template("admin/partner_pairs.html", program=program, batch=batch, ls=ls, calls=calls, rows=rows,
-                           everyone=everyone, need=need // 60)
+                           everyone=everyone, need=need // 60, moves=[m for m in moves if m["show"]])

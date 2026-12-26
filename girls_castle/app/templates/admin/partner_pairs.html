@@ -18,10 +18,20 @@
       <p style="margin:0 0 6px"><b>{{ t('pp.pair_n', n=loop.index) }}</b>{% if r.pair.room_id %} <small class="muted">· {{ t('pp.room_open') }}</small>{% endif %}</p>
       <ul class="list" style="margin:0">{% for x in r.people %}
         <li class="row"><span>{{ x.user.full_name }}</span>
-          {% if x.other %}<span class="chip chip-gold">✓ {{ t('pp.other') }}</span>{% else %}<span class="chip {% if x.done %}chip-gold{% endif %}">{{ x.minutes }}/{{ need }} {{ t('pp.min') }}</span>{% endif %}</li>{% endfor %}</ul>
+          {% if x.looking %}<span class="chip chip-wait">{{ t('pp.looking') }}</span>{% elif x.absent %}<span class="chip chip-wait">{{ t('pp.absent') }}</span>{% elif x.other %}<span class="chip chip-gold">✓ {{ t('pp.other') }}</span>{% else %}<span class="chip {% if x.done %}chip-gold{% endif %}">{{ x.minutes }}/{{ need }} {{ t('pp.min') }}</span>{% endif %}</li>{% endfor %}</ul>
     </article>
     {% else %}<p class="panel muted">{{ t('pp.no_students') }}</p>{% endfor %}
   </div>
+  {% if moves %}
+  <section class="panel" style="margin-top:16px" aria-labelledby="pp-away">
+    <h3 id="pp-away" style="margin-top:0">{{ t('pp.away_title') }}</h3>
+    <ul class="list" style="margin:0">{% for m in moves %}
+      {% set who %}{% for u in m.absent %}{{ u.full_name }}{% if not loop.last %}{{ t('pp.sep') }}{% endif %}{% endfor %}{% endset %}
+      {% set with %}{% for u in m.with %}{{ u.full_name }}{% if not loop.last %}{{ t('pp.sep') }}{% endif %}{% endfor %}{% endset %}
+      <li><b>{{ m.user.full_name }}</b>: {{ t('pp.away_absent', names=who) if m.absent else t('pp.away_alone') }}
+        {{ t('pp.away_none') if m.waiting else t('pp.away_joined', names=with) if m.with else t('pp.away_moved') }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
   {% if rows|length > 1 %}
   <form class="form panel" method="post" style="max-width:none;margin-top:16px">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="lesson" value="{{ ls.id }}">
