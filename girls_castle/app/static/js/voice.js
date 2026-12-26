@@ -446,12 +446,12 @@
       .then(function () { clearTimeout(giveUp); if (!rejoining) schedule(); });
   }
 
-  // Her practice time in this call (counted on the server while someone else is here; added to her profile).
+  // Her practice time in this session, earlier visits included (counted on the server while someone else is here; added to her profile).
   function showTalk(sec, others) {
     if (!timeBox) return;
     var m = Math.floor(sec / 60), h = Math.floor(m / 60);
     var txt = (h ? h + ":" + ("0" + (m % 60)).slice(-2) : m + ":" + ("0" + (sec % 60)).slice(-2));
-    timeBox.textContent = others ? L.talk_time.replace("{time}", txt) : L.talk_wait;
+    timeBox.textContent = others || sec ? (others ? L.talk_time : L.talk_paused).replace("{time}", txt) : L.talk_wait;
     timeBox.hidden = false;
   }
 
