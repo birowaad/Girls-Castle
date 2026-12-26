@@ -3133,5 +3133,12 @@
   "app.computer2": "Click the install icon at the end of the address bar.",
   "app.computer3": "Click “Install”. The Castle then appears among your apps.",
   "app.offline": "Book Club pages you opened before work offline. Sessions and lessons need a connection.",
-  "evtpl.stopped": "This and the next dates are cancelled, and the daily template is switched off so it does not create them again. You can turn it on from the templates page."
+  "evtpl.stopped": "This and the next dates are cancelled, and the daily template is switched off so it does not create them again. You can turn it on from the templates page.",
+  "notif.reminder_tomorrow": "Reminder: “{title}” is tomorrow, {when}",
+  "notif.reminder_today": "Reminder: “{title}” is today, {when}",
+  "events.batch": "Notify a whole batch automatically",
+  "events.batch_none": "None: only members who booked are reminded",
+  "events.batch_help": "Every student with a confirmed seat in the batch gets the reminders and can enter the room without booking. Seats grow to fit the batch.",
+  "events.for_batch": "For {batch}",
+  "events.batch_invited": "This event is for your batch: you get its reminders and can enter without booking."
 }

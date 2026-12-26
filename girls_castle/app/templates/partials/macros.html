@@ -55,7 +55,7 @@
 <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}" aria-label="{{ label }}"><span style="width: {{ pct }}%"></span></div>
 {% endmacro %}
 
-{% macro notif_text(n) %}{% set p = n.param_dict() %}{% if lang == 'ar' %}{% for k in ['name','program','title','room'] %}{% if p.get(k ~ '_ar') %}{% set _ = p.update({k: p[k ~ '_ar']}) %}{% endif %}{% endfor %}{% endif %}{{ t(n.message_key, **p) }}{% endmacro %}
+{% macro notif_text(n) %}{% set p = n.param_dict() %}{% if lang == 'ar' %}{% for k in ['name','program','title','room','when'] %}{% if p.get(k ~ '_ar') %}{% set _ = p.update({k: p[k ~ '_ar']}) %}{% endif %}{% endfor %}{% endif %}{{ t(n.message_key, **p) }}{% endmacro %}
 
 {% macro google_button(next=None) %}
 {% if google_signin %}

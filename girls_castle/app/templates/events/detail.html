@@ -47,6 +47,7 @@
       {% if ev.program %}<p class="chips" style="margin:0 0 8px"><span class="chip chip-gold">{{ t('t2c.from_tower', n=ev.program.tower or 1) }}</span>
         <a class="chip" href="{{ url_for('courses.course', slug=ev.program.slug) }}">{{ tr(ev.program, 'name') }}</a>{% if ev.lesson %} <span class="chip" dir="auto">{{ tr(ev.lesson, 'title') }}</span>{% endif %}</p>
         {% if ev.program.is_free %}<p class="muted ev-small">{{ t('t2c.screen_note') }}</p>{% endif %}{% endif %}
+      {% if ev.batch %}<p class="chips" style="margin:0 0 8px"><span class="chip chip-gold" dir="auto">{{ t('events.for_batch', batch=tr(ev.batch.program, 'name') ~ ' · ' ~ ev.batch.name) }}</span></p>{% if is_invited %}<p class="muted ev-small">{{ t('events.batch_invited') }}</p>{% endif %}{% endif %}
       <dl class="ev-facts">
         <div><dt>{{ t('events.date') }}</dt><dd>{{ fday(ls.date()) }}</dd></div>
         {% if ev.series_id %}<div><dt>{{ t('events.repeats') }}</dt><dd>{% set ds = ev.repeat_day_list() %}{% if ds|length == 7 %}{{ t('events.daily') }}{% else %}{{ t('events.weekly_on') }} {% for d in ds %}{{ t('day.' ~ d) }}{{ t('events.list_sep') if not loop.last }}{% endfor %}{% endif %}{% if ev.repeat_until %} {{ t('events.until', date=fdate(ev.repeat_until)) }}{% endif %}</dd></div>{% endif %}
@@ -60,7 +61,7 @@
       <div class="ev-actions">
       {% if ended %}<p class="muted">{{ t('events.ended') }}</p>
       {% elif current_user.is_authenticated %}
-        {% if not ev.is_public and not current_user.has_full_access %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
+        {% if not ev.is_public and not current_user.has_full_access and not is_invited %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
         {% elif going %}
           {% if ev.room %}{% if room_open %}<a class="btn btn-primary" href="{{ url_for('practice.room', room_id=ev.room.id) }}">{{ icon('mic') }} {{ t('events.enter_room') }}</a>{% else %}<p class="muted ev-small">{{ t('events.room_opens') }}</p>{% endif %}{% endif %}
           <button class="btn btn-outline" type="button" data-open="add-calendar" hidden>{{ icon('calendar') }} {{ t('events.add_calendar') }}</button>
@@ -72,6 +73,7 @@
           </form>{% endif %}
         {% elif ev.seats_left() <= 0 %}<p class="flash flash-info">{{ t('events.full') }}</p>
         {% else %}
+          {% if is_invited and ev.room and room_open %}<a class="btn btn-primary" href="{{ url_for('practice.room', room_id=ev.room.id) }}">{{ icon('mic') }} {{ t('events.enter_room') }}</a>{% endif %}
           <form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}" id="rsvp-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="join">
             <button class="btn btn-primary ev-attend" type="submit" data-confirm="rsvp-confirm">{{ t('events.will_attend') }}</button>

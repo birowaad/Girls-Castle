@@ -9,6 +9,13 @@
       {% set cur = e.duration_minutes if e else 20 %}
       <div class="field"><label for="ev-dur">{{ t('admin.duration_min') }}</label><select id="ev-dur" name="duration">{% for m in (event_minutes if cur in event_minutes else (event_minutes + [cur])|sort) %}<option value="{{ m }}" {% if m == cur %}selected{% endif %}>{{ m }} {{ t('events.min') }}</option>{% endfor %}</select></div>
       <div class="field"><label for="ev-cap">{{ t('admin.capacity') }}</label><input id="ev-cap" type="number" name="capacity" min="2" max="50" value="{{ e.capacity if e else 8 }}"></div>
+      {{ batch_field(e) }}
+{% endmacro %}
+
+{# The batch the event is for (staff, or the batch's trainer): all its students are reminded without booking. #}
+{% macro batch_field(e=none) %}
+      {% if batches %}<div class="field ev-wide"><label for="ev-batch">{{ t('events.batch') }}</label><select id="ev-batch" name="batch_id" aria-describedby="ev-batch-h"><option value="">{{ t('events.batch_none') }}</option>{% for b in batches %}<option value="{{ b.id }}" {% if e and e.batch_id == b.id %}selected{% endif %}>{{ tr(b.program, 'name') }} · {{ b.name }}</option>{% endfor %}</select>
+        <small class="muted" id="ev-batch-h">{{ t('events.batch_help') }}</small></div>{% endif %}
 {% endmacro %}
 
 {% macro staff_boxes(e=none) %}

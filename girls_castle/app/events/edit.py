@@ -8,10 +8,11 @@ from ..models import Event, EventTemplate, ReminderLog
 from ..models.base import utcnow
 from ..services import notify
 from ..telegram.reminders import WINDOWS
+from .audience import recipient_ids, seats_for
 from .timing import DEFAULT_OFFSET, to_local, to_utc
 
 ROOM_FIELDS = ("title", "level", "capacity")   # kept the same on the event's voice room
-TEMPLATE_FIELDS = ("title", "description", "event_type", "category", "level", "capacity")
+TEMPLATE_FIELDS = ("title", "description", "event_type", "category", "level", "capacity", "batch_id")
 
 
 def update_details(ev, values):
@@ -26,7 +27,7 @@ def update_details(ev, values):
 
 
 def move(ev, starts, duration, by_id=None, now=None):
-    """Set the start (UTC) and length, move the room's timer along, and tell the members who booked.
+    """Set the start (UTC) and length, move the room's timer along, and tell the members who booked (and its batch).
     Returns True if anything changed."""
     now = now or utcnow()
     new_start = starts != ev.starts_at
@@ -47,18 +48,18 @@ def move(ev, starts, duration, by_id=None, now=None):
             if starts - before > now:
                 ReminderLog.query.filter_by(event_id=ev.id, kind=kind).delete()
     when = to_local(starts, DEFAULT_OFFSET).strftime("%Y-%m-%d %H:%M")
-    for r in ev.rsvps:
-        if r.user_id != by_id:
-            notify(r.user_id, "notif.event_updated", url_for("events.detail", event_id=ev.id),
+    for uid in recipient_ids(ev):
+        if uid != by_id:
+            notify(uid, "notif.event_updated", url_for("events.detail", event_id=ev.id),
                    title=ev.title, title_ar=ev.title, when=when, n=duration)
     return True
 
 
 def cancel(ev, by_id=None):
-    """Delete an event: tell the members who booked, close its room, and keep a template from making it again."""
-    for r in ev.rsvps:
-        if r.user_id != by_id:
-            notify(r.user_id, "notif.event_cancelled", url_for("events.index"), title=ev.title, title_ar=ev.title)
+    """Delete an event: tell the members who booked (and its batch), close its room, and keep a template from making it again."""
+    for uid in recipient_ids(ev):
+        if uid != by_id:
+            notify(uid, "notif.event_cancelled", url_for("events.index"), title=ev.title, title_ar=ev.title)
     if ev.room:
         ev.room.is_open = False
     tpl = db.session.get(EventTemplate, ev.template_id) if ev.template_id else None
@@ -84,6 +85,8 @@ def apply_template(tpl, before, by_id=None, now=None):
     for ev in Event.query.filter(Event.template_id == tpl.id, Event.starts_at > now).all():
         values = {k: getattr(tpl, k) for k in TEMPLATE_FIELDS
                   if getattr(tpl, k) != before[k] and (getattr(ev, k) or None) == (before[k] or None)}
+        if "batch_id" in values:
+            values["capacity"] = seats_for(values["batch_id"], values.get("capacity", ev.capacity))
         update_details(ev, values)
         ev.repeat_days = tpl.weekdays
         starts = ev.starts_at

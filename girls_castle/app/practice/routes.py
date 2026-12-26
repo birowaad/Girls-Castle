@@ -23,7 +23,8 @@ bp = Blueprint("practice", __name__)
 
 
 def _room_allowed(room):
-    """Full access, or a guest who RSVP'd to the public event that owns this room. Private course rooms (a partner
+    """Full access, or a guest who RSVP'd to the public event that owns this room, or a student of the batch
+    the room's event is for. Private course rooms (a partner
     call, a batch's live session) only for their pair / batch (app/courses/partners.py)."""
     root = room.parent or room
     if root.kind:
@@ -31,9 +32,12 @@ def _room_allowed(room):
         return room_allows(root, current_user)
     if current_user.has_full_access:
         return True
+    from ..events.audience import invited
     from ..models import Event, EventRSVP
-    ev = Event.query.filter_by(room_id=(room.parent_id or room.id), is_public=True).first()
-    return bool(ev and EventRSVP.query.filter_by(event_id=ev.id, user_id=current_user.id).first())
+    ev = Event.query.filter_by(room_id=(room.parent_id or room.id)).first()
+    if ev and invited(ev, current_user):
+        return True
+    return bool(ev and ev.is_public and EventRSVP.query.filter_by(event_id=ev.id, user_id=current_user.id).first())
 
 
 def _can_manage(room):
