@@ -1,0 +1,18 @@
+{# Dashboard: what she has done (app/done_log.py member_card). #}
+<section class="panel" id="my-done" aria-labelledby="my-done-h">
+  <div class="row"><h2 id="my-done-h" style="margin:0">✦ {{ t('donelog.mine') }}</h2>
+    {% if done.total %}<span class="chips"><span class="chip chip-gold">{{ t('donelog.n_total', n=done.total) }}</span><span class="chip">{{ t('donelog.n_week', n=done.week) }}</span><span class="chip">{{ t('donelog.n_today', n=done.today) }}</span></span>{% endif %}</div>
+  {% if done.rows %}
+  <ul class="today-list" style="margin-top:12px">
+    {% for r in done.rows %}
+    <li><span class="chip">{{ t(r.kind) }}</span>
+      <a class="today-t" dir="auto" href="{{ url_for('courses.lesson', lesson_id=r.item.id) if r.progress else url_for('learning.challenge', challenge_id=r.item.id) }}">{{ tr(r.item, 'title') }}{% if r.program %} <small class="muted">· {{ tr(r.program, 'name') }}</small>{% endif %}</a>
+      {% if r.score is not none %}<span class="chip">{{ t('today.score', n=r.score) }}</span>{% endif %}
+      {% if r.teacher_score is not none %}<span class="chip chip-gold">{{ t('today.teacher_score', n=r.teacher_score) }}</span>
+      {% elif r.awaiting %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span>{% endif %}
+      <small class="muted">{{ fdate(r.at + local_offset) }}</small></li>
+    {% endfor %}
+  </ul>
+  <p style="margin:12px 0 0"><a class="btn btn-outline btn-sm" href="{{ url_for('member.done') }}">{{ t('donelog.see_all') }}</a></p>
+  {% else %}<p class="muted" style="margin:10px 0 0">{{ t('donelog.mine_empty') }}</p>{% endif %}
+</section>

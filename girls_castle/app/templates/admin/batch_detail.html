@@ -11,6 +11,7 @@
     <a class="btn btn-primary btn-sm" href="{{ url_for('admin.session_form', batch_id=batch.id) }}">＋ {{ t('admin.new_session') }}</a>
     {% if not batch.program.is_free %}<a class="btn btn-gold-solid btn-sm" href="{{ url_for('admin.add_students', batch_id=batch.id) }}">＋ {{ t('addst.button') }}</a>{% endif %}
     <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=batch.program_id) }}">{{ t('course.content') }}</a>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.done_tasks', program_id=batch.program_id, batch=batch.id) }}">✓ {{ t('donelog.title') }}</a>
     {% if current_user.is_staff %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.batch_form', batch_id=batch.id) }}">{{ t('adminnav.edit_batch') }}</a>{% endif %}
   </div>
   <p class="muted">{{ fdate(batch.start_date) }} → {{ fdate(batch.end_date) }} · {{ t('status.' ~ batch.status) }} · {{ t('admin.seats_taken', taken=batch.taken_count(), cap=batch.capacity) }}{% if batch.reserved_seats %} ({{ t('admin.seats_offline', n=batch.reserved_seats) }}){% endif %} · {{ t('programs.seats_left', n=batch.seats_left(), cap=batch.capacity) }} · {{ batch.instructor.display_name if batch.instructor else '—' }}{% if batch.meeting_url %} · <a href="{{ batch.meeting_url }}" target="_blank" rel="noopener">Google Meet</a>{% endif %}</p>

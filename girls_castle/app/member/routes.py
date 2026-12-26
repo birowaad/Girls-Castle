@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from ..decorators import member_access_required
 from ..extensions import db, limiter
 from ..forms import ProgressForm, ConfirmForm
-from ..i18n import translate as t
+from ..i18n import get_locale, translate as t
 from ..models import Notification, ProgressRecord, Certificate
 from ..services import member_stats, check_achievements, notify
 
@@ -62,7 +62,32 @@ def dashboard():
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
-                           d=journey, u=current_user, honor=_honor_preview())
+                           d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user))
+
+
+def _done_card(user):
+    """Dashboard: what she has done. The team sees it only if they finished something themselves."""
+    from ..done_log import member_card
+    from ..my_courses import sees_everything
+    card = member_card(user)
+    return card if card["total"] or not sees_everything(user) else None
+
+
+@bp.route("/done")
+@login_required
+def done():
+    """Everything she has finished in all her courses, newest first, with her marks and her trainer's notes."""
+    from ..done_log import entries
+    per = 50
+    rows = entries([current_user.id])
+    counts = {}
+    for r in rows:
+        name = r["program"].t("name", get_locale()) if r["program"] else t("today.castle")
+        counts[name] = counts.get(name, 0) + 1
+    pages = max(1, -(-len(rows) // per))
+    page = min(max(request.args.get("page", 1, type=int), 1), pages)
+    return render_template("member/done.html", rows=rows[(page - 1) * per:page * per], page=page, pages=pages,
+                           by_course=sorted(counts.items(), key=lambda x: -x[1]))
 
 
 def _honor_preview():

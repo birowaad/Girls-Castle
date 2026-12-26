@@ -21,6 +21,7 @@
         </div>
       </header>
       <p class="pg-meta">{{ aicon('people', 18) }} {{ t('programs.batches') }}: <strong>{{ p.batches|length }}</strong></p>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('admin.done_tasks', program_id=p.id) }}">✓ {{ t('donelog.title') }}</a>
       <nav class="pg-actions" aria-label="{{ t('admin.actions') }}: {{ tr(p, 'name') }}">
         <a class="pg-act" href="{{ url_for('admin.program_form', program_id=p.id) }}">{{ aicon('edit') }}<span>{{ t('common.edit') }}</span></a>
         <a class="pg-act" href="{{ url_for('admin.content', program_id=p.id) }}">{{ aicon('content') }}<span>{{ t('course.content') }}</span></a>

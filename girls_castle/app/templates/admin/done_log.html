@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import progress with context %}
+{% block title %}{{ t('donelog.title') }}{% if program %} · {{ tr(program, 'name') }}{% endif %}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  {% if not program %}
+  <h1>{{ t('donelog.title') }}</h1><p class="panel muted">{{ t('teach.no_programs') }}</p>
+  {% else %}
+  <h1>{{ t('donelog.title') }}</h1>
+  <p class="lead">{{ t('donelog.intro') }}</p>
+
+  {% if programs|length > 1 %}
+  <nav class="chips done-courses" aria-label="{{ t('donelog.choose_course') }}">
+    {% for p in programs %}<a class="btn btn-sm {{ 'btn-primary' if p.id == program.id else 'btn-outline' }}" {% if p.id == program.id %}aria-current="page"{% endif %} href="{{ url_for('admin.done_tasks', program_id=p.id) }}">{{ tr(p, 'name') }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+
+  <div class="page-actions" role="group" aria-label="{{ tr(program, 'name') }}">
+    <span class="page-actions-label">{{ tr(program, 'name') }}</span>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id, batch=batch_id) }}">{{ t('daily.title') }}</a>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.grading', program_id=program.id) }}">{{ t('grade.title') }}</a>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=program.id) }}">{{ t('course.content') }}</a>
+  </div>
+
+  <form class="row panel done-filter" method="get" action="{{ url_for('admin.done_tasks', program_id=program.id) }}">
+    {% if program.batches|length > 1 and not program.is_free %}<div class="field"><label for="dl-batch">{{ t('admin.batches') }}</label>
+      <select id="dl-batch" name="batch"><option value="">{{ t('daily.all_batches') }}</option>{% for b in program.batches %}<option value="{{ b.id }}" {% if batch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="field"><label for="dl-member">{{ t('donelog.student') }}</label>
+      <select id="dl-member" name="member"><option value="">{{ t('donelog.all_students') }}</option>{% for u in students %}<option value="{{ u.id }}" {% if member and member.id == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="dl-days">{{ t('donelog.period') }}</label>
+      <select id="dl-days" name="days"><option value="">{{ t('donelog.period_all') }}</option>{% for d in periods %}<option value="{{ d }}" {% if days == d %}selected{% endif %}>{{ t('donelog.period_' ~ d) }}</option>{% endfor %}</select></div>
+    <button class="btn btn-primary btn-sm" type="submit">{{ t('daily.show') }}</button>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.done_tasks', program_id=program.id, batch=batch_id, member=member.id if member else none, days=days, format='csv') }}">⬇ {{ t('donelog.csv') }}</a>
+  </form>
+
+  {% if me %}
+  <section class="panel" aria-labelledby="dl-one">
+    <div class="row"><h2 id="dl-one" style="margin:0">{{ member.full_name }}</h2>
+      <span class="chips">{% if current_user.is_staff %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.member_detail', user_id=member.id) }}">{{ t('donelog.open_account') }}</a>{% endif %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.done_tasks', program_id=program.id, batch=batch_id, days=days) }}">← {{ t('donelog.all_students') }}</a></span></div>
+    <p style="margin:8px 0 4px">{{ t('donelog.done_of', done=me.done, total=me.total) }} · {{ me.pct }}%{% if me.avg is not none %} · {{ t('donelog.avg') }} {{ me.avg }}%{% endif %}{% if me.last %} · {{ t('daily.last_done', date=fdate(me.last + local_offset)) }}{% endif %}</p>
+    {{ progress(me.pct, member.full_name) }}
+    {% if me.missing %}<details style="margin-top:12px"><summary><strong>{{ t('donelog.missing', n=me.missing|length) }}</strong></summary>
+      <ul class="list">{% for i in me.missing %}<li dir="auto">{{ tr(i, 'title') }}</li>{% endfor %}</ul></details>
+    {% elif me.total %}<p class="muted" style="margin:10px 0 0">{{ t('donelog.nothing_missing') }}</p>{% endif %}
+  </section>
+  {% else %}
+  <section aria-labelledby="dl-sum">
+    <h2 id="dl-sum">{{ t('donelog.by_student') }}</h2>
+    <p class="muted" style="margin-top:0">{{ t('donelog.by_student_help') }}</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('daily.done_col') }}</th><th>{{ t('donelog.week') }}</th><th>{{ t('donelog.last') }}</th><th>{{ t('donelog.avg') }}</th><th>{{ t('donelog.notes') }}</th></tr></thead>
+      <tbody>{% for r in table %}
+        <tr><td><a href="{{ url_for('admin.done_tasks', program_id=program.id, member=r.user.id, batch=batch_id, days=days) }}"><strong>{{ r.user.full_name }}</strong></a></td>
+          <td style="min-width:130px"><span dir="ltr">{{ r.done }}/{{ r.total }}</span> <small class="muted">· {{ r.pct }}%</small>{{ progress(r.pct, r.user.full_name) }}</td>
+          <td>{{ r.week }}</td>
+          <td>{{ fdate(r.last + local_offset) if r.last else '—' }}</td>
+          <td>{{ r.avg ~ '%' if r.avg is not none else '—' }}</td>
+          <td>{% if r.awaiting %}<a class="chip chip-wait" href="{{ url_for('admin.grading', program_id=program.id) }}">{{ t('grade.open', n=r.awaiting) }}</a>{% endif %}{% if r.late %} <span class="chip">{{ t('donelog.late_n', n=r.late) }}</span>{% endif %}{% if not r.last %}<span class="muted">{{ t('daily.never') }}</span>{% endif %}</td></tr>
+      {% else %}<tr><td colspan="6" class="muted">{{ t('admin.no_enrolled') }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="dl-log" id="log" style="margin-top:24px">
+    <div class="row"><h2 id="dl-log" style="margin:0">{{ t('donelog.log') }}</h2><span class="chip chip-gold">{{ t('today.count', n=total) }}</span></div>
+    {% if rows %}
+    <div style="margin-top:10px">{% with show_member=true, show_course=false %}{% include "partials/_done_table.html" %}{% endwith %}</div>
+    {% if pages > 1 %}<nav class="row" style="justify-content:center;gap:12px;margin-top:14px" aria-label="{{ t('donelog.pages') }}">
+      {% if page > 1 %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.done_tasks', program_id=program.id, batch=batch_id, member=member.id if member else none, days=days, page=page - 1) }}#log">{{ t('donelog.newer') }}</a>{% endif %}
+      <span class="muted">{{ t('donelog.page_of', n=page, total=pages) }}</span>
+      {% if page < pages %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.done_tasks', program_id=program.id, batch=batch_id, member=member.id if member else none, days=days, page=page + 1) }}#log">{{ t('donelog.older') }}</a>{% endif %}</nav>{% endif %}
+    {% else %}<p class="panel muted" style="margin-top:10px">{{ t('donelog.empty') }}</p>{% endif %}
+  </section>
+  {% endif %}
+</div></section>
+{% endblock %}
