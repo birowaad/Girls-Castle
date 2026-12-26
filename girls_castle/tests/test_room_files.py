@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from app.extensions import db
-from app.models import Enrollment, PAID_ENROLLMENT, PracticeRoom, RoomFile, User
+from app.models import Enrollment, Event, PAID_ENROLLMENT, PracticeRoom, RoomFile, User
 from app.models.base import utcnow
 from app.practice.files import MAX_FILES, purge_old
 from tests.test_voice import Fresh, login
@@ -161,3 +161,34 @@ def test_students_of_the_events_batch_open_without_booking(app, data):
     assert student.get(url).status_code == 403
     db.session.add(Enrollment(user_id=data["member2"], batch_id=data["batch"], status=PAID_ENROLLMENT[0])); db.session.commit()
     assert student.get(url).status_code == 200 and url in student.get(f"/events/{ev.id}").get_data(as_text=True)
+
+
+def test_file_in_the_schedule_and_edit_forms(app, data, folder):
+    host = _as(app, "member@t.dev")
+    page = host.get("/events/").get_data(as_text=True)
+    assert 'id="ev-file"' in page and 'enctype="multipart/form-data"' in page
+    start = _soon()
+
+    def form(**kw):
+        return {"title": "Series", "tzo": "0", "duration": "30", "starts_at": start.strftime("%Y-%m-%dT%H:%M"), **kw}
+    host.post("/events/new", data=form(repeat_days="0123456"[start.weekday()], repeat_until=(start + timedelta(days=15)).date().isoformat(),
+                                       file=(io.BytesIO(PDF), "plan.pdf")))
+    evs = Event.query.order_by(Event.starts_at).all()
+    assert len(evs) == 3 and all([f.name for f in e.room.files] == ["plan.pdf"] for e in evs)
+    assert len(os.listdir(folder)) == 1                                   # one stored copy for the whole series
+    # deleting it on one date, or cancelling a date, leaves it for the others
+    a, b, c = evs
+    host.post(f"/practice/room/{a.room_id}/files/{a.room.files[0].id}/delete")
+    host.post(f"/events/{b.id}/delete")
+    assert len(os.listdir(folder)) == 1
+    assert host.get(f"/practice/room/{c.room_id}/files/{RoomFile.query.one().id}").data == PDF
+    assert 'id="ev-file"' in host.get(f"/events/{a.id}/edit").get_data(as_text=True)
+    host.post(f"/events/{a.id}/edit", data=form(scope="series", file=(io.BytesIO(PDF), "more.pdf")))
+    assert [[f.name for f in e.room.files] for e in (a, c)] == [["more.pdf"], ["plan.pdf", "more.pdf"]]
+    host.post(f"/events/{a.id}/delete", data={"scope": "series"})
+    assert os.listdir(folder) == []
+    # a refused file does not lose the event
+    r = host.post("/events/new", data=form(title="Kept", file=(io.BytesIO(b"x"), "a.exe")), follow_redirects=True)
+    assert "the file was not attached" in r.get_data(as_text=True) and not Event.query.filter_by(title="Kept").one().room.files
+    host.post("/events/new", data=form(title="No file"))
+    assert Event.query.filter_by(title="No file").count() == 1 and RoomFile.query.count() == 0

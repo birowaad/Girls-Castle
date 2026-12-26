@@ -120,8 +120,49 @@ def version(root_id):
     return f"{n}-{last or 0}"
 
 
+def attach(upload, rooms):
+    """Check a file and attach it to these rooms (the dates of a weekly series share one stored copy). Commits.
+    Raises ValueError(translation key)."""
+    from ..storage import get_storage, delete_keys
+    rooms = [r for r in rooms if len(r.files) < MAX_FILES]
+    if not rooms:
+        raise ValueError("files.too_many")
+    name, ext, raw = prepare(upload)
+    store, key = get_storage(), f"{uuid.uuid4().hex}.{ext}"
+    store.put_bytes(raw, key, MIMES[ext])
+    for r in rooms:
+        db.session.add(RoomFile(room_id=r.id, user_id=current_user.id, name=name, ext=ext, size=len(raw),
+                                storage=store.name, key=key))
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        delete_keys([(store.name, [key])])      # no row points at it
+        raise
+
+
+def attach_from_form(rooms):
+    """The optional file of the schedule / edit event form. The event itself is already saved, so a file that is
+    refused only leaves a message."""
+    upload = request.files.get("file")
+    if not upload or not upload.filename:
+        return
+    try:
+        attach(upload, [r for r in rooms if r])
+    except ValueError as exc:
+        flash(t("files.not_attached") + " " + t(str(exc), mb=MAX_MB, n=MAX_FILES), "error")
+
+
+def free(keys):
+    """Delete stored files after the commit, except those another date of the series still uses."""
+    from ..storage import delete_keys
+    names = [k for _, ks in keys for k in ks]
+    used = {k for (k,) in db.session.query(RoomFile.key).filter(RoomFile.key.in_(names))} if names else set()
+    delete_keys([(store, [k for k in ks if k not in used]) for store, ks in keys])
+
+
 def drop_files(room):
-    """Delete the room's file rows. Returns what to pass to storage.delete_keys once the change is committed."""
+    """Delete the room's file rows. Returns what to pass to free() once the change is committed."""
     keys = [(f.storage, [f.key]) for f in room.files]
     room.files = []
     return keys
@@ -129,7 +170,6 @@ def drop_files(room):
 
 def purge_old(now=None):
     """Files of ordinary rooms KEEP_DAYS after they were added, once the room is closed. An event's files stay with it."""
-    from ..storage import delete_keys
     rows = (RoomFile.query.join(PracticeRoom, PracticeRoom.id == RoomFile.room_id)
             .filter(PracticeRoom.is_open.is_(False), PracticeRoom.kind.is_(None),
                     RoomFile.created_at < (now or utcnow()) - timedelta(days=KEEP_DAYS),
@@ -138,7 +178,7 @@ def purge_old(now=None):
     for f in rows:
         db.session.delete(f)
     db.session.commit()
-    delete_keys(keys)
+    free(keys)
     return len(rows)
 
 
@@ -176,28 +216,16 @@ def room_files(room_id):
 @login_required
 @limiter.limit("40 per hour")
 def file_add(room_id):
-    from ..storage import get_storage, delete_keys
     root = _root(room_id)
     if not _can_manage(root) or not _room_allowed(root):
         abort(403)
     if not ConfirmForm().validate_on_submit():
         abort(400)
     try:
-        if len(root.files) >= MAX_FILES:
-            raise ValueError("files.too_many")
-        name, ext, raw = prepare(request.files.get("file"))
+        attach(request.files.get("file"), [root])
     except ValueError as exc:
         return _done(root, t(str(exc), mb=MAX_MB, n=MAX_FILES), "error", 400)
-    store, key = get_storage(), f"{uuid.uuid4().hex}.{ext}"
-    store.put_bytes(raw, key, MIMES[ext])
-    db.session.add(RoomFile(room_id=root.id, user_id=current_user.id, name=name, ext=ext, size=len(raw),
-                            storage=store.name, key=key))
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        delete_keys([(store.name, [key])])      # no row points at it
-        raise
+    db.session.refresh(root)
     return _done(root, t("files.added"), "success")
 
 
@@ -219,7 +247,6 @@ def file_open(room_id, file_id):
 @bp.route("/room/<int:room_id>/files/<int:file_id>/delete", methods=["POST"])
 @login_required
 def file_delete(room_id, file_id):
-    from ..storage import delete_keys
     root = _root(room_id)
     f = db.get_or_404(RoomFile, file_id)
     if f.room_id != root.id:
@@ -229,6 +256,6 @@ def file_delete(room_id, file_id):
     keys = [(f.storage, [f.key])]
     db.session.delete(f)
     db.session.commit()
-    delete_keys(keys)
+    free(keys)
     db.session.refresh(root)
     return _done(root, t("flash.deleted"), "info")

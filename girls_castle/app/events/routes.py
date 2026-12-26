@@ -15,7 +15,6 @@ from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom,
                       SUPER_ADMIN, ADMIN)
 from ..models.base import utcnow
 from ..services import notify
-from ..storage import delete_keys
 from .audience import batch_choices, batch_from_form, invited, seats_for
 from .edit import apply_template, cancel, move, template_values, update_details
 from .timing import (clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
@@ -192,7 +191,7 @@ def new():
         starts_local = weekly_dates(local_start, days, until)
         series = secrets.token_hex(6) if len(starts_local) > 1 else None
 
-    first = None
+    first, rooms = None, []
     for ls in starts_local:
         # the event's room closes by itself 30 minutes after the planned end
         room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id,
@@ -209,7 +208,10 @@ def new():
         db.session.flush()
         db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))
         first = first or ev
+        rooms.append(room)
     db.session.commit()
+    from ..practice.files import attach_from_form
+    attach_from_form(rooms)
     flash(t("events.created"), "success")
     return redirect(url_for("events.detail", event_id=first.id))
 
@@ -380,6 +382,8 @@ def edit(event_id):
             e.repeat_until = e.repeat_until + timedelta(days=days) if e.repeat_until else None
         move(e, e.starts_at + shift, duration, by_id=current_user.id, now=now)
     db.session.commit()
+    from ..practice.files import attach_from_form
+    attach_from_form([e.room for e in targets])
     flash(t("events.updated_n", n=len(targets)) if len(targets) > 1 else t("events.updated"), "success")
     return redirect(url_for("events.detail", event_id=ev.id))
 
@@ -398,7 +402,8 @@ def delete(event_id):
     if tpl:   # "this and the next dates" also means the ones the template has not made yet
         tpl.is_active = False
     db.session.commit()
-    delete_keys(keys)
+    from ..practice.files import free
+    free(keys)
     flash(t("evtpl.stopped") if tpl else t("flash.deleted"), "info")
     return redirect(url_for("events.index"))
 

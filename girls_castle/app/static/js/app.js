@@ -168,6 +168,14 @@ if ("serviceWorker" in navigator) {
   document.querySelectorAll("dialog.ev-dialog").forEach(function (d) {
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });  // click on the backdrop closes
   });
+  // a file over the limit is refused here, before the server turns the whole form away
+  document.querySelectorAll("input[data-file-max]").forEach(function (i) {
+    i.addEventListener("change", function () {
+      var f = i.files[0];
+      i.setCustomValidity(f && f.size > i.dataset.fileMax * 1048576 ? i.dataset.big : "");
+      i.reportValidity();
+    });
+  });
   document.querySelectorAll("form[data-confirm-cancel]").forEach(function (f) {
     f.addEventListener("submit", function (e) { if (!window.confirm(f.dataset.confirmCancel)) e.preventDefault(); });
   });

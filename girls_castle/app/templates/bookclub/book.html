@@ -2,6 +2,7 @@
 {% from "partials/icons.html" import icon, avatar with context %}
 {% from "partials/macros.html" import post_button with context %}
 {% from "bookclub/_cover.html" import cover %}
+{% from "events/_form.html" import file_field with context %}
 {% block title %}{{ book.title }} · {{ t('club.title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:1000px">
@@ -106,7 +107,7 @@
         <h2>{{ t('club.new_talk') }}</h2>
         {% if current_user.is_authenticated and current_user.has_full_access %}
         <p class="muted" style="margin-top:-6px">{{ t('club.new_talk_help') }}</p>
-        <form class="form" method="post" action="{{ url_for('events.new') }}">
+        <form class="form" method="post" enctype="multipart/form-data" action="{{ url_for('events.new') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="book_id" value="{{ book.id }}">
           {% if event_level %}<input type="hidden" name="level" value="{{ event_level }}">{% endif %}
@@ -117,6 +118,7 @@
             <div class="field"><label for="bk-cap">{{ t('admin.capacity') }}</label><input id="bk-cap" type="number" name="capacity" min="2" max="50" value="8"></div>
           </div>
           <div class="field"><label for="bk-desc">{{ t('events.description') }}</label><textarea id="bk-desc" name="description" maxlength="2000" placeholder="{{ t('club.talk_desc_ph') }}"></textarea></div>
+          {{ file_field() }}
           <button class="btn btn-primary" type="submit">{{ t('events.schedule') }}</button>
         </form>
         {% elif current_user.is_authenticated %}

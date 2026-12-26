@@ -57,7 +57,7 @@ def move(ev, starts, duration, by_id=None, now=None):
 
 def cancel(ev, by_id=None):
     """Delete an event: tell the members who booked (and its batch), close its room, and keep a template from making it
-    again. Its attached files go too: returns what to pass to storage.delete_keys after the commit."""
+    again. Its attached files go too: returns what to pass to practice.files.free after the commit."""
     from ..practice.files import drop_files
     keys = drop_files(ev.room) if ev.room else []
     for uid in recipient_ids(ev):
