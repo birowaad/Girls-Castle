@@ -47,7 +47,13 @@
   var net = navigator.connection || {};
   var viewOn = !(net.saveData || /2g|3g/.test(net.effectiveType || ""));   // slow network: voice only until she asks
 
-  function say(text, isError) { status.textContent = text; status.className = "muted" + (isError ? " v-error" : ""); }
+  function say(text, isError) { status.textContent = text; status.className = "v-status muted" + (isError ? " v-error" : ""); }
+  // The round buttons keep their picture: only the words change (the picture follows aria-pressed, css/room.css).
+  function label(btn, text) { (btn.querySelector("[data-l]") || btn).textContent = text; }
+  function layout(on) {
+    ["lobby", "head", "bar"].forEach(function (k) { box.querySelector("[data-v-" + k + "]").hidden = k === "lobby" ? on : !on; });
+    box.classList.toggle("is-live", on);
+  }
   function post(path, body, keepalive) {
     return fetch(base + path, { method: "POST", credentials: "same-origin", keepalive: !!keepalive,
       headers: { "Content-Type": "application/json", "X-CSRFToken": csrf }, body: JSON.stringify(body || {}) });
@@ -91,6 +97,15 @@
     known = now;
   }
 
+  // One member in the circle: her initial, her name and what she needs to know about the connection.
+  function person(li, name, state, isMuted) {
+    var n = document.createElement("span"), s = document.createElement("small");
+    li.dataset.i = (name || "?").trim().charAt(0).toUpperCase();
+    li.classList.toggle("is-muted", !!isMuted);
+    n.className = "v-name"; n.dir = "auto"; n.textContent = name; li.appendChild(n);
+    if (state) { s.className = "v-state"; s.textContent = state; li.appendChild(s); }
+  }
+
   function render() {
     announcePeers(); announceHands(); renderCams();
     // rebuilt every poll: keep the keyboard on a "lower her hand" button if it was there
@@ -98,14 +113,14 @@
     list.innerHTML = "";
     var mine = document.createElement("li"), queue = handQueue();
     mine.className = "v-peer v-ok";
-    mine.textContent = L.you + (muted ? " · " + L.muted : "");
+    person(mine, L.you, muted ? L.muted : "", muted);
     handBadge(mine, "me", queue);
     list.appendChild(mine);
     Object.keys(peers).sort(function (a, b) { return (peers[a].hand || Infinity) - (peers[b].hand || Infinity) || a - b; }).forEach(function (id) {
       var p = peers[id], li = document.createElement("li");
       var st = p.state === "connected" ? L.connected : (p.state === "failed" ? L.weak : L.connecting);
       li.className = "v-peer " + (p.state === "connected" ? "v-ok" : "v-wait");
-      li.textContent = p.name + " · " + st + (p.muted ? " · " + L.muted : "") + (p.cam ? " · " + L.cam_on : "");
+      person(li, p.name, p.state === "connected" && p.muted ? L.muted : st + (p.muted ? " · " + L.muted : "") + (p.cam ? " · " + L.cam_on : ""), p.muted);
       handBadge(li, id, queue);
       list.appendChild(li);
     });
@@ -144,7 +159,7 @@
     knownHands = now;
   }
   function handLabel() {
-    btnHand.textContent = "✋ " + (hand ? L.hand_down : L.hand_raise);
+    label(btnHand, hand ? L.hand_down : L.hand_raise);
     btnHand.setAttribute("aria-pressed", hand ? "true" : "false");
   }
   function setHand(up) {
@@ -227,15 +242,15 @@
     return p.vstream;
   }
   function camLabel() {
-    btnCam.textContent = camTrack ? L.cam_stop : L.cam_start;
+    label(btnCam, camTrack ? L.cam_stop : L.cam_start);
     btnCam.setAttribute("aria-pressed", camTrack ? "true" : "false");
     btnCam.disabled = !camAllowed();
     btnLock.hidden = btnCam.hidden;
-    btnLock.textContent = camLocked ? "🔓 " + L.camlock_off : "🔒 " + L.camlock_on;
+    label(btnLock, camLocked ? L.camlock_off : L.camlock_on);
     btnLock.setAttribute("aria-pressed", camLocked ? "true" : "false");
     var all = !!(last && last.cams_locked);
     btnLockAll.hidden = btnCam.hidden;
-    btnLockAll.textContent = all ? "🔓 " + L.lockall_off : "🔒 " + L.lockall_on;
+    label(btnLockAll, all ? L.lockall_off : L.lockall_on);
     btnLockAll.setAttribute("aria-pressed", all ? "true" : "false");
   }
   function camSay(text) { camNote.textContent = text || ""; camNote.hidden = !text; }
@@ -445,7 +460,9 @@
       meterTimer = setInterval(function () {
         an.getByteTimeDomainData(buf);
         var peak = 0; for (var i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128));
-        meter.style.width = (muted ? 0 : Math.min(100, peak * 1.6)) + "%";
+        var level = muted ? 0 : Math.min(100, peak * 1.6);
+        meter.style.width = level + "%";
+        btnMute.style.setProperty("--lvl", level / 100);        // the soft ring around the microphone button
       }, 200);
     } catch (e) {}
   }
@@ -454,6 +471,7 @@
     if (!window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       say(L.unsupported, true); return;
     }
+    emit("castle:mic-wanted");                // the microphone test lets go of it first
     btnJoin.disabled = true; say(L.mic_ask);
     getMic()
       .then(function (s) {
@@ -469,7 +487,7 @@
         maxCams = d.max_cams || 0; videoBitrate = d.video_bitrate || videoBitrate; btnCam.hidden = !maxCams; camLabel();
         last = null; hand = 0; btnHand.hidden = false; handLabel(); hostBar.hidden = !manage; camLabel();
         emit("castle:call-start");
-        btnJoin.hidden = true; btnMute.hidden = false; btnLeave.hidden = false; box.querySelector("[data-v-meter]").hidden = false;
+        btnJoin.hidden = true; btnMute.hidden = false; btnLeave.hidden = false; layout(true); box.querySelector("[data-v-meter]").hidden = false;
         startMeter(); render();
         if (mode === "sfu") return sfuStart(d.peers).then(schedule, function () { rejoin(); });
         d.peers.forEach(makePeer);
@@ -478,6 +496,7 @@
       .catch(function (e) {
         stopTracks(); btnJoin.disabled = false;
         say(micError(e), true);
+        if (e && e.name) emit("castle:mic-error", { error: e });     // mic-check.js opens the steps for her browser
       });
   }
 
@@ -517,7 +536,7 @@
       if (old) old.getTracks().forEach(function (x) { x.stop(); });
       clearInterval(meterTimer); if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
       startMeter(); render();
-    }, function (e) { say(micError(e), true); setTimeout(reacquire, 4000); });
+    }, function (e) { say(micError(e), true); emit("castle:mic-error", { error: e }); setTimeout(reacquire, 4000); });
   }
 
   function stopTracks() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
@@ -545,7 +564,7 @@
     btnJoin.hidden = false; btnJoin.disabled = false; btnMute.hidden = true; btnLeave.hidden = true; btnSound.hidden = true;
     box.querySelector("[data-v-meter]").hidden = true;
     if (timeBox) timeBox.hidden = true;
-    muted = false; btnMute.textContent = L.mute; list.innerHTML = ""; sid = null; renderCams();
+    muted = false; label(btnMute, L.mute); btnMute.setAttribute("aria-pressed", "false"); layout(false); list.innerHTML = ""; sid = null; renderCams();
     say(message || L.left);
   }
 
@@ -725,7 +744,7 @@
   btnMute.addEventListener("click", function () {
     muted = !muted;
     if (stream) stream.getAudioTracks().forEach(function (t) { t.enabled = !muted; });
-    btnMute.textContent = muted ? L.unmute : L.mute;
+    label(btnMute, muted ? L.unmute : L.mute);
     btnMute.setAttribute("aria-pressed", muted ? "true" : "false");
     if (window.castleAnnounce) castleAnnounce(muted ? L.you_muted : L.you_unmuted, true);
     render();

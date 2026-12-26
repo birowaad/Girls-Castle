@@ -40,6 +40,12 @@
         <li>{{ t('events.step2') }}</li>
         <li>{{ t('events.step3') }}</li>
       </ol>
+      {% if current_user.is_authenticated and not ended and ev.room %}
+      <link rel="stylesheet" href="{{ url_for('static', filename='css/room.css', v=asset_v) }}">
+      <h2>{{ t('mic.before') }}</h2>
+      {% include "partials/mic_check.html" %}
+      <details class="room-guide"><summary>{{ icon('heart') }} <span>{{ t('guide.title') }}</span></summary>{% include "partials/room_guide.html" %}</details>
+      {% endif %}
     </div>
 
     <aside class="ev-side" aria-labelledby="ev-side-h">
