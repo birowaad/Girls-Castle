@@ -113,6 +113,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Recording clean-up error: %s", str(exc)[:300])
+                        try:  # files attached to ordinary rooms, 30 days on
+                            from ..practice.files import purge_old as purge_room_files
+                            purge_room_files()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Room files clean-up error: %s", str(exc)[:300])
                         try:  # this week's and next week's challenge drafts from the fixed schedule
                             from ..challenge_schedule import ensure_upcoming
                             ensure_upcoming()

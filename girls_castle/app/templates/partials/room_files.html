@@ -1,0 +1,20 @@
+{# Attached files. Needs fp = practice/files.panel(room); set from_event on the event page. #}
+<div class="{{ 'rf-event' if from_event else 'panel' }}" id="files" data-files="{{ url_for('practice.room_files', room_id=fp.room.id) }}" data-v="{{ fp.version }}"
+  data-max="{{ fp.max_mb }}" data-new="{{ t('files.new') }}" data-busy="{{ t('files.uploading') }}" data-added="{{ t('files.added') }}" data-deleted="{{ t('flash.deleted') }}"
+  data-big="{{ t('files.too_big', mb=fp.max_mb) }}" data-fail="{{ t('files.failed') }}" data-sure="{{ t('files.delete_confirm') }}"
+  {% if not fp.files and not fp.can_manage %}hidden{% endif %}>
+  <h2>📎 {{ t('files.title') }}</h2>
+  {% if fp.can_open %}
+  <div data-f-list>{% include "partials/_room_files_list.html" %}</div>
+  {% if fp.can_manage %}
+  <form class="rf-form" method="post" enctype="multipart/form-data" action="{{ url_for('practice.file_add', room_id=fp.room.id) }}" data-f-add>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if from_event %}<input type="hidden" name="from" value="event">{% endif %}
+    <label class="btn btn-primary btn-sm rf-pick">📎 {{ t('files.attach') }}<input class="sr-only" type="file" name="file" accept="{{ fp.accept }}" required aria-describedby="rf-help"></label>
+    <button class="btn btn-outline btn-sm" type="submit" data-f-send>{{ t('files.send') }}</button>
+  </form>
+  <p class="muted rf-help" id="rf-help">{{ t('files.help', mb=fp.max_mb) }}</p>
+  {% endif %}
+  <p class="rf-status" data-f-status role="status" hidden></p>
+  {% else %}<p class="muted">{{ t('files.after_booking', n=fp.files|length) }}</p>{% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/room-files.js', v=asset_v) }}" defer></script>

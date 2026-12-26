@@ -89,6 +89,7 @@ class PracticeRoom(TimestampMixin, db.Model):
     parent = db.relationship("PracticeRoom", remote_side=[id], backref=db.backref("breakouts", order_by="PracticeRoom.id"))
     members = db.relationship("RoomMember", back_populates="room", cascade="all, delete-orphan")
     messages = db.relationship("ChatMessage", back_populates="room", cascade="all, delete-orphan")
+    files = db.relationship("RoomFile", back_populates="room", cascade="all, delete-orphan", order_by="RoomFile.id")
 
     def member_ids(self):
         return [m.user_id for m in self.members]
@@ -128,6 +129,25 @@ class ChatMessage(db.Model):
     is_hidden = db.Column(db.Boolean, default=False, nullable=False)
     room = db.relationship("PracticeRoom", back_populates="messages")
     user = db.relationship("User")
+
+
+class RoomFile(db.Model):
+    """A file attached to a room, and so to the event the room belongs to (app/practice/files.py)."""
+    __tablename__ = "room_files"
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_room_files_room", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_room_files_user", ondelete="SET NULL"))
+    name = db.Column(db.String(160), nullable=False)    # what members see; never used as a path
+    ext = db.Column(db.String(8), nullable=False)
+    size = db.Column(db.Integer, nullable=False)
+    storage = db.Column(db.String(8), nullable=False)   # "local" / "r2" (app/storage.py)
+    key = db.Column(db.String(80), nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    room = db.relationship("PracticeRoom", back_populates="files")
+
+    def size_label(self):
+        return f"{self.size / 1048576:.1f} MB" if self.size >= 1048576 else f"{max(round(self.size / 1024), 1)} KB"
 
 
 class Event(TimestampMixin, db.Model):

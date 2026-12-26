@@ -15,6 +15,7 @@ from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom,
                       SUPER_ADMIN, ADMIN)
 from ..models.base import utcnow
 from ..services import notify
+from ..storage import delete_keys
 from .edit import apply_template, cancel, move, template_values, update_details
 from .timing import (member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
                      TIMES_OF_DAY)
@@ -241,11 +242,12 @@ def detail(event_id):
     if ev.series_id:
         series_left = Event.query.filter(Event.series_id == ev.series_id, Event.starts_at >= ev.starts_at).count()
     attendees = [r.user for r in ev.rsvps]
+    from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
     return render_template("events/detail.html", ev=ev, going=going, saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
-                           ended=ev.ends_at < now, **helpers(off))
+                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, **helpers(off))
 
 
 @bp.route("/<int:event_id>/rsvp", methods=["POST"])
@@ -390,11 +392,13 @@ def delete(event_id):
         abort(403)
     series = request.form.get("scope") == "series"
     tpl = db.session.get(EventTemplate, ev.template_id) if series and ev.template_id else None
+    keys = []
     for e in _this_and_next(ev) if series else [ev]:
-        cancel(e, by_id=current_user.id)
+        keys += cancel(e, by_id=current_user.id)
     if tpl:   # "this and the next dates" also means the ones the template has not made yet
         tpl.is_active = False
     db.session.commit()
+    delete_keys(keys)
     flash(t("evtpl.stopped") if tpl else t("flash.deleted"), "info")
     return redirect(url_for("events.index"))
 

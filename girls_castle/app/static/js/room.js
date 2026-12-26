@@ -43,6 +43,7 @@
         if (fresh) document.dispatchEvent(new CustomEvent("castle:chat", { detail: { n: fresh } }));
         quiet = d.messages.length ? 0 : quiet + 1;
         if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
+        if (d.files) document.dispatchEvent(new CustomEvent("castle:files", { detail: { v: d.files } }));
         if (typeof d.left === "number") syncTimer(d.left, d.open);
       }).catch(function () { errors++; })
       .then(function () { busy = false; schedule(); });

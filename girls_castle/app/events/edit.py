@@ -55,7 +55,10 @@ def move(ev, starts, duration, by_id=None, now=None):
 
 
 def cancel(ev, by_id=None):
-    """Delete an event: tell the members who booked, close its room, and keep a template from making it again."""
+    """Delete an event: tell the members who booked, close its room, and keep a template from making it again.
+    Its attached files go too: returns what to pass to storage.delete_keys after the commit."""
+    from ..practice.files import drop_files
+    keys = drop_files(ev.room) if ev.room else []
     for r in ev.rsvps:
         if r.user_id != by_id:
             notify(r.user_id, "notif.event_cancelled", url_for("events.index"), title=ev.title, title_ar=ev.title)
@@ -68,6 +71,7 @@ def cancel(ev, by_id=None):
         tpl.skip_dates = ",".join(sorted(d for d in tpl.skipped() | {day} if d >= today)) or None
     ReminderLog.query.filter_by(event_id=ev.id).delete()   # they point at the event and would block deleting it
     db.session.delete(ev)
+    return keys
 
 
 def template_values(tpl):

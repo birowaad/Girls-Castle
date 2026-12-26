@@ -156,10 +156,11 @@ def room(room_id):
     root = room.parent or room
     left = room.seconds_left() if room.is_open else None
     from .player import can_start, playable_lessons
+    from .files import panel
     return render_template("practice/room.html", room=room, root=root, can_manage=_can_manage(room), seconds_left=left,
                            can_extend=_can_extend(room),
                            can_play=can_start(room), lessons=playable_lessons(room) if room.is_open and can_start(room) else [],
-                           max_cams=_max_cams(),
+                           max_cams=_max_cams(), fp=panel(room),
                            voice_provider=current_app.config["VOICE_PROVIDER"],
                            jitsi=current_app.config["JITSI_DOMAIN"], voice_max=current_app.config["VOICE_MAX_PEERS"],
                            confirm=ConfirmForm())
@@ -178,12 +179,14 @@ def messages(room_id):
         close_expired()
     _seen(room)
     db.session.commit()
+    from .files import version
     return jsonify({
         "messages": [{"id": m.id, "user": m.user.full_name, "mine": m.user_id == current_user.id, "body": m.body,
                       "time": m.created_at.strftime("%H:%M")} for m in rows],
         "members": [rm.user.full_name for rm in room.present()],
         "open": room.is_open,
         "left": room.seconds_left() if room.is_open else 0,
+        "files": version(room.parent_id or room.id),
     })
 
 
@@ -657,4 +660,4 @@ def sfu_close(room_id):
         return jsonify({"ok": True})
     return _sfu_reply(lambda: sfu.call("PUT", f"/sessions/{me.sfu_sub}/tracks/close",
                                        {"tracks": [{"mid": m} for m in mids], "force": True}) and {"ok": True})
-from . import screen, player  # noqa: E402,F401  (light screen sharing; watching a lesson together)
+from . import screen, player, files  # noqa: E402,F401  (light screen sharing; watching a lesson together; attached files)

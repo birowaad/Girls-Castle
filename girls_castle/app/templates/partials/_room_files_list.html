@@ -1,0 +1,13 @@
+{# The files of an event / session room: open, and for the host delete. Refreshed in place by static/js/room-files.js. #}
+<ul class="rf-list">
+{% for f in fp.files %}
+  <li><a class="rf-file" href="{{ url_for('practice.file_open', room_id=fp.room.id, file_id=f.id) }}" target="_blank" rel="noopener">
+      <span class="rf-ext" aria-hidden="true">{{ f.ext|upper }}</span>
+      <span class="rf-name"><b dir="auto">{{ f.name }}</b><small class="muted"><bdi dir="ltr">{{ f.size_label() }}</bdi></small></span></a>
+    {% if fp.can_manage %}<form method="post" action="{{ url_for('practice.file_delete', room_id=fp.room.id, file_id=f.id) }}" data-f-del>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if from_event %}<input type="hidden" name="from" value="event">{% endif %}
+      <button class="btn btn-ghost btn-sm" type="submit" aria-label="{{ t('files.delete_named', name=f.name) }}">{{ t('common.delete') }}</button></form>{% endif %}</li>
+{% else %}
+  <li class="muted">{{ t('files.empty') }}</li>
+{% endfor %}
+</ul>

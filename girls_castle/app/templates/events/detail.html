@@ -33,6 +33,7 @@
         <span><b dir="auto">{{ ev.creator.full_name }}</b><small class="muted">{{ t('events.host') }} · {{ t('profile.member_since', date=fdate(ev.creator.created_at)) }}</small></span></a>
       <h2>{{ t('events.about') }}</h2>
       {% if ev.description %}<p class="ev-desc" dir="auto">{{ ev.description }}</p>{% else %}<p class="muted">{{ t('events.no_description') }}</p>{% endif %}
+      {% if fp %}{% set from_event = true %}{% include "partials/room_files.html" %}{% endif %}
       <h2>{{ t('events.how_it_works') }}</h2>
       <ol class="ev-steps">
         <li>{{ t('events.step1') }}</li>
