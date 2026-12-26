@@ -3,6 +3,7 @@
 The template (Program.week_plan, JSON) says which day holds which task:
 
     presentation  opens on one day (Saturday) and is due on another (Thursday); she records it, the trainer marks it
+                  (its name on the site is "الملخص" / "Summary"; only the slot value kept the old word)
     shadowing     a video on each chosen day (Sunday and Tuesday)
     challenge     a short daily recording on each chosen day; its length comes from the minute ladder
                   ("1-2:2, 3-4:3, 5-6:4, 7+:5" = weeks 1-2 two minutes, weeks 3-4 three ... ) and it counts as done
@@ -271,7 +272,7 @@ def _titles(slot, weekday, week_no, minutes, given):
     from ..i18n import translate
     day_ar, day_en = translate(f"day.{weekday}", "ar"), translate(f"day.{weekday}", "en")
     if slot == "presentation":
-        base_ar, base_en = f"برزنتيشن الأسبوع {week_no}", f"Week {week_no} presentation"
+        base_ar, base_en = f"ملخص الأسبوع {week_no}", f"Week {week_no} summary"
     elif slot == "shadowing":
         base_ar, base_en = f"شادوينق {day_ar}", f"Shadowing · {day_en}"
     elif slot == "partner":

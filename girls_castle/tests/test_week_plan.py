@@ -63,7 +63,7 @@ def test_trainer_fills_a_week_then_picks_the_batch(app, client, data, tmp_path):
     p, b = _setup(app, data, tmp_path, start=date.today() - timedelta(days=14))
     login(client, "trainer@t.dev"); client.get("/lang/ar")
     page = client.get(f"/admin/programs/{p.id}/weeks").get_data(as_text=True)
-    assert "خطة الأسبوع" in page and "البرزنتيشن" in page and "الشادوينق" in page
+    assert "خطة الأسبوع" in page and "الملخص" in page and "الشادوينق" in page
     _fill_week(client, p)
     lessons = {(ls.slot, ls.weekday): ls for ls in Lesson.query.filter(Lesson.week_no == 1)}
     assert set(lessons) == {("presentation", SAT), ("shadowing", SUN), ("shadowing", TUE), ("challenge", SAT), ("challenge", SUN)}
