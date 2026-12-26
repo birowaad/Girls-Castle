@@ -12,6 +12,8 @@
 <meta name="theme-color" content="#800008">
 <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
 <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Girls' Castle">
 <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
 {% if lang == 'ar' %}<link rel="preload" href="{{ url_for('static', filename='fonts/tajawal-arabic-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css', v=asset_v) }}">
@@ -98,7 +100,7 @@
 <footer class="app-foot">
   <span class="signature" lang="en" dir="ltr"><svg width="26" height="18" viewBox="0 0 46 30" aria-hidden="true"><path d="M4 26 L8 6 L17 16 L23 3 L29 16 L38 6 L42 26 Z" fill="none" stroke="#C89858" stroke-width="2.6" stroke-linejoin="round"/></svg><span class="hand">Miss.Ibtihal</span></span>
   <span class="app-legal">{{ t('legal.tm') }} · © {{ year }} · {{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</span>
-  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
+  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <span class="only-browser"><a href="{{ url_for('main.install_app') }}">{{ t('app.nav') }}</a> · </span><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
 </footer>
 </div>
 {% include "partials/app_tabs.html" %}
@@ -117,6 +119,7 @@
       <ul class="list" style="color:inherit">
         <li><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a></li>
         <li><a href="{{ url_for('main.home') }}#towers">{{ t('tower.title') }}</a></li>
+        <li class="only-browser"><a href="{{ url_for('main.install_app') }}">{{ t('app.nav') }}</a></li>
         <li><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></li>
         <li><a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a></li>
       </ul>
@@ -134,6 +137,8 @@
 </div>
 </footer>
 {% endif %}
+{% if current_user.is_authenticated %}<div class="room-back" data-room-back role="status" hidden><span>{{ t('mini.still_open') }} <b dir="auto"></b></span>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('practice.index') }}">{{ t('mini.back') }}</a><button type="button" aria-label="{{ t('mini.close') }}">×</button></div>{% endif %}
 <div class="net-banner" data-net hidden role="status" data-off="{{ t('net.offline') }}" data-on="{{ t('net.back') }}"></div>
 <div class="sr-only" id="gc-live" aria-live="polite" aria-atomic="true"></div>
 <div class="sr-only" id="gc-alert" aria-live="assertive" aria-atomic="true"></div>
@@ -142,5 +147,6 @@
 <script src="{{ url_for('static', filename='js/female-voice.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/a11y.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/companion.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/emoji.js', v=asset_v) }}" defer></script>
 </body>
 </html>

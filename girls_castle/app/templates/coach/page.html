@@ -75,7 +75,7 @@
     <form data-form style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
       <button class="btn btn-outline" type="button" data-mic aria-label="{{ t('coach.speak') }}">{{ icon('mic') }} <span>{{ t('coach.speak') }}</span></button>
       <label for="coach-text" class="skip">{{ t('coach.type') }}</label>
-      <input id="coach-text" dir="auto" maxlength="1200" autocomplete="off" placeholder="{{ t('coach.type') }}" style="flex:1;min-width:200px;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
+      <input id="coach-text" dir="auto" maxlength="1200" autocomplete="off" data-emoji="{{ t('emoji.open') }}" placeholder="{{ t('coach.type') }}" style="flex:1;min-width:200px;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
       <button class="btn btn-primary" type="submit">{{ t('practice.send') }}</button>
     </form>
     <p class="muted" style="font-size:.88rem;margin:8px 0 0">{{ t('coach.privacy') }}</p>

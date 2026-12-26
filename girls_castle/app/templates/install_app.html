@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t('app.title') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:760px" data-install>
+  <h1>{{ t('app.title') }}</h1>
+  <p class="lead">{{ t('app.intro') }}</p>
+  <p data-install-now hidden><button class="btn btn-primary" type="button">📲 {{ t('app.now') }}</button></p>
+  <p class="panel card-gold" data-install-done role="status" hidden>{{ t('app.done') }}</p>
+  <div class="app-steps">
+    {% for kind in ['ios', 'android', 'computer'] %}
+    <details class="panel" data-install-for="{{ kind }}">
+      <summary><strong>{{ t('app.' ~ kind) }}</strong></summary>
+      <ol>{% for i in [1, 2, 3] %}<li>{{ t('app.' ~ kind ~ i) }}</li>{% endfor %}</ol>
+    </details>
+    {% endfor %}
+  </div>
+  <p class="muted">{{ t('app.offline') }}</p>
+</div></section>
+{% endblock %}

@@ -23,7 +23,7 @@
   }
   // Adaptive polling to save data: every 3s while the chat is active, slowing to 10s when quiet,
   // 30s when the page is in the background, and backing off after network errors.
-  var quiet = 0, errors = 0, timer = null, busy = false;
+  var quiet = 0, errors = 0, timer = null, busy = false, first = true;
   function nextDelay() {
     if (errors) return Math.min(3000 * Math.pow(2, errors - 1), 30000);
     if (document.hidden) return 30000;
@@ -37,7 +37,10 @@
       .then(function (d) {
         errors = 0;
         var atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+        var fresh = first ? 0 : d.messages.filter(function (m) { return !m.mine; }).length;
+        first = false;
         d.messages.forEach(function (m) { add(m); last = Math.max(last, m.id); });
+        if (fresh) document.dispatchEvent(new CustomEvent("castle:chat", { detail: { n: fresh } }));
         quiet = d.messages.length ? 0 : quiet + 1;
         if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
         if (typeof d.left === "number") syncTimer(d.left, d.open);
@@ -53,9 +56,15 @@
     if (endAt === null || ended) return;
     var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
     if (timerBox) { timerBox.hidden = left > 3600; timerText.textContent = fmt(left); timerBox.classList.toggle("is-soon", left <= 120); }
+    var extend = root.querySelector("[data-extend]");     // "+5 min" appears in the last 10 minutes
+    if (extend) extend.hidden = left > 600 || left === 0;
+    if (left > 120 && warned) { warned = false; warnBox.hidden = true; }       // she added minutes
     if (left <= 120 && left > 0 && !warned && warnBox) { warned = true; warnBox.textContent = root.dataset.warn; warnBox.hidden = false; }
     if (left === 0) { ended = true; if (warnBox) { warnBox.textContent = root.dataset.ended; warnBox.hidden = false; warnBox.classList.add("is-end"); }
-      setTimeout(function () { location.reload(); }, 4000); }
+      setTimeout(function () {
+        // not while she is reading another page over the room, or has a recording to save (room-keep.js, room-record.js)
+        if (document.dispatchEvent(new CustomEvent("castle:room-reload", { cancelable: true }))) location.reload();
+      }, 4000); }
   }
   function syncTimer(left, open) {
     if (!root.dataset.left) return;
@@ -65,6 +74,7 @@
   if (root.dataset.left) { endAt = Date.now() + (+root.dataset.left) * 1000; tick(); setInterval(tick, 1000); }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { quiet = 0; clearTimeout(timer); poll(); } });
   window.addEventListener("online", function () { errors = 0; clearTimeout(timer); poll(); });
+  document.addEventListener("castle:chat-poll", function () { clearTimeout(timer); poll(); });
   poll();
   var form = root.querySelector("[data-send]");
   if (form) form.addEventListener("submit", function (e) {
