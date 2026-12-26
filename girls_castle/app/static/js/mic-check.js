@@ -22,7 +22,7 @@
     if (/android/i.test(ua)) return "android";
     return /macintosh/i.test(ua) && /safari/i.test(ua) && !/chrome|chromium|edg/i.test(ua) ? "mac" : "computer";
   }
-  var kind = browser(), mine = $('[data-mic-for="' + kind + '"]');
+  var kind = box.dataset.kind = browser(), mine = $('[data-mic-for="' + kind + '"]');
   if (mine) { mine.open = true; mine.classList.add("is-mine"); help.insertBefore(mine, $("[data-mic-others]")); $("[data-mic-others]").open = false; }
 
   function say(key, look) {

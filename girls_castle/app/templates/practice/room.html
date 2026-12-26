@@ -63,6 +63,11 @@
             <span class="chips"><button class="btn btn-primary btn-sm" type="button" data-r-yes>{{ t('voice.rec_yes') }}</button>
               <button class="btn btn-outline btn-sm" type="button" data-r-no>{{ t('voice.rec_no') }}</button></span>
           </div>
+          {# how to keep the call when she leaves the page, in the words of her own device (static/js/room-away.js) #}
+          {% set al = {'live': t('away.live'), 'mic_on': t('away.mic_on'), 'mic_off': t('away.mic_off'), 'held': t('away.held'), 'resumed': t('away.resumed'),
+            'inapp': t('away.inapp'), 'iphone_app': t('away.iphone_app'), 'iphone': t('away.iphone'), 'android': t('away.android'), 'computer': t('away.computer')} %}
+          <div class="v-away" data-away data-labels='{{ al|tojson }}' role="status" hidden><p data-away-text></p>
+            <button class="btn btn-outline btn-sm" type="button" data-away-ok>{{ t('away.ok') }}</button></div>
           <p class="v-status muted" data-v-status role="status">{{ t('voice.note') }}</p>
           <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>
           <div class="v-bar" role="group" aria-label="{{ t('room.controls') }}" data-v-bar hidden>
@@ -70,6 +75,7 @@
             {{ round('data-v-cam', 'cam-off', 'cam', t('voice.cam_start')) }}
             {{ round('data-v-camlock', 'unlock', 'lock', t('voice.camlock_on'), title=t('voice.camlock_note')) }}
             {{ round('data-v-hand', 'hand', 'hand', t('voice.hand_raise')) }}
+            {{ round('data-v-pip', 'float', 'float', t('away.float'), title=t('away.float_t'), pressed=False) }}
             {{ round('data-v-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}
           </div>
           <p class="v-talk" data-v-time hidden></p>
@@ -195,6 +201,7 @@
 <script src="{{ url_for('static', filename='js/voice.js', v=asset_v) }}" defer></script>
 {% if room.is_open %}<script src="{{ url_for('static', filename='js/room-record.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/room-keep.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/room-away.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/room-player.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/screen-lite.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}

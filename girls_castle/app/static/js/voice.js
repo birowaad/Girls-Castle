@@ -25,6 +25,9 @@
   var pubPC = null, subPC = null, chain = Promise.resolve(), midStream = {}, rejoining = false, maxPeers = 8;
   var lastOk = 0;                       // time of the last answered poll
   var GAP_MS = 17000;                   // the server forgets a member after 20 s without a poll: rejoin before that bites
+  var POLL_MS = 15000;                  // a poll without an answer for this long is dropped and sent again
+  var micHeld = false;                  // the phone silenced the microphone (iPhone in the background, a phone call)
+  var retryJoin = null;                 // while rejoining: try at once instead of waiting
   var STUCK_MS = 20000;                 // a phone-to-phone connection not working for this long is rebuilt from scratch
   var MIC = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
 
@@ -387,10 +390,12 @@
   function poll() {
     if (!active || rejoining) return;
     clearTimeout(pollTimer);
+    // a request that hangs (the network changed while the phone slept) must not hold the call: give up and ask again
+    var abort = window.AbortController ? new AbortController() : null, giveUp = abort && setTimeout(function () { abort.abort(); }, POLL_MS);
     var sentAt = Date.now(), askedSid = sid, askedCam = camTrack, askedHand = handBusy;
-    fetch(base + "/poll?sid=" + sid + "&after=" + lastSignal + "&muted=" + (muted ? 1 : 0) +
+    fetch(base + "/poll?sid=" + sid + "&after=" + lastSignal + "&muted=" + (muted || micHeld ? 1 : 0) +
           "&cam=" + (camTrack ? 1 : 0) + "&view=" + (viewOn && maxCams ? 1 : 0) +
-          extra.map(function (f) { return f(); }).join(""), { credentials: "same-origin" })
+          extra.map(function (f) { return f(); }).join(""), { credentials: "same-origin", signal: abort ? abort.signal : undefined })
       .then(function (r) {
         if (askedSid !== sid || rejoining) return null;   // an older request, from before she rejoined
         if (r.status === 403) { stop(L.closed); return null; }
@@ -437,8 +442,8 @@
         render();
       })
       .then(function () { if (active && last) emit("castle:call", last); })
-      .catch(function () { failures++; say(L.reconnecting, true); })
-      .then(schedule);
+      .catch(function () { if (active && !rejoining) { failures++; say(L.reconnecting, true); } })
+      .then(function () { clearTimeout(giveUp); if (!rejoining) schedule(); });
   }
 
   // Her practice time in this call (counted on the server while someone else is here; added to her profile).
@@ -518,11 +523,30 @@
   // The phone can take the microphone away mid-call (an incoming call, a headset switching off): the track ends
   // and she would go silent without knowing. Take the microphone again and put it into every connection.
   function watchTrack(t) {
-    if (t) t.addEventListener("ended", function () { if (active) setTimeout(reacquire, 800); });
+    micHeld = false;
+    if (!t) return;
+    t.addEventListener("ended", function () { if (active) setTimeout(reacquire, 800); });
+    // The phone can also silence it without ending it. Then the others see her as muted, and when she is back
+    // and it does not open by itself, it is taken again (micBack).
+    var held = function () {
+      if (!active || !stream || stream.getAudioTracks()[0] !== t) return;
+      micHeld = t.muted; emit("castle:mic-held", { held: micHeld });
+      if (micHeld && !document.hidden) setTimeout(micBack, 3000);
+      poll();
+    };
+    t.addEventListener("mute", held); t.addEventListener("unmute", held);
   }
+  function micBack() {
+    if (!active || document.hidden || !stream) return;
+    var t = stream.getAudioTracks()[0];
+    if (!t || t.readyState === "ended" || (micHeld && t.muted)) reacquire();
+  }
+  var taking = false;
   function reacquire() {
-    if (!active) return;
+    if (!active || taking) return;
+    taking = true;
     getMic().then(function (s) {
+      taking = false;
       if (!active) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       var old = stream, t = s.getAudioTracks()[0];
       stream = s; t.enabled = !muted; watchTrack(t);
@@ -535,15 +559,15 @@
       });
       if (old) old.getTracks().forEach(function (x) { x.stop(); });
       clearInterval(meterTimer); if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
-      startMeter(); render();
-    }, function (e) { say(micError(e), true); emit("castle:mic-error", { error: e }); setTimeout(reacquire, 4000); });
+      startMeter(); render(); emit("castle:mic-held", { held: false });
+    }, function (e) { taking = false; if (!active) return; say(micError(e), true); emit("castle:mic-error", { error: e }); setTimeout(reacquire, 4000); });
   }
 
   function stopTracks() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
 
   function stop(message, quiet) {
     if (!active && !quiet) return;
-    var wasActive = active; active = false; hand = 0; last = null; btnHand.hidden = true; hostBar.hidden = true; rejoining = false; clearTimeout(pollTimer);
+    var wasActive = active; active = false; hand = 0; last = null; btnHand.hidden = true; hostBar.hidden = true; rejoining = false; retryJoin = null; clearTimeout(pollTimer);
     if (camTrack) camStop();
     camSay(""); btnCam.hidden = true; camOk = false; camLabel();
     if (wasActive) emit("castle:call-end", { replaced: message === L.replaced });
@@ -714,8 +738,9 @@
   function rejoin() {
     if (!active || rejoining) return;
     rejoining = true; camOk = false; say(L.reconnecting, true); clearTimeout(pollTimer);
-    var attempt = 0;
+    var attempt = 0, wait = null;
     var tryAgain = function () {
+      retryJoin = null;
       if (!active) { rejoining = false; return; }
       if (mode === "sfu") sfuTeardown();
       else Object.keys(peers).forEach(function (id) { closePeer(id); });
@@ -733,7 +758,8 @@
         .catch(function (d) {
           if (d && d.error === "full") { rejoining = false; stop(L.full.replace(/\d+/, d.max || "")); return; }
           if (d && d.status === 403) { rejoining = false; stop(L.closed); return; }
-          attempt++; setTimeout(tryAgain, Math.min(2000 * attempt, 15000));
+          attempt++; wait = setTimeout(tryAgain, Math.min(2000 * attempt, 15000));
+          retryJoin = function () { clearTimeout(wait); tryAgain(); };
         });
     };
     tryAgain();
@@ -772,12 +798,16 @@
   window.addEventListener("online", function () {
     if (!active) return;
     failures = 0;
+    if (retryJoin) { retryJoin(); return; }
     if (mode === "sfu" && pubPC && pubPC.connectionState !== "connected") rejoin(); else poll();
   });
   // Back to the page after the phone slept or another app was open: check at once (and rejoin if needed).
   document.addEventListener("visibilitychange", function () {
     if (!active || document.hidden) return;
-    failures = 0; poll();
+    failures = 0;
+    if (retryJoin) retryJoin(); else poll();
+    setTimeout(micBack, 1500);
+    if (audioCtx && audioCtx.state !== "running" && audioCtx.resume) audioCtx.resume().catch(function () {});
     Object.keys(peers).forEach(function (id) { var a = peers[id].audio; if (a && a.paused) a.play().catch(function () { btnSound.hidden = false; }); });
   });
   window.addEventListener("pagehide", function () { if (active && sid) post("/leave", { sid: sid }, true); });
