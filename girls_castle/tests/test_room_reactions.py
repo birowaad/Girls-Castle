@@ -73,7 +73,7 @@ def test_the_room_page_shows_reactions_and_comments(app, data):
     for lang in ("ar", "en"):
         guest.get(f"/lang/{lang}"); host.get(f"/lang/{lang}")
         html = guest.get(f"/practice/room/{room.id}").get_data(as_text=True)
-        assert html.count("data-react=") == 6 and "data-quick" in html and "data-unpin" not in html
+        assert html.count("data-react=") == 6 and "data-v-reacts" in html and "data-quick" in html and "data-unpin" not in html
         assert "data-unpin" in host.get(f"/practice/room/{room.id}").get_data(as_text=True)
         for missing in (">rchat.", '"rchat.', ">rreact.", '"rreact.'):
             assert missing not in html, missing

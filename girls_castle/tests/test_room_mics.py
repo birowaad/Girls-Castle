@@ -156,3 +156,17 @@ def test_a_live_session_belongs_to_the_batchs_trainer(app, client, data):
     room = PracticeRoom.query.filter_by(kind="live", batch_id=b.id).one()
     trainer = b.instructor.user_id if b.instructor else None
     assert room.host_id == (trainer or data["member"])
+
+
+def test_each_members_connection_is_shown(app, data):
+    room, base, ph, pg, host, guest, sh, sg = _call(app, data)
+    assert ph()["peers"][0]["net"] is None                               # not measured yet
+    pg("&net=62"); assert ph()["peers"][0]["net"] == 62
+    pg("&net=900"); assert ph()["peers"][0]["net"] == 100
+    pg("&net=x"); assert ph()["peers"][0]["net"] is None
+    pg("&net=90")
+    VoicePeer.query.filter_by(user_id=data["member2"]).one().last_seen = utcnow() - timedelta(seconds=12)
+    db.session.commit()
+    assert ph()["peers"][0]["net"] == 15                                 # her page stopped answering
+    guest.post(base + "/join")
+    assert ph()["peers"][0]["net"] is None

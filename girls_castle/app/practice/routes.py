@@ -432,12 +432,23 @@ def _mic_rule(room):
     return lambda user: _runs_mics(room, user) or choices.get(user.id, not room.mics_locked)
 
 
+LATE_POLL = 8        # seconds: a page asks every 2-4 s, so one silent for this long is losing its connection
+NET_LATE = 15
+
+
+def _net(p):
+    """Her connection, 0-100 (None = not measured yet)."""
+    if p.last_seen < utcnow() - timedelta(seconds=LATE_POLL):
+        return min(NET_LATE, p.net if p.net is not None else NET_LATE)
+    return p.net
+
+
 def _peer_json(p, room, allowed):
     """off = the host closed her microphone (the others' browsers then do not play her voice either);
     host = she is one of those who run the microphones."""
     off = not allowed(p.user)
     return {"id": p.user_id, "sid": p.sid, "name": p.user.full_name, "muted": p.muted or off, "pub": bool(p.track_name),
-            "off": off, "host": _runs_mics(room, p.user),
+            "off": off, "host": _runs_mics(room, p.user), "net": _net(p),
             "react": [p.react, int(p.react_at.timestamp() * 1000)]
             if p.react and p.react_at and p.react_at > utcnow() - timedelta(seconds=REACT_SECONDS) else None,
             "cam": p.cam, "cam_pub": bool(p.cam_track), "view": p.view,
@@ -495,6 +506,7 @@ def voice_join(room_id):
     db.session.flush()
     allowed = _mic_rule(room)
     me.muted = not allowed(current_user)
+    me.net = None
     me.rec_id = me.rec_yes = None       # her page repeats both with every poll
     me.sfu_pub, me.sfu_sub, me.track_name = pub, sub, None
     me.cam, me.view, me.cam_track = False, False, None   # the camera is always off when she joins
@@ -515,6 +527,8 @@ def voice_poll(room_id):
     allowed = _mic_rule(room)
     mic_ok = allowed(current_user)
     me.muted = request.args.get("muted") == "1" or not mic_ok
+    net = request.args.get("net", type=int)
+    me.net = min(max(net, 0), 100) if net is not None else None
     peers = [p for p in _active_peers(room.id) if p.user_id != current_user.id]
     # her camera: accepted while the room is under its limit (one already on keeps its place)
     locked = _cams_locked(room) and not _can_manage(room)
