@@ -1,9 +1,7 @@
 // Three-browser check of the microphones run by the host, quick reactions and comments (run serve.py first, then:
-// node tools/voice_check/mics.js [folder for screenshots]). In media-server mode (see serve.py) add the word sfu:
-// tools/fake_sfu.py drops the others' sound now and then when one member mutes, so there the check is that the page plays
-// the voice, not that sound arrives. Prints RESULT {...}.
+// node tools/voice_check/mics.js [folder for screenshots]). Also works in media-server mode, see serve.py. Prints RESULT {...}.
 const { chromium } = require('playwright');
-const BASE = 'http://127.0.0.1:5055', SFU = process.argv.includes('sfu'), SHOTS = SFU ? null : process.argv[2];
+const BASE = 'http://127.0.0.1:5055', SHOTS = process.argv[2];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
@@ -34,18 +32,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const shot = async (p, name) => { if (SHOTS) await p.locator('.v-panel').screenshot({ path: `${SHOTS}/${name}.png` }); };
   const sends = p => p.evaluate(() => castleCall.mic().getAudioTracks()[0].enabled);
   // is this member's voice really heard here? (the sound that arrives, and whether the page plays it)
-  const hears = (p, name) => p.evaluate(async ([name, sfu]) => {
+  const hears = (p, name) => p.evaluate(async name => {
     const x = castleCall.peers().find(q => q.name === name);
     if (!x || !x.voice) return false;
     const el = [...document.querySelectorAll('[data-voicebox] > audio')].find(a => a.srcObject === x.voice);
-    if (sfu) return !el.muted && !x.muted;
     const c = new AudioContext(), an = c.createAnalyser(); c.createMediaStreamSource(x.voice).connect(an);
     await new Promise(r => setTimeout(r, 500));
     const b = new Uint8Array(an.fftSize); let top = 0;
     for (let i = 0; i < 6; i++) { an.getByteTimeDomainData(b); top = Math.max(top, ...b); await new Promise(r => setTimeout(r, 50)); }
     c.close();
     return !el.muted && top > 134;
-  }, [name, SFU]);
+  }, name);
   const row = (p, name) => p.evaluate(name => { const l = [...document.querySelectorAll('.v-peer')].find(e => e.textContent.includes(name)); return { text: l.innerText.replace(/\n/g, '|'), mic: l.querySelector('.v-mic').className }; }, name);
   const btn = (p, name) => p.locator('.v-peer', { hasText: name }).locator('.v-mic-btn');
 

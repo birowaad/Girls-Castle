@@ -46,7 +46,7 @@
         {% if pdf %}
         <div class="row"><span><span class="chip">PDF</span> {{ pdf.original_name or '' }}{% if pdf.size %} <small class="muted">· {{ (pdf.size / 1048576)|round(1) }} MB</small>{% endif %}{% if pdf.pages %} <small class="muted">· {{ t('media.n_pages', n=pdf.pages) }}</small>{% endif %}
           {% if pdf.status == 'ready' %}<span class="chip chip-gold">{{ t('media.status.ready') }}</span>{% else %}<span class="chip">{{ t('media.status.' ~ pdf.status) }}</span>{% endif %}
-          {% if pdf.error %}<small style="color:#8a1010"> {{ t(pdf.error) }}</small>{% endif %}
+          {% if pdf.error %}<small style="color:var(--d-ruby, #8a1010)"> {{ t(pdf.error) }}</small>{% endif %}
           <small class="muted">· {{ t('club.stored_' ~ (pdf.storage or 'local')) }}</small></span>
           <form class="inline" method="post" onsubmit="return confirm('{{ t('admin.confirm_delete') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete_pdf"><button class="btn btn-ghost btn-sm" type="submit">{{ t('common.delete') }}</button></form></div>
         {% endif %}

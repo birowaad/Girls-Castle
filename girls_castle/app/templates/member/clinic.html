@@ -6,7 +6,7 @@
   .pick { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 14px; }
   .pick label { border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-weight: 700; font-size: .95rem; }
   .pick input { accent-color: var(--burgundy); }
-  .pick label:has(input:checked) { border-color: var(--burgundy); background: #fdf0ec; }
+  .pick label:has(input:checked) { border-color: var(--d-accent, var(--burgundy)); background: var(--d-tint, #fdf0ec); }
   .mine article, .clin article { border-top: 1px solid var(--line); padding: 12px 0; }
 </style>
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:760px">
@@ -61,7 +61,7 @@
         <span class="chip {{ 'chip-ok' if r.status == 'done' else 'chip-gold' }}">{{ t('clinic.s.' ~ r.status) }}</span></div>
       <p dir="auto" style="margin:4px 0 0">{{ r.body }}</p>
       <p class="muted" style="margin:4px 0 0;font-size:.9rem">{{ fdate(r.created_at) }}{% if r.session %} · {{ r.session.title }}: {{ fdate(r.session.starts_at, True) }}{% endif %}</p>
-      {% if r.trainer_note %}<p dir="auto" style="margin:6px 0 0;padding:8px 12px;background:#fdf0ec;border-radius:10px">{{ t('clinic.trainer_reply') }}: {{ r.trainer_note }}</p>{% endif %}
+      {% if r.trainer_note %}<p dir="auto" style="margin:6px 0 0;padding:8px 12px;background:var(--d-tint, #fdf0ec);border-radius:10px">{{ t('clinic.trainer_reply') }}: {{ r.trainer_note }}</p>{% endif %}
     </article>
     {% endfor %}
   </div>

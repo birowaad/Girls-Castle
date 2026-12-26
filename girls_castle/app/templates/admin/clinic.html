@@ -3,7 +3,7 @@
 {% block content %}
 <style>
   .req { border-top: 1px solid var(--line); padding: 10px 0; display: grid; grid-template-columns: auto 1fr; gap: 10px; }
-  .req.stale { background: #fdf1f1; }
+  .req.stale { background: var(--d-tint, #fdf1f1); }
   .req details { grid-column: 2; }
   .clin-grid label { display: block; margin-bottom: 4px; }
   .clin-grid input, .clin-grid select { width: 100%; }
@@ -14,7 +14,7 @@
   <p class="muted">{{ t('clinic.admin_intro') }}</p>
   <div class="chips" style="margin:10px 0 14px">
     <span class="chip chip-gold">{{ t('clinic.open_n', n=view.open) }}</span>
-    {% if view.stale %}<span class="chip" style="background:#f9dede;color:#8c1d2c">{{ t('clinic.stale_n', n=view.stale, d=stale_days) }}</span>{% endif %}
+    {% if view.stale %}<span class="chip" style="background:var(--d-tint, #f9dede);color:var(--d-ruby, #8c1d2c)">{{ t('clinic.stale_n', n=view.stale, d=stale_days) }}</span>{% endif %}
     <span class="chip">{{ t('clinic.planned_n', n=view.planned|length) }}</span>
   </div>
 

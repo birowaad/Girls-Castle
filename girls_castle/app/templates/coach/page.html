@@ -62,10 +62,10 @@
     <label class="voice-pick" data-voice-wrap hidden>{{ t('tts.voice') }}
       <select data-voice-pick data-auto="{{ t('tts.auto') }}" data-test="Hello! I'm Coach Castle. Let's practise together."></select></label>
     {% if not ai %}<p class="muted" style="font-size:.9rem;margin:6px 0 0">{{ t('coach.basic_mode') }}</p>{% endif %}
-    <div data-log aria-live="polite" style="height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:#fdf6f3;border-radius:14px;margin-top:12px">
+    <div data-log aria-live="polite" style="height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:var(--d-tint, #fdf6f3);border-radius:14px;margin-top:12px">
       <div class="post" style="align-self:flex-start;max-width:85%"><div class="post-meta">Coach Castle</div><div dir="ltr" lang="en">{{ t('coach.hello_challenge', name=current_user.first_name) if cc else t('coach.hello', name=current_user.first_name) }}</div></div>
       {% for m in msgs %}
-      <div class="post" style="align-self:{{ 'flex-end' if m.role == 'member' else 'flex-start' }};max-width:85%;{% if m.role == 'member' %}background:#fbd9d1{% endif %}">
+      <div class="post" style="align-self:{{ 'flex-end' if m.role == 'member' else 'flex-start' }};max-width:85%;{% if m.role == 'member' %}background:var(--d-tint-2, #fbd9d1){% endif %}">
         <div class="post-meta">{{ current_user.first_name if m.role == 'member' else 'Coach Castle' }}{% if m.spoken %} · {{ icon('mic') }}{% endif %}</div>
         <div dir="auto" style="white-space:pre-line">{{ m.body }}</div>
         {% if m.tip %}<div class="chip chip-gold" style="margin-top:6px;white-space:normal">{{ t('coach.tip') }}: {{ m.tip }}</div>{% endif %}

@@ -23,7 +23,7 @@
     </div>
     <p class="muted" style="margin:4px 0;font-size:.9rem">{{ t('sug.cat.' ~ s.category) }} · {{ t('sug.area.' ~ s.area) }}{% if s.importance %} · {{ t('sug.imp.' ~ s.importance) }}{% endif %}
       {% if s.issue_url %} · <a href="{{ s.issue_url }}" target="_blank" rel="noopener">GitHub #{{ s.issue_number }}</a>{% endif %}</p>
-    <blockquote dir="auto" style="margin:8px 0;padding:10px 14px;background:#fdf0ec;border-radius:12px;white-space:pre-line">{{ s.body }}</blockquote>
+    <blockquote dir="auto" style="margin:8px 0;padding:10px 14px;background:var(--d-tint, #fdf0ec);border-radius:12px;white-space:pre-line">{{ s.body }}</blockquote>
     {% if s.sync_error %}<p class="flash flash-error" style="font-size:.85rem">{{ t('sug.github_failed') }} <small dir="ltr">{{ s.sync_error }}</small></p>{% endif %}
     <form method="post" class="form" style="margin:0">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="suggestion_id" value="{{ s.id }}">

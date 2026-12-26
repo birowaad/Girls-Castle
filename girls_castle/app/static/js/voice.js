@@ -748,7 +748,9 @@
     watch(pubPC); watch(subPC);
     subPC.ontrack = function (e) {
       var mid = e.transceiver && e.transceiver.mid;
-      if (mid != null) { midStream[mid] = e.streams[0] || new MediaStream([e.track]); attachMids(); }
+      // A stream of its own for each voice: a media server may put several members' tracks into one stream, and then
+      // silencing one member (or leaving her out of a recording) would not hold.
+      if (mid != null) { midStream[mid] = new MediaStream([e.track]); attachMids(); }
     };
     var tr = pubPC.addTransceiver(stream.getAudioTracks()[0], { direction: "sendonly", streams: [stream] });
     return pubPC.createOffer()

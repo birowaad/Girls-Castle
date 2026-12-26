@@ -45,7 +45,7 @@
   function add(m) {
     var row = el("div", "post"); row.dataset.id = m.id; row.dataset.uid = m.uid;
     row.style.padding = "10px 12px"; row.style.alignSelf = m.mine ? "flex-end" : "flex-start"; row.style.maxWidth = "85%";
-    if (m.mine) row.style.background = "#fbd9d1";
+    if (m.mine) row.style.background = "var(--d-tint-2, #fbd9d1)";
     var meta = el("div", "post-meta", m.user + " · " + m.time);
     var body = el("div", null, m.body); body.setAttribute("dir", "auto"); body.style.whiteSpace = "pre-line";
     row.appendChild(meta); row.appendChild(body);

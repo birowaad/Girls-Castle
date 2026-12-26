@@ -18,9 +18,9 @@
   </ul>
   <style>
     .ch-week-strip{list-style:none;padding:0;margin:0 0 14px;display:flex;gap:8px;overflow-x:auto}
-    .ch-day{flex:1 0 118px;border-radius:14px;padding:10px 12px;background:#fff;border:1px solid rgba(110,30,60,.16);display:flex;flex-direction:column;gap:2px;text-align:center}
-    .ch-day strong{color:#6d1530}.ch-day small{color:#7a6a70}
-    .ch-day-grammar{background:#fbf3e4;border-color:#d8b46a}
+    .ch-day{flex:1 0 118px;border-radius:14px;padding:10px 12px;background:var(--d-card, #fff);border:1px solid rgba(110,30,60,.16);display:flex;flex-direction:column;gap:2px;text-align:center}
+    .ch-day strong{color:var(--d-accent, #6d1530)}.ch-day small{color:var(--d-soft, #7a6a70)}
+    .ch-day-grammar{background:var(--d-tint, #fbf3e4);border-color:#d8b46a}
   </style>
   {% endif %}
   {% if current_user.is_staff or current_user.has_role('trainer') %}<p style="margin:0 0 10px"><a href="{{ url_for('admin.challenges') }}">{{ 'إدارة التحديات وإضافة روابط الفيديو' if ar else 'Manage challenges and video links' }} →</a></p>{% endif %}

@@ -1,7 +1,7 @@
 """Practice rooms: the host runs the microphones and the comments, quick reactions, a pinned comment
 
 Revision ID: c3e7a1f5d9b4
-Revises: b5e8d1c3f7a6
+Revises: a9d2e7c4b8f1
 Create Date: 2026-12-26 18:30:00
 """
 from alembic import op
@@ -9,7 +9,7 @@ import sqlalchemy as sa
 
 
 revision = 'c3e7a1f5d9b4'
-down_revision = 'b5e8d1c3f7a6'
+down_revision = 'a9d2e7c4b8f1'
 branch_labels = None
 depends_on = None
 

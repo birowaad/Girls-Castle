@@ -106,7 +106,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // the host's "+5 minutes" keeps the call
   await A.evaluate(() => { document.querySelector('[data-extend]') && (document.querySelector('[data-extend]').hidden = false); });
-  if (await A.$('[data-extend] button')) { await A.click('[data-extend] button'); await sleep(1500); R.extendKeepsCall = await sidOf(A) === sid; }
+  if (await A.$('[data-extend] button')) { await A.evaluate(() => document.querySelector('[data-extend] button').click());   // the room's timer hides it again each second
+    await sleep(1500); R.extendKeepsCall = await sidOf(A) === sid; }
   await A.selectOption('#count', '2'); await A.click('[data-part=breakouts] form button');
   R.splitKeepsCall = await until(async () => await A.$$eval('[data-part=breakouts] li a', e => e.length) === 2) && await sidOf(A) === sid;
 

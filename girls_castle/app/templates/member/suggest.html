@@ -6,7 +6,7 @@
   .pick { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 14px; }
   .pick label { border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; font-weight: 700; font-size: .95rem; }
   .pick input { accent-color: var(--burgundy); }
-  .pick label:has(input:checked) { border-color: var(--burgundy); background: #fdf0ec; }
+  .pick label:has(input:checked) { border-color: var(--d-accent, var(--burgundy)); background: var(--d-tint, #fdf0ec); }
   .hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
   .mine article { border-top: 1px solid var(--line); padding: 12px 0; }
 </style>
@@ -49,7 +49,7 @@
       <div class="row"><strong dir="auto">{{ s.title }}</strong>
         <span class="chip {{ 'chip-ok' if s.status in ('approved', 'done') else 'chip-gold' if s.status == 'pending' else '' }}">{{ t('sug.s.' ~ s.status) }}</span></div>
       <p class="muted" style="margin:4px 0 0;font-size:.9rem">{{ s.ref }} · {{ t('sug.cat.' ~ s.category) }} · {{ fdate(s.created_at) }}</p>
-      {% if s.admin_note %}<p dir="auto" style="margin:6px 0 0;padding:8px 12px;background:#fdf0ec;border-radius:10px">{{ t('sug.team_reply') }}: {{ s.admin_note }}</p>{% endif %}
+      {% if s.admin_note %}<p dir="auto" style="margin:6px 0 0;padding:8px 12px;background:var(--d-tint, #fdf0ec);border-radius:10px">{{ t('sug.team_reply') }}: {{ s.admin_note }}</p>{% endif %}
     </article>
     {% endfor %}
   </div>

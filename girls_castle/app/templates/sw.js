@@ -4,7 +4,7 @@
 const V = "gc-{{ v }}";
 const STATIC = V + "-static", PAGES = V + "-pages";
 const PRECACHE = ["/static/offline.html", "/static/css/fonts.css", "/static/css/fonts.css?v={{ v }}",
-  "/static/css/castle.css?v={{ v }}", "/static/js/app.js?v={{ v }}", "/static/icons/icon-192.png",
+  "/static/css/castle.css?v={{ v }}", "/static/css/theme.css?v={{ v }}", "/static/js/app.js?v={{ v }}", "/static/icons/icon-192.png",
   "/static/fonts/tajawal-arabic-400-normal.woff2", "/static/fonts/tajawal-arabic-700-normal.woff2",
   "/static/fonts/tajawal-latin-400-normal.woff2"];
 const SAVE_PAGES = [/^\/$/, /^\/how-it-works$/, /^\/book-club\/$/, /^\/book-club\/\d+$/, /^\/start$/, /^\/membership$/];

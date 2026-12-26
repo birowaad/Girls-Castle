@@ -11,7 +11,7 @@
   function bubble(who, text, tip, mine) {
     var b = document.createElement("div"); b.className = "post";
     b.style.alignSelf = mine ? "flex-end" : "flex-start"; b.style.maxWidth = "85%";
-    if (mine) b.style.background = "#fbd9d1";
+    if (mine) b.style.background = "var(--d-tint-2, #fbd9d1)";
     var meta = document.createElement("div"); meta.className = "post-meta"; meta.textContent = who;
     var body = document.createElement("div"); body.setAttribute("dir", "auto"); body.style.whiteSpace = "pre-line"; body.textContent = text;
     b.appendChild(meta); b.appendChild(body);
