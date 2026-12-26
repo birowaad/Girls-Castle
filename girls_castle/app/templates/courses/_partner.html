@@ -15,7 +15,7 @@
   {% if ls.is_closed() %}{% if not done %}<p class="muted">{{ t('due.closed') }}</p>{% endif %}
   {% elif not done or by_her %}
   <a class="btn {{ 'btn-outline' if done else 'btn-primary' }}" href="{{ url_for('courses.partner_room', lesson_id=ls.id) }}">🎧 {{ t('partner.enter') }}</a>
-  {% if not done %}<small class="muted" style="display:block;margin-top:8px">{{ t('partner.help', n=need) }}</small>
+  {% if not done %}<small class="muted" style="display:block;margin-top:8px">{{ t('partner.help', n=need) }} {{ t('partner.limit', n=partner.max) }}</small>
   {# her partner did not come (app/courses/partner_away.py) #}
   {% if partner.away.text %}
   <form method="post" action="{{ url_for('courses.partner_absent', lesson_id=ls.id) }}" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">

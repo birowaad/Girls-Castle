@@ -260,3 +260,58 @@ def test_daily_limit_of_task_messages_is_untouched(app, client, data, tg):
     db.session.get(User, c).last_seen_at = now
     with app.test_request_context():
         assert tn._nudge(c, [t], {}, seen, {}, [], False, now)
+
+
+# ---------------------------------------------------------------- how long the call lasts
+def talk(client, uid, ls):
+    """She opens the room and joins the voice call."""
+    html = enter(client, uid, ls)
+    room = PartnerPair.query.filter_by(lesson_id=ls.id).filter(PartnerPair.room_id.isnot(None))
+    room_id = next(p.room_id for p in room if uid in p.ids())
+    assert client.post(f"/practice/room/{room_id}/voice/join").status_code == 200
+    client.get(f"/practice/room/{room_id}/messages")
+    return db.session.get(PracticeRoom, room_id), html
+
+
+def test_call_length_rule():
+    from app.courses.partners import call_minutes
+    assert [call_minutes(k, 10) for k in (1, 2, 3, 4)] == [30, 30, 40, 50]
+    assert call_minutes(2, 40) == 45 and call_minutes(3, 40) == 85        # never shorter than what the task asks
+
+
+def test_clock_starts_with_two_and_grows_when_one_joins(app, client, data, tg):
+    _p, b, ls, pairs = day(app, client, data, 4)
+    (a, _), (d, e) = pairs[0].ids(), pairs[1].ids()
+    enter(client, a, ls)
+    later()
+    room, _html = talk(client, d, ls)
+    assert room.ends_at is None                                     # waiting alone costs nothing
+    room, _html = talk(client, e, ls)
+    assert room.duration_minutes == 30 and 29 * 60 < room.seconds_left() <= 30 * 60
+    assert client.post(f"/practice/room/{room.id}/extend").status_code == 403
+    end = room.ends_at
+    as_user(client, d)                                             # the one who opened the room cannot extend it either
+    assert client.post(f"/practice/room/{room.id}/extend").status_code == 403
+    assert press(client, a, ls)["url"]
+    room = db.session.get(PracticeRoom, room.id)
+    assert room.duration_minutes == 40 and room.ends_at == end + timedelta(minutes=10)
+
+
+def test_after_the_time_is_up(app, client, data, tg):
+    _p, b, ls, pairs = day(app, client, data, 4)
+    d, e = pairs[1].ids()
+    talk(client, d, ls)
+    room, _html = talk(client, e, ls)
+    room.ends_at = utcnow() - timedelta(minutes=1)
+    db.session.add(LessonProgress(user_id=d, lesson_id=ls.id, status="completed", completed_at=utcnow()))
+    db.session.commit()
+    client.get(f"/practice/room/{room.id}/messages")
+    assert not db.session.get(PracticeRoom, room.id).is_open
+    enter(client, e, ls)                                           # her minutes are not complete: they may try again
+    room = db.session.get(PracticeRoom, room.id)
+    assert room.is_open and room.ends_at is None
+    room.ends_at, room.is_open = utcnow() - timedelta(minutes=1), False
+    db.session.add(LessonProgress(user_id=e, lesson_id=ls.id, status="completed", completed_at=utcnow()))
+    db.session.commit()
+    r = client.get(f"/courses/lesson/{ls.id}/partner-room")
+    assert r.headers["Location"].endswith(f"/courses/lesson/{ls.id}") and not db.session.get(PracticeRoom, room.id).is_open

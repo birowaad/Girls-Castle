@@ -10,14 +10,14 @@
 <section class="section room-calm" style="padding-top:24px"><div class="container" id="room"
   data-messages="{{ url_for('practice.messages', room_id=room.id) }}" data-hide="{{ url_for('practice.hide_message', msg_id=0) }}"
   data-can-manage="{{ 'true' if can_manage else 'false' }}"
-  {% if seconds_left is not none %}data-left="{{ seconds_left }}" data-warn="{{ t('practice.warn_2min') }}" data-ended="{{ t('practice.time_up') }}"{% endif %}>
+  {# a partner call starts its clock later, when two are talking #}{% if seconds_left is not none or room.kind == 'pair' %}{% if seconds_left is not none %}data-left="{{ seconds_left }}" {% endif %}data-warn="{{ t('practice.warn_2min') }}" data-ended="{{ t('practice.time_up') }}"{% endif %}>
   <div class="row">
     <div>{% if room.parent %}<a href="{{ url_for('practice.room', room_id=room.parent.id) }}">← {{ room.parent.title }}</a>{% else %}<a href="{{ url_for('practice.index') }}">← {{ t('nav.practice') }}</a>{% endif %}
       <h1 style="margin:6px 0 0">{{ room.title }}</h1>
       <p class="muted" style="margin:0">{{ t('practice.host') }}: {{ root.host.full_name }}{% if room.level %} · {{ t('level.' ~ room.level) }}{% endif %}{% if not room.is_open %} · <strong>{{ t('practice.closed') }}</strong>{% endif %}</p></div>
     <div class="chips">
-      {% if seconds_left is not none %}<span class="lr-timer" data-timer {% if seconds_left > 3600 %}hidden{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>
-        <span class="sr-only">{{ t('practice.time_left') }}</span><b data-timer-text>{{ '%d:%02d'|format(seconds_left // 60, seconds_left % 60) }}</b></span>{% endif %}
+      {% if seconds_left is not none or room.kind == 'pair' %}<span class="lr-timer" data-timer {% if seconds_left is none or seconds_left > 3600 %}hidden{% endif %}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>
+        <span class="sr-only">{{ t('practice.time_left') }}</span><b data-timer-text>{% if seconds_left is not none %}{{ '%d:%02d'|format(seconds_left // 60, seconds_left % 60) }}{% endif %}</b></span>{% endif %}
       <span data-part="extend">{% if can_extend and seconds_left is not none %}<span data-extend {% if seconds_left > 600 %}hidden{% endif %}>
         <form class="inline" method="post" action="{{ url_for('practice.extend', room_id=room.id) }}" data-live><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm" type="submit">{{ t('practice.extend', n=5) }}</button></form></span>{% endif %}</span>
       {{ post_button(url_for('practice.leave', room_id=room.id), t('practice.leave')) }}

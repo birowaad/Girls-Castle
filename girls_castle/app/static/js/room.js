@@ -129,8 +129,9 @@
       }, 4000); }
   }
   function syncTimer(left, open) {
-    if (!root.dataset.left) return;
+    if (!timerBox) return;
     if (!open) left = 0;
+    if (endAt === null) setInterval(tick, 1000);       // a partner call: the clock has just started
     endAt = Date.now() + left * 1000; tick();
   }
   if (root.dataset.left) { endAt = Date.now() + (+root.dataset.left) * 1000; tick(); setInterval(tick, 1000); }

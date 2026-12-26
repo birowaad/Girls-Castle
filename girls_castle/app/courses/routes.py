@@ -185,6 +185,7 @@ def lesson(lesson_id):
             if partner["pair"]:
                 from . import partner_away
                 st = partner_away.state(current_user.id, ls, partner["pair"])
+                partner["max"] = partners.pair_minutes(partner["pair"])
                 partner["away"] = {"text": partner_away.note(st), "can": st["can"]}
         elif ls.slot == "live" and ls.live_session is not None:
             partners.sync_attendance(ls)
@@ -407,6 +408,9 @@ def partner_room(lesson_id):
         return redirect(url_for("courses.lesson", lesson_id=ls.id))
     if ls.is_closed():
         flash(t("due.closed"), "error")
+        return redirect(url_for("courses.lesson", lesson_id=ls.id))
+    if partners.call_over(pair):
+        flash(t("partner.time_over", n=partners.pair_minutes(pair)), "info")
         return redirect(url_for("courses.lesson", lesson_id=ls.id))
     room = partners.pair_room(pair, current_user.id)
     db.session.commit()

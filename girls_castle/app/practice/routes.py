@@ -227,6 +227,8 @@ def messages(room_id):
     if room.kind == "pair" and room.is_open:
         from ..courses.partner_away import room_note
         away = room_note(room, current_user)
+        from ..courses.partners import call_clock
+        call_clock(room)
     return jsonify({
         "pinned": {"id": pin.id, "user": pin.user.full_name, "body": pin.body} if pin else None,
         "hidden": [i for i, in hidden],                       # taken off the pages that already show them
@@ -326,6 +328,8 @@ def close(room_id):
 def _can_extend(room):
     """The host (or staff) may add a few minutes while the room is open, up to ROOM_MAX_MINUTES in all."""
     root = room.parent or room
+    if root.kind == "pair" and not _team(current_user):
+        return False        # a partner call has a fixed length (app/courses/partners.py)
     return bool(room.is_open and root.ends_at and _can_manage(room)
                 and (root.duration_minutes or 0) + ROOM_EXTEND_MINUTES <= ROOM_MAX_MINUTES)
 

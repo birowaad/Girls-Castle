@@ -25,7 +25,7 @@ from flask import current_app, url_for
 
 from ..extensions import db
 from ..models.base import utcnow
-from .partners import day_seconds, pair_room, pairs_for
+from .partners import day_seconds, pair_minutes, pair_room, pairs_for
 
 WAIT = timedelta(minutes=5)          # what the absent partner gets to answer; also the time a joining student has to arrive
 PINGS_MAX = 2
@@ -45,7 +45,10 @@ TEXT = {
 # ---------------------------------------------------------------- who is where
 def in_room(room, now=None):
     """Ids of the members who have this room's page open now."""
-    return {m.user_id for m in room.present(now)} if room is not None and room.is_open else set()
+    now = now or utcnow()
+    if room is None or not room.is_open or (room.ends_at and room.ends_at <= now):
+        return set()
+    return {m.user_id for m in room.present(now)}
 
 
 def _finished(ls, ids):
@@ -242,7 +245,13 @@ def join_other(user_id, ls, batch, now=None):
     if mine.room is not None:
         RoomMember.query.filter_by(room_id=mine.room_id, user_id=user_id).delete()
         mine.room.capacity, mine.room.is_open = max(len(left), 1), bool(left)
-    pair_room(target, user_id).capacity = len(target.ids())
+    room = pair_room(target, user_id)
+    room.capacity = len(target.ids())
+    if room.ends_at:                     # the call is running: one more partner, more time
+        more = pair_minutes(target) - (room.duration_minutes or 0)
+        if more > 0:
+            room.duration_minutes += more
+            room.ends_at += timedelta(minutes=more)
     name = me.first_name or me.full_name
     for i in target.ids():
         if i != user_id:

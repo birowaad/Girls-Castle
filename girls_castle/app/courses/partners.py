@@ -11,6 +11,10 @@ counts as done by itself once she has talked for the template's minutes in that 
 she talked with someone else instead, she presses "Done" herself (courses.partner_done). When a partner does not come:
 partner_away.py.
 
+How long: a pair's call lasts CALL_MINUTES at most, and longer by EXTRA_MINUTES for each partner more (three: 40, four:
+50). The clock starts when two of them are in the voice call, never while one is waiting, and grows by itself when
+someone joins. When the time is up the room closes; it opens again only while one of them has not finished the task.
+
 Live session
 ------------
 A live-session slot is a batch Session (time, length, attendance). Its join page opens the trainer's external link
@@ -23,6 +27,8 @@ from datetime import timedelta
 from ..extensions import db
 from ..models.base import utcnow
 
+CALL_MINUTES = 30
+EXTRA_MINUTES = 10
 LIVE_OPEN_BEFORE = timedelta(minutes=15)
 LIVE_PRESENT_MINUTES = 10     # voice time in the platform room that counts as "present" (or half the session if shorter)
 
@@ -127,9 +133,48 @@ def my_pair(user_id, ls, batch):
     return next((p for p in pairs_for(ls, batch) if user_id in p.ids()), None)
 
 
+def call_minutes(size, need):
+    """The longest a call of this many students lasts. `need` = the minutes that complete the task: whoever joins a
+    running call always has that long left, also when the trainer asks for long calls."""
+    return max(CALL_MINUTES, need + 5) + max(EXTRA_MINUTES, need) * max(size - 2, 0)
+
+
+def pair_minutes(pair):
+    from .week_plan import load
+    return call_minutes(len(pair.ids()), load(pair.lesson.module.program).get("partner_minutes") or 10)
+
+
+def call_over(pair, now=None):
+    """The call's time is up and everyone in it has finished the task: the room stays closed."""
+    from ..models import LessonProgress
+    room = pair.room
+    if room is None or room.ends_at is None or room.ends_at > (now or utcnow()):
+        return False
+    done = LessonProgress.query.filter(LessonProgress.lesson_id == pair.lesson_id, LessonProgress.status == "completed",
+                                       LessonProgress.user_id.in_(pair.ids())).count()
+    return done >= len(pair.ids())
+
+
+def call_clock(room, now=None):
+    """Start the clock once two of them are talking. Runs with the room page's own small poll. Commits."""
+    from ..models import PartnerPair, VoicePeer
+    if room.ends_at is not None:
+        return
+    now = now or utcnow()
+    pair = PartnerPair.query.filter_by(room_id=room.id).first()
+    if pair is None or VoicePeer.query.filter(VoicePeer.room_id == room.id, VoicePeer.user_id.in_(pair.ids()),
+                                              VoicePeer.last_seen >= now - timedelta(seconds=30)).count() < 2:
+        return
+    room.duration_minutes = pair_minutes(pair)
+    room.ends_at = now + timedelta(minutes=room.duration_minutes)
+    db.session.commit()
+
+
 def pair_room(pair, host_id):
     """The pair's private voice room (made when one of them first opens it)."""
     from ..models import PracticeRoom
+    if pair.room is not None and pair.room.ends_at and pair.room.ends_at <= utcnow():
+        pair.room.ends_at = pair.room.duration_minutes = None      # a new try: call_over() was asked first
     if pair.room is None:
         room = PracticeRoom(title=pair.lesson.title_ar[:160], capacity=len(pair.ids()), host_id=host_id,
                             kind="pair", batch_id=pair.batch_id)
