@@ -47,7 +47,9 @@ def dashboard():
     from datetime import timedelta, date
     from ..models import FeaturedTopic
     now = utcnow()
-    soon = (Event.query.join(EventRSVP).filter(EventRSVP.user_id == current_user.id, Event.starts_at >= now - timedelta(hours=3))
+    from ..events.audience import my_batch_ids   # events for her batch show here without booking
+    soon = (Event.query.filter(Event.rsvps.any(EventRSVP.user_id == current_user.id) | Event.batch_id.in_(my_batch_ids(current_user)),
+                               Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=3))
             .order_by(Event.starts_at).limit(8).all())
     soon = [e for e in soon if e.starts_at + timedelta(minutes=e.duration_minutes or 45) > now]
     my_events = [e for e in soon if e.starts_at >= now][:4]

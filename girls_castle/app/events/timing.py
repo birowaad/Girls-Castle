@@ -8,6 +8,7 @@ from datetime import timedelta
 from flask import request
 
 DEFAULT_OFFSET = 180  # Asia/Riyadh
+SUDAN_OFFSET = 120
 TIMES_OF_DAY = ("morning", "afternoon", "evening")
 
 
@@ -35,6 +36,25 @@ def ev_local(dt):
 
 def to_utc(local_dt, offset):
     return local_dt - timedelta(minutes=offset)
+
+
+def clock(local_dt, lang):
+    """12-hour clock: 6:30 PM / 6:30 م."""
+    pm = local_dt.hour >= 12
+    suffix = ("م" if pm else "ص") if lang == "ar" else ("PM" if pm else "AM")
+    return f"{local_dt.hour % 12 or 12}:{local_dt.minute:02d} {suffix}"
+
+
+def when_text(dt, lang):
+    """An event time (UTC) for messages, where her own zone is unknown: the date with Sudan and Makkah time."""
+    from ..i18n import format_date
+    sudan, makkah = to_local(dt, SUDAN_OFFSET), to_local(dt, DEFAULT_OFFSET)
+    names = ("بتوقيت السودان", "بتوقيت مكة") if lang == "ar" else ("Sudan time", "Makkah time")
+    day = format_date(sudan, lang=lang)
+    if makkah.date() == sudan.date():
+        return f"{day}، {clock(sudan, lang)} {names[0]} ({clock(makkah, lang)} {names[1]})" if lang == "ar" else \
+            f"{day}, {clock(sudan, lang)} {names[0]} ({clock(makkah, lang)} {names[1]})"
+    return f"{day} {clock(sudan, lang)} {names[0]} ({format_date(makkah, lang=lang)} {clock(makkah, lang)} {names[1]})"
 
 
 def offset_label(offset):
