@@ -130,6 +130,7 @@
           <ul><li>{{ t('scr.how1') }}</li><li>{{ t('scr.how2') }}</li><li>{{ t('scr.how3') }}</li><li>{{ t('scr.how4') }}</li></ul></details>
       </div>
       {% endif %}
+      {% include "partials/room_files.html" %}
       <div class="panel">
         <h2>{{ icon('chat') }} {{ t('practice.chat') }}</h2>
         <div data-log aria-live="polite" style="height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;background:#fdf6f3;border-radius:14px"></div>

@@ -10,6 +10,13 @@
       <div class="field"><label for="ev-dur">{{ t('admin.duration_min') }}</label><select id="ev-dur" name="duration">{% for m in (event_minutes if cur in event_minutes else (event_minutes + [cur])|sort) %}<option value="{{ m }}" {% if m == cur %}selected{% endif %}>{{ m }} {{ t('events.min') }}</option>{% endfor %}</select></div>
       <div class="field"><label for="ev-cap">{{ t('admin.capacity') }}</label><input id="ev-cap" type="number" name="capacity" min="2" max="50" value="{{ e.capacity if e else 8 }}"></div>
       {{ batch_field(e) }}
+      {{ file_field(e) }}
+{% endmacro %}
+
+{# An optional file for the attendees (app/practice/files.py); more can be added on the event page. The form needs enctype. #}
+{% macro file_field(e=none) %}
+      <div class="field ev-wide"><label for="ev-file">📎 {{ t('files.attach') }}</label><input id="ev-file" type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.pptx,.xlsx" data-file-max="9" data-big="{{ t('files.too_big', mb=9) }}" aria-describedby="ev-file-h">
+        <small class="muted" id="ev-file-h">{{ t('files.form_help', mb=9) }}{% if e and e.room and e.room.files %} <a href="{{ url_for('events.detail', event_id=e.id) }}#files">{{ t('files.see_current', n=e.room.files|length) }}</a>{% endif %}</small></div>
 {% endmacro %}
 
 {# The batch the event is for (staff, or the batch's trainer): all its students are reminded without booking. #}

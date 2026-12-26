@@ -7,7 +7,7 @@
   <h1>{{ t('events.edit') }}</h1>
   <p class="muted">{{ t('events.edit_help') }}</p>
   {% if ev.template_id and can_templates %}<p class="flash flash-info">{{ t('events.edit_from_template') }} <a href="{{ url_for('events.templates', edit=ev.template_id) }}#form">{{ t('events.edit_template') }}</a></p>{% endif %}
-  <form class="panel form ev-create-form" method="post" style="max-width:none">
+  <form class="panel form ev-create-form" method="post" enctype="multipart/form-data" style="max-width:none">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {# the zone the start time below was written in, so it is read back the same way #}
     <input type="hidden" name="tzo" value="{{ off }}">

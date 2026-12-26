@@ -191,7 +191,7 @@ def new():
         starts_local = weekly_dates(local_start, days, until)
         series = secrets.token_hex(6) if len(starts_local) > 1 else None
 
-    first = None
+    first, rooms = None, []
     for ls in starts_local:
         # the event's room closes by itself 30 minutes after the planned end
         room = PracticeRoom(title=title, level=level, capacity=capacity, host_id=current_user.id,
@@ -208,7 +208,10 @@ def new():
         db.session.flush()
         db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))
         first = first or ev
+        rooms.append(room)
     db.session.commit()
+    from ..practice.files import attach_from_form
+    attach_from_form(rooms)
     flash(t("events.created"), "success")
     return redirect(url_for("events.detail", event_id=first.id))
 
@@ -240,11 +243,12 @@ def detail(event_id):
     if ev.series_id:
         series_left = Event.query.filter(Event.series_id == ev.series_id, Event.starts_at >= ev.starts_at).count()
     attendees = [r.user for r in ev.rsvps]
+    from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
     return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
-                           ended=ev.ends_at < now, **helpers(off))
+                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, **helpers(off))
 
 
 @bp.route("/<int:event_id>/rsvp", methods=["POST"])
@@ -378,6 +382,8 @@ def edit(event_id):
             e.repeat_until = e.repeat_until + timedelta(days=days) if e.repeat_until else None
         move(e, e.starts_at + shift, duration, by_id=current_user.id, now=now)
     db.session.commit()
+    from ..practice.files import attach_from_form
+    attach_from_form([e.room for e in targets])
     flash(t("events.updated_n", n=len(targets)) if len(targets) > 1 else t("events.updated"), "success")
     return redirect(url_for("events.detail", event_id=ev.id))
 
@@ -390,11 +396,14 @@ def delete(event_id):
         abort(403)
     series = request.form.get("scope") == "series"
     tpl = db.session.get(EventTemplate, ev.template_id) if series and ev.template_id else None
+    keys = []
     for e in _this_and_next(ev) if series else [ev]:
-        cancel(e, by_id=current_user.id)
+        keys += cancel(e, by_id=current_user.id)
     if tpl:   # "this and the next dates" also means the ones the template has not made yet
         tpl.is_active = False
     db.session.commit()
+    from ..practice.files import free
+    free(keys)
     flash(t("evtpl.stopped") if tpl else t("flash.deleted"), "info")
     return redirect(url_for("events.index"))
 

@@ -103,7 +103,7 @@
     <p class="flash flash-info">{{ t('membership.locked_schedule') }}</p><a class="btn btn-primary btn-sm" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
     {% elif current_user.is_authenticated %}
     <p class="muted">{{ t('events.new_help') }}</p>
-    <form class="form ev-create-form" method="post" action="{{ url_for('events.new') }}">
+    <form class="form ev-create-form" method="post" enctype="multipart/form-data" action="{{ url_for('events.new') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="tzo" value="{{ off }}" data-tzo-field>
       {{ event_fields() }}
