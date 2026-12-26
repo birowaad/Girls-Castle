@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('donelog.mine') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container">
+  <a href="{{ url_for('member.dashboard') }}">← {{ t('nav.my_castle') }}</a>
+  <h1 style="margin:10px 0 4px">{{ t('donelog.mine') }}</h1>
+  <p class="lead">{{ t('donelog.mine_intro') }}</p>
+  {% if by_course %}<p class="chips">{% for name, n in by_course %}<span class="chip chip-gold">{{ name }} · {{ n }}</span>{% endfor %}</p>{% endif %}
+  {% if rows %}{% with show_member=false, show_course=true %}{% include "partials/_done_table.html" %}{% endwith %}
+  {% if pages > 1 %}<nav class="row" style="justify-content:center;gap:12px;margin-top:14px" aria-label="{{ t('donelog.pages') }}">
+    {% if page > 1 %}<a class="btn btn-outline btn-sm" href="{{ url_for('member.done', page=page - 1) }}">{{ t('donelog.newer') }}</a>{% endif %}
+    <span class="muted">{{ t('donelog.page_of', n=page, total=pages) }}</span>
+    {% if page < pages %}<a class="btn btn-outline btn-sm" href="{{ url_for('member.done', page=page + 1) }}">{{ t('donelog.older') }}</a>{% endif %}</nav>{% endif %}
+  {% else %}<p class="panel muted">{{ t('donelog.mine_empty') }}</p>{% endif %}
+</div></section>
+{% endblock %}

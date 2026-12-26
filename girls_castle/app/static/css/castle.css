@@ -1259,6 +1259,13 @@ html.a11y .done-art { display: none; }
 .chip-tower { background: var(--burgundy); color: #fff; border-color: var(--burgundy); }
 .chip-wait { background: #fff4dc; border-color: #e0b85c; color: #6b4a00; }
 
+/* The record of finished tasks (admin/done_log.html, member/done.html) */
+.done-filter { justify-content: flex-start; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.done-filter .field { margin: 0; flex: 0 1 200px; }
+.done-courses { margin-bottom: 14px; }
+.done-table .done-date { white-space: nowrap; }
+.done-table audio { max-width: 100%; }
+
 /* ---- learning-center challenges ---- */
 .ch-board { margin-block: 10px 34px; padding: 18px; border-radius: 20px; background: linear-gradient(180deg, #fff7f3, #fff); border: 1px solid #f1d9cf; }
 .ch-head { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; margin-bottom: 8px; }

@@ -6,6 +6,7 @@
   {% include "admin/_nav.html" %}
   <div class="row"><a href="{{ url_for('admin.content', program_id=program.id) }}">← {{ t('course.content') }}</a>
     <span class="chips"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id) }}">{{ t('daily.title') }}</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('admin.done_tasks', program_id=program.id) }}">✓ {{ t('donelog.title') }}</a>
       <a class="btn btn-outline btn-sm" href="{{ url_for('admin.grading', program_id=program.id) }}">{{ t('grade.title') }}</a></span></div>
   <h1 style="margin-top:10px">{{ icon('calendar') }} {{ t('wp.title') }} · {{ tr(program, 'name') }}</h1>
   <p class="lead">{{ t('wp.intro') }}</p>
