@@ -61,6 +61,14 @@ def test_when_text_across_midnight():
     assert "11:30 PM Sudan time" in text and "12:30 AM Makkah time" in text and text.startswith("2 ") and "3 " in text
 
 
+def test_when_text_uses_her_zone_after_sudan_time():
+    at = datetime(2026, 12, 26, 17, 30)
+    assert when_text(at, "ar", 120).endswith("، 7:30 م بتوقيت السودان")            # in Sudan: nothing else
+    assert when_text(at, "ar", 180).endswith("7:30 م بتوقيت السودان (8:30 م بتوقيتك)")
+    assert when_text(at, "en", -300).endswith("7:30 PM Sudan time (12:30 PM your time)")
+    assert when_text(at, "ar").endswith("7:30 م بتوقيت السودان (8:30 م بتوقيت مكة)")  # zone not known yet
+
+
 def test_batch_student_enters_without_booking_or_membership(app, client, data):
     ev = _event(data, starts=utcnow() + timedelta(minutes=5), batch_id=data["batch"])
     for uid in (data["member"], data["member2"]):
@@ -97,7 +105,7 @@ def test_who_can_link_a_batch(app, client, data):
     assert ev.batch_id == data["batch"] and ev.duration_minutes == 60
     client.post("/auth/logout"); login(client, "admin@t.dev")
     client.post(f"/events/{ev.id}/edit", data={**form, "batch_id": ""})
-    assert ev.batch_id is None and Notification.query.filter_by(message_key="notif.event_updated").count() >= 1
+    assert ev.batch_id is None and Notification.query.filter_by(message_key="notif.event_moved").count() >= 1
 
 
 def test_weekly_series_and_template_keep_the_batch(app, client, data):

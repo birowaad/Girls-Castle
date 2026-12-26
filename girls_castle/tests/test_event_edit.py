@@ -66,11 +66,11 @@ def test_edit_moves_room_notifies_and_reminds_again(app, client, data):
     assert ev.room.title == "New name" and ev.room.ends_at == new + timedelta(minutes=150)
     assert ev.kind == "practice" and not ev.is_public and ev.event_type == "speaking"   # staff-only settings
     assert len(ev.rsvps) == 2 and ReminderLog.query.count() == 0
-    note = Notification.query.filter_by(message_key="notif.event_updated").one()
+    note = Notification.query.filter_by(message_key="notif.event_moved").one()
     assert note.user_id == data["member2"] and note.param_dict()["n"] == "120"
     # the wording only: nobody is notified again
     client.post(f"/events/{ev.id}/edit", data=_form(ev, title="Third name"))
-    assert ev.title == "Third name" and Notification.query.filter_by(message_key="notif.event_updated").count() == 1
+    assert ev.title == "Third name" and Notification.query.filter_by(message_key="notif.event_moved").count() == 1
 
 
 def test_running_event_can_be_extended_but_not_moved_to_the_past(app, client, data):

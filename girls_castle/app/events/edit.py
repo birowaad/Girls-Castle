@@ -4,12 +4,12 @@ from datetime import datetime, timedelta
 from flask import url_for
 
 from ..extensions import db
-from ..models import Event, EventTemplate, ReminderLog
+from ..models import Event, EventTemplate, ReminderLog, User
 from ..models.base import utcnow
 from ..services import notify
 from ..telegram.reminders import WINDOWS
 from .audience import recipient_ids, seats_for
-from .timing import DEFAULT_OFFSET, to_local, to_utc
+from .timing import DEFAULT_OFFSET, saved_offset, to_local, to_utc, when_text
 
 ROOM_FIELDS = ("title", "level", "capacity")   # kept the same on the event's voice room
 TEMPLATE_FIELDS = ("title", "description", "event_type", "category", "level", "capacity", "batch_id")
@@ -47,11 +47,11 @@ def move(ev, starts, duration, by_id=None, now=None):
         for kind, before, _ in WINDOWS:
             if starts - before > now:
                 ReminderLog.query.filter_by(event_id=ev.id, kind=kind).delete()
-    when = to_local(starts, DEFAULT_OFFSET).strftime("%Y-%m-%d %H:%M")
     for uid in recipient_ids(ev):
         if uid != by_id:
-            notify(uid, "notif.event_updated", url_for("events.detail", event_id=ev.id),
-                   title=ev.title, title_ar=ev.title, when=when, n=duration)
+            zone = saved_offset(db.session.get(User, uid))
+            notify(uid, "notif.event_moved", url_for("events.detail", event_id=ev.id), title=ev.title, title_ar=ev.title,
+                   when=when_text(starts, "en", zone), when_ar=when_text(starts, "ar", zone), n=duration)
     return True
 
 

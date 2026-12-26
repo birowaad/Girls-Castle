@@ -3150,6 +3150,7 @@
   "events.updated": "حُفظت تعديلات الفعالية.",
   "events.updated_n": "حُفظت التعديلات على {n} مواعيد.",
   "notif.event_updated": "تحديث «{title}»: {when} (بتوقيت مكة)، المدة {n} دقيقة",
+  "notif.event_moved": "تحديث «{title}»: {when}، المدة {n} دقيقة",
   "evtpl.apply_upcoming": "طبّقي التعديل على الفعاليات القادمة المجدولة أيضًا ({n})",
   "evtpl.applied": "وحُدّثت {n} من الفعاليات القادمة.",
   "voice.hand_raise": "ارفعي يدكِ",
