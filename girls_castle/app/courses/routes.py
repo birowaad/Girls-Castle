@@ -387,7 +387,7 @@ def record_delete(lesson_id):
     else:
         recording.withdraw(prog)
         flash(t("rec.deleted"), "success")
-    return redirect(url_for("courses.lesson", lesson_id=ls.id) + "#recorder")
+    return redirect(url_for("courses.lesson", lesson_id=ls.id))
 
 
 @bp.route("/lesson/<int:lesson_id>/partner-room")
