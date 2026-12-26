@@ -45,6 +45,7 @@
         <div class="field"><label for="wp-at">{{ t('wp.at') }}</label><input id="wp-at" type="time" name="at" value="{{ plan.at }}"></div>
         <div class="field"><label for="wp-weeks">{{ t('wp.weeks') }}</label><input id="wp-weeks" type="number" name="weeks" min="1" max="16" value="{{ plan.weeks }}"></div>
       </div>
+      <p class="muted" style="margin:0 0 10px">⏳ {{ t('wp.due_help') }}</p>
       <fieldset class="field"><legend>{{ t('wp.shadow_days') }}</legend>
         <div class="checks">{% for d in sat_first %}<label><input type="checkbox" name="shadow_days" value="{{ d }}" {% if d in plan.shadow_days %}checked{% endif %}> {{ t('day.' ~ d) }}</label>{% endfor %}</div></fieldset>
       <fieldset class="field"><legend>{{ t('wp.challenge_days') }}</legend>

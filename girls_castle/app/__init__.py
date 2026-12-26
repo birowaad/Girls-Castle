@@ -73,6 +73,8 @@ def create_app(config_class=Config):
     app.jinja_env.globals["admin_menu"] = admin_menu
     from .events.timing import ev_local
     app.jinja_env.globals["ev_local"] = ev_local  # an event's UTC time in the member's own time zone
+    from .courses.week_plan import due_text
+    app.jinja_env.globals["due_text"] = due_text  # a task's deadline: Sudan time, then her own
     from .towers import tower_for, shows_tower_bar, tower_open, tower_link_on
     app.jinja_env.globals["tower_open"] = tower_open          # is a tower open yet (admin setting, app/towers.py)
     app.jinja_env.globals["tower_link_on"] = tower_link_on    # does its card link for this visitor (team: always)

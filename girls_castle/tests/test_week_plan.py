@@ -52,11 +52,58 @@ def test_ladder_and_dates():
     ls = Lesson(week_no=2, weekday=SAT, slot="presentation")
     opens, due = wp.lesson_dates(plan, start, ls)
     assert opens == datetime(2026, 12, 26, 5, 0)     # 08:00 Riyadh = 05:00 UTC
-    assert due == datetime(2026, 12, 31, 20, 59)     # Thursday 23:59 Riyadh
+    assert due == datetime(2026, 12, 31, 6, 0)       # Thursday 08:00 in Sudan
     ch = Lesson(week_no=2, weekday=MON, slot="challenge")
-    assert wp.lesson_dates(plan, start, ch)[1] == datetime(2026, 12, 28, 20, 59)
+    assert wp.lesson_dates(plan, start, ch)[1] == datetime(2026, 12, 29, 6, 0)       # the next morning
     sh = Lesson(week_no=2, weekday=SUN, slot="shadowing")
-    assert wp.lesson_dates(plan, start, sh)[1] == datetime(2027, 1, 1, 20, 59)   # until Friday
+    assert wp.lesson_dates(plan, start, sh)[1] == datetime(2026, 12, 28, 6, 0)
+    for first in (date(2026, 12, 23), date(2026, 12, 24)):      # week 1 cut short: the first Thursday after it opens
+        due = wp.lesson_dates(plan, first, Lesson(week_no=1, weekday=SAT, slot="presentation"))[1]
+        assert due == (datetime(2026, 12, 24, 6, 0) if first.day == 23 else datetime(2026, 12, 31, 6, 0))
+
+
+def test_deadline_wording_by_zone():
+    due = datetime(2026, 12, 27, 6, 0)
+    assert wp.due_parts(due, "ar", 120) == (date(2026, 12, 27), "8:00 ص")
+    assert wp.due_parts(due, "ar", 180)[1] == "8:00 ص بتوقيت السودان (9:00 ص بتوقيتك)"
+    assert wp.due_parts(due, "en")[1] == "8:00 AM Sudan time (9:00 AM Makkah time)"
+    assert wp.due_parts(due, "en", -480) == (date(2026, 12, 26), "10:00 PM your time")    # another date for her
+
+
+def test_saving_the_plan_again_never_makes_an_open_task_late(app, data):
+    p, b = _setup(app, data, "/tmp", start=date(2026, 12, 19))
+    m = wp.week_module(p, 1)
+    sh = Lesson(module_id=m.id, week_no=1, weekday=SUN, slot="shadowing", kind="video", title_ar="ش", title_en="S",
+                publish_at=datetime(2026, 12, 20, 5), due_at=datetime(2026, 12, 25, 20, 59))     # the older deadline
+    db.session.add(sh); db.session.commit()
+    wp.apply_dates(p, b, now=datetime(2026, 12, 22, 12))
+    assert sh.due_at == datetime(2026, 12, 25, 20, 59)
+    wp.apply_dates(p, b, now=datetime(2026, 12, 20, 12))
+    assert sh.due_at == datetime(2026, 12, 21, 6)
+
+
+def test_migration_moves_only_deadlines_still_ahead(app, data):
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).parents[1] / "migrations/versions/b5e8d1c3f7a6_task_deadlines_8am.py"
+    spec = importlib.util.spec_from_file_location("deadlines", path)
+    mig = importlib.util.module_from_spec(spec); spec.loader.exec_module(mig)
+    p, b = _setup(app, data, "/tmp", start=date(2026, 12, 26))
+    m = wp.week_module(p, 1)
+    out, plan = {}, wp.load(p)
+    for slot, day in (("presentation", SAT), ("shadowing", SAT), ("shadowing", SUN), ("challenge", SAT)):
+        ls = Lesson(module_id=m.id, week_no=1, weekday=day, slot=slot, kind="task", title_ar="م", title_en="T",
+                    due_at=datetime(2027, 1, 1, 20, 59))
+        ls.publish_at = wp.lesson_dates(plan, b.start_date, ls)[0]
+        db.session.add(ls)
+        out[slot, day] = ls
+    db.session.commit()
+    mig.move(db.session.connection(), datetime(2026, 12, 27, 7))      # Saturday's new deadline has passed
+    db.session.commit()
+    db.session.expire_all()
+    assert out["shadowing", SAT].due_at == out["challenge", SAT].due_at == datetime(2027, 1, 1, 20, 59)
+    for key in (("presentation", SAT), ("shadowing", SUN)):           # the same as the app works out
+        assert out[key].due_at == wp.lesson_dates(plan, b.start_date, out[key])[1]
 
 
 def test_trainer_fills_a_week_then_picks_the_batch(app, client, data, tmp_path):
@@ -124,6 +171,7 @@ def test_daily_challenge_done_when_recording_is_long_enough(app, client, data, t
     ls = _dated_week(client, p, b)[("challenge", SAT)]
     login(client, "member@t.dev")
     page = client.get(f"/courses/lesson/{ls.id}").get_data(as_text=True)
+    assert "التسليم حتى " in page and "بتوقيت السودان (" in page and "بتوقيت مكة)" in page
     assert "data-recorder" in page and "سجّلي 2 دقائق على الأقل" in page and 'name="submission"' not in page
     # too short for the day's minutes: kept, not done yet
     r = client.post(f"/courses/lesson/{ls.id}/record", data={"seconds": 60, "audio": _audio()},

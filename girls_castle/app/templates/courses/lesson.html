@@ -13,8 +13,8 @@
     {% if done and prog.is_late %}<span class="chip chip-wait">{{ t('due.sent_late') }}</span>
     {% elif done %}<span class="chip chip-gold">{{ t('due.sent_on_time') }}</span>
     {% elif ls.is_closed() %}<span class="chip">{{ t('due.closed') }}</span>
-    {% elif ls.is_late() %}<span class="chip chip-wait">{{ t('due.late_until', when=fdate(ls.local('close_at'), True)) }}</span>
-    {% else %}<span class="chip">⏳ {{ t('due.until', when=fdate(ls.local('due_at'), True)) }}</span>{% endif %}
+    {% elif ls.is_late() %}<span class="chip chip-wait">{{ t('due.late_until', when=due_text(ls.close_at())) }}</span>
+    {% else %}<span class="chip">⏳ {{ t('due.until', when=due_text(ls.due_at)) }}</span>{% endif %}
   </p>
   {% endif %}
   {% if together %}{% include "courses/_study_timer.html" %}{% endif %}
