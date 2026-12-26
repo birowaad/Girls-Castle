@@ -135,6 +135,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Absence follow-up error: %s", str(exc)[:300])
+                        try:  # after the absence round, which counts towards the same daily limit
+                            from .task_nudges import run_task_nudges
+                            run_task_nudges()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Task reminders error: %s", str(exc)[:300])
             except Exception as exc:  # keep the loop alive whatever happens
                 app.logger.warning("Reminder loop error: %s: %s", type(exc).__name__, str(exc)[:300])
                 try:

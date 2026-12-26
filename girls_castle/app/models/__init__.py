@@ -18,7 +18,7 @@ from .media import LessonFile, TelegramImport, MEDIA_KINDS, FILE_STATUSES  # noq
 from .bookclub import Book, BookPart, BookReader, BookVote, BOOK_LEVELS, BOOK_KINDS, BOOK_STATUSES, BOOK_RIGHTS, VOTE_MAX  # noqa
 from .honor import Celebration, CelebrationCheer  # noqa
 from .team import TeamGroup, TeamTopic  # noqa
-from .followup import AbsenceNudge, SkillRequest, SKILL_REQUEST_SKILLS, SKILL_REQUEST_STATUSES  # noqa
+from .followup import AbsenceNudge, TaskNudge, TaskHelpRequest, SkillRequest, SKILL_REQUEST_SKILLS, SKILL_REQUEST_STATUSES  # noqa
 from .challenge import Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, ENTRY_STATUSES, DEFAULT_MINUTES, youtube_id  # noqa
 from .points import SiteSetting, PointSpend, POINT_SPEND_REASONS  # noqa
 from .contest import ContestAward, AWARD_STATUSES  # noqa

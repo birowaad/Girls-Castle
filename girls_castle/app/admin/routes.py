@@ -11,7 +11,8 @@ from ..forms import (ProgramForm, BatchForm, SessionForm, ResourceForm, TopicFor
 from ..i18n import translate as t, get_locale
 from ..models import (User, Role, Program, Batch, Enrollment, Instructor, Session, Attendance, LearningResource,
                       DiscussionTopic, Post, Comment, Report, Feedback, Certificate,
-                      ATTENDANCE_STATUSES, SUPER_ADMIN, ADMIN, TRAINER)
+                      ATTENDANCE_STATUSES, SUPER_ADMIN, ADMIN, TRAINER, TaskHelpRequest)
+from ..models.base import utcnow
 from ..services import platform_stats, notify, notify_batch, award, new_certificate_code, check_achievements
 from ..uploads import save_upload
 from ..storage import collect_keys, delete_keys
@@ -219,7 +220,7 @@ def batches():
 @role_required(*ALL_STAFF)
 def follow_up():
     """Absence follow-up: every student of a running batch, coloured by days away, with her Telegram."""
-    from ..telegram import absence, bot
+    from ..telegram import absence, bot, task_nudges
     batch_id = request.args.get("batch", type=int)
     batches = [b for b in _visible_batches() if b.status in ("open", "running")]
     shown = [b for b in batches if b.id == batch_id] if batch_id else batches
@@ -227,7 +228,22 @@ def follow_up():
     counts = {lv: sum(1 for r in rows if r["level"] == lv) for lv in ("ok", "watch", "worry", "alert")}
     return render_template("admin/follow_up.html", rows=rows, batches=batches, batch_id=batch_id, counts=counts,
                            unlinked=sum(1 for r in rows if not r["linked"]), bot_on=bot.enabled(),
-                           steps=absence.STEPS)
+                           steps=absence.STEPS, help_requests=task_nudges.open_requests(shown))
+
+
+@bp.route("/follow-up/help/<int:req_id>/done", methods=["POST"])
+@role_required(*ALL_STAFF)
+def task_help_done(req_id):
+    """The trainer or an admin contacted the student who asked for help."""
+    _confirm()
+    req = db.get_or_404(TaskHelpRequest, req_id)
+    if req.batch_id not in {b.id for b in _visible_batches()}:
+        abort(403)
+    if req.status == "open":
+        req.status, req.done_at, req.handled_by_id = "done", utcnow(), current_user.id
+        db.session.commit()
+    flash(t("fu.help_closed"), "success")
+    return redirect(url_for("admin.follow_up") + "#help")
 
 
 @bp.route("/batches/new", methods=["GET", "POST"])

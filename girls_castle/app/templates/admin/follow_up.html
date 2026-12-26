@@ -15,6 +15,25 @@
     {% if unlinked %}<span class="chip chip-gold">✋ {{ t('fu.unlinked_n', n=unlinked) }}</span>{% endif %}
   </div>
 
+  {% if help_requests %}
+  <section class="panel" id="help" style="margin-bottom:16px">
+    <h2 style="margin-top:0">🤝 {{ t('fu.help_title', n=help_requests|length) }}</h2>
+    <p class="muted">{{ t('fu.help_intro') }}</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ t('fu.student') }}</th><th>{{ t('fu.batch') }}</th><th>{{ t('fu.help_need') }}</th><th>{{ t('fu.telegram') }}</th><th></th></tr></thead>
+      <tbody>{% for r in help_requests %}{% set handle = r.user.profile.telegram_username if r.user.profile else none %}
+        <tr>
+          <td><a href="{{ url_for('admin.member_detail', user_id=r.user.id) if current_user.is_staff else url_for('member.person', user_id=r.user.id) }}">{{ r.user.full_name }}</a>
+            <div class="muted" style="font-size:.85rem">{{ fdate(r.created_at) }}</div></td>
+          <td>{{ tr(r.batch.program, 'name') }} · {{ r.batch.name }}</td>
+          <td>{{ t('fu.help.' ~ r.reason) }}<div class="muted" style="font-size:.85rem">{{ t('fu.help_waiting', n=r.waiting) }}</div></td>
+          <td>{% if handle and handle.startswith('+') %}<span dir="ltr">{{ handle }}</span>{% elif handle %}<a href="https://t.me/{{ handle }}" target="_blank" rel="noopener" dir="ltr">@{{ handle }}</a>{% else %}<span class="muted">{{ t('fu.no_handle') }}</span>{% endif %}</td>
+          <td><form method="post" action="{{ url_for('admin.task_help_done', req_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm">{{ t('fu.help_done') }}</button></form></td>
+        </tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endif %}
+
   {% if batches|length > 1 %}
   <form method="get" class="row" style="gap:8px;justify-content:flex-start;margin-bottom:10px">
     <label for="fu-batch">{{ t('fu.batch') }}</label>

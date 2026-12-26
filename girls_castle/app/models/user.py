@@ -113,6 +113,10 @@ class MemberProfile(TimestampMixin, db.Model):
     telegram_chat_id = db.Column(db.String(32), index=True)
     telegram_link_token = db.Column(db.String(40), index=True)
     telegram_reminders = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())
+    # daily course task messages from the bot (app/telegram/task_nudges.py); session reminders are not affected
+    task_reminders = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())
+    # her time zone in minutes east of UTC, as her browser last reported it (NULL = not known yet)
+    tz_offset = db.Column(db.Integer)
     # warm "we miss you" emails when she has been away from the platform (she can stop them from any email)
     email_reminders = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())
     # Accessibility mode for blind and low-vision members: larger text, high contrast, no motion, read-aloud.
