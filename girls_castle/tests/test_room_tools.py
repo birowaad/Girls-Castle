@@ -147,3 +147,16 @@ def test_the_recording_buttons_are_in_the_main_row_for_the_host_only(app, data):
     assert "data-r-sheet" in page and "data-r-save" in page
     other = guest.get(f"/practice/room/{room.id}").get_data(as_text=True)
     assert "data-v-bar" in other and "data-r-toggle" not in other and "data-r-save" not in other
+
+
+def test_what_is_shown_and_the_call_buttons_come_first(app, data):
+    """A shared screen, a lesson and the cameras open above the call buttons, and all of it above the rest of the room."""
+    room = _room(data)
+    room.host_id = data["member"]; db.session.commit()
+    for client in _two(app):                    # the host and a member get the same order
+        page = client.get(f"/practice/room/{room.id}").get_data(as_text=True)
+        order = ["data-stage ", "data-s-view", "data-p-stage", "data-v-tiles", "data-v-bar", "data-v-mute", "data-v-cam ", "data-s-toggle",
+                 "data-v-camlock", "data-away ", "data-v-list", "data-chat ", "data-player ", "data-screen "]
+        at = [page.index(x) for x in order]
+        assert at == sorted(at), list(zip(order, at))
+        assert page.count("data-s-view") == page.count("data-s-stop") == page.count("data-p-join") == 1

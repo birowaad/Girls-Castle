@@ -34,7 +34,25 @@
 
   <div class="split" style="margin-top:18px">
     <div class="main" style="display:flex;flex-direction:column;gap:16px">
-      <div class="panel v-panel">
+      <div class="panel v-panel" data-v-panel>
+        {% if room.is_open %}
+        {# whatever is being shown (a shared screen, a lesson) opens here, above the call buttons, for everyone and for the one who
+           shares it too. castleStage in static/js/room.js opens it; the tools to start a share stay in their panels below. #}
+        <div class="v-stage" data-stage role="region" aria-label="{{ t('room.stage') }}" hidden>
+          <div class="st-part" data-stage-part="screen" hidden>
+            <div class="st-cap"><p data-s-status></p>
+              <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-s-pause hidden aria-pressed="false">{{ t('scr.pause') }}</button>
+              <button class="btn btn-ruby btn-sm" type="button" data-s-stop hidden>{{ t('scr.stop') }}</button></span></div>
+            <img class="screen-view" data-s-view alt="{{ t('scr.alt') }}" hidden>
+          </div>
+          <div class="st-part" data-stage-part="player" hidden>
+            <div class="st-cap"><p data-p-status></p>
+              <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-p-sync hidden>{{ t('pl.sync') }}</button>
+              <button class="btn btn-ruby btn-sm" type="button" data-p-stop hidden>{{ t('pl.stop') }}</button></span></div>
+            <button class="btn btn-primary" type="button" data-p-join hidden>{{ icon('play') }} {{ t('pl.join') }}</button>
+            <div class="p-stage" data-p-stage hidden></div>
+          </div>
+        </div>{% endif %}
         {% if voice_provider == 'jitsi' and jitsi %}
         <div class="row"><h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2>
           <button class="btn btn-primary btn-sm" type="button" data-voice data-src="https://{{ jitsi }}/{{ room.voice_name }}#config.startWithVideoMuted=true&config.startAudioOnly=true&config.prejoinConfig.enabled=false&config.disableDeepLinking=true&userInfo.displayName=%22{{ current_user.full_name|urlencode }}%22">{{ t('practice.join_voice') }}</button></div>
@@ -71,6 +89,28 @@
             <span class="chips"><button class="btn btn-primary btn-sm" type="button" data-r-yes>{{ t('voice.rec_yes') }}</button>
               <button class="btn btn-outline btn-sm" type="button" data-r-no>{{ t('voice.rec_no') }}</button></span>
           </div>
+          {# cameras and buttons come before everything else, right under what is being shown #}
+          <div class="v-tiles" data-v-tiles hidden></div>
+          <div class="v-float" data-v-float aria-hidden="true"></div>
+          {# quick reactions: float up with her name for a few seconds on everyone's page. The 😊 button in the row below opens them #}
+          <div class="v-react" role="group" aria-label="{{ t('rreact.title') }}" id="v-react" data-v-react hidden>{% for code, e in reactions.items() %}<button type="button" data-react="{{ code }}" aria-label="{{ t('rreact.' ~ code) }}" title="{{ t('rreact.' ~ code) }}">{{ e }}</button>{% endfor %}</div>
+          <div class="v-bar" role="group" aria-label="{{ t('room.controls') }}" data-v-bar hidden>
+            {# the four she needs most come first: on a phone they are the first row #}
+            {{ round('data-v-mute', 'mic', 'mic-off', t('voice.mute'), 'v-btn-mic') }}
+            {{ round('data-v-hand', 'hand', 'hand', t('voice.hand_raise')) }}
+            <button class="v-btn v-btn-react" type="button" data-v-reacts aria-expanded="false" aria-controls="v-react"><span class="v-ico" aria-hidden="true">😊</span><span class="v-lbl">{{ t('rreact.open') }}</span></button>
+            {{ round('data-v-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}
+            {# host, trainers and staff only: static/js/room-record.js shows it when the call starts #}
+            {% if can_manage %}{{ round('data-r-toggle', 'rec', 'stop', t('voice.rec_start'), 'v-btn-rec', title=t('voice.rec_help')) }}{% endif %}
+            {{ round('data-v-cam', 'cam-off', 'cam', t('voice.cam_start')) }}
+            {# computers only: static/js/screen-lite.js shows it #}
+            {{ round('data-s-toggle', 'screen', 'stop', t('scr.start')) }}
+            {{ round('data-v-camlock', 'unlock', 'lock', t('voice.camlock_on'), title=t('voice.camlock_note')) }}
+            {{ round('data-v-pip', 'float', 'float', t('away.float'), title=t('away.float_t'), pressed=False) }}
+          </div>
+          <button class="btn btn-outline btn-sm" type="button" data-v-sound hidden style="margin-top:8px">{{ t('voice.tap_sound') }}</button>
+          <p class="v-error" data-v-camnote role="status" hidden></p>
+          <button class="btn btn-outline btn-sm" type="button" data-v-view aria-pressed="true" hidden style="margin-top:8px">{{ t('voice.view_off') }}</button>
           {# how to keep the call when she leaves the page, in the words of her own device (static/js/room-away.js) #}
           {% set al = {'live': t('away.live'), 'mic_on': t('away.mic_on'), 'mic_off': t('away.mic_off'), 'held': t('away.held'), 'resumed': t('away.resumed'),
             'inapp': t('away.inapp'), 'iphone_app': t('away.iphone_app'), 'iphone': t('away.iphone'), 'android': t('away.android'), 'computer': t('away.computer')} %}
@@ -87,21 +127,6 @@
           {# the small microphone on each member's circle #}
           <template data-v-icons><span class="v-mic is-open">{{ icon('mic') }}</span><span class="v-mic is-shut">{{ icon('mic-off') }}</span><span class="v-mic is-off">{{ icon('lock') }}</span></template>
           <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>
-          <div class="v-float" data-v-float aria-hidden="true"></div>
-          {# quick reactions: float up with her name for a few seconds on everyone's page. The 😊 button in the row below opens them #}
-          <div class="v-react" role="group" aria-label="{{ t('rreact.title') }}" id="v-react" data-v-react hidden>{% for code, e in reactions.items() %}<button type="button" data-react="{{ code }}" aria-label="{{ t('rreact.' ~ code) }}" title="{{ t('rreact.' ~ code) }}">{{ e }}</button>{% endfor %}</div>
-          <div class="v-bar" role="group" aria-label="{{ t('room.controls') }}" data-v-bar hidden>
-            {# the four she needs most come first: on a phone they are the first row #}
-            {{ round('data-v-mute', 'mic', 'mic-off', t('voice.mute'), 'v-btn-mic') }}
-            {{ round('data-v-hand', 'hand', 'hand', t('voice.hand_raise')) }}
-            <button class="v-btn v-btn-react" type="button" data-v-reacts aria-expanded="false" aria-controls="v-react"><span class="v-ico" aria-hidden="true">😊</span><span class="v-lbl">{{ t('rreact.open') }}</span></button>
-            {{ round('data-v-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}
-            {# host, trainers and staff only: static/js/room-record.js shows it when the call starts #}
-            {% if can_manage %}{{ round('data-r-toggle', 'rec', 'stop', t('voice.rec_start'), 'v-btn-rec', title=t('voice.rec_help')) }}{% endif %}
-            {{ round('data-v-cam', 'cam-off', 'cam', t('voice.cam_start')) }}
-            {{ round('data-v-camlock', 'unlock', 'lock', t('voice.camlock_on'), title=t('voice.camlock_note')) }}
-            {{ round('data-v-pip', 'float', 'float', t('away.float'), title=t('away.float_t'), pressed=False) }}
-          </div>
           <p class="muted" data-r-note role="status" hidden style="margin:8px 0 0"></p>
           {# a finished recording waits here until she saves or deletes it; the button opens the window below #}
           <div class="v-saverec" data-r-result hidden><p data-r-wait>{{ t('voice.rec_wait') }}</p>
@@ -117,10 +142,6 @@
             <small class="muted">{{ t('voice.rec_help') }}</small>
           </div>
           <div class="v-meter" data-v-meter hidden aria-hidden="true"><span></span></div>
-          <button class="btn btn-outline btn-sm" type="button" data-v-sound hidden style="margin-top:8px">{{ t('voice.tap_sound') }}</button>
-          <p class="v-error" data-v-camnote role="status" hidden></p>
-          <button class="btn btn-outline btn-sm" type="button" data-v-view aria-pressed="true" hidden style="margin-top:8px">{{ t('voice.view_off') }}</button>
-          <div class="v-tiles" data-v-tiles hidden></div>
           {% include "partials/mic_check.html" %}
           <details class="v-tips"><summary>{{ t('voice.tips_title') }}</summary>
             <ul><li>{{ t('voice.tip1') }}</li><li>{{ t('voice.tip2') }}</li><li>{{ t('voice.tip3') }}</li><li>{{ t('voice.tip4') }}</li>{% if max_cams %}<li>{{ t('voice.tip_cam', n=max_cams) }}</li>{% endif %}</ul></details>
@@ -154,12 +175,8 @@
           'bad_link': t('pl.bad_link'), 'error': t('pl.error'), 'failed': t('pl.failed'), 'tap_play': t('pl.tap_play')} %}
       <div class="panel" data-player data-base="{{ url_for('practice.room', room_id=room.id) }}/player" data-labels='{{ pll|tojson }}'
         data-manage="{{ 'true' if can_manage else 'false' }}" data-wm="{{ (current_user.full_name or '').replace('(sample)', '').strip() }}">
-        <div class="row"><h2 style="margin:0">{{ icon('play') }} {{ t('pl.title') }}</h2>
-          <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-p-sync hidden>{{ t('pl.sync') }}</button>
-          <button class="btn btn-ruby btn-sm" type="button" data-p-stop hidden>{{ t('pl.stop') }}</button></span></div>
+        <h2 style="margin:0">{{ icon('play') }} {{ t('pl.title') }}</h2>
         <p class="muted" data-p-status role="status" style="margin:8px 0">{{ t('pl.none') }}</p>
-        <button class="btn btn-primary" type="button" data-p-join hidden>{{ t('pl.join') }}</button>
-        <div class="p-stage" data-p-stage hidden></div>
         {% if can_play %}
         <form class="p-form" data-p-form>
           {% if lessons %}<div class="field"><label for="p-lesson">{{ t('pl.pick') }}</label>
@@ -174,17 +191,14 @@
           <ul><li>{{ t('pl.how1') }}</li><li>{{ t('pl.how2') }}</li><li>{{ t('pl.how3') }}</li></ul></details>
       </div>
       {# light screen sharing (app/practice/screen.py): a small picture only when the screen changes, for slow networks #}
-      {% set sl = {'start': t('scr.start'), 'stop': t('scr.stop'), 'sharing': t('scr.sharing'), 'viewing': t('scr.viewing'),
+      {% set sl = {'start': t('scr.start'), 'stop': t('scr.stop'), 'sharing': t('scr.sharing'), 'viewing': t('scr.viewing'), 'mine': t('scr.mine'),
           'busy': t('scr.busy'), 'none': t('scr.none'), 'unsupported': t('scr.unsupported'), 'sent': t('scr.sent'),
           'got': t('scr.got'), 'paused': t('scr.paused'), 'resume': t('scr.resume'), 'pause': t('scr.pause'), 'error': t('scr.error') } %}
       <link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
       <div class="panel screen-share" data-screen data-base="{{ url_for('practice.room', room_id=room.id) }}/screen" data-labels='{{ sl|tojson }}'>
         <div class="row"><h2 style="margin:0">{{ icon('screen') }} {{ t('scr.title') }}</h2>
-          <span class="screen-bar" style="margin:0"><button class="btn btn-primary btn-sm" type="button" data-s-start>{{ t('scr.start') }}</button>
-          <button class="btn btn-ruby btn-sm" type="button" data-s-stop hidden>{{ t('scr.stop') }}</button>
-          <button class="btn btn-outline btn-sm" type="button" data-s-pause hidden aria-pressed="false">{{ t('scr.pause') }}</button></span></div>
+          <span class="screen-bar" style="margin:0"><button class="btn btn-primary btn-sm" type="button" data-s-start>{{ t('scr.start') }}</button></span></div>
         <p class="muted" data-s-status role="status" style="margin:8px 0">{{ t('scr.none') }}</p>
-        <img class="screen-view" data-s-view alt="{{ t('scr.alt') }}" hidden>
         <p class="muted screen-stats" data-s-stats></p>
         <details class="v-tips"><summary>{{ t('scr.how_title') }}</summary>
           <ul><li>{{ t('scr.how1') }}</li><li>{{ t('scr.how2') }}</li><li>{{ t('scr.how3') }}</li><li>{{ t('scr.how4') }}</li></ul></details>
