@@ -55,7 +55,7 @@ class PlacementAudio(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
 
-ROOM_MINUTES = [15, 20, 25, 30]   # lengths a member can pick for a live room
+ROOM_MINUTES = [15, 20, 25, 30, 45]   # lengths a member can pick for a live room
 ROOM_DEFAULT_MINUTES = 20
 ROOM_SEATS = [2, 3, 4, 5, 6, 8, 10, 12]
 PRESENT_SECONDS = 90             # a member whose page stopped checking in for this long has left (frees her seat)
