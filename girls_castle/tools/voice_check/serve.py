@@ -1,4 +1,4 @@
-"""Local server for the two-browser voice-call checks (call.js and video.js in this folder). Creates a throwaway SQLite DB with
+"""Local server for the two-browser voice-call checks (call.js, video.js, tools.js and mic.js in this folder). Creates a throwaway SQLite DB with
 three members in one open practice room, with one short lesson video, and serves on 127.0.0.1:5055. Never point it at the live database.
 To check the media-server mode, start tools/fake_sfu.py and set SFU_APP_ID, SFU_APP_SECRET (any value) and
 SFU_API_BASE=http://127.0.0.1:5070/v1 before starting this."""
@@ -32,7 +32,7 @@ class C(Config):
 from app import create_app  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.cli import ensure_reference_data  # noqa: E402
-from app.models import Role, User, MemberProfile, PracticeRoom, RoomMember, Program, CourseModule, Lesson, LessonFile, CourseJoin  # noqa: E402
+from app.models import Role, User, MemberProfile, PracticeRoom, RoomMember, Program, CourseModule, Lesson, LessonFile, CourseJoin, Event, EventRSVP  # noqa: E402
 from app.models.base import utcnow  # noqa: E402
 
 app = create_app(C)
@@ -73,5 +73,10 @@ with app.app_context():
     db.session.flush()
     db.session.add(CourseJoin(user_id=us[0].id, program_id=p.id))
     save_open_towers([1, 2])
+    # an event held in that room, for the microphone help on its page (mic.js)
+    ev = Event(title="Coffee chat", created_by_id=us[0].id, starts_at=utcnow(), duration_minutes=60, room_id=r.id)
+    db.session.add(ev)
+    db.session.flush()
+    db.session.add(EventRSVP(event_id=ev.id, user_id=us[1].id))
     db.session.commit()
 app.run(port=5055, threaded=True)

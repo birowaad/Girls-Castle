@@ -1,0 +1,20 @@
+{# "Try my microphone": asks for the microphone only, shows that it hears her, and the steps for her browser when it is
+   blocked (js/mic-check.js opens the right ones; without it every list can still be opened). Room page and event page. #}
+{% from "partials/icons.html" import icon with context %}
+{% set mc = {} %}{% for k in ['idle', 'asking', 'speak', 'heard', 'silent', 'done', 'denied', 'system', 'dismissed', 'none', 'busy', 'insecure', 'inapp', 'try', 'again', 'stop'] %}{% set _ = mc.update({k: t('mic.' ~ k)}) %}{% endfor %}
+<section class="mic-check" data-mic data-labels='{{ mc|tojson }}' aria-label="{{ t('mic.title') }}">
+  <div class="mc-top"><span class="mc-ico" aria-hidden="true">{{ icon('mic') }}</span>
+    <div><h3>{{ t('mic.title') }}</h3><p data-mic-say role="status">{{ t('mic.idle') }}</p></div>
+    <button class="btn btn-outline btn-sm" type="button" data-mic-try>{{ t('mic.try') }}</button></div>
+  <div class="mc-level" data-mic-level aria-hidden="true" hidden><span></span></div>
+  <p class="mc-only">{{ icon('shield') }} {{ t('mic.only') }}</p>
+  <details class="mc-help" data-mic-help><summary>{{ t('mic.help') }}</summary>
+    <details class="mc-others" data-mic-others open><summary>{{ t('mic.others') }}</summary>
+    {% for kind, n in [('inapp', 2), ('android', 4), ('samsung', 3), ('iphone', 4), ('iphone_chrome', 3), ('computer', 3), ('mac', 3), ('firefox', 3)] %}
+    <details class="mc-steps" data-mic-for="{{ kind }}"><summary>{{ t('mic.inapp_name' if kind == 'inapp' else 'mic.' ~ kind) }}</summary>
+      <ol>{% for i in range(1, n + 1) %}<li>{{ t('mic.' ~ kind ~ i) }}</li>{% endfor %}</ol></details>
+    {% endfor %}
+    </details>
+  </details>
+</section>
+<script src="{{ url_for('static', filename='js/mic-check.js', v=asset_v) }}" defer></script>

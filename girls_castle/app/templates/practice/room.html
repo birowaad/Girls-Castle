@@ -2,8 +2,12 @@
 {% from "partials/macros.html" import post_button with context %}
 {% from "partials/icons.html" import icon, avatar with context %}
 {% block title %}{{ room.title }}{% endblock %}
+{# A round call button: two pictures (off / on), which one shows follows aria-pressed; scripts change only the label. #}
+{% macro round(attr, off, on, label, cls='', title='', pressed=True) %}<button class="v-btn {{ cls }}" type="button" {{ attr }}{% if pressed %} aria-pressed="false"{% endif %}{% if title %} title="{{ title }}"{% endif %} hidden>
+  <span class="v-ico"><span class="i-off">{{ icon(off) }}</span><span class="i-on">{{ icon(on) }}</span></span><span class="v-lbl" data-l>{{ label }}</span></button>{% endmacro %}
 {% block content %}
-<section class="section" style="padding-top:24px"><div class="container" id="room"
+<link rel="stylesheet" href="{{ url_for('static', filename='css/room.css', v=asset_v) }}">
+<section class="section room-calm" style="padding-top:24px"><div class="container" id="room"
   data-messages="{{ url_for('practice.messages', room_id=room.id) }}" data-hide="{{ url_for('practice.hide_message', msg_id=0) }}"
   data-can-manage="{{ 'true' if can_manage else 'false' }}" data-hide-label="{{ t('admin.hide') }}"
   {% if seconds_left is not none %}data-left="{{ seconds_left }}" data-warn="{{ t('practice.warn_2min') }}" data-ended="{{ t('practice.time_up') }}"{% endif %}>
@@ -23,7 +27,7 @@
 
   <div class="split" style="margin-top:18px">
     <div class="main" style="display:flex;flex-direction:column;gap:16px">
-      <div class="panel">
+      <div class="panel v-panel">
         {% if voice_provider == 'jitsi' and jitsi %}
         <div class="row"><h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2>
           <button class="btn btn-primary btn-sm" type="button" data-voice data-src="https://{{ jitsi }}/{{ room.voice_name }}#config.startWithVideoMuted=true&config.startAudioOnly=true&config.prejoinConfig.enabled=false&config.disableDeepLinking=true&userInfo.displayName=%22{{ current_user.full_name|urlencode }}%22">{{ t('practice.join_voice') }}</button></div>
@@ -46,26 +50,33 @@
           'rec_ask', 'rec_in', 'rec_out', 'rec_yes', 'rec_no', 'rec_yes_now', 'rec_no_now'] %}{% set _ = vl.update({k: t('voice.' ~ k)}) %}{% endfor %}
         <div data-voicebox data-base="{{ url_for('practice.room', room_id=room.id) }}/voice" data-labels='{{ vl|tojson }}'
           data-manage="{{ 'true' if can_manage else 'false' }}" data-title="{{ room.title }}">
-          <div class="row"><h2 style="margin:0">{{ icon('mic') }} {{ t('practice.voice') }}</h2>
-            <div class="chips">
-              <button class="btn btn-primary btn-sm" type="button" data-v-join>{{ t('practice.join_voice') }}</button>
-              <button class="btn btn-outline btn-sm" type="button" data-v-mute aria-pressed="false" hidden>{{ t('voice.mute') }}</button>
-              <button class="btn btn-outline btn-sm" type="button" data-v-cam aria-pressed="false" hidden>{{ t('voice.cam_start') }}</button>
-              <button class="btn btn-outline btn-sm" type="button" data-v-camlock aria-pressed="false" title="{{ t('voice.camlock_note') }}" hidden>🔒 {{ t('voice.camlock_on') }}</button>
-              <button class="btn btn-outline btn-sm" type="button" data-v-hand aria-pressed="false" hidden>✋ {{ t('voice.hand_raise') }}</button>
-              <button class="btn btn-ruby btn-sm" type="button" data-v-leave hidden>{{ t('voice.leave') }}</button>
-            </div></div>
-          <p class="muted" data-v-status role="status" style="margin:8px 0 0">{{ t('voice.note') }}</p>
+          {# before the call: one calm step, the microphone. After joining this gives way to the round buttons. #}
+          <div class="v-lobby" data-v-lobby>
+            <span class="v-orb" aria-hidden="true">{{ icon('mic') }}</span>
+            <h2>{{ t('room.hello', name=(current_user.full_name or '').replace('(sample)', '').split()|first|default('', true)) }}</h2>
+            <p>{{ t('room.calm') }}</p>
+            <button class="btn btn-primary v-join" type="button" data-v-join>{{ icon('mic') }} {{ t('practice.join_voice') }}</button>
+          </div>
+          <div class="v-head" data-v-head hidden><h2>{{ t('practice.voice') }}</h2><span class="v-live">{{ t('room.live') }}</span></div>
           <div class="v-ask" data-r-ask role="group" aria-label="{{ t('voice.rec_title') }}" hidden>
             <p><span class="rec-dot" aria-hidden="true"></span><span data-r-text></span></p>
             <span class="chips"><button class="btn btn-primary btn-sm" type="button" data-r-yes>{{ t('voice.rec_yes') }}</button>
               <button class="btn btn-outline btn-sm" type="button" data-r-no>{{ t('voice.rec_no') }}</button></span>
           </div>
+          <p class="v-status muted" data-v-status role="status">{{ t('voice.note') }}</p>
+          <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>
+          <div class="v-bar" role="group" aria-label="{{ t('room.controls') }}" data-v-bar hidden>
+            {{ round('data-v-mute', 'mic', 'mic-off', t('voice.mute'), 'v-btn-mic') }}
+            {{ round('data-v-cam', 'cam-off', 'cam', t('voice.cam_start')) }}
+            {{ round('data-v-camlock', 'unlock', 'lock', t('voice.camlock_on'), title=t('voice.camlock_note')) }}
+            {{ round('data-v-hand', 'hand', 'hand', t('voice.hand_raise')) }}
+            {{ round('data-v-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}
+          </div>
           <p class="v-talk" data-v-time hidden></p>
           <div class="v-host" data-v-host hidden>
             <strong>{{ t('voice.host_tools') }}</strong>
-            <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-v-lockall aria-pressed="false" hidden>🔒 {{ t('voice.lockall_on') }}</button>
-              <button class="btn btn-outline btn-sm" type="button" data-r-toggle aria-pressed="false">⏺ {{ t('voice.rec_start') }}</button></span>
+            <span class="chips"><button class="btn btn-outline btn-sm" type="button" data-v-lockall aria-pressed="false" hidden><span class="i-off">{{ icon('lock') }}</span><span class="i-on">{{ icon('unlock') }}</span> <span data-l>{{ t('voice.lockall_on') }}</span></button>
+              <button class="btn btn-outline btn-sm" type="button" data-r-toggle aria-pressed="false"><span class="i-off">{{ icon('rec') }}</span><span class="i-on">{{ icon('stop') }}</span> <span data-l>{{ t('voice.rec_start') }}</span></button></span>
             <small class="muted">{{ t('voice.rec_help') }}</small>
           </div>
           <p class="muted" data-r-note role="status" hidden style="margin:8px 0 0"></p>
@@ -80,7 +91,7 @@
           <p class="v-error" data-v-camnote role="status" hidden></p>
           <button class="btn btn-outline btn-sm" type="button" data-v-view aria-pressed="true" hidden style="margin-top:8px">{{ t('voice.view_off') }}</button>
           <div class="v-tiles" data-v-tiles hidden></div>
-          <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>
+          {% include "partials/mic_check.html" %}
           <details class="v-tips"><summary>{{ t('voice.tips_title') }}</summary>
             <ul><li>{{ t('voice.tip1') }}</li><li>{{ t('voice.tip2') }}</li><li>{{ t('voice.tip3') }}</li><li>{{ t('voice.tip4') }}</li>{% if max_cams %}<li>{{ t('voice.tip_cam', n=max_cams) }}</li>{% endif %}</ul></details>
         </div>
@@ -89,6 +100,7 @@
         {% endif %}
       </div>
       {% if room.is_open %}
+      <details class="room-guide" data-room-guide><summary>{{ icon('heart') }} <span>{{ t('guide.title') }}</span></summary>{% include "partials/room_guide.html" %}</details>
       {# watch a lesson together (app/practice/player.py): each phone loads the video itself, the room shares the position #}
       {% set pll = {'none': t('pl.none'), 'loading': t('pl.loading'), 'showing': t('pl.showing'), 'leading': t('pl.leading'), 'choose': t('pl.choose'),
           'bad_link': t('pl.bad_link'), 'error': t('pl.error'), 'failed': t('pl.failed'), 'tap_play': t('pl.tap_play')} %}
@@ -119,7 +131,7 @@
           'got': t('scr.got'), 'paused': t('scr.paused'), 'resume': t('scr.resume'), 'pause': t('scr.pause'), 'error': t('scr.error') } %}
       <link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
       <div class="panel screen-share" data-screen data-base="{{ url_for('practice.room', room_id=room.id) }}/screen" data-labels='{{ sl|tojson }}'>
-        <div class="row"><h2 style="margin:0">🖥️ {{ t('scr.title') }}</h2>
+        <div class="row"><h2 style="margin:0">{{ icon('screen') }} {{ t('scr.title') }}</h2>
           <span class="screen-bar" style="margin:0"><button class="btn btn-primary btn-sm" type="button" data-s-start>{{ t('scr.start') }}</button>
           <button class="btn btn-ruby btn-sm" type="button" data-s-stop hidden>{{ t('scr.stop') }}</button>
           <button class="btn btn-outline btn-sm" type="button" data-s-pause hidden aria-pressed="false">{{ t('scr.pause') }}</button></span></div>
@@ -174,9 +186,9 @@
   <p class="rm-note"><span data-m-note></span> <span class="rm-chat" data-m-chat hidden></span></p>
   <button class="btn btn-primary btn-sm rm-back" type="button" data-m-back>{{ t('mini.back') }}</button>
   <a class="btn btn-outline btn-sm rm-back" data-m-summary hidden>{{ t('mini.summary') }}</a>
-  <div class="rm-tools"><button class="btn btn-outline btn-sm" type="button" data-m-mute aria-pressed="false">{{ t('voice.mute') }}</button>
-    <button class="btn btn-outline btn-sm" type="button" data-m-hand aria-pressed="false" aria-label="{{ t('voice.hand_raise') }}">✋</button>
-    <button class="btn btn-ruby btn-sm" type="button" data-m-leave>{{ t('voice.leave') }}</button></div>
+  <div class="rm-tools">{{ round('data-m-mute', 'mic', 'mic-off', t('voice.mute'), 'v-btn-mic') }}
+    {{ round('data-m-hand', 'hand', 'hand', t('voice.hand_raise')) }}
+    {{ round('data-m-leave', 'leave', 'leave', t('voice.leave'), 'v-btn-leave', pressed=False) }}</div>
 </div>
 {% endif %}
 <script src="{{ url_for('static', filename='js/room.js', v=asset_v) }}" defer></script>

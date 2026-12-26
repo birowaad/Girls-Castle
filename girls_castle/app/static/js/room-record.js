@@ -41,7 +41,7 @@
   function pending() { return !!rec || !saved; }
   function say(text, bad) { note.textContent = text || ""; note.hidden = !text; note.className = "muted" + (bad ? " v-error" : ""); }
   function label() {
-    btn.textContent = want ? "⏹ " + L.rec_stop : "⏺ " + L.rec_start;
+    btn.querySelector("[data-l]").textContent = want ? L.rec_stop : L.rec_start;
     btn.setAttribute("aria-pressed", want ? "true" : "false");
     btn.classList.toggle("is-rec", !!want);
   }
