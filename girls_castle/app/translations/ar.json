@@ -1145,7 +1145,10 @@
   "notif.task_help": "طلبت {name} مساعدة في مهامها المتراكمة ({n})",
   "tg.not_configured": "تذكيرات تلغرام غير مفعّلة بعد. ستصلك التذكيرات في إشعارات المنصة.",
   "notif.reminder_24h": "تذكير: اقترب موعد جلسة «{title}»",
+<<<<<<< HEAD
   "notif.reminder_1h": "تذكير: موعد جلسة «{title}» {when}",
+=======
+>>>>>>> 090865a2b72509483ed32dbca49eab30c2e01bd5
   "notif.reminder_30m": "جلسة «{title}» تبدأ بعد أقل من 30 دقيقة — ادخلي الآن",
   "notif.certificate_ready": "أكملتِ {program}! احصلي على شهادتك",
   "cert.verified": "شهادة موثّقة · صدرت في {date}",

@@ -1145,7 +1145,10 @@
   "notif.task_help": "{name} asked for help with her waiting tasks ({n})",
   "tg.not_configured": "Telegram reminders are not set up yet. You'll still get reminders in your notifications.",
   "notif.reminder_24h": "Reminder: “{title}” is coming up",
+<<<<<<< HEAD
   "notif.reminder_1h": "Reminder: “{title}” is on {when}",
+=======
+>>>>>>> 090865a2b72509483ed32dbca49eab30c2e01bd5
   "notif.reminder_30m": "“{title}” starts in less than 30 minutes — join now",
   "notif.certificate_ready": "You finished {program}! Claim your certificate",
   "cert.verified": "Verified certificate · issued {date}",

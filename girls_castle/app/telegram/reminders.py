@@ -67,7 +67,11 @@ def run_due_reminders(now=None):
                 link = bot.site_url() + (url_for("practice.room", room_id=ev.room_id) if ev.room_id and kind == "30m"
                                          else url_for("events.detail", event_id=ev.id))
                 # she may read it days later, so the texts of these keys give the date and never "today" / "tomorrow"
+<<<<<<< HEAD
                 key = kind if kind != "24h" else "today" if today else "tomorrow"
+=======
+                key = "30m" if kind == "30m" else "today" if today else "tomorrow"
+>>>>>>> 090865a2b72509483ed32dbca49eab30c2e01bd5
                 notify(user.id, "notif.reminder_" + key, link, title=ev.title,
                        when=when_text(ev.starts_at, "en", zone), when_ar=when_text(ev.starts_at, "ar", zone))
                 pr = user.profile
