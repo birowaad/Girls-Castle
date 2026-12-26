@@ -233,10 +233,8 @@ def study_finish(session_id):
 
 
 def _save_progress(ls, status, seconds=0, submission=None):
-    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
-    if not prog:
-        prog = LessonProgress(user_id=current_user.id, lesson_id=ls.id, status="started")
-        db.session.add(prog)
+    from .tasks import progress_row
+    prog = progress_row(current_user.id, ls.id)
     prog.watched_seconds = max(prog.watched_seconds or 0, int(seconds or 0))
     if submission is not None:
         prog.submission = submission
@@ -341,12 +339,11 @@ def record(lesson_id):
     seconds = request.form.get("seconds", type=int) or 0
     if seconds < MIN_RECORD:
         return jsonify({"ok": False, "error": t("rec.too_short")}), 400
-    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).with_for_update().first()
-    if prog and prog.teacher_score is not None:      # the trainer's mark belongs to the recording she heard
+    from .tasks import progress_row
+    prog = progress_row(current_user.id, ls.id)
+    if prog.teacher_score is not None:      # the trainer's mark belongs to the recording she heard
+        db.session.rollback()
         return jsonify({"ok": False, "error": t("rec.locked")}), 400
-    if not prog:
-        prog = LessonProgress(user_id=current_user.id, lesson_id=ls.id, status="started", watched_seconds=0)
-        db.session.add(prog)
     try:
         recording.save(prog, request.files.get("audio"), seconds)
     except ValueError as exc:
@@ -356,7 +353,7 @@ def record(lesson_id):
     need = ls.record_seconds or 0
     if seconds < need:
         return jsonify({"ok": True, "done": False, "seconds": seconds,
-                        "message": t("rec.saved_short", need=need // 60, have=max(1, round(seconds / 60)))})
+                        "message": t("rec.saved_short", need=recording.length(need), have=recording.length(seconds))})
     prog = _save_progress(ls, "completed")
     if ls.teacher_checked:
         _tell_trainers(ls, prog)
@@ -473,7 +470,7 @@ def _passed(ls):
 def quiz(lesson_id):
     """She answers the lesson's questions; the platform marks them at once and keeps her best score."""
     import json
-    from .tasks import lesson_questions, grade, pass_mark
+    from .tasks import lesson_questions, grade, pass_mark, progress_row
     ls = db.get_or_404(Lesson, lesson_id)
     if not can_view_course(ls.module.program) or not ConfirmForm().validate_on_submit():
         abort(403)
@@ -484,10 +481,7 @@ def quiz(lesson_id):
         abort(404)
     answers = {i: (request.form.get(f"q{i}") or "").strip()[:200] for i in range(len(questions))}
     res = grade(questions, answers)
-    prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
-    if not prog:
-        prog = LessonProgress(user_id=current_user.id, lesson_id=ls.id, status="started", watched_seconds=0)
-        db.session.add(prog)
+    prog = progress_row(current_user.id, ls.id)
     prog.attempts = (prog.attempts or 0) + 1
     prog.score = max(prog.score or 0, res["score"]) if prog.score is not None else res["score"]
     prog.answers = json.dumps({str(k): v for k, v in answers.items()}, ensure_ascii=False)

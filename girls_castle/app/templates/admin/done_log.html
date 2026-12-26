@@ -41,8 +41,8 @@
         <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.done_tasks', program_id=program.id, batch=batch_id, days=days) }}">← {{ t('donelog.all_students') }}</a></span></div>
     <p style="margin:8px 0 4px">{{ t('donelog.done_of', done=me.done, total=me.total) }} · {{ me.pct }}%{% if me.avg is not none %} · {{ t('donelog.avg') }} {{ me.avg }}%{% endif %}{% if me.last %} · {{ t('daily.last_done', date=fdate(me.last + local_offset)) }}{% endif %}</p>
     {{ progress(me.pct, member.full_name) }}
-    {% if me.missing %}<details style="margin-top:12px"><summary><strong>{{ t('donelog.missing', n=me.missing|length) }}</strong></summary>
-      <ul class="list">{% for i in me.missing %}<li dir="auto">{{ tr(i, 'title') }}</li>{% endfor %}</ul></details>
+    {% if me.missing %}<details open style="margin-top:12px"><summary><strong>{{ t('donelog.missing', n=me.missing|length) }}</strong></summary>
+      <ul class="list">{% for i in me.missing %}<li class="row"><span dir="auto">{{ tr(i, 'title') }}</span><small class="muted">{{ t(why[i][0], **why[i][1]) }}</small></li>{% endfor %}</ul></details>
     {% elif me.total %}<p class="muted" style="margin:10px 0 0">{{ t('donelog.nothing_missing') }}</p>{% endif %}
   </section>
   {% else %}

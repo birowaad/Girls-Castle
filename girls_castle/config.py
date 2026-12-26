@@ -25,6 +25,9 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     DEFAULT_LANGUAGE = os.environ.get("DEFAULT_LANGUAGE", "en")
     LANGUAGES = ["en", "ar"]
+    # The form token lasts as long as her sign-in. With the library's default (one hour) work sent from a page that had
+    # been open longer (a long recording, a video, the app left open) was refused.
+    WTF_CSRF_TIME_LIMIT = None
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")

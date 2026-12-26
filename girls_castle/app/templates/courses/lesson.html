@@ -4,7 +4,8 @@
 {% block title %}{{ tr(ls, 'title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="lesson"
-  data-progress="{{ url_for('courses.progress', lesson_id=ls.id) }}" data-done-label="{{ t('lesson.status.completed') }}" data-points-label="{{ t('pts.earned_short') }}" data-well-done="🎉 {{ t('wd.see_done') }}">
+  data-progress="{{ url_for('courses.progress', lesson_id=ls.id) }}" data-done-label="{{ t('lesson.status.completed') }}" data-points-label="{{ t('pts.earned_short') }}" data-well-done="🎉 {{ t('wd.see_done') }}"
+  data-l-saving="{{ t('save.waiting') }}" data-l-signed-out="{{ t('save.signed_out') }}" data-l-failed="{{ t('save.failed') }}">
   <a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }} · {{ p.pct }}%</a>
   <p style="margin:12px 0 0"><span class="chip">{{ t('lesson.kind.' ~ ls.kind) }}</span> <span class="chip {% if prog and prog.status == 'completed' %}chip-gold{% endif %}" data-status>{{ t('lesson.status.' ~ (prog.status if prog else 'new')) }}</span></p>
   <h1 style="margin-top:8px" id="lesson-top">{{ tr(ls, 'title') }}</h1>
@@ -123,5 +124,6 @@
     {% if nxt %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.lesson', lesson_id=nxt.id) }}">{{ tr(nxt, 'title') }} →</a>{% endif %}
   </div>
 </div></section>
+<script src="{{ url_for('static', filename='js/save.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/lesson.js', v=asset_v) }}" defer></script>
 {% endblock %}

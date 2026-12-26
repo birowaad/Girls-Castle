@@ -1,6 +1,6 @@
 import logging
 
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 
 from config import Config
 from .extensions import db, login_manager, migrate, csrf, limiter
@@ -146,8 +146,13 @@ def create_app(config_class=Config):
     for code in (401, 403, 404, 413, 429, 500):
         app.register_error_handler(code, _error_handler(code))
 
+    from flask_wtf.csrf import CSRFError
+    app.register_error_handler(CSRFError, _stale_page)
+
     @app.after_request
     def security_headers(resp):
+        if request.endpoint in FRESH_PAGES:     # "Back" must not show a task as not done from an old copy
+            resp.headers.setdefault("Cache-Control", "no-store")
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -165,6 +170,25 @@ def create_app(config_class=Config):
             from .telegram.reminders import start_background_loop
             start_background_loop(app)
     return app
+
+
+# pages that show what she has finished: never shown from the browser's saved copy
+FRESH_PAGES = {"courses.course", "member.dashboard", "member.done"}
+
+
+def _stale_page(error):
+    """A form or a script sent an old security token (she signed in again since the page opened). Scripts get a fresh
+    token and send again by themselves (static/js/save.js); a form of ours goes back to its page with a clear message."""
+    from urllib.parse import urlparse
+    from flask_wtf.csrf import generate_csrf
+    message = i18n.translate("error.stale_page")
+    if request.is_json or request.headers.get("X-CSRFToken") is not None:
+        return jsonify({"ok": False, "error": message, "csrf": generate_csrf()}), 400
+    back = urlparse(request.referrer or "")
+    if back.netloc != request.host or not back.path.startswith("/") or back.path.startswith("//"):
+        return error        # not sent from one of our pages: refused as before
+    flash(message, "error")
+    return redirect(back.path + (f"?{back.query}" if back.query else ""))
 
 
 def _error_handler(code):

@@ -11,7 +11,7 @@ from sqlalchemy.orm import joinedload
 
 from .achievement import day_window
 from .courses.tasks import local_day
-from .models import Challenge, ChallengeEntry, CourseModule, Lesson, LessonProgress
+from .models import Challenge, ChallengeEntry, CourseModule, Lesson, LessonProgress, PartnerPair
 from .models.base import utcnow
 
 WEEK_DAYS = 7
@@ -91,6 +91,43 @@ def summary(students, rows, items, now=None):
                     "awaiting": sum(1 for r in mine[u.id] if r["awaiting"]),
                     "late": sum(1 for r in mine[u.id] if r["late"]), "missing": missing})
     out.sort(key=lambda r: (r["done"], (r["user"].full_name or "").lower()))
+    return out
+
+
+def states(user, items):
+    """Why each of these unfinished tasks of hers is not counted yet: {item: (translation key, values)}. Items with
+    nothing at all from her are "nothing arrived", so the team can tell "not sent" from "sent but not enough"."""
+    from .courses import partners
+    from .courses.recording import length
+    from .courses.tasks import pass_mark
+    from .courses.week_plan import load
+    lessons = [i for i in items if isinstance(i, Lesson)]
+    rows = {r.lesson_id: r for r in LessonProgress.query.filter(
+        LessonProgress.user_id == user.id, LessonProgress.lesson_id.in_([ls.id for ls in lessons] or [0]))}
+    joined = {e.challenge_id for e in ChallengeEntry.query.filter_by(user_id=user.id)}
+    pairs = {}
+    for p in PartnerPair.query.filter(PartnerPair.lesson_id.in_([ls.id for ls in lessons if ls.slot == "partner"] or [0])):
+        if user.id in p.ids():
+            pairs.setdefault(p.lesson_id, p)
+    out = {}
+    for i in items:
+        if not isinstance(i, Lesson):
+            out[i] = ("donelog.st_joined", {}) if i.id in joined else ("donelog.st_nothing", {})
+            continue
+        r, secs = rows.get(i.id), 0
+        if i.id in pairs:
+            secs = partners.talk_seconds(user.id, pairs[i.id].room_id)
+        if secs:
+            need = load(i.module.program).get("partner_minutes") or 10
+            out[i] = ("donelog.st_talk", {"have": length(secs), "need": length(need * 60)})
+        elif r is None:
+            out[i] = ("donelog.st_nothing", {})
+        elif r.audio_key:
+            out[i] = ("donelog.st_short", {"have": length(r.audio_seconds), "need": length(i.record_seconds)})
+        elif r.score is not None and i.quiz:
+            out[i] = ("donelog.st_quiz", {"score": r.score, "need": pass_mark(i)})
+        else:
+            out[i] = ("donelog.st_started", {})
     return out
 
 
