@@ -1,4 +1,4 @@
-"""Session reminders: 24 hours and 30 minutes before every event a member booked, or that is for her batch.
+"""Session reminders: 24 hours, 1 hour and 30 minutes before every event a member booked, or that is for her batch.
 Sent by Telegram (if she linked the bot) and always as an in-platform notification."""
 import html
 import threading
@@ -17,15 +17,18 @@ from ..services import notify
 from . import bot
 
 WINDOWS = (("24h", timedelta(hours=24), timedelta(hours=2)),   # send between 24h and 2h before
+           ("1h", timedelta(hours=1), timedelta(minutes=30)),    # between 1 hour and 30 minutes before
            ("30m", timedelta(minutes=30), timedelta(0)))        # send in the last 30 minutes
 
 TEXT = {
     "ar": {"24h": "⏰ تذكير من القلعة\nجلستك «{title}» {day}\n🗓 {when}",
+           "1h": "⏳ جلستك «{title}» تبدأ خلال ساعة\n🗓 {when}\nنلقاك هناك 🌸",
            "30m": "🔔 جلستك «{title}» تبدأ بعد أقل من 30 دقيقة!\nجهّزي سماعتك وادخلي من الزر بالأسفل 🌸",
-           "btn": {"24h": "تفاصيل الفعالية", "30m": "ادخلي الجلسة"}},
+           "btn": {"24h": "تفاصيل الفعالية", "1h": "تفاصيل الفعالية", "30m": "ادخلي الجلسة"}},
     "en": {"24h": "⏰ Girls' Castle reminder\nYour session “{title}” is {day}\n🗓 {when}",
+           "1h": "⏳ Your session “{title}” starts within the hour\n🗓 {when}\nSee you there 🌸",
            "30m": "🔔 Your session “{title}” starts in less than 30 minutes!\nGrab your headphones and join below 🌸",
-           "btn": {"24h": "Event details", "30m": "Join the session"}},
+           "btn": {"24h": "Event details", "1h": "Event details", "30m": "Join the session"}},
 }
 
 
@@ -64,7 +67,7 @@ def run_due_reminders(now=None):
                 link = bot.site_url() + (url_for("practice.room", room_id=ev.room_id) if ev.room_id and kind == "30m"
                                          else url_for("events.detail", event_id=ev.id))
                 # she may read it days later, so the texts of these keys give the date and never "today" / "tomorrow"
-                key = "30m" if kind == "30m" else "today" if today else "tomorrow"
+                key = kind if kind != "24h" else "today" if today else "tomorrow"
                 notify(user.id, "notif.reminder_" + key, link, title=ev.title,
                        when=when_text(ev.starts_at, "en", zone), when_ar=when_text(ev.starts_at, "ar", zone))
                 pr = user.profile
