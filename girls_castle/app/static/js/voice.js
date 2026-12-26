@@ -54,8 +54,8 @@
       btnOpenAll = box.querySelector("[data-v-openall]"), icons = box.querySelector("[data-v-icons]"), drawn = "";
   var camTr = null, camPending = null, camBusy = false;       // media-server mode: her camera's place in pubPC
   var UPLOAD_MAX = 400000;                                    // phone-to-phone: all copies of her camera together
-  var net = navigator.connection || {};
-  var viewOn = !(net.saveData || /2g|3g/.test(net.effectiveType || ""));   // slow network: voice only until she asks
+  var link = navigator.connection || {};
+  var viewOn = !(link.saveData || /2g|3g/.test(link.effectiveType || ""));   // slow network: voice only until she asks
 
   function say(text, isError) { status.textContent = text; status.className = "v-status muted" + (isError ? " v-error" : ""); }
   // The round buttons keep their picture: only the words change (the picture follows aria-pressed, css/room.css).
@@ -108,12 +108,13 @@
   }
 
   // One member in the circle: her initial, her name and what she needs to know about the connection.
-  function person(li, name, state, isMuted, off) {
+  function person(li, name, state, isMuted, off, net) {
     var n = document.createElement("span"), s = document.createElement("small");
     li.dataset.i = (name || "?").trim().charAt(0).toUpperCase();
     li.classList.toggle("is-muted", !!isMuted);
     li.appendChild(icons.content.querySelector(off ? ".is-off" : isMuted ? ".is-shut" : ".is-open").cloneNode(true));
     n.className = "v-name"; n.dir = "auto"; n.textContent = name; li.appendChild(n);
+    if (net != null) li.appendChild(bars(net));
     if (state) { s.className = "v-state"; s.textContent = state; li.appendChild(s); }
   }
 
@@ -124,8 +125,8 @@
     if (active) say(n ? L.in_call.replace("{n}", n + 1) : L.alone);
     // Rebuilt only when something in it changed, so a button never disappears under a finger.
     var now = JSON.stringify([active, muted, blocked, hand, Object.keys(peers).map(function (id) {
-      var p = peers[id]; return [id, p.name, p.state, p.muted, p.off, p.host, p.cam, p.hand];
-    })]);
+      var p = peers[id]; return [id, p.name, p.state, p.muted, p.off, p.host, p.cam, p.hand, shownNet(p.net)];
+    }), shownNet(myNet())]);
     if (now === drawn) return;
     drawn = now;
     // keep the keyboard on the button it was on
@@ -134,14 +135,14 @@
     list.innerHTML = "";
     var mine = document.createElement("li"), queue = handQueue();
     mine.className = "v-peer v-ok";
-    person(mine, L.you, blocked ? L.mic_off : muted ? L.muted : L.mic_open, muted, blocked);
+    person(mine, L.you, blocked ? L.mic_off : muted ? L.muted : L.mic_open, muted, blocked, myNet());
     handBadge(mine, "me", queue);
     list.appendChild(mine);
     Object.keys(peers).sort(function (a, b) { return (peers[a].hand || Infinity) - (peers[b].hand || Infinity) || a - b; }).forEach(function (id) {
       var p = peers[id], li = document.createElement("li");
       var st = p.state === "failed" ? L.weak : L.connecting, mic = p.off ? L.mic_off : p.muted ? L.muted : L.mic_open;
       li.className = "v-peer " + (p.state === "connected" ? "v-ok" : "v-wait");
-      person(li, p.name, (p.state === "connected" ? "" : st + " · ") + mic + (p.cam ? " · " + L.cam_on : ""), p.muted, p.off);
+      person(li, p.name, (p.state === "connected" ? "" : st + " · ") + mic + (p.cam ? " · " + L.cam_on : ""), p.muted, p.off, p.net);
       handBadge(li, id, queue);
       if (mics && !p.host) micButton(li, p);
       list.appendChild(li);
@@ -190,6 +191,74 @@
   document.addEventListener("castle:chat", function (e) {
     if (active && e.detail.last) float("v-say", "", e.detail.last.user + ":", e.detail.last.body);
   });
+
+  // ------------------------------------------------------------------ how good each connection is
+  // Each browser measures its own connection (delay, lost packets, unsteady arrival, and how long the server takes to
+  // answer) and sends one number, 0-100, with the poll. Everyone sees three bars; whoever runs the room, and she
+  // herself, also sees the number.
+  var net = null, netTimer = null, netOld = {}, pollMs = 0, weakFor = 0, netQuiet = false, netBox = box.querySelector("[data-v-netnote]"),
+      netCam = box.querySelector("[data-n-cam]"), netView = box.querySelector("[data-n-view]"), NET_MS = 4000;
+  function level(n) { return n >= 70 ? "good" : n >= 40 ? "fair" : "weak"; }
+  function myNet() { return failures ? 10 : net; }                 // the server does not answer: she is nearly offline
+  function shownNet(n) { return n == null ? null : mics ? Math.round(n / 5) * 5 : level(n); }
+  function bars(n) {
+    var w = document.createElement("span"), i = document.createElement("span"), l = level(n), pct = Math.round(n / 5) * 5 + "%";
+    w.className = "v-net is-" + l; w.title = L["net_" + l] + (mics ? " " + pct : "");
+    i.className = "v-bars"; i.setAttribute("aria-hidden", "true");
+    for (var k = 0; k < 3; k++) i.appendChild(document.createElement("i"));
+    w.appendChild(i);
+    if (mics) { var t = document.createElement("bdi"); t.textContent = pct; t.setAttribute("aria-hidden", "true"); w.appendChild(t); }
+    var r = document.createElement("span"); r.className = "sr-only"; r.textContent = w.title; w.appendChild(r);
+    return w;
+  }
+  // One connection since the last look: a score, or null when too little was sent to judge.
+  function score(key, pc) {
+    return pc.getStats().then(function (all) {
+      var rtt = null, got = 0, lost = 0, jitter = 0, far = 0;
+      all.forEach(function (r) {
+        if (r.type === "candidate-pair" && r.state === "succeeded" && r.nominated && r.currentRoundTripTime != null) rtt = r.currentRoundTripTime * 1000;
+        if (r.type === "inbound-rtp" && r.kind === "audio") { got += r.packetsReceived || 0; lost += r.packetsLost || 0; jitter = Math.max(jitter, (r.jitter || 0) * 1000); }
+        if (r.type === "remote-inbound-rtp" && r.kind === "audio") far = Math.max(far, r.fractionLost || 0);
+      });
+      if (rtt === null) return null;
+      var old = netOld[key], dg = 0, dl = 0;
+      if (!old || old.pc !== pc || got < old.got) old = netOld[key] = { pc: pc, got: got, lost: lost, share: 0 };
+      dg = got - old.got; dl = Math.max(0, lost - old.lost);
+      // silence sends almost nothing: wait until there are enough packets to speak of a share
+      if (dg + dl >= 40) { old.share = dl / (dg + dl); old.got = got; old.lost = lost; }
+      return 100 - Math.min(70, Math.max(old.share, far) * 400) - Math.min(40, Math.max(0, rtt - 150) / 10) - Math.min(20, Math.max(0, jitter - 30) / 2);
+    }).catch(function () { return null; });
+  }
+  function measure() {
+    if (!active) return;
+    var pcs = mode === "sfu" ? [["pub", pubPC], ["sub", subPC]] : Object.keys(peers).map(function (id) { return [id, peers[id].pc]; });
+    Promise.all(pcs.filter(function (x) { return x[1] && x[1].connectionState === "connected"; }).map(function (x) { return score(x[0], x[1]); }))
+      .then(function (list) {
+        if (!active) return;
+        list = list.filter(function (x) { return x !== null; });
+        // Phone to phone, one bad connection may be the other member's: her own is at least as good as her best one.
+        // Through the media server both are hers, so the worse one counts.
+        var now = list.length ? Math[mode === "sfu" ? "min" : "max"].apply(null, list) : pollMs ? 100 : null;
+        if (now === null) return;
+        now = Math.max(5, now - Math.min(40, Math.max(0, pollMs - 800) / 50));
+        net = Math.round(net === null ? now : (net + now) / 2);
+        weakFor = myNet() < 40 ? weakFor + 1 : 0;
+        if (net >= 70) netQuiet = false;
+        netNote(); render();
+      });
+  }
+  // A kind word to her alone, once it has been weak for a while, with what helps right now.
+  function netNote() {
+    var others = Object.keys(peers).some(function (id) { return peers[id].cam; });
+    netCam.hidden = !camTrack; netView.hidden = !(others && viewOn);
+    if (weakFor >= 3 && !netQuiet) netBox.hidden = false;
+    else if (net === null || net >= 55) netBox.hidden = true;
+  }
+  netBox.querySelector("[data-n-ok]").addEventListener("click", function () { netQuiet = true; netBox.hidden = true; });
+  netCam.addEventListener("click", function () { if (camTrack) camStop(); netNote(); });
+  netView.addEventListener("click", function () { if (viewOn) btnView.click(); netNote(); });
+  function netStart() { netStop(); netTimer = setInterval(measure, NET_MS); }
+  function netStop() { clearInterval(netTimer); net = null; netOld = {}; pollMs = 0; weakFor = 0; netQuiet = false; netBox.hidden = true; }
 
   // ------------------------------------------------------------------ microphones run by the host
   function hush(p) { if (p.audio) p.audio.muted = !!p.off; }
@@ -393,7 +462,7 @@
 
   function makePeer(info) {
     var pc = new RTCPeerConnection({ iceServers: ice, bundlePolicy: "max-bundle" });
-    var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, off: info.off, host: info.host,
+    var p = { id: info.id, sid: info.sid, name: info.name, muted: info.muted, off: info.off, host: info.host, net: info.net,
               cam: info.cam, view: info.view, hand: info.hand, pc: pc,
               initiator: me < info.id, queue: [], candOut: [], state: "new", since: Date.now(), resetAt: info.resetAt || 0 };
     peers[info.id] = p;
@@ -477,7 +546,7 @@
   // A connection that keeps failing (after the ICE restarts above) is closed and made again, on both sides:
   // a fresh connection also gets fresh relay (TURN) credentials and a new path.
   function rebuild(p) {
-    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, off: p.off, host: p.host, cam: p.cam, view: p.view, hand: p.hand, resetAt: Date.now() };
+    var info = { id: p.id, sid: p.sid, name: p.name, muted: p.muted, off: p.off, host: p.host, net: p.net, cam: p.cam, view: p.view, hand: p.hand, resetAt: Date.now() };
     closePeer(p.id);
     return makePeer(info);
   }
@@ -508,7 +577,7 @@
     var abort = window.AbortController ? new AbortController() : null, giveUp = abort && setTimeout(function () { abort.abort(); }, POLL_MS);
     var sentAt = Date.now(), askedSid = sid, askedCam = camTrack, askedHand = handBusy;
     fetch(base + "/poll?sid=" + sid + "&after=" + lastSignal + "&muted=" + (muted || micHeld ? 1 : 0) +
-          "&cam=" + (camTrack ? 1 : 0) + "&view=" + (viewOn && maxCams ? 1 : 0) +
+          "&cam=" + (camTrack ? 1 : 0) + "&view=" + (viewOn && maxCams ? 1 : 0) + (net === null ? "" : "&net=" + net) +
           extra.map(function (f) { return f(); }).join(""), { credentials: "same-origin", signal: abort ? abort.signal : undefined })
       .then(function (r) {
         if (askedSid !== sid || rejoining) return null;   // an older request, from before she rejoined
@@ -529,6 +598,7 @@
         if (failures) { failures = 0; }
         var gap = lastOk && sentAt - lastOk > GAP_MS;
         lastOk = Date.now();
+        pollMs = pollMs ? (pollMs + lastOk - sentAt) / 2 : lastOk - sentAt;
         // After a long silence the others have already dropped her and will connect to her again from zero, so
         // the old connections on this side cannot recover: start over with a new session (everyone rebuilds).
         if (gap && Object.keys(peers).length) { rejoin(); return; }
@@ -555,7 +625,7 @@
           seen[info.id] = true;
           var p = peers[info.id];
           if (p && p.sid !== info.sid) { closePeer(info.id); p = null; }  // she rejoined: start fresh
-          if (!p) makePeer(info); else { p.muted = info.muted; p.off = info.off; p.host = info.host; p.cam = info.cam; p.view = info.view; p.hand = info.hand; }
+          if (!p) makePeer(info); else { p.muted = info.muted; p.off = info.off; p.host = info.host; p.net = info.net; p.cam = info.cam; p.view = info.view; p.hand = info.hand; }
         });
         Object.keys(peers).forEach(function (id) { if (!seen[id]) closePeer(id); });
         d.signals.forEach(function (s) { lastSignal = Math.max(lastSignal, s.id); onSignal(s); });
@@ -563,7 +633,7 @@
         render();
       })
       .then(function () { if (active && last) emit("castle:call", last); })
-      .catch(function () { if (active && !rejoining) { failures++; say(L.reconnecting, true); } })
+      .catch(function () { if (active && !rejoining) { failures++; render(); say(L.reconnecting, true); } })
       .then(function () { clearTimeout(giveUp); if (!rejoining) schedule(); });
   }
 
@@ -615,7 +685,7 @@
         micRule(d.mic_allowed !== false, false);      // before anything is sent: the room may be muted
         emit("castle:call-start");
         btnJoin.hidden = true; btnMute.hidden = false; btnLeave.hidden = false; layout(true); box.querySelector("[data-v-meter]").hidden = false;
-        startMeter(); render();
+        startMeter(); netStart(); render();
         if (mode === "sfu") return sfuStart(d.peers).then(schedule, function () { rejoin(); });
         d.peers.forEach(makePeer);
         schedule();
@@ -710,7 +780,7 @@
     btnJoin.hidden = false; btnJoin.disabled = false; btnMute.hidden = true; btnLeave.hidden = true; btnSound.hidden = true;
     box.querySelector("[data-v-meter]").hidden = true;
     if (timeBox) timeBox.hidden = true;
-    muted = blocked = false; micLabel(); micSay(""); layout(false); list.innerHTML = ""; drawn = ""; sid = null; renderCams();
+    netStop(); muted = blocked = false; micLabel(); micSay(""); layout(false); list.innerHTML = ""; drawn = ""; sid = null; renderCams();
     say(message || L.left);
   }
 
@@ -785,7 +855,7 @@
       var p = peers[info.id];
       if (p && p.sid !== info.sid) { sfuDrop(info.id); p = null; }       // she rejoined: new track
       if (!p) { p = peers[info.id] = { id: info.id, sid: info.sid, name: info.name, state: "new", mid: null, vmid: null }; }
-      p.muted = info.muted; p.off = info.off; p.host = info.host; p.name = info.name; p.cam = info.cam; p.hand = info.hand;
+      p.muted = info.muted; p.off = info.off; p.host = info.host; p.net = info.net; p.name = info.name; p.cam = info.cam; p.hand = info.hand;
       if (info.pub && p.mid == null && !p.pulling) { p.pulling = true; p.state = "connecting"; want.push(info.id); }
       // her camera is received only while this member wants to see video
       if (viewOn && info.cam && info.cam_pub && p.vmid == null && !p.vpulling) { p.vpulling = true; cams.push(info.id); }

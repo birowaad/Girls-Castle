@@ -47,7 +47,7 @@
           'view_on': t('voice.view_on'), 'view_off': t('voice.view_off') } %}
         {% for k in ['hand_raise', 'hand_down', 'hand_up', 'hand_lower', 'hand_n', 'camlock_on', 'camlock_off', 'camlock_note', 'lockall_on', 'lockall_off', 'cams_locked',
           'rec_start', 'rec_stop', 'rec_starting', 'rec_on', 'rec_ready', 'rec_failed', 'rec_busy', 'rec_unsupported', 'rec_replace', 'rec_drop_sure',
-          'mic_open', 'mic_off', 'mic_off_btn', 'mic_off_note', 'mic_ok_note', 'mic_turn_note', 'mic_close', 'mic_close_t', 'mic_allow', 'mic_allow_t', 'mics_done_off', 'mics_done_on', 'mics_failed', 'hand_ask', 'react_by',
+          'mic_open', 'mic_off', 'mic_off_btn', 'mic_off_note', 'mic_ok_note', 'mic_turn_note', 'mic_close', 'mic_close_t', 'mic_allow', 'mic_allow_t', 'mics_done_off', 'mics_done_on', 'mics_failed', 'hand_ask', 'react_by', 'net_good', 'net_fair', 'net_weak',
           'rec_ask', 'rec_in', 'rec_out', 'rec_yes', 'rec_no', 'rec_yes_now', 'rec_no_now'] %}{% set _ = vl.update({k: t('voice.' ~ k)}) %}{% endfor %}
         <div data-voicebox data-base="{{ url_for('practice.room', room_id=room.id) }}/voice" data-labels='{{ vl|tojson }}'
           data-manage="{{ 'true' if can_manage else 'false' }}" data-mics="{{ 'true' if can_mics else 'false' }}" data-title="{{ room.title }}">
@@ -72,6 +72,11 @@
           <p class="v-status muted" data-v-status role="status">{{ t('voice.note') }}</p>
           {# the host closed or opened her microphone (static/js/voice.js) #}
           <p class="v-micnote" data-v-micnote role="status" hidden></p>
+          {# only for her, when her connection stays weak #}
+          <div class="v-netnote" data-v-netnote role="status" hidden><p>{{ t('voice.net_note') }}</p>
+            <button class="btn btn-outline btn-sm" type="button" data-n-cam hidden>{{ t('voice.net_cam') }}</button>
+            <button class="btn btn-outline btn-sm" type="button" data-n-view hidden>{{ t('voice.net_view') }}</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-n-ok>{{ t('away.ok') }}</button></div>
           {# the small microphone on each member's circle #}
           <template data-v-icons><span class="v-mic is-open">{{ icon('mic') }}</span><span class="v-mic is-shut">{{ icon('mic-off') }}</span><span class="v-mic is-off">{{ icon('lock') }}</span></template>
           <ul class="v-list" data-v-list aria-label="{{ t('voice.in_call_list') }}"></ul>
