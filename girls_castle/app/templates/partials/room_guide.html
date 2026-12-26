@@ -1,0 +1,8 @@
+{# How to use a session room: what each picture does. Shown in the room and on the event page. #}
+{% from "partials/icons.html" import icon with context %}
+<ul class="rg-list">
+  {% for pic, key in [('mic', 'mic'), ('mic-off', 'mute'), ('hand', 'hand'), ('cam', 'cam'), ('lock', 'lock'), ('chat', 'chat'), ('clock', 'time'), ('leave', 'leave')] %}
+  <li><span class="rg-ico">{{ icon(pic) }}</span><span><b>{{ t('guide.' ~ key) }}</b> {{ t('guide.' ~ key ~ '_t') }}</span></li>
+  {% endfor %}
+</ul>
+<p class="rg-end">{{ t('guide.end') }}</p>

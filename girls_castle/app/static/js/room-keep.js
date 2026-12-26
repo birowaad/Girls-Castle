@@ -122,8 +122,9 @@
     mini.classList.toggle("is-ended", !on);
     [mute, handB, leave].forEach(function (b) { b.hidden = !on; });
     closeB.hidden = on || !!(rec && rec.pending());
-    mute.textContent = call.muted() ? L.unmute : L.mute; mute.setAttribute("aria-pressed", call.muted() ? "true" : "false");
+    mute.querySelector("[data-l]").textContent = call.muted() ? L.unmute : L.mute; mute.setAttribute("aria-pressed", call.muted() ? "true" : "false");
     handB.setAttribute("aria-pressed", call.hand() ? "true" : "false");
+    handB.querySelector("[data-l]").textContent = call.hand() ? call.labels.hand_down : call.labels.hand_raise;
     badge.hidden = !unread; badge.textContent = "💬 " + unread;
     // up to two of the others' cameras, from the streams the room already receives
     var src = on ? Array.prototype.slice.call(room.querySelectorAll(".v-tile:not(.v-me) video"), 0, 2) : [];

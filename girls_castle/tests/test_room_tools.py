@@ -116,3 +116,21 @@ def test_app_page_and_manifest(app, client):
         assert os.path.isfile(os.path.join(app.static_folder, icon["src"].replace("/static/", "")))
     for url in [m["start_url"]] + [s["url"] for s in m["shortcuts"]]:
         assert client.get(url).status_code in (200, 302), url
+
+
+def test_microphone_help_in_the_room_and_on_the_event_page(app, data):
+    """The microphone test, the steps for each browser and the room guide, in both languages with no missing text."""
+    from app.models import Event
+    room, base, ph, pg, host, guest, sh, sg = _call(app, data)
+    ev = Event(title="Chat", created_by_id=data["member"], starts_at=utcnow() + timedelta(minutes=5), room_id=room.id)
+    db.session.add(ev); db.session.commit()
+    for lang in ("ar", "en"):
+        guest.get(f"/lang/{lang}")
+        for url in (f"/practice/room/{room.id}", f"/events/{ev.id}"):
+            html = guest.get(url).get_data(as_text=True)
+            for bit in ("data-mic-try", "mic-check.js", "room.css", 'data-mic-for="android"', 'data-mic-for="iphone"', "rg-list"):
+                assert bit in html, (url, bit)
+            for missing in ("mic.", "guide.", "room."):
+                assert f">{missing}" not in html and f'"{missing}' not in html.replace('"room.css', ""), (url, missing)
+    ev.starts_at = utcnow() - timedelta(days=1); db.session.commit()
+    assert "data-mic-try" not in guest.get(f"/events/{ev.id}").get_data(as_text=True)      # nothing to prepare for
