@@ -6,7 +6,7 @@
   {% include "admin/_nav.html" %}
   <a href="{{ url_for('admin.week_plan', program_id=program.id) }}">← {{ t('wp.title') }}</a>
   <h1 style="margin-top:10px">❤️ {{ t('pp.title') }} · {{ batch.name }}</h1>
-  <p class="lead">{{ t('pp.intro', n=need) }}</p>
+  <p class="lead">{{ t('pp.intro', n=need) }} {{ t('pp.limit', n=limits[0], more=limits[1] - limits[0]) }}</p>
   <nav class="chips" aria-label="{{ t('pp.days') }}" style="margin-bottom:12px">
     {% for c in calls %}<a class="chip {% if c.id == ls.id %}chip-gold{% endif %}" href="{{ url_for('admin.partner_pairs', program_id=program.id, lesson=c.id) }}" {% if c.id == ls.id %}aria-current="page"{% endif %}>{{ fdate(c.local('publish_at')) }}</a>{% endfor %}
   </nav>

@@ -3437,5 +3437,8 @@
   "pp.away_none": "No pair was open for her yet.",
   "pp.absent": "Absent",
   "pp.looking": "Waiting for a pair",
-  "pp.sep": ", "
+  "pp.sep": ", ",
+  "partner.limit": "The call lasts {n} minutes at most. The time starts when you are together and grows by itself when another partner joins.",
+  "partner.time_over": "Today's call time is over ({n} minutes) and the task is done.",
+  "pp.limit": "A pair's call lasts {n} minutes at most, and {more} minutes more for each extra partner."
 }
