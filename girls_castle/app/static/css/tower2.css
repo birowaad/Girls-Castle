@@ -1,5 +1,5 @@
 /* Tower 2 free courses: study modes, group sessions, the lesson congratulations screen, the achievement log
-   and the light screen share. Small on purpose (slow networks). */
+   and the light screen share panel. Small on purpose (slow networks). */
 .t2-mode { background: var(--d-card, #fff); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
 .t2-mode .btn { display: inline-flex; }
 .t2-propose summary { list-style: none; cursor: pointer; display: inline-flex; }
@@ -30,8 +30,6 @@
 .ach-totals { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 
 .screen-share { margin-top: 0; }
-.screen-share .screen-view { width: 100%; max-height: 70vh; object-fit: contain; background: #2a1013; border-radius: 14px;
-  display: block; }
 .screen-share .screen-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .screen-share .screen-stats { font-size: .85rem; }
 

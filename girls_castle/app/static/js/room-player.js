@@ -8,14 +8,15 @@
   if (!box) return;
   var base = box.dataset.base, L = JSON.parse(box.dataset.labels || "{}");
   var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content;
-  var $ = function (s) { return box.querySelector(s); };
-  var status = $("[data-p-status]"), stage = $("[data-p-stage]"), btnJoin = $("[data-p-join]"),
+  // the video and its buttons are on the stage above the call buttons (castleStage in room.js); this panel holds the form
+  var room = document.getElementById("room"), $ = function (s) { return room.querySelector(s); };
+  var says = room.querySelectorAll("[data-p-status]"), stage = $("[data-p-stage]"), btnJoin = $("[data-p-join]"),
       btnSync = $("[data-p-sync]"), btnStop = $("[data-p-stop]"), form = $("[data-p-form]");
   var SEEK_GAP = 2.5, LATE_GAP = 6;
   var cur = null, got = 0, media = null, applied = 0, serial = 0;   // cur = last state, got = when it arrived
   var sending = false, dirty = false, eventTimer = null;
 
-  function say(text, bad) { status.textContent = text || ""; status.className = "muted" + (bad ? " v-error" : ""); }
+  function say(text, bad) { says.forEach(function (p) { p.textContent = text || ""; p.className = "muted" + (bad ? " v-error" : ""); }); }
   function post(path, body) {
     return fetch(base + path, { method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRFToken": csrf }, body: JSON.stringify(body || {}) });
@@ -116,14 +117,14 @@
     say((cur.mine ? L.leading : L.showing).replace("{name}", cur.who || "").replace("{title}", cur.title || ""));
   }
   function update(s, joinNow) {
-    if (!s || !s.on) { if (cur) { clear(); cur = null; } say(L.none); return; }
+    if (!s || !s.on) { if (cur) { clear(); cur = null; say(L.none); castleStage("player", false); } return; }
     if (cur && s.v < cur.v) return;                         // an older answer that arrived late
     if (sending && s.mine && cur && s.src === cur.src) return;   // the leader's own change is on its way
     var fresh = !cur || cur.src !== s.src || cur.mine !== s.mine;
     if (fresh) clear();
     cur = s; got = Date.now();
     btnStop.hidden = !(s.mine || box.dataset.manage === "true");
-    if (fresh) { describe(); if (joinNow) join(); else btnJoin.hidden = false; return; }
+    if (fresh) { describe(); if (joinNow) join(); else btnJoin.hidden = false; castleStage("player", true); return; }
     if (!s.mine && media && s.v !== applied) { applied = s.v; follow(); }
   }
   document.addEventListener("castle:room-state", function (e) { update(e.detail.player); });

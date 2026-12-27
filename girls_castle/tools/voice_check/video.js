@@ -84,7 +84,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // screen sharing in an ordinary room
   await A.click('[data-s-start]');
   R.screenSeen = await until(() => B.evaluate(() => { const i = document.querySelector('[data-s-view]'); return !i.hidden && i.naturalWidth > 0; }));
-  if (SHOTS) await (await B.$('[data-screen]')).screenshot({ path: SHOTS + '/screen-mobile-ar.png' });
+  if (SHOTS) await (await B.$('[data-stage]')).screenshot({ path: SHOTS + '/screen-mobile-ar.png' });
   await A.click('[data-s-stop]');
 
   // a drop longer than the server's 20 s: she comes back with her camera

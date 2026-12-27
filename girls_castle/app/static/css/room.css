@@ -20,6 +20,25 @@
 .v-status { margin: 14px auto 0; max-width: 62ch; font-size: .92rem; }
 .is-live .v-status { margin-top: 4px; }
 
+/* the stage: a shared screen or a lesson, above the call buttons, sized so that both fit on one screen */
+.v-stage { display: grid; gap: 14px; overflow-anchor: none; }
+.v-stage[hidden], .st-part[hidden], .screen-view[hidden] { display: none; }
+.st-cap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; margin-bottom: 10px; }
+.st-cap p { unicode-bidi: isolate; margin: 0; font-size: .94rem; font-weight: 700; }
+.screen-view { display: block; width: auto; max-width: 100%; max-height: 50vh; margin-inline: auto; background: #2a1013; border: 1.5px solid var(--gold); border-radius: 14px; }
+.v-stage .p-stage { width: min(100%, 50vh * 16 / 9); margin-inline: auto; }
+.v-stage .p-stage.is-audio { width: 100%; }
+.has-stage { padding-top: 14px; }
+.has-stage .v-head { display: none; }
+.has-stage .v-lobby { margin-top: 14px; }
+.has-stage .v-bar { margin-top: 12px; padding-top: 12px; }
+/* cameras: small ones in a single row while something is shown; many of them never push the buttons off the screen */
+.room-calm .v-tiles { max-height: 46vh; overflow-y: auto; }
+.has-stage .v-tiles { display: flex; justify-content: safe center; gap: 8px; overflow: auto hidden; }
+.has-stage .v-tiles[hidden] { display: none; }
+.has-stage .v-tile { flex: 0 0 104px; }
+.has-stage .v-tile figcaption { padding: 10px 6px 3px; font-size: .74rem; }
+
 /* who is here: a circle for each member */
 .room-calm .v-list { justify-content: center; gap: 14px 18px; margin: 18px 0 4px; }
 .room-calm .v-list:empty { display: none; }

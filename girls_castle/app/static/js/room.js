@@ -23,6 +23,24 @@
     });
     row.appendChild(b); return b;
   }
+  // The stage above the call buttons: a shared screen (screen-lite.js) or a lesson (room-player.js), the same place for the
+  // one who shares and for the others. It comes into view when something opens, unless she is writing.
+  window.castleStage = function (name, on) {
+    var stage = root.querySelector("[data-stage]"), part = stage.querySelector('[data-stage-part="' + name + '"]');
+    if (part.hidden === !on) return;
+    var at = document.activeElement, writing = at && at.matches("[data-send] input") && at.value, was = writing && at.getBoundingClientRect().top;
+    part.hidden = !on;
+    var any = !!stage.querySelector(".st-part:not([hidden])");
+    stage.hidden = !any; root.querySelector("[data-v-panel]").classList.toggle("has-stage", any);
+    if (writing) window.scrollBy({ top: at.getBoundingClientRect().top - was, behavior: "instant" });   // her line stays where it was
+    else if (on) castleFront();
+  };
+  // The call, from its top edge, right under the site's bar: when she joins, opens her camera, or something is shown.
+  window.castleFront = function () {
+    var head = document.querySelector(".app-top, .site-header"), gap = root.querySelector("[data-v-panel]").getBoundingClientRect().top - (head ? head.offsetHeight : 0) - 8;
+    if (Math.abs(gap) > 40) window.scrollBy({ top: gap, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
+  document.addEventListener("castle:call-start", function () { castleFront(); });
   // What the host decided, on the page as it is now: the pinned comment, removed comments, members whose comments she stopped.
   function rules(d) {
     pinned = d.pinned; pinBox.hidden = !pinned;

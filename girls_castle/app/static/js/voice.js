@@ -416,9 +416,11 @@
       if (!p.tile) p.tile = tile(p.name, st);
       shown++;
     });
-    if (camTrack && !myTile) myTile = tile(L.you, new MediaStream([camTrack]), true);
+    var opened = camTrack && !myTile;
+    if (opened) myTile = tile(L.you, new MediaStream([camTrack]), true);
     if (!camTrack && myTile) { dropTile({ tile: myTile }); myTile = null; }
     tiles.hidden = !(shown || myTile);
+    if (opened && window.castleFront) castleFront();        // she sees herself and the buttons at once (room.js)
     btnView.hidden = !active || !others;
     btnView.textContent = viewOn ? L.view_off : L.view_on.replace("{n}", others);
     btnView.setAttribute("aria-pressed", viewOn ? "true" : "false");
