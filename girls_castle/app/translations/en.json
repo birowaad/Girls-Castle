@@ -3453,9 +3453,9 @@
   "pp.absent": "Absent",
   "pp.looking": "Waiting for a pair",
   "pp.sep": ", ",
-  "partner.limit": "The call lasts {n} minutes at most. The time starts when you are together and grows by itself when another partner joins.",
+  "partner.limit": "The call lasts {n} minutes. The time starts when you are together, grows by itself when another partner joins, and you can extend it from inside the room.",
   "partner.time_over": "Today's call time is over ({n} minutes) and the task is done.",
-  "pp.limit": "A pair's call lasts {n} minutes at most, and {more} minutes more for each extra partner.",
+  "pp.limit": "A pair's call lasts {n} minutes, and {more} minutes more for each extra partner. The students can extend it from inside the room: {step} minutes each time, {times} times at most.",
   "notif.partner_changed": "Your partner for today's call has changed. Open the task to see your new partner",
   "pp.out_title": "Left out of the pairs",
   "pp.out_help": "Tick the teachers and anyone who does not take part in the partner call, then save. Today and the coming days are paired again by themselves; one pair may become three, and minutes already talked are kept. Trainer and admin accounts are left out automatically.",
@@ -3481,5 +3481,12 @@
   "cvo.american": "American accent",
   "cvo.british": "British accent",
   "cvo.model": "Conversation model",
-  "cvo.model_help": "The first one answers. If it is down or its daily allowance is used up, the next one does."
+  "cvo.model_help": "The first one answers. If it is down or its daily allowance is used up, the next one does.",
+  "ext.btn": "Extend by {n} min",
+  "ext.ask": "Need more time? Either of you can extend the call.",
+  "ext.by_me": "You extended the call.",
+  "ext.by": "{name} extended the call.",
+  "ext.added": "The call was extended.",
+  "ext.total": "It now lasts {n} minutes in all.",
+  "ext.last": "That was the last extension."
 }

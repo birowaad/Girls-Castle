@@ -412,7 +412,7 @@ def partner_room(lesson_id):
         flash(t("due.closed"), "error")
         return redirect(url_for("courses.lesson", lesson_id=ls.id))
     if partners.call_over(pair):
-        flash(t("partner.time_over", n=partners.pair_minutes(pair)), "info")
+        flash(t("partner.time_over", n=pair.room.duration_minutes or partners.pair_minutes(pair)), "info")
         return redirect(url_for("courses.lesson", lesson_id=ls.id))
     room = partners.pair_room(pair, current_user.id)
     db.session.commit()

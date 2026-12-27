@@ -442,9 +442,13 @@ class PartnerPair(TimestampMixin, db.Model):
                          nullable=False, index=True)
     user_ids = db.Column(db.String(40), nullable=False)          # "12,30" or "12,30,41"
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id", name="fk_partner_pairs_room", ondelete="SET NULL"))
+    # "Extend the call": minutes they added to the call that is running now, and who pressed last
+    extra_minutes = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    extended_by_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_partner_pairs_extended_by", ondelete="SET NULL"))
     lesson = db.relationship("Lesson")
     batch = db.relationship("Batch")
     room = db.relationship("PracticeRoom")
+    extended_by = db.relationship("User")
 
     def ids(self):
         return [int(x) for x in self.user_ids.split(",") if x]

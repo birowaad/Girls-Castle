@@ -103,6 +103,7 @@
         quiet = d.messages.length ? 0 : quiet + 1;
         if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
         if (d.partner) partner(d.partner);
+        extension(d.extend);
         if (d.files) document.dispatchEvent(new CustomEvent("castle:files", { detail: { v: d.files } }));
         if (typeof d.left === "number") syncTimer(d.left, d.open);
       }).catch(function () { errors++; })
@@ -127,21 +128,40 @@
         pBusy = pBtn.disabled = false;
       }).catch(function () { pText.textContent = L.failed; pBusy = pBtn.disabled = false; });
   });
+  // Partner call: "extend the call". Everyone in it has the button, and reads who added the minutes.
+  var xBox = root.querySelector("[data-ext]"), xText = xBox && xBox.querySelector("[data-ext-text]"),
+      xBtn = xBox && xBox.querySelector("[data-ext-btn]"), xExtra = 0, xBusy = false;
+  function extension(x) {
+    if (!xBox || xBusy) return;
+    xBox.hidden = !x; if (!x) return;
+    xExtra = x.extra; xBtn.hidden = !x.can;
+    if (xText.textContent !== x.text) xText.textContent = x.text;
+  }
+  if (xBtn) xBtn.addEventListener("click", function () {
+    if (xBusy) return;
+    xBusy = xBtn.disabled = true;
+    send(xBox.dataset.url, { extra: xExtra }).then(function (r) { return r.json(); })
+      .then(function (d) { xBusy = false; extension(d.extend); syncTimer(d.left, d.open); },
+            function () { xBusy = false; xText.textContent = L.failed; })
+      .then(function () { xBtn.disabled = false; });
+  });
   // Room timer: counts down on the phone itself (no extra network), corrected by each chat poll.
   // A gentle note 2 minutes before the end; at zero the server closes the room and the page reloads.
   var timerBox = root.querySelector("[data-timer]"), timerText = root.querySelector("[data-timer-text]");
-  var warnBox = root.querySelector("[data-timer-warn]"), endAt = null, warned = false, ended = false;
+  var warnBox = root.querySelector("[data-timer-warn]"), endAt = null, warned = false, ended = false, endTimer = null;
   function fmt(s) { var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r; }
   function tick() {
     if (endAt === null || ended) return;
     var left = Math.max(0, Math.round((endAt - Date.now()) / 1000));
     if (timerBox) { timerBox.hidden = left > 3600; timerText.textContent = fmt(left); timerBox.classList.toggle("is-soon", left <= 120); }
+    if (xBox) { var xl = xBox.querySelector("[data-ext-left]"); xl.textContent = fmt(left); xl.parentNode.classList.toggle("is-soon", left <= 120); }
     var extend = root.querySelector("[data-extend]");     // "+5 min" appears in the last 10 minutes
     if (extend) extend.hidden = left > 600 || left === 0;
     if (left > 120 && warned) { warned = false; warnBox.hidden = true; }       // she added minutes
     if (left <= 120 && left > 0 && !warned && warnBox) { warned = true; warnBox.textContent = root.dataset.warn; warnBox.hidden = false; }
     if (left === 0) { ended = true; if (warnBox) { warnBox.textContent = root.dataset.ended; warnBox.hidden = false; warnBox.classList.add("is-end"); }
-      setTimeout(function () {
+      soon();       // someone may have added minutes that this page has not heard of yet: syncTimer goes on then
+      endTimer = setTimeout(function () {
         // not while she is reading another page over the room, or has a recording to save (room-keep.js, room-record.js)
         if (document.dispatchEvent(new CustomEvent("castle:room-reload", { cancelable: true }))) location.reload();
       }, 4000); }
@@ -149,6 +169,7 @@
   function syncTimer(left, open) {
     if (!timerBox) return;
     if (!open) left = 0;
+    if (ended && left > 0) { ended = warned = false; clearTimeout(endTimer); if (warnBox) { warnBox.hidden = true; warnBox.classList.remove("is-end"); } }
     if (endAt === null) setInterval(tick, 1000);       // a partner call: the clock has just started
     endAt = Date.now() + left * 1000; tick();
   }

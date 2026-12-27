@@ -14,6 +14,7 @@ from datetime import timedelta
 from ..models import (PracticeRoom, RoomMember, ChatMessage, VoicePeer, VoiceSignal, RoomLimit, LEVELS, User, ROOM_MINUTES,
                       ROOM_DEFAULT_MINUTES, ROOM_SEATS, ROOM_EXTEND_MINUTES, ROOM_MAX_MINUTES)
 from ..models.base import utcnow
+from ..courses.partners import EXTEND_MINUTES
 from ..voice.ice import ice_servers
 from ..voice import sfu
 from ..services import notify
@@ -197,7 +198,7 @@ def room(room_id):
     from .files import panel
     return render_template("practice/room.html", room=room, root=root, away=away, away_lesson=away_lesson, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
                            seconds_left=left,
-                           can_extend=_can_extend(room),
+                           can_extend=_can_extend(room), extend_minutes=EXTEND_MINUTES,
                            can_play=can_start(room), lessons=playable_lessons(room) if room.is_open and can_start(room) else [],
                            max_cams=_max_cams(), fp=panel(room),
                            voice_provider=current_app.config["VOICE_PROVIDER"],
@@ -223,12 +224,13 @@ def messages(room_id):
     hidden = (db.session.query(ChatMessage.id).filter(ChatMessage.room_id == room.id, ChatMessage.is_hidden.is_(True))
               .order_by(ChatMessage.id.desc()).limit(200).all())
     quiet, runs = _quiet(room), _runs_mics(room, current_user)
-    away = None
+    away = extend = None
     if room.kind == "pair" and room.is_open:
         from ..courses.partner_away import room_note
         away = room_note(room, current_user)
-        from ..courses.partners import call_clock
+        from ..courses.partners import call_clock, extend_note
         call_clock(room)
+        extend = extend_note(room, current_user)
     return jsonify({
         "pinned": {"id": pin.id, "user": pin.user.full_name, "body": pin.body} if pin else None,
         "hidden": [i for i, in hidden],                       # taken off the pages that already show them
@@ -238,6 +240,7 @@ def messages(room_id):
                       "time": m.created_at.strftime("%H:%M")} for m in rows],
         "members": [rm.user.full_name for rm in room.present()],
         "open": room.is_open, "partner": away,       # partner call: is someone missing (courses/partner_away.py)
+        "extend": extend,                            # partner call: the "extend the call" box (courses/partners.py)
         "left": room.seconds_left() if room.is_open else 0,
         "files": version(room.parent_id or room.id),
     })
@@ -328,8 +331,8 @@ def close(room_id):
 def _can_extend(room):
     """The host (or staff) may add a few minutes while the room is open, up to ROOM_MAX_MINUTES in all."""
     root = room.parent or room
-    if root.kind == "pair" and not _team(current_user):
-        return False        # a partner call has a fixed length (app/courses/partners.py)
+    if root.kind == "pair":
+        return False        # a partner call has its own button, for everyone in it: extend_call() below
     return bool(room.is_open and root.ends_at and _can_manage(room)
                 and (root.duration_minutes or 0) + ROOM_EXTEND_MINUTES <= ROOM_MAX_MINUTES)
 
@@ -349,6 +352,28 @@ def extend(room_id):
     db.session.commit()
     flash(t("practice.extended", n=ROOM_EXTEND_MINUTES), "success")
     return redirect(url_for("practice.room", room_id=room.id))
+
+
+@bp.route("/room/<int:room_id>/extend-call", methods=["POST"])
+@login_required
+@limiter.limit("20 per minute")
+def extend_call(room_id):
+    """More minutes for a partner call: any of the partners, or the team (app/courses/partners.py)."""
+    from ..courses import partners
+    from ..models import PartnerPair
+    room = db.get_or_404(PracticeRoom, room_id)
+    pair = PartnerPair.query.filter_by(room_id=room.id).first() if room.kind == "pair" else None
+    if pair is None:
+        abort(404)
+    if not _room_allowed(room):
+        abort(403)
+    seen = (request.get_json(silent=True) or {}).get("extra")
+    if type(seen) is not int:
+        abort(400)
+    partners.extend_call(pair, current_user.id, seen)
+    db.session.commit()
+    return jsonify({"extend": partners.extend_note(room, current_user),
+                    "open": room.is_open, "left": room.seconds_left() if room.is_open else 0})
 
 
 @bp.route("/message/<int:msg_id>/hide", methods=["POST"])
