@@ -176,3 +176,33 @@ def test_follow_up_page(app, client, data, tg):
     login(client, "member2@t.dev")
     assert client.get("/admin/follow-up").status_code in (302, 403)
 
+
+
+def test_when_telegram_is_down_the_absence_message_is_sent_later(app, data, tg, monkeypatch):
+    sent, alerts = tg
+    _student(data, 2)
+    works = bot.call
+
+    def down(*a, **k):
+        raise OSError("down")
+    monkeypatch.setattr(bot, "call", down)
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    with app.test_request_context():
+        assert absence.run_absence_nudges(force=True) == 0 and alerts == [] and AbsenceNudge.query.count() == 0
+        monkeypatch.setattr(bot, "call", works)
+        assert absence.run_absence_nudges(force=True) == 1
+    assert "افتقدناكي" in _texts(sent)[0]
+
+
+def test_no_absence_message_before_two_days_of_the_batch(app, data, tg):
+    """Away for long, but the batch started yesterday: her absence is counted from the first day of the batch."""
+    _student(data, 9)
+    b = db.session.get(Batch, data["batch"])
+    today = absence.local_now().date()
+    b.start_date = today - timedelta(days=1)
+    db.session.commit()
+    with app.test_request_context():
+        assert absence.run_absence_nudges(force=True) == 0
+        b.start_date = today - timedelta(days=2)
+        db.session.commit()
+        assert absence.run_absence_nudges(force=True) == 1

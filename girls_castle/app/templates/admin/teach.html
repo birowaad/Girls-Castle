@@ -22,7 +22,7 @@
   </div>
   <div class="grid-2">
     <div class="panel"><h2>{{ icon('calendar') }} {{ t('teach.scheduled') }}</h2>
-      <ul class="list">{% for ls in scheduled %}<li class="row"><span>{{ tr(ls, 'title') }} <small class="muted">· {{ tr(ls.module.program, 'name') }}</small></span><span class="chip chip-gold">{{ fdate(ls.publish_at, True) }}</span></li>{% else %}<li class="muted">{{ t('teach.none_scheduled') }}</li>{% endfor %}</ul>
+      <ul class="list">{% for ls in scheduled %}<li class="row"><span>{{ tr(ls, 'title') }} <small class="muted">· {{ tr(ls.module.program, 'name') }}</small></span><span class="chip chip-gold">{{ fdate(ls.local('publish_at'), True) }}</span></li>{% else %}<li class="muted">{{ t('teach.none_scheduled') }}</li>{% endfor %}</ul>
       <p class="muted" style="font-size:.9rem">{{ t('lesson.publish_help') }}</p></div>
     <div class="panel"><h2>{{ icon('chat') }} {{ t('coach.challenges') }}</h2>
       <ul class="list">{% for ch in challenges %}<li class="row"><span dir="ltr" lang="en">{{ ch.prompt_en }}</span><span class="chip">{{ fdate(ch.day) }}</span></li>{% else %}<li class="muted">{{ t('coach.no_challenges') }}</li>{% endfor %}</ul>
