@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ t('cvo.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:880px">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('cvo.title') }}</h1>
+  <p class="muted">{{ t('cvo.intro') }}</p>
+  <p class="flash {{ 'flash-success' if up else 'flash-info' }}">{{ t('cvo.up') if up else t('cvo.down') }}</p>
+  <form method="post" class="panel">
+    {{ confirm.hidden_tag() }}
+    <fieldset class="field">
+      <legend>{{ t('cvo.who') }}</legend>
+      {% for m in modes %}
+      <label style="display:flex;gap:10px;align-items:baseline;margin:8px 0">
+        <input type="radio" name="mode" value="{{ m }}" {% if m == mode %}checked{% endif %}>
+        <span><strong>{{ t('cvo.mode_' ~ m) }}</strong><br><small class="muted">{{ t('cvo.mode_' ~ m ~ '_help') }}</small></span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <fieldset class="field">
+      <legend>{{ t('cvo.voice') }}</legend>
+      {% for key, name in voices.items() %}
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0">
+        <label style="display:flex;gap:10px;align-items:center;min-width:220px">
+          <input type="radio" name="voice" value="{{ key }}" {% if key == voice %}checked{% endif %}>
+          <span><strong dir="ltr">{{ name }}</strong> · {{ t('cvo.british') if key.startswith('b') else t('cvo.american') }}</span></label>
+        {% if up %}<audio controls preload="none" src="{{ url_for('admin.coach_voice_sample', name=key) }}" aria-label="{{ name }}" style="height:38px;max-width:100%"></audio>{% endif %}
+      </div>
+      {% endfor %}
+    </fieldset>
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+  <div class="panel" style="margin-top:16px">
+    <h2 style="margin-top:0">{{ t('cvo.model') }}</h2>
+    {% if models %}<ol style="margin:0;padding-inline-start:20px">{% for m in models %}<li><code dir="ltr">{{ m }}</code></li>{% endfor %}</ol>
+    <p class="muted" style="margin-bottom:0"><small>{{ t('cvo.model_help') }}</small></p>
+    {% else %}<p style="margin:0">{{ t('coach.basic_mode') }}</p>{% endif %}
+  </div>
+</div></section>
+{% endblock %}

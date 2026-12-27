@@ -1,4 +1,4 @@
-"""Speaking coach: AI replies through the Anthropic API when a key is set, otherwise a built-in practice mode."""
+"""Speaking coach: AI replies from an open model (Gemma 4) when a key is set, otherwise a built-in practice mode."""
 import json
 import random
 import re
@@ -106,6 +106,8 @@ def tidy(text):
 
 def parse_reply(raw):
     """(reply, tip) from the model's answer; copes with broken JSON and plain text."""
+    # an open model may show its thinking before the answer
+    raw = re.sub(r"<think>.*?</think>|<\|channel>thought.*?<channel\|>", "", raw, flags=re.S).strip()
     m = re.search(r"\{.*\}", raw, re.S)
     try:
         d = json.loads(m.group(0), strict=False) if m else None
@@ -136,10 +138,11 @@ def _fallback(challenge_en, challenge_q, history, text):
 
 
 # ---------------------------------------------------------------- which AI model answers
-# Recommended: Claude Haiku 5.5 (fast, follows the coach rules and the JSON format reliably, about $0.10 / $0.50 per
-# million tokens: roughly 4,000 coach replies for $1). Through OpenRouter its name is "anthropic/claude-haiku-5.5";
-# with a direct Anthropic key it is "claude-haiku-5-5". "openrouter/free" picks a random free model: it costs nothing
-# but answers less reliably and OpenRouter allows only 50 free requests a day (1,000 after a one-time $10 top-up).
+# Open-source models only: Gemma 4 by Google (Apache 2.0), free in two places, tried in this order (see providers()):
+#   1. Cloudflare Workers AI: 10,000 "neurons" a day free, about 500 coach replies; it does not train on the chats.
+#   2. OpenRouter: 50 free requests a day for the whole site (1,000 after a one-time $10 credit). When Gemma is down
+#      there, "openrouter/free" (a random free model) answers.
+# A paid model stays possible with COACH_MODEL (anthropic/claude-haiku-5.5) or an ANTHROPIC_API_KEY.
 FREE_MODEL = "openrouter/free"
 
 
@@ -176,6 +179,23 @@ def call_claude(system, messages, key, max_tokens=1024, model=None):
     return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
 
 
+def call_cloudflare(system, messages, key, max_tokens=1024, timeout=25):
+    """One chat call to Cloudflare Workers AI (OpenAI-compatible); returns the reply text."""
+    c = current_app.config
+    payload = {"model": c["COACH_CLOUDFLARE_MODEL"], "max_completion_tokens": max_tokens,
+               "chat_template_kwargs": {"enable_thinking": False},      # short chat replies: answer at once
+               "messages": [{"role": "system", "content": system}] + messages}
+    url = f"https://api.cloudflare.com/client/v4/accounts/{c['CLOUDFLARE_ACCOUNT_ID']}/ai/v1/chat/completions"
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST", headers={
+        "Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:         # 429 with code 3036: today's free allowance is used up
+        raise RuntimeError(f"Cloudflare AI error (HTTP {e.code}): {e.read().decode('utf-8', 'replace')[:200]}")
+    return (data["choices"][0]["message"].get("content") or "").strip()
+
+
 def call_openrouter(system, messages, key, max_tokens=1024):
     """One OpenRouter (OpenAI-compatible) chat call; returns the reply text.
     When the chosen model is a paid one, OpenRouter falls back to the free models by itself if that model is down
@@ -200,17 +220,38 @@ def call_openrouter(system, messages, key, max_tokens=1024):
     return (data["choices"][0]["message"].get("content") or "").strip()
 
 
-def ai_enabled():
+def providers():
+    """[(provider, model)] in the order they are tried: those with a key, or only the one COACH_PROVIDER names.
+    Anthropic is paid, so it answers only when it is named or is the only key there is."""
     c = current_app.config
-    return bool(c.get("OPENROUTER_API_KEY") or c.get("ANTHROPIC_API_KEY"))
+    have = []
+    if c.get("CLOUDFLARE_ACCOUNT_ID") and c.get("CLOUDFLARE_AI_TOKEN"):
+        have.append(("cloudflare", c["COACH_CLOUDFLARE_MODEL"]))
+    if c.get("OPENROUTER_API_KEY"):
+        have.append(("openrouter", openrouter_model(c["COACH_MODEL"])))
+    paid = [("anthropic", anthropic_model(c["COACH_MODEL"]))] if c.get("ANTHROPIC_API_KEY") else []
+    named = [p for p in have + paid if p[0] == c.get("COACH_PROVIDER")]
+    return named or have or paid
+
+
+def ask(provider, system, msgs, last=True):
+    c = current_app.config
+    if provider == "cloudflare":        # with another provider waiting behind it, do not wait long
+        return call_cloudflare(system, msgs, c["CLOUDFLARE_AI_TOKEN"], timeout=25 if last else 12)
+    if provider == "openrouter":
+        return call_openrouter(system, msgs, c["OPENROUTER_API_KEY"])
+    return call_claude(system, msgs, c["ANTHROPIC_API_KEY"])
+
+
+def ai_enabled():
+    return bool(providers())
 
 
 def reply(level, challenge_en, challenge_q, history, text, opening="", minutes=0):
     """Return (reply, tip, used_ai). `opening` is the greeting shown at the top of the chat (it asks the first
     question, so the AI must know it); `minutes` is how long they have been talking."""
-    cfg = current_app.config
-    or_key, an_key = cfg.get("OPENROUTER_API_KEY"), cfg.get("ANTHROPIC_API_KEY")
-    if not (or_key or an_key):
+    chain = providers()
+    if not chain:
         answer, tip = _fallback(challenge_en, challenge_q, history, text)
         return answer, tip, False
     turns = [("user" if m.role == "member" else "assistant", m.body) for m in history if m.body != TROUBLE]
@@ -226,15 +267,17 @@ def reply(level, challenge_en, challenge_q, history, text, opening="", minutes=0
         msgs.insert(0, {"role": "user", "content": "(The learner has joined the chat.)"})
     system = SYSTEM.format(level=level, challenge=challenge_en, minutes=int(minutes))
     started = time.monotonic()
-    for attempt in (1, 2):      # free models sometimes fail or answer with nothing: try once more, if there is time
+    if len(chain) == 1:         # free models sometimes fail or answer with nothing: try once more, if there is time
+        chain = chain * 2
+    for attempt, (provider, _) in enumerate(chain, 1):
         try:
-            raw = call_openrouter(system, msgs, or_key) if or_key else call_claude(system, msgs, an_key)
+            raw = ask(provider, system, msgs, last=attempt == len(chain))
             answer, tip = parse_reply(raw)
             if answer:
                 return answer[:800], tip[:300], True
-            current_app.logger.warning("Coach: empty AI reply (attempt %s)", attempt)
+            current_app.logger.warning("Coach: empty AI reply (%s, attempt %s)", provider, attempt)
         except Exception as exc:
-            current_app.logger.warning("Coach API error (attempt %s): %s", attempt, exc)
-        if time.monotonic() - started > 12:
+            current_app.logger.warning("Coach API error (%s, attempt %s): %s", provider, attempt, exc)
+        if time.monotonic() - started > 14:
             break
     return TROUBLE, "", False

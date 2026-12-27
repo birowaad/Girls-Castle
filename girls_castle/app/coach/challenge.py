@@ -20,7 +20,7 @@ from ..models import ChallengeEntry, CoachMessage
 from ..models.base import utcnow
 from ..services import notify
 from .engine import reply, completion, ai_enabled, resent_reply
-from .routes import bp, _get_today
+from .routes import bp, _get_today, _voice
 
 GRACE_SECONDS = 20          # a reply typed in the last seconds still counts (slow networks)
 MAX_COACH_MINUTES = 60      # the goal the admin may set
@@ -184,10 +184,11 @@ def challenge_page(challenge_id):
     e = ChallengeEntry.query.filter_by(challenge_id=c.id, user_id=current_user.id).first()
     if not e or not e.coach_running:
         return redirect(url_for("learning.challenge", challenge_id=c.id) + "#coach")
+    from .voice import on_for
     msgs = _messages(e)
     return render_template("coach/page.html", cc=c, entry=e, program=c.program, msgs=msgs, state=completion(msgs),
                            challenge_en=c.title_en, challenge_ar=c.title_ar, streak=0, today=_get_today(),
-                           ai=ai_enabled(), seconds_left=seconds_left(e), achieved=e.coach_achieved,
+                           server_voice=on_for(current_user), ai=ai_enabled(), seconds_left=seconds_left(e), achieved=e.coach_achieved,
                            image_url=url_for("learning.challenge_image", challenge_id=c.id) if c.image_key else None)
 
 
@@ -214,7 +215,8 @@ def challenge_message(challenge_id):
     if again is not None:
         st = completion(history)
         return jsonify({"reply": again, "tip": "", "ai": False, "turns": st["turns"], "words": st["words"],
-                        "done": False, "just_done": False, "streak": 0, "left": seconds_left(e)})
+                        "done": False, "just_done": False, "streak": 0, "left": seconds_left(e),
+                        "voice": _voice(history[-1]) if again else []})
     task = " ".join(x for x in (c.title_en, c.task_en or c.description_en or "") if x)[:600]
     if c.image_key:
         task += " (The member is looking at a picture shown with this task and describes it; ask about what she sees.)"
@@ -225,6 +227,7 @@ def challenge_message(challenge_id):
     for role, body, extra in (("member", text, {"spoken": bool(data.get("spoken"))}), ("coach", answer, {"tip": tip or None})):
         db.session.add(CoachMessage(user_id=current_user.id, program_id=c.program_id, day=today,
                                     challenge_session_id=_sid(e), completed=False, role=role, body=body, **extra))
+        db.session.flush()
     db.session.flush()
     out = {}
     if not e.coach_achieved and seconds_left(e, now) <= 0:
@@ -232,9 +235,10 @@ def challenge_message(challenge_id):
         out = _done_payload(e)
         out["points"] = _challenge_points() if first else 0
     db.session.commit()
-    st = completion(_messages(e))
+    msgs = _messages(e)
+    st = completion(msgs)
     out.update({"reply": answer, "tip": tip, "ai": used_ai, "turns": st["turns"], "words": st["words"],
-                "done": False, "just_done": False, "streak": 0, "left": seconds_left(e)})
+                "done": False, "just_done": False, "streak": 0, "left": seconds_left(e), "voice": _voice(msgs[-1])})
     return jsonify(out)
 
 
