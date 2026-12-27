@@ -48,7 +48,9 @@ def dashboard():
     from ..models import FeaturedTopic
     now = utcnow()
     from ..events.audience import my_batch_ids   # events for her batch show here without booking
-    soon = (Event.query.filter(Event.rsvps.any(EventRSVP.user_id == current_user.id) | Event.batch_id.in_(my_batch_ids(current_user)),
+    from ..tower_challenge import dashboard_card, my_event_ids
+    soon = (Event.query.filter(Event.rsvps.any(EventRSVP.user_id == current_user.id) | Event.batch_id.in_(my_batch_ids(current_user))
+                               | Event.id.in_(my_event_ids(current_user)),
                                Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=3))
             .order_by(Event.starts_at).limit(8).all())
     soon = [e for e in soon if e.starts_at + timedelta(minutes=e.duration_minutes or 45) > now]
@@ -63,7 +65,8 @@ def dashboard():
                            next_event=soon[0] if soon else None, featured=featured,
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
                            invite=_invite_card(current_user),
-                           d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user))
+                           d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user),
+                           tower_ch=dashboard_card(current_user))
 
 
 def _done_card(user):
@@ -313,7 +316,7 @@ def _profile_data(user, private):
                 .order_by(Session.starts_at.desc()).all())
     joined = (Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
               .filter(EventRSVP.user_id == user.id, Event.starts_at <= now).order_by(Event.starts_at.desc()).all())
-    hosted = Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now).all()
+    hosted = Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now, Event.tower_card_id.is_(None)).all()
     hosted_past = [e for e in hosted if e not in joined]
     events = joined + hosted_past
     from ..journey import contribution, badge_progress, rank_for, practice_time, next_badge, shows_rank
@@ -518,3 +521,25 @@ def honor_visibility():
 
 from . import suggest_routes  # noqa: E402,F401  (the "help us improve" survey)
 from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation clinic)
+
+
+@bp.route("/challenge/<int:challenge_id>")
+@login_required
+def tower_challenge(challenge_id):
+    """Her page of a tower challenge: the schedule of her level, one topic card a day, her stones."""
+    from datetime import datetime
+    from .. import tower_challenge as svc
+    from ..events.exclusive import on_team
+    from ..events.timing import clock
+    from ..models import TowerChallenge, TRACKS
+    ch = db.get_or_404(TowerChallenge, challenge_id)
+    team = on_team(current_user)
+    seat = svc.seat_of(ch, current_user)
+    if not team and not (seat and ch.is_published):
+        flash(t("tch.not_added"), "info")
+        return redirect(url_for("member.dashboard"))
+    track = request.args.get("track") if team and request.args.get("track") in TRACKS else seat.track if seat else TRACKS[0]
+    return render_template("member/tower_challenge.html", ch=ch, track=track, tracks=TRACKS, team=team, ends=svc.ends_on(ch),
+                           v=svc.member_view(ch, track, current_user, show_all=team), attend=svc.ATTEND_MINUTES,
+                           usual=datetime.strptime(ch.local_time, "%H:%M"),
+                           clock=lambda dt: clock(dt, get_locale()))

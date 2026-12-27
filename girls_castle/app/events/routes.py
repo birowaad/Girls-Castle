@@ -59,6 +59,22 @@ def helpers(off):
                 paid_only=paid_only, can_set_access=on_team(current_user))
 
 
+@bp.before_request
+def _tower_sessions():
+    """A tower challenge's session has no event page: its members see it in the challenge, and the team edits it there."""
+    event_id = (request.view_args or {}).get("event_id")
+    ev = db.session.get(Event, event_id) if event_id else None
+    if ev is None or not ev.tower_card_id:
+        return None
+    if current_user.is_authenticated and request.endpoint in ("events.edit", "events.delete") and current_user.is_staff:
+        return redirect(url_for("admin.tower_card", card_id=ev.tower_card_id))
+    if locked_for(ev, current_user):
+        flash(t("tch.locked"), "info")
+        return redirect(url_for("events.index"))
+    return redirect(url_for("member.tower_challenge", challenge_id=ev.tower_card.challenge_id, track=ev.tower_card.track,
+                            _anchor=f"card-{ev.tower_card_id}"))
+
+
 def _safe_next(default):
     nxt = request.form.get("next") or request.args.get("next")
     return nxt if nxt and nxt.startswith("/") and not nxt.startswith("//") else default
@@ -80,7 +96,7 @@ def index():
 
     events = (Event.query.options(selectinload(Event.rsvps).selectinload(EventRSVP.user), selectinload(Event.creator))
               .filter(Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=4),
-                      Event.starts_at <= now + timedelta(days=DAYS_AHEAD))
+                      Event.starts_at <= now + timedelta(days=DAYS_AHEAD), Event.tower_card_id.is_(None))
               .order_by(Event.starts_at).all())
     events = [e for e in events if e.ends_at >= now and not e.book_id and e.event_type != "book_club"]
 

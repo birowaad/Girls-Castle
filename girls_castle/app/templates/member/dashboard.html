@@ -70,8 +70,8 @@
              data-l='{{ {"in": t("home2.starts_in"), "d": t("home2.d"), "h": t("home2.h"), "m": t("home2.m"), "live": t("home2.live")}|tojson }}'>{{ t('home2.soon') }}</p>
           {% if ev.room_id %}<a class="btn btn-primary" data-join hidden href="{{ url_for('practice.room', room_id=ev.room_id) }}">{{ t('shell.join_now') }}</a>{% endif %}
           <a class="btn btn-outline" href="{{ url_for('member.event_ics', event_id=ev.id) }}">{{ t('home2.add_calendar') }}</a>
-          <form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn-ghost ne-cancel" type="submit">{{ t('home2.cancel') }}</button></form>
+          {% if not ev.tower_card_id %}<form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn-ghost ne-cancel" type="submit">{{ t('home2.cancel') }}</button></form>{% endif %}
         </div>
       </div>
       {% else %}
@@ -79,6 +79,16 @@
       <a class="btn btn-primary" href="{{ url_for('events.index') }}">{{ t('home2.browse_events') }}</a>
       {% endif %}
     </section>
+
+    {% if tower_ch %}{% set c = tower_ch.challenge %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tower-challenge.css', v=asset_v) }}">
+    <section class="panel tch-next" id="tower-challenge">
+      <div style="flex:1 1 240px"><h2>{{ tr(c, 'title') }}</h2>
+        <p><span class="chip chip-gold">{{ t('tch.track.' ~ tower_ch.seat.track) }}</span></p>
+        <p class="muted">{{ t('tch.stones', n=tower_ch.stones, total=tower_ch.total) }}{% if tower_ch.week %} · {{ t('tch.this_week') }}: {{ t('tch.week_goal', n=tower_ch.week.came, goal=tower_ch.week.goal) }}{% endif %}</p></div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('member.tower_challenge', challenge_id=c.id) }}">{{ t('tch.open') }}</a>
+    </section>
+    {% endif %}
 
     {% if founding %}
     <section class="panel founding-card">

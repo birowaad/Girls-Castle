@@ -118,6 +118,7 @@ def create_app(config_class=Config):
     from .admin import done_log  # noqa: F401  (record of finished tasks per course and student)
     from .admin import program_routes  # noqa: F401  (delete / archive a programme)
     from .admin import week_plan  # noqa: F401  (a course's weekly plan: template + one form per week)
+    from .admin import tower_challenge_routes  # noqa: F401  (monthly tower challenges between students)
     from .admin import member_routes  # noqa: F401  (add / edit / delete a member account)
     from .placement.routes import bp as placement_bp
     from .practice.routes import bp as practice_bp

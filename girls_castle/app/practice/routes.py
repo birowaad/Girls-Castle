@@ -35,7 +35,7 @@ def _room_allowed(room):
     from ..events.exclusive import locked_for, paid_only
     from ..models import Event, EventRSVP
     ev = Event.query.filter_by(room_id=root.id).first()
-    if ev and paid_only(ev):          # only for paid-course students: the membership neither opens it nor is needed
+    if ev and (ev.tower_card_id or paid_only(ev)):          # only for paid-course students: the membership neither opens it nor is needed
         return not locked_for(ev, current_user)
     if current_user.has_full_access:
         return True
@@ -126,6 +126,7 @@ def _event_rooms(rooms, now):
 @bp.route("/")
 @member_access_required
 def index():
+    from ..events.exclusive import locked_for, paid_only
     close_expired()
     now = utcnow()
     rooms = (PracticeRoom.query.filter_by(is_open=True, parent_id=None).filter(PracticeRoom.kind.is_(None))
@@ -136,6 +137,8 @@ def index():
         ev = events.get(r.id)
         if ev and not (ev.starts_at - timedelta(minutes=15) <= now <= ev.starts_at + timedelta(minutes=ev.duration_minutes + 30)):
             continue   # a scheduled discussion's room appears when the event starts
+        if ev and ev.tower_card_id and locked_for(ev, current_user):
+            continue   # a tower challenge she is not in
         if not ev and not r.ends_at and not r.present(now) and r.created_at < now - timedelta(days=1):
             continue   # an old room from before timers, left empty
         shown.append(r)
@@ -144,7 +147,6 @@ def index():
                                                                      VoicePeer.room_id.in_([r.id for r in shown] or [0]))}
     # live rooms first (someone is in), the ones ending soonest first
     shown.sort(key=lambda r: (not r.present(now), r.ends_at or ((r.created_at or now) + timedelta(days=1))))
-    from ..events.exclusive import locked_for, paid_only
     paid = {rid for rid, ev in events.items() if paid_only(ev)}
     locked = {rid for rid in paid if locked_for(events[rid], current_user)}
     return render_template("practice/index.html", rooms=shown, paid=paid, locked=locked, events=events, talking=talking, now=now,
@@ -200,6 +202,16 @@ def room(room_id):
         return redirect(url_for("practice.index"))
     joined = _join(room)
     db.session.commit()
+    from ..models import Event, TowerCard
+    tower_card = (TowerCard.query.join(Event, Event.tower_card_id == TowerCard.id)
+                  .filter(Event.room_id == (room.parent_id or room.id)).first())
+    if tower_card:                    # a tower challenge: many members are split into small rooms (app/tower_rooms.py)
+        from ..tower_rooms import next_room, settled
+        small = next_room(room, current_user) if not room.parent_id else None
+        if small:
+            return redirect(url_for("practice.room", room_id=small.id))
+        settled(room, current_user)
+        db.session.commit()
     if not joined and current_user.id not in room.member_ids():
         flash(t("practice.full"), "error")
         return redirect(url_for("practice.index"))
@@ -214,7 +226,7 @@ def room(room_id):
     left = room.seconds_left() if room.is_open else None
     from .player import can_start, playable_lessons
     from .files import panel
-    return render_template("practice/room.html", room=room, root=root, away=away, away_lesson=away_lesson, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
+    return render_template("practice/room.html", room=room, tower_card=tower_card, root=root, away=away, away_lesson=away_lesson, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
                            seconds_left=left,
                            can_extend=_can_extend(room), extend_minutes=EXTEND_MINUTES,
                            can_play=can_start(room), lessons=playable_lessons(room) if room.is_open and can_start(room) else [],
@@ -238,6 +250,8 @@ def messages(room_id):
     _seen(room)
     db.session.commit()
     from .files import version
+    from ..tower_rooms import next_room
+    small = next_room(room, current_user)
     pin = ChatMessage.query.filter_by(room_id=room.id, is_pinned=True, is_hidden=False).first()
     hidden = (db.session.query(ChatMessage.id).filter(ChatMessage.room_id == room.id, ChatMessage.is_hidden.is_(True))
               .order_by(ChatMessage.id.desc()).limit(200).all())
@@ -249,6 +263,9 @@ def messages(room_id):
         from ..courses.partners import call_clock, extend_note
         call_clock(room)
         extend = extend_note(room, current_user)
+    elif not room.kind:
+        from ..tower_rooms import extend_note
+        extend = extend_note(room, current_user)
     return jsonify({
         "pinned": {"id": pin.id, "user": pin.user.full_name, "body": pin.body} if pin else None,
         "hidden": [i for i, in hidden],                       # taken off the pages that already show them
@@ -258,6 +275,7 @@ def messages(room_id):
                       "time": m.created_at.strftime("%H:%M")} for m in rows],
         "members": [rm.user.full_name for rm in room.present()],
         "open": room.is_open, "partner": away,       # partner call: is someone missing (courses/partner_away.py)
+        "move": url_for("practice.room", room_id=small.id) if small else None,   # her small room (app/tower_rooms.py)
         "extend": extend,                            # partner call: the "extend the call" box (courses/partners.py)
         "left": room.seconds_left() if room.is_open else 0,
         "files": version(room.parent_id or room.id),
@@ -351,6 +369,9 @@ def _can_extend(room):
     root = room.parent or room
     if root.kind == "pair":
         return False        # a partner call has its own button, for everyone in it: extend_call() below
+    from ..tower_rooms import is_session
+    if is_session(root):
+        return False        # a tower challenge's session: once, when its members ask for it (extend_call() too)
     return bool(room.is_open and root.ends_at and _can_manage(room)
                 and (root.duration_minutes or 0) + ROOM_EXTEND_MINUTES <= ROOM_MAX_MINUTES)
 
@@ -376,10 +397,19 @@ def extend(room_id):
 @login_required
 @limiter.limit("20 per minute")
 def extend_call(room_id):
-    """More minutes for a partner call: any of the partners, or the team (app/courses/partners.py)."""
+    """More minutes for a partner call: any of the partners, or the team (app/courses/partners.py). In a tower
+    challenge's session: one time, when more than half of the members in the room ask (app/tower_rooms.py)."""
     from ..courses import partners
     from ..models import PartnerPair
     room = db.get_or_404(PracticeRoom, room_id)
+    from .. import tower_rooms
+    if tower_rooms.is_session(room):
+        if not _room_allowed(room):
+            abort(403)
+        tower_rooms.ask_more(room, current_user)
+        db.session.commit()
+        return jsonify({"extend": tower_rooms.extend_note(room, current_user),
+                        "open": room.is_open, "left": room.seconds_left() if room.is_open else 0})
     pair = PartnerPair.query.filter_by(room_id=room.id).first() if room.kind == "pair" else None
     if pair is None:
         abort(404)

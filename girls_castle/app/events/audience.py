@@ -20,7 +20,11 @@ def batch_student_ids(batch_id):
 
 
 def recipient_ids(ev):
-    """Everyone to notify about this event: the members who booked and the students of its batch."""
+    """Everyone to notify about this event: the members who booked and the students of its batch. A tower challenge's
+    session is for the members with a seat in its level."""
+    if ev.tower_card_id:
+        from ..tower_challenge import event_member_ids
+        return event_member_ids(ev)
     return {r.user_id for r in ev.rsvps} | batch_student_ids(ev.batch_id)
 
 
@@ -30,7 +34,10 @@ def my_batch_ids(user):
 
 
 def invited(ev, user):
-    """She is a student of the batch this event is for."""
+    """She is a student of the batch this event is for, or has a seat in the tower challenge it belongs to."""
+    if ev.tower_card_id:
+        from ..tower_challenge import event_seat
+        return event_seat(ev, user)
     return bool(ev.batch_id and user.is_authenticated and user.id in batch_student_ids(ev.batch_id))
 
 

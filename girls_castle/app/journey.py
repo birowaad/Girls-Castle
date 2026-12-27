@@ -267,7 +267,10 @@ def contribution(user):
     sessions = Attendance.query.filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT)).count()
     joined = {e.id for e in Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
               .filter(EventRSVP.user_id == user.id, Event.starts_at <= now)}
-    joined |= {e.id for e in Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now)}
+    joined |= {e.id for e in Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now,
+                                             Event.tower_card_id.is_(None))}
+    from .tower_challenge import attended_event_ids      # tower challenge sessions: only the ones she took part in
+    joined |= attended_event_ids(user.id)
     # Tower 2 course sessions (a course event with a voice room) count only when she really took part (at least
     # tower2_courses.ATTEND_SECONDS of voice time), not for signing up
     course_rooms = {e.id for e in Event.query.filter(Event.id.in_(joined or [0]), Event.program_id.isnot(None),

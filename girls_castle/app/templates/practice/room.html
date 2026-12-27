@@ -12,7 +12,7 @@
   data-can-manage="{{ 'true' if can_manage else 'false' }}"
   {# a partner call starts its clock later, when two are talking #}{% if seconds_left is not none or room.kind == 'pair' %}{% if seconds_left is not none %}data-left="{{ seconds_left }}" {% endif %}data-warn="{{ t('practice.warn_2min') }}" data-ended="{{ t('practice.time_up') }}"{% endif %}>
   <div class="row">
-    <div>{% if room.parent %}<a href="{{ url_for('practice.room', room_id=room.parent.id) }}">← {{ room.parent.title }}</a>{% else %}<a href="{{ url_for('practice.index') }}">← {{ t('nav.practice') }}</a>{% endif %}
+    <div>{% if room.parent %}<a href="{{ url_for('practice.room', room_id=room.parent.id) }}">← {{ room.parent.title }}</a>{% else %}{% if tower_card %}<a href="{{ url_for('member.tower_challenge', challenge_id=tower_card.challenge_id) }}">← {{ tr(tower_card.challenge, 'title') }}</a>{% else %}<a href="{{ url_for('practice.index') }}">← {{ t('nav.practice') }}</a>{% endif %}{% endif %}
       <h1 style="margin:6px 0 0">{{ room.title }}</h1>
       <p class="muted" style="margin:0">{{ t('practice.host') }}: {{ root.host.full_name }}{% if room.level %} · {{ t('level.' ~ room.level) }}{% endif %}{% if not room.is_open %} · <strong>{{ t('practice.closed') }}</strong>{% endif %}</p></div>
     <div class="chips">
@@ -108,11 +108,11 @@
             {{ round('data-v-camlock', 'unlock', 'lock', t('voice.camlock_on'), title=t('voice.camlock_note')) }}
             {{ round('data-v-pip', 'float', 'float', t('away.float'), title=t('away.float_t'), pressed=False) }}
           </div>
-          {% if room.kind == 'pair' %}{# partner call: more minutes. static/js/room.js shows it once the clock is running #}
+          {% if room.kind == 'pair' or tower_card %}{# partner call or tower challenge: more minutes. static/js/room.js shows it once the clock is running #}
           <div class="v-extend" data-ext data-url="{{ url_for('practice.extend_call', room_id=room.id) }}" hidden>
             <b class="lr-timer"><span class="sr-only">{{ t('practice.time_left') }}</span><span data-ext-left></span></b>
             <p data-ext-text role="status"></p>
-            <button class="btn btn-primary btn-sm" type="button" data-ext-btn>{{ icon('clock') }} {{ t('ext.btn', n=extend_minutes) }}</button>
+            <button class="btn btn-primary btn-sm" type="button" data-ext-btn>{{ icon('clock') }} {{ t('tch.more_btn', n=10) if tower_card else t('ext.btn', n=extend_minutes) }}</button>
           </div>{% endif %}
           <button class="btn btn-outline btn-sm" type="button" data-v-sound hidden style="margin-top:8px">{{ t('voice.tap_sound') }}</button>
           <p class="v-error" data-v-camnote role="status" hidden></p>
@@ -159,6 +159,10 @@
       {# comments, right under the call. Labels and tools for static/js/room.js #}
       {% set cl = {'hide': t('admin.hide'), 'pin': t('rchat.pin'), 'unpin': t('rchat.unpin'), 'quiet': t('rchat.quiet'), 'unquiet': t('rchat.unquiet'),
           'quiet_sure': t('rchat.quiet_sure'), 'me_quiet': t('rchat.me_quiet'), 'failed': t('rchat.failed')} %}
+      {% if tower_card %}{% from "partials/tower_card.html" import tower_card_body, tower_card_title with context %}
+      <link rel="stylesheet" href="{{ url_for('static', filename='css/tower-challenge.css', v=asset_v) }}">
+      <details class="tch-card is-next" open style="margin:0"><summary><span class="tch-tag">{{ t('tch.card') }}</span><b>{{ tower_card_title(tower_card) }}</b></summary>
+        <p class="tch-room-note">{{ t('tch.small_room' if room.parent_id else 'tch.will_split') }}</p>{{ tower_card_body(tower_card) }}</details>{% endif %}
       <div class="panel room-chat" data-chat data-labels='{{ cl|tojson }}' data-runs="{{ 'true' if can_mics else 'false' }}"
         data-pin="{{ url_for('practice.pin_message', msg_id=0) }}" data-quiet="{{ url_for('practice.quiet', room_id=room.id) }}">
         <h2>{{ icon('chat') }} {{ t('practice.chat') }}</h2>

@@ -62,6 +62,8 @@ def on_team(user):
 
 def paid_only(ev):
     """Is this event only for students of the paid courses?"""
+    if ev.tower_card_id:      # a tower challenge's session has its own list of members (locked_for)
+        return False
     if ev.access:
         return ev.access == "paid"
     if ev.book_id or (ev.program is not None and ev.program.is_free):
@@ -73,7 +75,10 @@ def paid_only(ev):
 
 
 def locked_for(ev, user):
-    """She may not book or enter it: it is exclusive, and she is not a paid-course student (a visitor never is)."""
+    """She may not book or enter it: it is exclusive, and she is not a paid-course student (a visitor never is).
+    A tower challenge's session is only for the members the team added to its level, and the team."""
+    if ev.tower_card_id:
+        return not (on_team(user) or invited(ev, user))
     if not paid_only(ev):
         return False
     if not user.is_authenticated:
@@ -85,7 +90,7 @@ def can_attend(ev, user):
     """The whole rule for booking and entering an event."""
     if not user.is_authenticated:
         return False
-    if paid_only(ev):
+    if ev.tower_card_id or paid_only(ev):
         return not locked_for(ev, user)
     return ev.is_public or user.has_full_access or invited(ev, user)
 
