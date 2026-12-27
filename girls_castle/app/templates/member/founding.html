@@ -25,7 +25,6 @@
   {% elif not open %}
     <p class="panel muted">{{ t('founding.closed') }}</p>
   {% else %}
-    {% set msg = t('founding.share_text') ~ '\n' ~ link %}
     <div class="panel" data-share data-copied="{{ t('founding.copied') }}">
       <h2 style="margin:0">{{ t('founding.how_title') }}</h2>
       <ol class="steps-big">
@@ -34,22 +33,7 @@
         <li><span>{{ t('founding.step3', need=need, months_word=format_months(days // 30)) }}</span></li>
       </ol>
 
-      <div class="share-main">
-        <a class="btn btn-whatsapp" href="https://wa.me/?text={{ msg|urlencode }}" target="_blank" rel="noopener">{{ icon('chat') }} {{ t('founding.whatsapp') }}</a>
-        <button class="btn btn-outline" type="button" data-native hidden data-text="{{ t('founding.share_text') }}">{{ t('founding.share_other') }}</button>
-      </div>
-
-      <details style="margin-bottom:12px">
-        <summary style="cursor:pointer;font-weight:700">{{ t('founding.more_ways') }}</summary>
-        <label for="ref-link" style="display:block;margin-top:10px">{{ t('founding.your_link') }}</label>
-        <div class="share-link"><input id="ref-link" type="text" value="{{ link }}" readonly dir="ltr" data-link>
-          <button class="btn btn-primary" type="button" data-copy>{{ t('founding.copy') }}</button></div>
-        <div class="share-buttons">
-          <a class="btn btn-outline btn-sm" href="https://www.facebook.com/sharer/sharer.php?u={{ link|urlencode }}" target="_blank" rel="noopener">Facebook</a>
-          <a class="btn btn-outline btn-sm" href="https://t.me/share/url?url={{ link|urlencode }}&text={{ t('founding.share_text')|urlencode }}" target="_blank" rel="noopener">Telegram</a>
-          <a class="btn btn-outline btn-sm" href="https://twitter.com/intent/tweet?text={{ t('founding.share_text')|urlencode }}&url={{ link|urlencode }}" target="_blank" rel="noopener">X</a>
-        </div>
-      </details>
+      {% include "partials/share_link.html" %}
 
       <h3 style="margin:14px 0 0">{{ t('founding.progress', n=[visits, need]|min, need=need) }}</h3>
       <div class="visit-dots" aria-hidden="true">{% for i in range(need) %}<span class="{{ 'on' if i < visits else '' }}">{{ '✓' if i < visits else i + 1 }}</span>{% endfor %}</div>

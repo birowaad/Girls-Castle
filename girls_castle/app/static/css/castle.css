@@ -625,7 +625,7 @@ body { background: var(--ivory); }  /* paper.svg was never added to the repo: th
 .founding-bar { height: 12px; border-radius: 999px; background: var(--d-tint, #f3e3de); overflow: hidden; }
 .founding-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--burgundy), var(--gold)); border-radius: inherit; transition: width .6s ease; }
 .share-link { display: flex; gap: 8px; margin: 6px 0 12px; }
-.share-link input { flex: 1; min-width: 0; font-size: .95rem; }
+.share-link input { flex: 1; min-width: 0; font-size: .95rem; padding: 11px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--d-card, #fff); color: inherit; }
 .share-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .founding-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .founding-perks li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--d-card, #fff); }

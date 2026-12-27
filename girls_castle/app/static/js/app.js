@@ -194,7 +194,7 @@ if ("launchQueue" in window && window.top === window) {
   document.querySelectorAll("form[data-confirm-cancel]").forEach(function (f) {
     f.addEventListener("submit", function (e) { if (!window.confirm(f.dataset.confirmCancel)) e.preventDefault(); });
   });
-  document.querySelectorAll("[data-share]").forEach(function (a) {
+  document.querySelectorAll("a[data-share]").forEach(function (a) {   // links only: the invite box (share.js) has its own buttons
     a.addEventListener("click", function (e) {
       e.preventDefault();
       var url = a.href;

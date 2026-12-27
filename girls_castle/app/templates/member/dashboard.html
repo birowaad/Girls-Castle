@@ -97,6 +97,16 @@
     </section>
     {% endif %}
 
+    {# ---- invite friends: always here, also after she reached the visits the launch offer asks for ---- #}
+    {% if invite %}{% set link = invite.link %}
+    <section class="panel" id="invite" data-share data-copied="{{ t('founding.copied') }}">
+      <h2 style="margin:0">{{ t('invite.title_more' if current_user.is_founding else 'invite.title') }}</h2>
+      <p class="muted" style="margin:4px 0 14px">{{ t('invite.text') }}</p>
+      {% include "partials/share_link.html" %}
+      {% if invite.visits %}<p style="margin:0;font-weight:700">{{ t('invite.visits', n=invite.visits) }}</p>{% endif %}
+    </section>
+    {% endif %}
+
     {% set pr = current_user.profile %}
     {% if pr and not pr.telegram_username and not current_user.is_staff and not current_user.has_role('trainer') %}
     <div class="alert alert-info" role="status" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
@@ -276,4 +286,5 @@
     </div>
   </div>
 </div></section>
+{% if invite %}<script src="{{ url_for('static', filename='js/share.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}
