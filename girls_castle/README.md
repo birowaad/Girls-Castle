@@ -285,9 +285,11 @@ Export the channel with Telegram Desktop (Export chat history, JSON, all media, 
 founder and each course's trainer. Signatures appear only on valid certificates.
 
 **Founding members.** Until `FOUNDING_UNTIL` (default 2027-01-29), a member whose link `/r/<code>` is opened by
-`FOUNDING_VISITS` (3) different people gets `FOUNDING_DAYS` (90) of full access, a badge, `FOUNDING_DISCOUNT` (20) %
+`FOUNDING_VISITS` (3) different people gets free full access, a badge, `FOUNDING_DISCOUNT` (20) %
 off every plan for good, and a line on her certificates. Robots, her own visits and repeat visitors do not count;
 only a salted hash of the visitor's address is stored. Admins can also grant or remove it on the members page.
+The free access lasts `FOUNDING_DAYS` (90) for a student with a confirmed seat in a paid (Tower 1) course and
+`FOUNDING_DAYS_OTHERS` (45) for every other member, decided at the moment she earns it.
 
 ## 10. Completed features
 - Bilingual interface with RTL/LTR, saved language preference, bilingual database content and notifications

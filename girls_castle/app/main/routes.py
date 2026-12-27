@@ -202,8 +202,10 @@ def membership_helpers():
     ctx["a11y"] = a11y_on()
     ctx["founding_offer"] = False
     if current_user.is_authenticated and request.endpoint not in (None, "static", "main.service_worker"):
-        from ..founding import is_open, eligible
+        from ..founding import is_open, eligible, offer_days
         ctx["founding_offer"] = is_open() and eligible(current_user)
+        if ctx["founding_offer"]:
+            ctx["founding_offer_days"] = offer_days(current_user)      # side-menu link: "3 months free"
         ctx["shell"] = _shell_data()
     return ctx
 
@@ -233,7 +235,7 @@ def _shell_data():
 
 @bp.route("/membership")
 def membership():
-    from ..founding import is_open, window_end, discounted
+    from ..founding import is_open, window_end, discounted, offer_days
     from datetime import timedelta
     user = current_user if current_user.is_authenticated else None
     plans = [dict(p, mine=discounted(p["price"], user)) for p in PLANS]
@@ -246,7 +248,7 @@ def membership():
     return render_template("membership.html", plans=plans, features=PLAN_FEATURES, founding_open=is_open(),
                            share_link=share_link,
                            founding_last=(end - timedelta(days=1)) if end else None,
-                           founding_cfg=current_app.config)
+                           founding_cfg=current_app.config, founding_days=offer_days(user))
 
 
 @bp.route("/r/<code>")
