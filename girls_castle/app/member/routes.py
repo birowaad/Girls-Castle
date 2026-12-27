@@ -62,6 +62,7 @@ def dashboard():
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
+                           invite=_invite_card(current_user),
                            d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user))
 
 
@@ -122,6 +123,15 @@ def _founding_card(user):
         return None
     return {"state": "open", "visits": visit_count(user) if user.ref_code else 0,
             "need": current_app.config["FOUNDING_VISITS"], "days": offer_days(user)}
+
+
+def _invite_card(user):
+    """Dashboard: her personal link, to invite as many friends as she likes, whatever the state of the launch offer."""
+    from ..founding import ensure_code, is_open, visit_count
+    if user.is_staff or user.has_role("trainer"):
+        return None
+    return {"link": url_for("main.referral", code=ensure_code(user), _external=True),
+            "visits": visit_count(user) if user.is_founding and is_open() else 0}   # before that, the offer card counts
 
 
 # ---------------------------------------------------------------- rate the platform

@@ -1,0 +1,19 @@
+{# Her personal link (`link`) with every way to send it. Goes inside a [data-share] box; needs js/share.js. #}
+{% from "partials/icons.html" import icon with context %}
+{% set msg = t('founding.share_text') ~ '\n' ~ link %}
+<div class="share-main">
+  <a class="btn btn-whatsapp" href="https://wa.me/?text={{ msg|urlencode }}" target="_blank" rel="noopener">{{ icon('chat') }} {{ t('founding.whatsapp') }}</a>
+  <button class="btn btn-outline" type="button" data-native hidden data-text="{{ t('founding.share_text') }}">{{ t('founding.share_other') }}</button>
+</div>
+
+<details style="margin-bottom:12px">
+  <summary style="cursor:pointer;font-weight:700">{{ t('founding.more_ways') }}</summary>
+  <label for="ref-link" style="display:block;margin-top:10px">{{ t('founding.your_link') }}</label>
+  <div class="share-link"><input id="ref-link" type="text" value="{{ link }}" readonly dir="ltr" data-link>
+    <button class="btn btn-primary" type="button" data-copy>{{ t('founding.copy') }}</button></div>
+  <div class="share-buttons">
+    <a class="btn btn-outline btn-sm" href="https://www.facebook.com/sharer/sharer.php?u={{ link|urlencode }}" target="_blank" rel="noopener">Facebook</a>
+    <a class="btn btn-outline btn-sm" href="https://t.me/share/url?url={{ link|urlencode }}&text={{ t('founding.share_text')|urlencode }}" target="_blank" rel="noopener">Telegram</a>
+    <a class="btn btn-outline btn-sm" href="https://twitter.com/intent/tweet?text={{ t('founding.share_text')|urlencode }}&url={{ link|urlencode }}" target="_blank" rel="noopener">X</a>
+  </div>
+</details>
