@@ -3,6 +3,7 @@
 Privacy and honesty rules (Abeer, 2026-12-19):
 - no member names, ever: only counts and session titles;
 - small numbers are not shown (a count of 1 or 2 looks empty): below SHOW_MIN the strip names the next session instead;
+- private course rooms (partner calls, a batch's live session) are not counted at all;
 - guests see only public sessions; the full list stays inside Tower 01 (events and practice rooms).
 """
 from datetime import timedelta
@@ -20,6 +21,7 @@ def castle_now(user=None):
     now = utcnow()
     full = bool(user and user.is_authenticated and getattr(user, "has_full_access", False))
     rooms = PracticeRoom.query.filter(PracticeRoom.is_open.is_(True), PracticeRoom.parent_id.is_(None),
+                                      PracticeRoom.kind.is_(None),
                                       (PracticeRoom.ends_at.is_(None)) | (PracticeRoom.ends_at > now)).all()
     live_rooms = [r for r in rooms if r.present(now)]
     people = len({m.user_id for r in live_rooms for m in r.present(now)})

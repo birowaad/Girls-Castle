@@ -50,9 +50,12 @@ def _team(user):
 
 def _can_manage(room):
     """The host, trainers and staff. A batch's live session belongs to its trainer: a student who happened to open
-    the room first is not its host."""
+    the room first is not its host. A student who opened a partner call and was then moved to another pair is not
+    its host any more."""
     root = room.parent or room
-    return _team(current_user) or (root.host_id == current_user.id and root.kind != "live")
+    if _team(current_user):
+        return True
+    return root.host_id == current_user.id and root.kind != "live" and (root.kind != "pair" or _room_allowed(root))
 
 
 def _runs_mics(room, user):
@@ -180,6 +183,10 @@ def new():
 def room(room_id):
     close_expired()
     room = db.get_or_404(PracticeRoom, room_id)
+    private = (room.parent or room).kind        # a partner call or a batch's live session
+    if private and not _room_allowed(room):
+        flash(t("practice.private_" + private), "info")
+        return redirect(url_for("member.dashboard"))
     if not _room_allowed(room):
         from ..events.exclusive import room_event, room_locked_for, seat_waiting
         if room_locked_for(room, current_user):
@@ -225,7 +232,7 @@ def room(room_id):
 @login_required
 def messages(room_id):
     room = db.get_or_404(PracticeRoom, room_id)
-    if (current_user.id not in room.member_ids() and not _can_manage(room)) or not _room_allowed(room):
+    if not _room_allowed(room) or (current_user.id not in room.member_ids() and not _can_manage(room)):
         abort(403)
     after = request.args.get("after", 0, type=int)
     rows = (ChatMessage.query.filter(ChatMessage.room_id == room.id, ChatMessage.id > after, ChatMessage.is_hidden.is_(False))

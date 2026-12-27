@@ -698,6 +698,8 @@
   "practice.chat": "Room chat",
   "practice.close": "Close room",
   "practice.closed": "This room is closed.",
+  "practice.private_pair": "This is a private partner call, open only to the partners in it. Your own call is in today's task in your course.",
+  "practice.private_live": "This session is only for the students of the course.",
   "files.title": "Attached files",
   "files.form_help": "Optional: PDF, picture, Word, PowerPoint or Excel, up to {mb} MB. Only attendees see it, and you can add more on the event page.",
   "files.see_current": "Files attached now: {n}",
