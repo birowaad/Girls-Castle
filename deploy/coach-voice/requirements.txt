@@ -1,0 +1,12 @@
+# Speaking coach voice service (deploy/setup-coach-voice.sh installs these in their own venv, never in the site's).
+# misaki is installed separately with --no-deps: its full install pulls in PyTorch (5 GB), which we do not use.
+sherpa-onnx==2.0.4
+onnxruntime==1.32.0
+numpy>=2,<3
+spacy>=3.8,<3.9
+num2words==0.5.14
+phonemizer-fork==3.3.2
+espeakng-loader==0.2.4
+regex
+addict
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
