@@ -16,8 +16,10 @@ from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom,
 from ..models.base import utcnow
 from ..services import notify
 from .audience import batch_choices, batch_from_form, invited, seats_for
+from .exclusive import (MAX_SLOTS, access_from_form, can_attend, locked_for, on_team, paid_only, save_slots, seat_waiting,
+                        slots)
 from .edit import apply_template, cancel, move, template_values, update_details
-from .timing import (clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
+from .timing import (SUDAN_OFFSET, clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
                      TIMES_OF_DAY)
 
 bp = Blueprint("events", __name__)
@@ -53,7 +55,8 @@ def fday(d):
 
 def helpers(off):
     return dict(off=off, tz_label=offset_label(off), local=lambda dt: to_local(dt, off), ftime=ftime, fday=fday,
-                type_photo=lambda ev: TYPE_PHOTO.get(ev.event_type, "photo-speak"))
+                type_photo=lambda ev: TYPE_PHOTO.get(ev.event_type, "photo-speak"),
+                paid_only=paid_only, can_set_access=on_team(current_user))
 
 
 def _safe_next(default):
@@ -202,7 +205,7 @@ def new():
                    starts_at=to_utc(ls, off), duration_minutes=duration, capacity=capacity,
                    created_by_id=current_user.id, room_id=room.id, is_public=is_public, event_type=etype,
                    book_id=book.id if book else None, book_part_id=part.id if part else None,
-                   batch_id=batch_id, is_featured=featured or kind == "official", series_id=series,
+                   batch_id=batch_id, access=access_from_form(f, current_user), is_featured=featured or kind == "official", series_id=series,
                    repeat_days=",".join(map(str, days)) if series else None, repeat_until=until if series else None)
         db.session.add(ev)
         db.session.flush()
@@ -245,7 +248,8 @@ def detail(event_id):
     attendees = [r.user for r in ev.rsvps]
     from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
-    return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, saved=saved, room_open=room_open or is_owner,
+    return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, locked=locked_for(ev, current_user),
+                           waiting=seat_waiting(current_user), saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
                            ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, **helpers(off))
@@ -259,7 +263,10 @@ def rsvp(event_id):
         abort(400)
     action = request.form.get("action")  # join | cancel; empty keeps the old toggle behaviour
     existing = EventRSVP.query.filter_by(event_id=ev.id, user_id=current_user.id).first()
-    if not existing and not ev.is_public and not current_user.has_full_access and not invited(ev, current_user):
+    if not existing and locked_for(ev, current_user):
+        flash(t("paidev.locked"), "info")
+        return redirect(url_for("events.detail", event_id=ev.id) + "#paid-only")
+    if not existing and not can_attend(ev, current_user):
         flash(t("membership.locked_event"), "info")
         return redirect(url_for("main.membership"))
     added = False
@@ -363,7 +370,7 @@ def edit(event_id):
     values = {"title": title, "description": (f.get("description") or "").strip()[:2000],
               "category": f.get("category") if f.get("category") in TOPIC_CATEGORIES else None,
               "level": f.get("level") if f.get("level") in LEVELS else None,
-              "batch_id": batch_from_form(f, ev.batch)}
+              "batch_id": batch_from_form(f, ev.batch), "access": access_from_form(f, current_user, ev.access)}
     values["capacity"] = seats_for(values["batch_id"], min(max(f.get("capacity", type=int) or ev.capacity, 2), 50))
     etype = f.get("event_type")
     if not ev.book_id and etype in EVENT_TYPES and (current_user.is_staff or etype not in ("coach", "club")):
@@ -453,6 +460,7 @@ def templates():
             tpl.duration_minutes = min(max(f.get("duration", type=int) or 20, 10), 120)
             tpl.capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
             tpl.batch_id = batch_from_form(f, tpl.batch)
+            tpl.access = access_from_form(f, current_user, tpl.access)
             tpl.is_active = bool(f.get("is_active"))
             db.session.add(tpl)
             n = apply_template(tpl, before, by_id=current_user.id) if before and f.get("apply_upcoming") else 0
@@ -464,5 +472,26 @@ def templates():
     upcoming = {tid: n for tid, n in db.session.query(Event.template_id, db.func.count(Event.id))
                 .filter(Event.template_id.isnot(None), Event.starts_at >= utcnow()).group_by(Event.template_id)}
     return render_template("events/templates.html", items=items, edit=edit, upcoming=upcoming, event_types=EVENT_TYPES,
-                           categories=TOPIC_CATEGORIES, levels=LEVELS, batches=batch_choices(edit.batch if edit else None),
+                           categories=TOPIC_CATEGORIES, levels=LEVELS, batches=batch_choices(edit.batch if edit else None), can_set_access=True,
                            confirm=ConfirmForm())
+
+
+# ---------------------------------------------------------------- staff: weekly sessions for paid-course students only
+@bp.route("/exclusive", methods=["GET", "POST"])
+@role_required(SUPER_ADMIN, ADMIN)
+def exclusive():
+    if request.method == "POST":
+        if not ConfirmForm().validate_on_submit():
+            abort(400)
+        f = request.form
+        save_slots([(f.get(f"day{i}"), f.get(f"time{i}") or "", f.get(f"on{i}")) for i in range(MAX_SLOTS)])
+        db.session.commit()
+        flash(t("flash.saved"), "success")
+        return redirect(url_for("events.exclusive"))
+    now = utcnow()
+    upcoming = [e for e in Event.query.filter(Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=4),
+                                              Event.starts_at <= now + timedelta(days=DAYS_AHEAD)).order_by(Event.starts_at)
+                if e.ends_at >= now and paid_only(e)]
+    rows = slots()
+    return render_template("events/exclusive.html", slots=rows, blank=range(len(rows), min(len(rows) + 1, MAX_SLOTS)),
+                           upcoming=upcoming, confirm=ConfirmForm(), **helpers(SUDAN_OFFSET))

@@ -204,6 +204,8 @@ class Event(TimestampMixin, db.Model):
     lesson_id = db.Column(db.Integer, db.ForeignKey("lessons.id", name="fk_events_lesson", ondelete="SET NULL"))
     # The batch this event is for: all its students get the reminders without booking (app/events/audience.py)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_events_batch", ondelete="SET NULL"), index=True)
+    # "paid" = only paid-course students, "all" = everyone, NULL = follow the weekly list (app/events/exclusive.py)
+    access = db.Column(db.String(8))
 
     creator = db.relationship("User")
     room = db.relationship("PracticeRoom")
@@ -253,6 +255,7 @@ class EventTemplate(TimestampMixin, db.Model):
     # a course's weekly practice session (Tower 2): copied onto every event made from this template
     program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_event_templates_program", ondelete="CASCADE"), index=True)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_event_templates_batch", ondelete="SET NULL"), index=True)
+    access = db.Column(db.String(8))   # copied onto every event, see Event.access
     # platform-time dates staff cancelled, e.g. "2026-12-28,2026-12-30": the generator leaves them empty
     skip_dates = db.Column(db.Text)
     host = db.relationship("User")

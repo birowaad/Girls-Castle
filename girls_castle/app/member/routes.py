@@ -422,7 +422,8 @@ def event_ics(event_id):
     from datetime import timedelta
     from ..models import Event
     ev = db.get_or_404(Event, event_id)
-    if not ev.is_public and not current_user.has_full_access:
+    from ..events.exclusive import can_attend
+    if not can_attend(ev, current_user):
         abort(403)
     fmt = "%Y%m%dT%H%M%SZ"
     end = ev.starts_at + timedelta(minutes=ev.duration_minutes or 45)

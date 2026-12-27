@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('paidev.admin_title') }}{% endblock %}
+{% macro row(i, day, time, on) %}
+  <div class="ex-row">
+    <div class="field"><label for="day{{ i }}">{{ t('paidev.day') }}</label><select id="day{{ i }}" name="day{{ i }}">{% for d in [5, 6, 0, 1, 2, 3, 4] %}<option value="{{ d }}" {% if d == day %}selected{% endif %}>{{ t('day.' ~ d) }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="time{{ i }}">{{ t('paidev.time') }}</label><input id="time{{ i }}" type="time" name="time{{ i }}" value="{{ time }}"></div>
+    <label class="check"><input type="checkbox" name="on{{ i }}" value="1" {% if on %}checked{% endif %}><span>{{ t('paidev.on') }}</span></label>
+  </div>
+{% endmacro %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:880px">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('paidev.admin_title') }}</h1>
+  <p class="muted">{{ t('paidev.admin_intro') }}</p>
+  <form method="post" class="panel form" style="max-width:none">
+    {{ confirm.hidden_tag() }}
+    <h2 style="margin-top:0">{{ t('paidev.slots') }}</h2>
+    {% for day, time, on in slots %}{{ row(loop.index0, day, time, on) }}{% endfor %}
+    {% for i in blank %}<h3 style="margin:8px 0 0">{{ t('paidev.add') }}</h3>{{ row(i, 5, '', True) }}{% endfor %}
+    <p class="muted" style="margin:0"><small>{{ t('paidev.slots_help') }}</small></p>
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+  <h2 style="margin-top:26px">{{ t('paidev.upcoming') }}</h2>
+  {% for ev in upcoming %}
+  <p class="panel" style="padding:14px 18px;margin:0 0 10px"><a href="{{ url_for('events.detail', event_id=ev.id) }}" dir="auto"><strong>{{ ev.title }}</strong></a><br>
+    <span class="muted">{{ fday(local(ev.starts_at).date()) }} · {{ ftime(local(ev.starts_at)) }}</span></p>
+  {% else %}<p class="muted">{{ t('paidev.none') }}</p>{% endfor %}
+</div></section>
+{% endblock %}

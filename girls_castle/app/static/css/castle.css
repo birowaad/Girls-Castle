@@ -1103,6 +1103,17 @@ html[lang="ar"] .ev-create .h2like { font-family: "Tajawal", serif; font-weight:
 .ev-actions .btn, .ev-actions form, .ev-actions form .btn { width: 100%; }
 .ev-attend { font-size: 1.05rem; min-height: 54px; }
 .ev-cancel { background: none; border: 0; color: var(--d-ruby, var(--ruby)); font-weight: 700; text-decoration: underline; cursor: pointer; width: 100%; padding: 6px; font-size: .95rem; }
+.ex-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+.ex-row .check { padding-bottom: 12px; }
+@media (max-width: 520px) { .ex-row { grid-template-columns: 1fr 1fr; } .ex-row .check { grid-column: 1 / -1; padding-bottom: 6px; } }
+/* "Only for paid-course students" note on an event page */
+.ev-paid { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; padding: 18px 16px; border: 1.5px solid var(--gold); border-radius: 18px; background: var(--d-gold-tint, #fbeee1); color: var(--ink); scroll-margin-top: 100px; }
+.ev-paid h3, .ev-paid p { margin: 0; }
+.ev-paid h3 { font-size: 1.12rem; }
+.ev-paid-ico { color: var(--gold-text); line-height: 0; }
+.ev-paid-ico svg { width: 34px; height: 34px; }
+.ev-paid-wait { font-weight: 700; }
+.ev-paid-more { font-size: .9rem; font-weight: 700; }
 .ev-small { font-size: .88rem; margin: 0; text-align: center; }
 @media (max-width: 900px) {
   .ev-detail { grid-template-columns: 1fr; margin-top: 16px; }

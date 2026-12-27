@@ -12,7 +12,7 @@ from .audience import recipient_ids, seats_for
 from .timing import DEFAULT_OFFSET, saved_offset, to_local, to_utc, when_text
 
 ROOM_FIELDS = ("title", "level", "capacity")   # kept the same on the event's voice room
-TEMPLATE_FIELDS = ("title", "description", "event_type", "category", "level", "capacity", "batch_id")
+TEMPLATE_FIELDS = ("title", "description", "event_type", "category", "level", "capacity", "batch_id", "access")
 
 
 def update_details(ev, values):
