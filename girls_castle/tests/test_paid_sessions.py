@@ -3,10 +3,10 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from app.events.exclusive import locked_for, paid_only, save_slots, slots
+from app.events.exclusive import locked_for, paid_only, room_paid_only, save_slots, slots
 from app.events.generate import generate
 from app.extensions import db
-from app.models import Enrollment, Event, EventRSVP, EventTemplate, Notification, PracticeRoom, Program, User
+from app.models import Challenge, Enrollment, Event, EventRSVP, EventTemplate, Notification, PracticeRoom, Program, User
 from app.models.base import utcnow
 from app.telegram.reminders import run_due_reminders
 from tests.conftest import login
@@ -159,3 +159,90 @@ def test_only_the_team_sets_it_and_templates_copy_it(app, client, data):
     client.post("/events/templates", data={**tpl, "tpl_id": row.id, "access": "paid", "apply_upcoming": "1"})
     evs = Event.query.filter_by(template_id=row.id).all()
     assert evs and all(e.access == "paid" for e in evs)
+
+
+def _teacher_seat(data):
+    """Ms. Mihad's account: an ordinary member with a confirmed seat, marked as a teacher on the pairs page."""
+    db.session.add(Enrollment(user_id=data["member"], batch_id=data["batch"], status="active", no_partner=True)); db.session.commit()
+
+
+@pytest.mark.parametrize("minutes, expected", [(-31, False), (-29, True), (0, True), (20, True), (30, False)])
+def test_teachers_session_near_the_time(app, data, minutes, expected):
+    _teacher_seat(data)
+    assert paid_only(_event(data, SATURDAY + timedelta(minutes=minutes), host="member")) is expected
+
+
+def test_near_the_time_is_only_for_teachers(app, data):
+    _seat(data["member"], data["batch"])
+    assert not paid_only(_event(data, SATURDAY + timedelta(minutes=10), host="member"))
+
+
+@pytest.mark.parametrize("opened, length, expected", [
+    (-40, 30, False), (-40, 45, True), (-5, 20, True), (0, 20, True), (50, 20, True), (61, 20, False)])
+def test_room_a_teacher_opens_without_an_event(app, data, opened, length, expected):
+    _teacher_seat(data)
+    at = TUESDAY + timedelta(minutes=opened)
+    room = PracticeRoom(title="Tuesday", host_id=data["member"], created_at=at, ends_at=at + timedelta(minutes=length))
+    other = PracticeRoom(title="Chat", host_id=data["member2"], created_at=at, ends_at=at + timedelta(minutes=length))
+    db.session.add_all([room, other]); db.session.commit()
+    assert room_paid_only(room) is expected and not room_paid_only(other)
+
+
+def _slot_now():
+    at = utcnow() + timedelta(hours=2, minutes=5)          # five minutes from now, in Sudan
+    save_slots([(at.weekday(), at.strftime("%H:%M"), True)]); db.session.commit()
+
+
+def test_teacher_opens_the_room_early_and_nobody_else_gets_in(app, client, data):
+    _teacher_seat(data)
+    _slot_now()
+    login(client, "member@t.dev")
+    client.post("/practice/new", data={"title": "Tuesday session", "minutes": "30"})
+    room = PracticeRoom.query.one()
+    assert client.get(f"/practice/room/{room.id}").status_code == 200
+    client.post("/auth/logout"); login(client, "member2@t.dev")
+    page = client.get(f"/practice/room/{room.id}")
+    assert 'id="paid-only"' in page.get_data(as_text=True) and data["member2"] not in room.member_ids()
+    for path in ("voice/join", "messages"):
+        assert client.post(f"/practice/room/{room.id}/{path}", json={"body": "hi"}).status_code == 403
+    for path in ("messages", "files", "screen/state", "voice/poll"):
+        assert client.get(f"/practice/room/{room.id}/{path}").status_code == 403
+    assert "ev-badge-gold" in client.get("/practice/").get_data(as_text=True)
+    _seat(data["member2"], data["batch"])                   # her payment is confirmed: it opens
+    assert client.get(f"/practice/room/{room.id}").status_code == 200
+
+
+def test_member_already_inside_loses_the_room_when_it_becomes_exclusive(app, client, data):
+    ev = _event(data, starts=utcnow() + timedelta(minutes=5), access="all")
+    login(client, "member@t.dev")
+    assert client.get(f"/practice/room/{ev.room_id}").status_code == 200
+    ev.access = "paid"; db.session.commit()
+    assert client.get(f"/practice/room/{ev.room_id}/messages").status_code == 403
+    assert client.get(f"/practice/room/{ev.room_id}/voice/poll").status_code == 403
+
+
+def test_breakout_rooms_follow_the_session(app, client, data):
+    ev = _event(data, starts=utcnow(), access="paid")
+    b = PracticeRoom(title="Breakout", host_id=data["admin"], parent_id=ev.room_id); db.session.add(b); db.session.commit()
+    login(client, "member@t.dev")
+    assert client.get(f"/practice/room/{b.id}").status_code == 302
+
+
+def test_challenge_room_stays_open_to_its_members(app, data):
+    room = PracticeRoom(title="Challenge", host_id=data["trainer"], created_at=TUESDAY, ends_at=TUESDAY + timedelta(minutes=30))
+    db.session.add(room); db.session.flush()
+    assert room_paid_only(room)
+    db.session.add(Challenge(skill="speaking", title_en="C", title_ar="ت", room_id=room.id,
+                             starts_on=TUESDAY.date(), ends_on=TUESDAY.date())); db.session.commit()
+    assert not room_paid_only(room)
+
+
+def test_teacher_schedules_it_herself(app, client, data):
+    _teacher_seat(data)
+    _slot_now()
+    login(client, "member@t.dev")
+    assert 'name="access"' in client.get("/events/").get_data(as_text=True)
+    starts = (utcnow() + timedelta(days=7, hours=2, minutes=5)).strftime("%Y-%m-%dT%H:%M")
+    for kind in ("speaking", "listening", "study", "book_club", "new_member"):
+        client.post("/events/new", data={"title": f"Session {kind}", "event_type": kind, "tzo": "120", "starts_at": starts, "access": ""})
+    assert Event.query.count() == 5 and all(paid_only(e) for e in Event.query)
