@@ -3519,6 +3519,7 @@
   "programs.price_before": "Price before the discount",
   "programs.price_now": "Price now",
   "paidev.badge": "Paid-course students only",
+  "paidev.made": "This session is only for paid-course students; other members cannot enter it.",
   "paidev.locked": "This session is only for students of the paid courses 🌸",
   "paidev.note_title": "This session is for our course students 🌸",
   "paidev.note_text": "We are happy you want to join! This session is part of the paid courses, so only course students can enter it.",
@@ -3540,7 +3541,7 @@
   "paidev.time": "Start time",
   "paidev.on": "On",
   "paidev.add": "Add a time",
-  "paidev.slots_help": "To pause a time, untick “On”; to delete it, clear the time and save. The time must match the session's start exactly. For a single session, use “Who can enter?” on its edit page. The automatic rule leaves out the Book Club, free-course sessions, and a session opened by a member who is not in a paid course.",
+  "paidev.slots_help": "To pause a time, untick “On”; to delete it, clear the time and save. A teacher's session is covered when it starts less than 30 minutes before or after the time, and so is a practice room she opens on the spot at that time. For a single session, use “Who can enter?” on its edit page. The automatic rule leaves out the Book Club, free-course sessions, and a session opened by a member who is not in a paid course.",
   "paidev.upcoming": "Upcoming exclusive sessions",
   "paidev.none": "No session is scheduled at these times yet. It will appear here once it is."
 }
