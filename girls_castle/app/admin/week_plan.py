@@ -126,4 +126,4 @@ def partner_pairs(program_id):
     everyone = sorted((x["user"] for r in rows for x in r["people"]), key=lambda u: (u.full_name or "").lower())
     return render_template("admin/partner_pairs.html", program=program, batch=batch, ls=ls, calls=calls, rows=rows,
                            everyone=everyone, seats=sorted(partners.seats(batch), key=lambda s: (not s[1], (s[0].user.full_name or "").lower())),
-                           need=need // 60, limits=[partners.call_minutes(k, need // 60) for k in (2, 3)], moves=[m for m in moves if m["show"]])
+                           need=need // 60, extend=(partners.EXTEND_MINUTES, partners.EXTENDS_MAX), limits=[partners.call_minutes(k, need // 60) for k in (2, 3)], moves=[m for m in moves if m["show"]])

@@ -212,6 +212,11 @@ html.a11y .v-btn { width: 104px; }
 .v-away { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px auto 0; max-width: 62ch; padding: 10px 16px; border: 1px solid #ecd3ac; border-radius: 16px; background: var(--d-tint, #fff9ee); text-align: start; }
 .v-away[hidden] { display: none; }
 .v-away p { flex: 1 1 240px; margin: 0; font-size: .92rem; line-height: 1.7; }
+/* partner call: time left and "extend the call", right under the call buttons */
+.v-extend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; margin: 14px auto 0; max-width: 62ch; padding: 10px 16px; border: 1px solid #ecd3ac; border-radius: 16px; background: var(--d-tint, #fff9ee); text-align: start; }
+.v-extend[hidden] { display: none; }
+.v-extend p { flex: 1 1 200px; margin: 0; font-size: .92rem; line-height: 1.7; }
+html.a11y .v-extend { background: var(--d-card, #fff); border: 2px solid var(--d-ink, #1a0508); }
 .room-mini.is-pip { position: static; width: auto; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; justify-content: center; }
 .is-pip .rm-bar { cursor: default; }
 html.a11y .v-away { background: var(--d-card, #fff); border: 2px solid var(--d-ink, #1a0508); }

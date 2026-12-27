@@ -18,7 +18,8 @@ start; on an open day only the students left alone get new partners, and minutes
 
 How long: a pair's call lasts CALL_MINUTES at most, and longer by EXTRA_MINUTES for each partner more (three: 40, four:
 50). The clock starts when two of them are in the voice call, never while one is waiting, and grows by itself when
-someone joins. When the time is up the room closes; it opens again only while one of them has not finished the task.
+someone joins. Anyone in the call can press "extend" (extend_call): EXTEND_MINUTES each time, EXTENDS_MAX times in one
+call, and the others see who added them. When the time is up the room closes; it opens again only while one of them has not finished the task.
 
 Live session
 ------------
@@ -34,6 +35,8 @@ from ..models.base import utcnow
 
 CALL_MINUTES = 30
 EXTRA_MINUTES = 10
+EXTEND_MINUTES = 10           # what one press of "extend the call" adds
+EXTENDS_MAX = 3
 LIVE_OPEN_BEFORE = timedelta(minutes=15)
 LIVE_PRESENT_MINUTES = 10     # voice time in the platform room that counts as "present" (or half the session if shorter)
 
@@ -262,8 +265,10 @@ def call_minutes(size, need):
 
 
 def pair_minutes(pair):
+    """How long this pair's call lasts now, with the minutes they added."""
     from .week_plan import load
-    return call_minutes(len(pair.ids()), load(pair.lesson.module.program).get("partner_minutes") or 10)
+    return (call_minutes(len(pair.ids()), load(pair.lesson.module.program).get("partner_minutes") or 10)
+            + (pair.extra_minutes or 0))
 
 
 def call_over(pair, now=None):
@@ -292,11 +297,54 @@ def call_clock(room, now=None):
     db.session.commit()
 
 
+def _can_extend(pair, now=None):
+    room = pair.room
+    return bool(room and room.is_open and room.ends_at and room.ends_at > (now or utcnow())
+                and (pair.extra_minutes or 0) + EXTEND_MINUTES <= EXTENDS_MAX * EXTEND_MINUTES)
+
+
+def extend_call(pair, user_id, seen):
+    """"Extend the call": one press by anyone in it adds EXTEND_MINUTES for all. `seen` = the added minutes her page
+    showed when she pressed, so two of them pressing together add them once. True when added. The caller commits."""
+    from ..models import PartnerPair
+    if not _can_extend(pair) or not PartnerPair.query.filter_by(id=pair.id, extra_minutes=seen).update(
+            {"extra_minutes": seen + EXTEND_MINUTES, "extended_by_id": user_id}, synchronize_session=False):
+        return False
+    room = pair.room
+    db.session.refresh(pair)
+    db.session.refresh(room)
+    room.duration_minutes = (room.duration_minutes or 0) + EXTEND_MINUTES
+    room.ends_at += timedelta(minutes=EXTEND_MINUTES)
+    for b in room.breakouts:
+        if b.is_open:
+            b.ends_at = room.ends_at
+    return True
+
+
+def extend_note(room, user):
+    """The "extend the call" box of the room page: {"text", "can", "extra"}; None while no clock is running."""
+    from ..i18n import translate as t
+    from ..models import PartnerPair
+    pair = PartnerPair.query.filter_by(room_id=room.id).first() if room.kind == "pair" else None
+    if pair is None or not room.is_open or not room.ends_at:
+        return None
+    text = t("ext.ask")
+    if pair.extra_minutes:
+        by = pair.extended_by
+        text = (t("ext.by_me") if by is not None and by.id == user.id
+                else t("ext.by", name=by.first_name or by.full_name) if by is not None else t("ext.added"))
+        text += " " + t("ext.total", n=room.duration_minutes)
+        if pair.extra_minutes >= EXTENDS_MAX * EXTEND_MINUTES:
+            text += " " + t("ext.last")
+    return {"text": text, "can": _can_extend(pair), "extra": pair.extra_minutes}
+
+
 def pair_room(pair, host_id):
     """The pair's private voice room (made when one of them first opens it)."""
     from ..models import PracticeRoom
     if pair.room is not None and pair.room.ends_at and pair.room.ends_at <= utcnow():
         pair.room.ends_at = pair.room.duration_minutes = None      # a new try: call_over() was asked first
+        pair.extra_minutes, pair.extended_by_id = 0, None
     if pair.room is None:
         room = PracticeRoom(title=pair.lesson.title_ar[:160], capacity=len(pair.ids()), host_id=host_id,
                             kind="pair", batch_id=pair.batch_id)

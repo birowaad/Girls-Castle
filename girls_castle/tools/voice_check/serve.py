@@ -32,7 +32,7 @@ class C(Config):
 from app import create_app  # noqa: E402
 from app.extensions import db  # noqa: E402
 from app.cli import ensure_reference_data  # noqa: E402
-from app.models import Role, User, MemberProfile, PracticeRoom, RoomMember, Program, CourseModule, Lesson, LessonFile, CourseJoin, Event, EventRSVP  # noqa: E402
+from app.models import Role, User, MemberProfile, PracticeRoom, RoomMember, Program, CourseModule, Lesson, LessonFile, CourseJoin, Event, EventRSVP, Batch, PartnerPair  # noqa: E402
 from app.models.base import utcnow  # noqa: E402
 
 app = create_app(C)
@@ -78,5 +78,11 @@ with app.app_context():
     db.session.add(ev)
     db.session.flush()
     db.session.add(EventRSVP(event_id=ev.id, user_id=us[1].id))
+    # a partner call of the first two, not started yet: room 2 (extend.js)
+    r2 = PracticeRoom(title="Partner call", host_id=us[0].id, capacity=2, kind="pair")
+    b = Batch(program_id=p.id, name="Check", start_date=utcnow().date(), end_date=utcnow().date() + timedelta(days=40))
+    db.session.add_all([r2, b])
+    db.session.flush()
+    db.session.add(PartnerPair(lesson_id=ls.id, batch_id=b.id, user_ids=f"{us[0].id},{us[1].id}", room_id=r2.id))
     db.session.commit()
 app.run(port=5055, threaded=True)
