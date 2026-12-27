@@ -174,10 +174,11 @@ def new():
 def room(room_id):
     close_expired()
     room = db.get_or_404(PracticeRoom, room_id)
+    private = (room.parent or room).kind        # a partner call or a batch's live session
+    if private and not _room_allowed(room):
+        flash(t("practice.private_" + private), "info")
+        return redirect(url_for("member.dashboard"))
     if not _room_allowed(room):
-        if (room.parent or room).kind:
-            flash(t("practice.private_" + (room.parent or room).kind), "info")
-            return redirect(url_for("member.dashboard"))
         flash(t("membership.locked"), "info")
         return redirect(url_for("main.membership"))
     if not room.is_open and not _can_manage(room):
