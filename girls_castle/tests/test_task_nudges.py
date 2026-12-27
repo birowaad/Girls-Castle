@@ -1,11 +1,12 @@
 """Daily course tasks on Telegram: new tasks, cheers, evening nudge, help offer, limits and switches."""
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
 from app.extensions import db
 from app.models import (Batch, CourseModule, Enrollment, Lesson, LessonProgress, Notification, TaskHelpRequest, TaskNudge,
                         User)
+from app.models.base import utcnow
 from app.telegram import absence, bot, team
 from app.telegram import task_nudges as tn
 from tests.conftest import login
@@ -231,3 +232,31 @@ def test_browser_time_zone_is_remembered(app, client, data):
     db.session.commit()
     client.get("/")
     assert db.session.get(User, data["member"]).profile.tz_offset == 120
+
+
+def test_weekly_task_opened_at_night_is_announced_at_eight_her_time(app, student, tg):
+    sent, _ = tg
+    student.profile.tz_offset = 120                                 # Sudan
+    db.session.commit()
+    task("تحدي الثلاثاء", opens=DAY - timedelta(hours=3))           # midnight in Riyadh
+    assert run(app, DAY + timedelta(hours=3, minutes=14)) == 0      # open on the site, 5:14 in Sudan
+    assert run(app, DAY + timedelta(hours=5, minutes=59)) == 0
+    assert run(app, DAY + timedelta(hours=6)) == 1
+    assert "تحدي الثلاثاء" in texts(sent)[0]
+
+
+def test_task_added_by_hand_without_a_date_is_announced(app, client, student, data, tg, monkeypatch):
+    sent, _ = tg
+    monkeypatch.setattr(tn, "WAKING", (0, 24))
+    batch = db.session.get(Batch, data["batch"])
+    batch.start_date, batch.end_date = date.today() - timedelta(days=5), date.today() + timedelta(days=30)
+    student.last_seen_at = utcnow()
+    db.session.commit()
+    module = CourseModule.query.filter_by(program_id=batch.program_id).first()
+    login(client, "admin@t.dev")
+    r = client.post(f"/admin/programs/{batch.program_id}/content", data={
+        "action": "lesson", "module_id": module.id, "kind": "task", "title_ar": "مهمة الأحد", "title_en": "Sunday task",
+        "publish_at": ""})
+    assert r.status_code == 302
+    assert run(app, utcnow()) == 1
+    assert "مهمة الأحد" in texts(sent)[0]
