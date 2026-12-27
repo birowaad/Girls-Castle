@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t('tch.admin_title') }}{% endblock %}
+{% block content %}
+{% set ar = (lang == 'ar') %}
+<section class="section"><div class="container" style="max-width:900px">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('tch.admin_title') }}</h1>
+  <p class="muted">{{ 'تحدٍّ شهري بين الطالبات، مثل «تحدي برج يناير». بطاقة واحدة تضيفينها للمشتركات، وفيها مستويان، ولكل مستوى جدول مواضيع جاهز يتدرج في الصعوبة. لا تراه العضوة إلا إذا أضفتِها ونشرتِ التحدي.' if ar else 'A monthly challenge between students, like the January Tower Challenge. One card you add to members, with two levels inside, each with a ready schedule of topics that get harder. A member sees it only after you add her and publish it.' }}</p>
+  {% for ch in rows %}
+  <article class="panel" style="margin-bottom:12px">
+    <div class="row"><h2 style="margin:0"><a href="{{ url_for('admin.tower_challenge', challenge_id=ch.id) }}">{{ tr(ch, 'title') }}</a></h2>
+      <span class="chip {{ 'chip-ok' if ch.is_published }}">{{ ('منشور' if ar else 'Published') if ch.is_published else ('مسودة' if ar else 'Draft') }}</span></div>
+    <p class="muted" style="margin:6px 0 0">{{ fdate(ch.starts_on) }} – {{ fdate(ends_on(ch)) }}{% for x in tracks %} · {{ t('tch.track.' ~ x) }}: {{ ch.seats_in(x)|length }}/{{ ch.capacity }}{% endfor %}</p>
+  </article>
+  {% endfor %}
+  <form method="post" style="margin-top:16px">{{ confirm.hidden_tag() }}
+    <button class="btn {{ 'btn-outline' if rows else 'btn-primary' }}" type="submit">{{ 'إنشاء تحدٍّ جديد' if ar else 'Create a new challenge' }}</button></form>
+</div></section>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ tr(card, 'title') or t('tch.week_card') }}{% endblock %}
+{% block content %}
+{% set ar = (lang == 'ar') %}
+<section class="section"><div class="container" style="max-width:760px">
+  {% include "admin/_nav.html" %}
+  <p class="admin-crumb"><a href="{{ url_for('admin.tower_challenge', challenge_id=ch.id) }}">{{ tr(ch, 'title') }}</a></p>
+  <h1>{{ (tr(card, 'title') or ('بطاقة جديدة' if ar else 'New card')) }}</h1>
+  <p class="muted">{% if card.kind == 'week' %}{{ 'بطاقة إضافية تظهر أعلى الأسبوع الذي تختارينه، من أول يوم فيه.' if ar else 'An extra card at the top of the week you choose, from its first day.' }}{% else %}{{ t('tch.track.' ~ card.track) }} · {{ 'تُفتح للعضوات يوم الجلسة.' if ar else 'Opens for members on the day of the session.' }}{% endif %}</p>
+  <form method="post" class="panel form" style="max-width:none">{{ confirm.hidden_tag() }}
+    {% if card.kind == 'week' %}
+    <div class="field"><label for="week">{{ 'الأسبوع' if ar else 'Week' }}</label><select id="week" name="week">{% for n in range(1, weeks + 1) %}<option value="{{ n }}" {% if n == card.number %}selected{% endif %}>{{ t('tch.week', n=n) }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="track">{{ 'لمن هذه البطاقة؟' if ar else 'Who is this card for?' }}</label><select id="track" name="track"><option value="">{{ 'المستويان معًا' if ar else 'Both levels' }}</option>{% for x in tracks %}<option value="{{ x }}" {% if x == card.track %}selected{% endif %}>{{ t('tch.track.' ~ x) }}</option>{% endfor %}</select></div>
+    {% elif start %}
+    <div class="field"><label for="starts_at">{{ 'موعد الجلسة (بتوقيت السودان)' if ar else 'Session time (Sudan)' }}</label><input type="datetime-local" id="starts_at" name="starts_at" value="{{ start.strftime('%Y-%m-%dT%H:%M') }}" {% if over %}disabled{% endif %}>
+      <small class="muted">{{ 'غيّريه لنقل هذه الجلسة وحدها. امسحيه لتعود إلى موعد التحدي.' if ar else 'Change it to move only this session. Clear it to go back to the challenge\'s time.' }}</small></div>
+    {% endif %}
+    <div class="field"><label for="title_ar">{{ 'العنوان بالعربية' if ar else 'Arabic title' }}</label><input type="text" id="title_ar" name="title_ar" value="{{ card.title_ar or '' }}" maxlength="160" dir="rtl"></div>
+    <div class="field"><label for="title_en">{{ 'العنوان بالإنجليزية' if ar else 'English title' }}</label><input type="text" id="title_en" name="title_en" value="{{ card.title_en or '' }}" maxlength="160" dir="ltr"></div>
+    <div class="field"><label for="questions">{{ 'أسئلة النقاش (سؤال في كل سطر)' if ar else 'Questions (one per line)' }}</label><textarea id="questions" name="questions" rows="6" dir="ltr">{{ card.questions or '' }}</textarea></div>
+    <div class="field"><label for="words">{{ 'المفردات (في كل سطر: الكلمة = المعنى)' if ar else 'Words (each line: phrase = meaning)' }}</label><textarea id="words" name="words" rows="5" dir="ltr">{{ card.words or '' }}</textarea></div>
+    <div class="field"><label for="practice_ar">{{ 'تمرين الممارسة بالعربية' if ar else 'Practice, in Arabic' }}</label><textarea id="practice_ar" name="practice_ar" rows="3" dir="rtl">{{ card.practice_ar or '' }}</textarea></div>
+    <div class="field"><label for="practice_en">{{ 'تمرين الممارسة بالإنجليزية' if ar else 'Practice, in English' }}</label><textarea id="practice_en" name="practice_en" rows="3" dir="ltr">{{ card.practice_en or '' }}</textarea></div>
+    <div><button class="btn btn-primary" type="submit">{{ t('common.save') }}</button></div>
+  </form>
+  {% if card.kind == 'week' and card.id %}<form method="post" action="{{ url_for('admin.tower_card_delete', card_id=card.id) }}" style="margin-top:12px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-ghost btn-sm" type="submit" onclick="return confirm('{{ 'حذف هذه البطاقة؟' if ar else 'Delete this card?' }}')">{{ 'حذف البطاقة' if ar else 'Delete the card' }}</button></form>{% endif %}
+</div></section>
+{% endblock %}

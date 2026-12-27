@@ -332,7 +332,8 @@ def search():
                                          | Book.summary_en.ilike(like) | Book.summary_ar.ilike(like))
                        .order_by(Book.kind, Book.position).limit(40).all())
         else:
-            q2 = Event.query.filter(Event.is_published.is_(True), Event.starts_at >= utcnow(), Event.title.ilike(like))
+            q2 = Event.query.filter(Event.is_published.is_(True), Event.starts_at >= utcnow(), Event.title.ilike(like),
+                                    Event.tower_card_id.is_(None))
             if not current_user.has_full_access:
                 q2 = q2.filter(Event.is_public.is_(True))
             results = q2.order_by(Event.starts_at).limit(40).all()
