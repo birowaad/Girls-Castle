@@ -11,6 +11,11 @@ counts as done by itself once she has talked for the template's minutes in that 
 she talked with someone else instead, she presses "Done" herself (courses.partner_done). When a partner does not come:
 partner_away.py.
 
+Who is left out: the team (trainer / admin accounts, and accounts linked to a trainer's page) even with a confirmed
+seat in the batch, and anyone the trainer ticks on the pairs page (Enrollment.no_partner). Whoever leaves the call is
+taken out of the pairs that are already made (_drop_left_out): days that have not opened are made again from the
+start; on an open day only the students left alone get new partners, and minutes already talked still count.
+
 How long: a pair's call lasts CALL_MINUTES at most, and longer by EXTRA_MINUTES for each partner more (three: 40, four:
 50). The clock starts when two of them are in the voice call, never while one is waiting, and grows by itself when
 someone joins. When the time is up the room closes; it opens again only while one of them has not finished the task.
@@ -38,6 +43,24 @@ def batch_students(batch):
     from ..models import Enrollment, PAID_ENROLLMENT
     return sorted({e.user_id for e in Enrollment.query.filter(Enrollment.batch_id == batch.id,
                                                               Enrollment.status.in_(PAID_ENROLLMENT))})
+
+
+def seats(batch):
+    """The batch's confirmed seats: [(enrollment, left out of the partner calls?, left out by itself?)]. By itself =
+    she is on the team, not a student; the trainer's own choice on the pairs page (no_partner) wins."""
+    from ..models import Enrollment, Instructor, PAID_ENROLLMENT, User
+    team = {uid for (uid,) in db.session.query(Instructor.user_id).filter(Instructor.user_id.isnot(None))}
+    out = []
+    for e in (Enrollment.query.options(db.joinedload(Enrollment.user).joinedload(User.role))
+              .filter(Enrollment.batch_id == batch.id, Enrollment.status.in_(PAID_ENROLLMENT))):
+        auto = e.user_id in team or e.user.is_staff or e.user.has_role("trainer")
+        out.append((e, auto if e.no_partner is None else e.no_partner, auto))
+    return out
+
+
+def partner_students(batch):
+    """The students who take part in the daily partner calls."""
+    return sorted({e.user_id for e, out, _auto in seats(batch) if not out})
 
 
 def student_batch(user_id, program):
@@ -97,11 +120,16 @@ def pairs_for(ls, batch, create=True):
     the pairs were made is added to them, so she can do the day's call too."""
     from ..models import PartnerPair
     rows = PartnerPair.query.filter_by(lesson_id=ls.id, batch_id=batch.id).order_by(PartnerPair.id).all()
-    if not create:
+    if not create or (rows and ls.is_closed()):
         return rows
+    here = seats(batch)
+    students = sorted({e.user_id for e, out, _auto in here if not out})
+    left_out = {e.user_id for e, out, _auto in here if out}
+    if any(i in left_out for p in rows for i in p.ids()):
+        rows = _drop_left_out(ls, batch, left_out)
     if rows:
-        return rows if ls.is_closed() else _add_newcomers(rows, ls, batch)
-    for group in round_robin(batch_students(batch), day_turn(batch, ls)):
+        return _add_newcomers(rows, ls, batch, students)
+    for group in round_robin(students, day_turn(batch, ls)):
         if len(group) < 2:
             continue
         row = PartnerPair(lesson_id=ls.id, batch_id=batch.id, user_ids=",".join(map(str, group)))
@@ -111,20 +139,114 @@ def pairs_for(ls, batch, create=True):
     return rows
 
 
-def _add_newcomers(rows, ls, batch):
+def _write(pair, ids):
+    """Set who is in a pair, and keep its room in step: seats, open or not, and more time when a running call grows."""
+    pair.user_ids = ",".join(map(str, ids))
+    room = pair.room
+    if room is None:
+        return
+    room.capacity = max(len(ids), 1)
+    if not ids:
+        room.is_open = False
+    if room.ends_at and room.ends_at > utcnow():
+        more = pair_minutes(pair) - (room.duration_minutes or 0)
+        if more > 0:
+            room.duration_minutes = (room.duration_minutes or 0) + more
+            room.ends_at += timedelta(minutes=more)
+
+
+def _drop_left_out(ls, batch, left_out):
+    """Take whoever is left out of the partner calls out of the day's pairs. Returns the rows ([] = make them anew).
+
+    A student left alone who has not finished gets a partner: two of them together, the last one joins the smallest
+    pair (three). The other pairs stay as they are, and a pair that lost everyone stays as an empty row, because the
+    minutes talked in its room are counted through it (day_seconds)."""
+    from ..models import Lesson, LessonProgress, PartnerMove, PartnerPair, RoomMember
+    from ..services import notify
+    # one request at a time (as partner_away.join_other), and read again what another one may have just changed
+    db.session.query(Lesson.id).filter_by(id=ls.id).with_for_update().one()
+    rows = (PartnerPair.query.filter_by(lesson_id=ls.id, batch_id=batch.id).order_by(PartnerPair.id)
+            .populate_existing().all())
+    if not ls.is_released() and not any(p.room_id for p in rows):
+        for p in rows:
+            db.session.delete(p)
+        db.session.flush()
+        return []
+    changed, alone = set(), []
+    finished = {uid for (uid,) in db.session.query(LessonProgress.user_id).filter_by(lesson_id=ls.id, status="completed")}
+    for p in rows:
+        ids = [i for i in p.ids() if i not in left_out]
+        if len(ids) == len(p.ids()):
+            continue
+        for uid in left_out.intersection(p.ids()):
+            PartnerMove.query.filter_by(lesson_id=ls.id, user_id=uid, to_pair_id=None).delete()
+            if p.room_id:
+                RoomMember.query.filter_by(room_id=p.room_id, user_id=uid).delete()
+        _write(p, ids)
+        changed.update(ids)
+        if len(ids) == 1 and ids[0] not in finished:
+            alone.append(p)
+    while alone:
+        p = alone.pop(0)
+        uid = p.ids()[0]
+        others = alone[:1] or [q for q in rows if q is not p and q.ids()]
+        if not others:
+            break
+        target = min(others, key=lambda q: (finished.issuperset(q.ids()), len(q.ids()), q.id))
+        if target in alone:
+            alone.remove(target)
+        _write(p, [])
+        if p.room_id:
+            RoomMember.query.filter_by(room_id=p.room_id, user_id=uid).delete()
+        _write(target, target.ids() + [uid])
+        PartnerMove.query.filter(PartnerMove.lesson_id == ls.id, PartnerMove.to_pair_id.is_(None),
+                                 PartnerMove.user_id.in_(target.ids())).delete()      # she has a partner now
+        changed.update(target.ids())
+    for uid in changed - finished:
+        notify(uid, "notif.partner_changed", f"/courses/lesson/{ls.id}")
+    db.session.flush()
+    return rows
+
+
+def leave_out(batch, shown, out):
+    """Save the pairs page's ticks: of the enrollment ids `shown`, those in `out` take no part in the partner calls.
+    Every day that is still open or to come follows at once. Returns how many seats changed."""
+    from .week_plan import planned_lessons
+    changed = 0
+    for e, was, auto in seats(batch):
+        if e.id not in shown or (e.id in out) == was:
+            continue
+        want = e.id in out
+        e.no_partner = None if want == auto else want
+        changed += 1
+    if not changed:
+        return 0
+    db.session.flush()
+    for ls in planned_lessons(batch.program):
+        if ls.slot != "partner" or ls.is_held() or ls.is_closed():
+            continue
+        rows = pairs_for(ls, batch, create=False)
+        if rows and not ls.is_released() and not any(p.room_id for p in rows):
+            for p in rows:          # made early by a look at the page; made again when the day is next opened
+                db.session.delete(p)
+        elif rows:
+            pairs_for(ls, batch)
+    db.session.flush()
+    return changed
+
+
+def _add_newcomers(rows, ls, batch, students):
     """Students of the batch who are in no pair yet: two and two together, a single one joins the smallest pair."""
     from ..models import PartnerPair
     paired = {i for p in rows for i in p.ids()}
-    new = [i for i in batch_students(batch) if i not in paired]
+    new = [i for i in students if i not in paired]
     while len(new) > 1:
         row = PartnerPair(lesson_id=ls.id, batch_id=batch.id, user_ids=f"{new.pop(0)},{new.pop(0)}")
         db.session.add(row)
         rows.append(row)
     if new:         # (a pair everyone moved away from is empty: partner_away.py)
         pair = min([p for p in rows if p.ids()] or rows, key=lambda p: len(p.ids()))
-        pair.user_ids = ",".join(map(str, pair.ids() + [new[0]]))
-        if pair.room is not None:
-            pair.room.capacity = len(pair.ids())
+        _write(pair, pair.ids() + [new[0]])
     db.session.flush()
     return rows
 

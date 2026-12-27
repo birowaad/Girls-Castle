@@ -136,6 +136,9 @@ class Enrollment(TimestampMixin, db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id"), nullable=False, index=True)
     status = db.Column(db.String(20), default="pending", nullable=False)
+    # Left out of the daily partner calls (app/courses/partners.py): NULL = by herself (the team is, students are not),
+    # True / False = what the trainer chose on the pairs page.
+    no_partner = db.Column(db.Boolean)
 
     user = db.relationship("User", backref=db.backref("enrollments", cascade="all, delete-orphan"))
     batch = db.relationship("Batch", back_populates="enrollments")

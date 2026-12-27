@@ -69,7 +69,7 @@ def week_plan(program_id):
 @bp.route("/programs/<int:program_id>/partners", methods=["GET", "POST"])
 @role_required(*ALL_STAFF)
 def partner_pairs(program_id):
-    """One day's partner-call pairs: who talks with whom, their minutes, and swapping two students."""
+    """One day's partner-call pairs: who talks with whom, their minutes, swapping two students, and who is left out."""
     from ..models import Lesson, LessonProgress, User
     from ..courses import partners
     program = db.get_or_404(Program, program_id)
@@ -91,6 +91,11 @@ def partner_pairs(program_id):
         return redirect(url_for("admin.week_plan", program_id=program.id))
     if request.method == "POST":
         _confirm()
+        if request.form.get("action") == "leave_out":
+            n = partners.leave_out(batch, set(request.form.getlist("seat", type=int)), set(request.form.getlist("out", type=int)))
+            db.session.commit()
+            flash(t("pp.out_saved" if n else "pp.out_same"), "success" if n else "info")
+            return redirect(url_for("admin.partner_pairs", program_id=program.id, lesson=ls.id))
         a, b = request.form.get("a", type=int), request.form.get("b", type=int)
         ok = partners.swap(ls, batch, a, b)
         db.session.commit()
@@ -120,4 +125,5 @@ def partner_pairs(program_id):
         m["show"] = not m["waiting"] or any(x["looking"] for r in rows for x in r["people"] if x["user"].id == m["user"].id)
     everyone = sorted((x["user"] for r in rows for x in r["people"]), key=lambda u: (u.full_name or "").lower())
     return render_template("admin/partner_pairs.html", program=program, batch=batch, ls=ls, calls=calls, rows=rows,
-                           everyone=everyone, need=need // 60, limits=[partners.call_minutes(k, need // 60) for k in (2, 3)], moves=[m for m in moves if m["show"]])
+                           everyone=everyone, seats=sorted(partners.seats(batch), key=lambda s: (not s[1], (s[0].user.full_name or "").lower())),
+                           need=need // 60, limits=[partners.call_minutes(k, need // 60) for k in (2, 3)], moves=[m for m in moves if m["show"]])
