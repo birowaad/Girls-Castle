@@ -653,6 +653,10 @@ def content(program_id):
                 lesson.publish_at = _dt.strptime(f.get("publish_at"), "%Y-%m-%dT%H:%M") if f.get("publish_at") else None
             except ValueError:
                 lesson.publish_at = None
+            if lesson.publish_at is None and lesson.id is None:
+                # open now: keep the moment it opened, so it shows in "today's tasks" and the bot announces it
+                # (telegram/task_nudges.py goes by the opening time)
+                lesson.publish_at = utcnow()
             # announced right away if open now; a future date is announced when it opens
             lesson.release_notified = lesson.is_released()
             db.session.add(lesson)
