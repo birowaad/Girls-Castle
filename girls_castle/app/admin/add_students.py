@@ -51,6 +51,7 @@ def add_members(batch, user_ids, status):
             db.session.add(e)
         else:
             e.status = status
+        batch.give_offer(e)
         db.session.flush()
         if status == "active":
             from ..contest import enrollment_changed

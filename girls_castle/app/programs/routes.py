@@ -55,10 +55,12 @@ def enroll(batch_id):
     else:
         if existing:
             existing.status = "pending"
+            existing.discount_percent = 0      # a new request: today's offer, not the one of her old request
             e = existing
         else:
             e = Enrollment(user_id=current_user.id, batch_id=batch.id, status="pending")
             db.session.add(e)
+        batch.give_offer(e)
         db.session.flush()
         from ..contest import reserve_for
         discount = reserve_for(e)      # her weekly-contest discount (20%) goes on this seat, paid at 80%
@@ -67,6 +69,8 @@ def enroll(batch_id):
         db.session.commit()
         from ..telegram import team
         gift = f"\n🏆 لديها خصم مسابقة الأسبوع {discount.percent}% (الكود {discount.code})" if discount else ""
+        if e.discount_percent and not discount:
+            gift = f"\n🏷️ مقعدها بخصم {e.discount_percent}%"
         team.alert("courses", f"📚 طلب تسجيل جديد: {current_user.first_name} في {batch.program.name_ar} · {batch.name}\n"
                               f"المقاعد المتبقية: {batch.seats_left()}{gift}\nللتأكيد: لوحة الإدارة ← الدفعات")
         flash(t("flash.enrolled", batch=batch.name), "success")

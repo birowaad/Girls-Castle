@@ -632,6 +632,8 @@ body { background: var(--ivory); }  /* paper.svg was never added to the repo: th
 .founding-perks .ico { flex: 0 0 auto; color: var(--gold-text); }
 .plan-founding { box-shadow: 0 0 0 3px var(--burgundy); background: linear-gradient(180deg, var(--d-card, #fff) 0%, var(--d-tint, #fbeee9) 100%); }
 .price-was { text-decoration: line-through; color: var(--muted); font-size: 1rem; margin-inline-end: 6px; }
+.seat-price { margin: 6px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.seat-price-now { font-size: 1.25rem; }
 @media (max-width: 600px) { .founding-medal svg { width: 84px; height: 84px; } .share-link { flex-direction: column; } }
 .founding-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--d-card, #fff) 0%, var(--d-tint, #fbeee9) 100%); }
 .promo-split { display: grid; grid-template-columns: minmax(180px, 300px) 1fr; gap: 24px; align-items: center; margin: 18px 0 6px; }

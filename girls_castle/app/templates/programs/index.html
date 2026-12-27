@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/_seat_price.html" import seat_price with context %}
 {% block title %}{{ t('nav.programs') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
@@ -30,7 +31,8 @@
       <p class="muted">{{ tr(p, 'summary') }}</p>
       {% set ob = p.open_batches() %}
       <p><strong>{{ t('programs.availability') }}:</strong> {% if ob %}{{ t('programs.open_batches', n=ob|length) }}{% else %}{{ t('programs.no_batches') }}{% endif %}</p>
-      {% if ob %}{% set nb = ob[0] %}<p class="muted" style="margin-top:-6px">{% if nb.is_full() %}{{ t('programs.next_batch_full', batch=nb.name) }}{% else %}{{ t('programs.next_batch_seats', batch=nb.name, n=nb.seats_left(), cap=nb.capacity) }}{% if nb.few_seats_left() %} <span class="chip chip-gold">{{ t('programs.few_left') }}</span>{% endif %}{% endif %}</p>{% endif %}
+      {% if ob %}{% set nb = ob[0] %}<p class="muted" style="margin-top:-6px">{% if nb.is_full() %}{{ t('programs.next_batch_full', batch=nb.name) }}{% else %}{{ t('programs.next_batch_seats', batch=nb.name, n=nb.seats_left(), cap=nb.capacity) }}{% if nb.few_seats_left() %} <span class="chip chip-gold">{{ t('programs.few_left') }}</span>{% endif %}{% endif %}</p>
+      {% if not nb.is_full() %}{{ seat_price(nb, nb.discount_percent) }}{% endif %}{% endif %}
       <a class="btn btn-outline btn-sm" href="{{ url_for('programs.detail', slug=p.slug) }}">{{ t('programs.details') }}</a>
     </article>
     {% else %}<p class="muted">{{ t('programs.none_level') }}</p>{% endfor %}

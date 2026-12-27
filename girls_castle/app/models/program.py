@@ -90,6 +90,10 @@ class Batch(TimestampMixin, db.Model):
     capacity = db.Column(db.Integer, default=12, nullable=False)
     # seats already booked outside the platform (WhatsApp, bank transfer, earlier lists...)
     reserved_seats = db.Column(db.Integer, default=0, server_default="0", nullable=False)
+    # Full price of a seat in US dollars; empty = the price is not shown on the platform (it is agreed with the team).
+    price = db.Column(db.Numeric(8, 2))
+    # The offer on this batch: % off every seat asked for while it is on. 0 = no offer.
+    discount_percent = db.Column(db.Integer, default=0, server_default="0", nullable=False)
     schedule_note = db.Column(db.String(200))
     meeting_url = db.Column(db.String(500))
     status = db.Column(db.String(20), default="upcoming", nullable=False, index=True)
@@ -111,6 +115,15 @@ class Batch(TimestampMixin, db.Model):
 
     def is_full(self):
         return self.seats_left() == 0
+
+    def price_after(self, percent):
+        """The seat's price after this % off, or None when the batch has no price."""
+        return None if self.price is None else self.price * (100 - (percent or 0)) / 100
+
+    def give_offer(self, enrollment):
+        """Put the batch's current offer on a seat that is not paid yet. A better offer she already has stays: ending
+        or lowering the offer never raises the price of a seat already asked for."""
+        enrollment.discount_percent = max(enrollment.discount_percent or 0, self.discount_percent or 0)
 
     def few_seats_left(self, threshold=3):
         return 0 < self.seats_left() <= threshold
@@ -139,6 +152,8 @@ class Enrollment(TimestampMixin, db.Model):
     # Left out of the daily partner calls (app/courses/partners.py): NULL = by herself (the team is, students are not),
     # True / False = what the trainer chose on the pairs page.
     no_partner = db.Column(db.Boolean)
+    # The batch's offer when she asked for the seat (Batch.give_offer), kept when the offer ends. 0 = full price.
+    discount_percent = db.Column(db.Integer, default=0, server_default="0", nullable=False)
 
     user = db.relationship("User", backref=db.backref("enrollments", cascade="all, delete-orphan"))
     batch = db.relationship("Batch", back_populates="enrollments")
