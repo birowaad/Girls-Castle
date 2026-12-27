@@ -77,6 +77,7 @@ def _done_card(user):
 @login_required
 def done():
     """Everything she has finished in all her courses, newest first, with her marks and her trainer's notes."""
+    from ..courses.classmates import can_share
     from ..done_log import entries
     per = 50
     rows = entries([current_user.id])
@@ -87,7 +88,22 @@ def done():
     pages = max(1, -(-len(rows) // per))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
     return render_template("member/done.html", rows=rows[(page - 1) * per:page * per], page=page, pages=pages,
-                           by_course=sorted(counts.items(), key=lambda x: -x[1]))
+                           by_course=sorted(counts.items(), key=lambda x: -x[1]),
+                           can_share=can_share(current_user))
+
+
+@bp.route("/progress-visibility", methods=["POST"])
+@member_access_required
+def progress_visibility():
+    """Show my course progress to my classmates, or hide it (app/courses/classmates.py)."""
+    from ..courses.classmates import can_share
+    if not ConfirmForm().validate_on_submit() or request.form.get("show") not in ("0", "1") or not can_share(current_user):
+        abort(400)
+    current_user.profile.show_progress = request.form["show"] == "1"
+    db.session.commit()
+    flash(t("mates.shown" if current_user.profile.show_progress else "mates.hidden"), "success")
+    slug = request.form.get("course")
+    return redirect(url_for("courses.course", slug=slug, _anchor="classmates") if slug else url_for("member.done"))
 
 
 def _honor_preview():

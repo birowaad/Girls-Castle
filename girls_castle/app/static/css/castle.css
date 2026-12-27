@@ -2496,3 +2496,18 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .cp-weeks .bar { margin: 6px 0; }
 .cp-weeks .cp-current { background: var(--d-gold-tint, #f6e8d3); border-color: #c69a52; }
 .cp-weeks .cp-ahead { border-style: dashed; }
+
+/* ---------- classmates' progress and the show / hide choice (app/courses/classmates.py) ---------- */
+.cm-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.cm-list li { display: flex; gap: 12px; align-items: center; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.cm-list .avatar { flex: none; }
+.cm-list .cm-me { border-color: #c69a52; background: var(--d-gold-tint, #f6e8d3); }
+.cm-body { flex: 1; min-width: 0; }
+.cm-me .bar { background: var(--card); }
+.cm-body .bar { margin: 6px 0 4px; }
+.cm-name { margin: 0; overflow-wrap: anywhere; }
+.cm-more { margin-top: 10px; }
+.cm-more summary { cursor: pointer; padding: 8px 0; font-weight: 700; }
+.cm-share { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.panel > .cm-share:only-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.cm-share p { margin: 0; flex: 1 1 280px; }

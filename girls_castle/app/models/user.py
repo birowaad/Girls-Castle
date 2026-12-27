@@ -130,6 +130,8 @@ class MemberProfile(TimestampMixin, db.Model):
     rank = db.Column(db.String(20))
     # her name may appear on the wall of honour and the monthly ranking (she can turn this off)
     show_on_honor = db.Column(db.Boolean, default=True, nullable=False, server_default=db.true())
+    # her classmates may see how many course tasks she has finished (app/courses/classmates.py); off until she chooses it
+    show_progress = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
 
     user = db.relationship("User", back_populates="profile")
 

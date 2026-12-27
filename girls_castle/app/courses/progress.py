@@ -69,14 +69,15 @@ def _batch(user_id, program):
             .order_by(Batch.start_date.desc()).first()) or plan_batch(program)
 
 
-def overall(user_id, program, status, now=None):
-    """{"pct", "level", "done", "total" (open tasks), "current": week number or None,
+def overall(user_id, program, status, now=None, batch=None):
+    """batch: the batch her weeks follow, when the caller already knows it.
+    {"pct", "level", "done", "total" (open tasks), "current": week number or None,
         "weeks": [{"week", "done", "total", "pct", "state": "past" | "current" | "ahead"}]}  (weeks = [] without a batch)."""
     lessons = _lessons(program)
     opened = [ls for ls in lessons if ls.is_released()]
     done = sum(1 for ls in opened if status.get(ls.id) == "completed")
     out = {"done": done, "total": len(opened), "pct": _pct(done, len(opened)), "weeks": [], "current": None}
-    batch = None if program.is_free else _batch(user_id, program)
+    batch = None if program.is_free else batch or _batch(user_id, program)
     if batch and batch.start_date:
         n_weeks, first = load(program)["weeks"], week_saturday(batch.start_date)
         today = local_day(now or utcnow())

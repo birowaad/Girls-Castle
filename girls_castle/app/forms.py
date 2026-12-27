@@ -105,6 +105,7 @@ class ProfileForm(FlaskForm):
                                       choices=[(m, f"journey.goal_{m}") for m in (30, 60, 90, 120, 180, 300)])
     a11y_mode = BooleanField("a11y.mode_label")
     show_on_honor = BooleanField("honor.show_label", default=True)
+    show_progress = BooleanField("mates.label")
 
 
 class PostForm(FlaskForm):

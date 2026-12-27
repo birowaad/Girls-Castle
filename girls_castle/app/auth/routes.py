@@ -360,6 +360,7 @@ def profile():
         form.weekly_goal_minutes.data = user.profile.weekly_goal_minutes or 60
         form.a11y_mode.data = user.profile.a11y_mode
         form.show_on_honor.data = user.profile.show_on_honor
+        form.show_progress.data = user.profile.show_progress
     if form.validate_on_submit():
         user.full_name = form.full_name.data.strip()
         user.preferred_language = form.preferred_language.data
@@ -375,6 +376,8 @@ def profile():
         p.weekly_goal_minutes = form.weekly_goal_minutes.data or 60
         p.a11y_mode = bool(form.a11y_mode.data)
         p.show_on_honor = bool(form.show_on_honor.data)
+        if user.has_role("member"):     # the choice is only on students' form
+            p.show_progress = bool(form.show_progress.data)
         db.session.flush()
         from ..services import check_achievements
         check_achievements(user)        # e.g. the "distinguished profile" badge once everything is filled in

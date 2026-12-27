@@ -5,6 +5,7 @@
   <a href="{{ url_for('member.dashboard') }}">← {{ t('nav.my_castle') }}</a>
   <h1 style="margin:10px 0 4px">{{ t('donelog.mine') }}</h1>
   <p class="lead">{{ t('donelog.mine_intro') }}</p>
+  {% if can_share %}<div class="panel" style="margin:0 0 18px">{% with sharing=current_user.profile.show_progress, slug='' %}{% include "partials/_share_progress.html" %}{% endwith %}</div>{% endif %}
   {% if by_course %}<p class="chips">{% for name, n in by_course %}<span class="chip chip-gold">{{ name }} · {{ n }}</span>{% endfor %}</p>{% endif %}
   {% if rows %}{% with show_member=false, show_course=true %}{% include "partials/_done_table.html" %}{% endwith %}
   {% if pages > 1 %}<nav class="row" style="justify-content:center;gap:12px;margin-top:14px" aria-label="{{ t('donelog.pages') }}">

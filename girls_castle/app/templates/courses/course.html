@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import progress with context %}
-{% from "partials/icons.html" import icon with context %}
+{% from "partials/icons.html" import icon, avatar with context %}
 {% block title %}{{ tr(program, 'name') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:960px">
@@ -61,6 +61,7 @@
     <p class="muted" style="margin:12px 0 0;font-size:.9rem">{{ t('cprog.help') }}</p>
     {% endif %}
   </div>
+  {% include "courses/_classmates.html" %}
   {% if together %}{% include "courses/_together.html" %}{% endif %}
   {% for m in program.modules %}
   <div class="panel" style="margin-top:18px">
