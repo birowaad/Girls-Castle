@@ -14,6 +14,20 @@
   <path d="M110 70 C110 84 104 94 98 104 M110 84 C116 80 122 82 124 86 M106 92 C100 88 94 90 92 94" fill="none" stroke="#5c7a4a" stroke-width="2.2" stroke-linecap="round"/>
 </svg>{% endmacro %}
 
+{# What a member who is not a paid-course student sees in place of the booking buttons (app/events/exclusive.py). #}
+{% macro paid_note() %}
+<div class="ev-paid" id="paid-only">
+  <span class="ev-paid-ico">{{ icon('crown') }}</span>
+  <h3>{{ t('paidev.note_title') }}</h3>
+  <p>{{ t('paidev.note_text') }}</p>
+  {% if waiting %}<p class="ev-paid-wait">{{ t('paidev.note_waiting') }}</p>
+  {% else %}<p>{{ t('paidev.note_invite') }}</p>
+  <a class="btn btn-primary" href="{{ url_for('programs.index') }}">{{ t('paidev.see_courses') }}</a>{% endif %}
+  {% if trainer_contact %}<a class="btn btn-outline" href="{{ trainer_contact }}" target="_blank" rel="noopener">{{ t('paidev.ask') }}</a>{% endif %}
+  {% if not waiting %}<a class="ev-paid-more" href="{{ url_for('events.index') }}">{{ t('paidev.others') }}</a>{% endif %}
+</div>
+{% endmacro %}
+
 {% block content %}
 {% set ls = local(ev.starts_at) %}{% set le = local(ev.ends_at) %}
 <section class="section ev-page" style="padding-top:22px" data-tzo="{{ off }}"><div class="container" style="max-width:1100px">
@@ -22,7 +36,7 @@
     <div>
       <p class="ev-hero-meta"><span class="ev-hero-ico">{{ type_icon(ev.event_type) }}</span>{{ t('events.type.' ~ ev.event_type) }} · {{ t('level.' ~ ev.level) if ev.level else t('events.any_level') }}{% if ev.category %} · {{ t('cat.' ~ ev.category) }}{% endif %}</p>
       <h1 dir="auto">{{ ev.title }}</h1>
-      <p class="ev-hero-chips">{% if ev.is_featured or ev.kind == 'official' %}<span class="chip chip-gold">{{ t('events.featured') }}</span> {% endif %}{% if ev.is_public %}<span class="chip chip-gold">{{ t('events.public') }}</span> {% endif %}{% if ev.series_id %}<span class="chip">{{ t('events.recurring') }}</span>{% endif %}</p>
+      <p class="ev-hero-chips">{% if ev.is_featured or ev.kind == 'official' %}<span class="chip chip-gold">{{ t('events.featured') }}</span> {% endif %}{% set excl = paid_only(ev) %}{% if excl %}<span class="chip chip-gold">{{ icon('crown') }} {{ t('paidev.badge') }}</span> {% elif ev.is_public %}<span class="chip chip-gold">{{ t('events.public') }}</span> {% endif %}{% if ev.series_id %}<span class="chip">{{ t('events.recurring') }}</span>{% endif %}</p>
     </div>
     {{ banner_photo(type_photo(ev)) }}
   </div>
@@ -34,13 +48,14 @@
       <h2>{{ t('events.about') }}</h2>
       {% if ev.description %}<p class="ev-desc" dir="auto">{{ ev.description }}</p>{% else %}<p class="muted">{{ t('events.no_description') }}</p>{% endif %}
       {% if fp %}{% set from_event = true %}{% include "partials/room_files.html" %}{% endif %}
-      <h2>{{ t('events.how_it_works') }}</h2>
+      {% if not locked %}<h2>{{ t('events.how_it_works') }}</h2>
       <ol class="ev-steps">
         <li>{{ t('events.step1') }}</li>
         <li>{{ t('events.step2') }}</li>
         <li>{{ t('events.step3') }}</li>
       </ol>
-      {% if current_user.is_authenticated and not ended and ev.room %}
+      {% endif %}
+      {% if current_user.is_authenticated and not ended and ev.room and not locked %}
       <link rel="stylesheet" href="{{ url_for('static', filename='css/room.css', v=asset_v) }}">
       <h2>{{ t('mic.before') }}</h2>
       {% include "partials/mic_check.html" %}
@@ -49,7 +64,7 @@
     </div>
 
     <aside class="ev-side" aria-labelledby="ev-side-h">
-      {% if going and not ended %}<p class="ev-going-band">✓ {{ t('events.you_are_going') }}</p>{% endif %}
+      {% if going and not ended and not locked %}<p class="ev-going-band">✓ {{ t('events.you_are_going') }}</p>{% endif %}
       <h2 id="ev-side-h">{{ t('events.type.' ~ ev.event_type) }}</h2>
       {% if ev.program %}<p class="chips" style="margin:0 0 8px"><span class="chip chip-gold">{{ t('t2c.from_tower', n=ev.program.tower or 1) }}</span>
         <a class="chip" href="{{ url_for('courses.course', slug=ev.program.slug) }}">{{ tr(ev.program, 'name') }}</a>{% if ev.lesson %} <span class="chip" dir="auto">{{ tr(ev.lesson, 'title') }}</span>{% endif %}</p>
@@ -68,7 +83,9 @@
       <div class="ev-actions">
       {% if ended %}<p class="muted">{{ t('events.ended') }}</p>
       {% elif current_user.is_authenticated %}
-        {% if not ev.is_public and not current_user.has_full_access and not is_invited %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
+        {% if locked %}{{ paid_note() }}
+          {% if going %}<form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel"><button class="ev-cancel" type="submit">{{ t('events.cancel_booking') }}</button></form>{% endif %}
+        {% elif not excl and not ev.is_public and not current_user.has_full_access and not is_invited %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
         {% elif going %}
           {% if ev.room %}{% if room_open %}<a class="btn btn-primary" href="{{ url_for('practice.room', room_id=ev.room.id) }}">{{ icon('mic') }} {{ t('events.enter_room') }}</a>{% else %}<p class="muted ev-small">{{ t('events.room_opens') }}</p>{% endif %}{% endif %}
           <button class="btn btn-outline" type="button" data-open="add-calendar" hidden>{{ icon('calendar') }} {{ t('events.add_calendar') }}</button>
@@ -86,8 +103,8 @@
             <button class="btn btn-primary ev-attend" type="submit" data-confirm="rsvp-confirm">{{ t('events.will_attend') }}</button>
           </form>
         {% endif %}
-        {{ save_button(ev, saved, request.path, True) }}
-      {% else %}<a class="btn btn-primary" href="{{ url_for('auth.login', next=request.path) }}">{{ t('events.login_to_attend') }}</a>{% endif %}
+        {% if not locked %}{{ save_button(ev, saved, request.path, True) }}{% endif %}
+      {% else %}{% if locked %}{{ paid_note() }}{% endif %}<a class="btn {{ 'btn-ghost' if locked else 'btn-primary' }}" href="{{ url_for('auth.login', next=request.path) }}">{{ t('paidev.login') if locked else t('events.login_to_attend') }}</a>{% endif %}
         <a class="btn btn-outline" href="{{ share_url }}" data-share data-title="{{ ev.title }}" data-copied="{{ t('events.link_copied') }}">{{ t('events.share') }}</a>
         {% if current_user.is_authenticated and current_user.is_staff %}{{ post_button(url_for('events.feature', event_id=ev.id), t('events.unfeature') if ev.is_featured else t('events.make_featured'), 'btn btn-ghost') }}{% endif %}
         {% if is_owner %}
@@ -114,7 +131,7 @@
   </div>
 </dialog>
 
-{% if going %}
+{% if going and not locked %}
 <dialog class="ev-dialog" id="add-calendar" aria-labelledby="add-calendar-h" {% if show_calendar %}data-autoopen{% endif %}>
   <form method="dialog" class="ev-dialog-x"><button type="submit" aria-label="{{ t('common.close') }}">×</button></form>
   {{ art() }}

@@ -75,6 +75,7 @@ def test_day_reminder_names_the_right_day(app, client, data, tg, lang, now, word
     u = db.session.get(User, data["member"])
     u.profile.telegram_chat_id, u.preferred_language = "555", lang
     ev = Event(kind="official", title="Hello", starts_at=datetime(2026, 12, 26, 17, 30), created_by_id=data["admin"],
+               access="all",       # Saturday 7:30 pm in Sudan is a paid-course time (test_paid_sessions.py)
                is_published=True)
     db.session.add(ev); db.session.flush(); db.session.add(EventRSVP(event_id=ev.id, user_id=u.id)); db.session.commit()
     with app.test_request_context():
@@ -96,6 +97,7 @@ def test_reminder_in_her_own_zone(app, data, tg, zone, now, word, when):
     u = db.session.get(User, data["member"])
     u.profile.telegram_chat_id, u.profile.tz_offset, u.preferred_language = "555", zone, "ar"
     ev = Event(kind="official", title="Hello", starts_at=datetime(2026, 12, 26, 17, 30), created_by_id=data["admin"],
+               access="all",       # Saturday 7:30 pm in Sudan is a paid-course time (test_paid_sessions.py)
                is_published=True)
     db.session.add(ev); db.session.flush(); db.session.add(EventRSVP(event_id=ev.id, user_id=u.id)); db.session.commit()
     with app.test_request_context():

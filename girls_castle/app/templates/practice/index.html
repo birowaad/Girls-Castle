@@ -19,6 +19,7 @@
       <p class="lr-meta">
         {% if here %}<span class="lr-live"><span class="live-dot" aria-hidden="true"></span>{{ t('practice.live') }}</span>{% else %}<span class="lr-wait">{{ t('practice.waiting') }}</span>{% endif %}
         <span>{{ t('level.' ~ r.level) if r.level else t('practice.any_level') }}</span>
+        {% if r.id in paid %}<span class="ev-badge ev-badge-gold">{{ icon('crown') }} {{ t('paidev.badge') }}</span>{% endif %}
         {% if full %}<span class="lr-full">{{ t('practice.full_tag') }}</span>{% endif %}
         {% if left is not none and left <= 3600 %}<span class="lr-time">{{ t('practice.min_left', n=((left + 59) // 60)) }}</span>{% endif %}
       </p>
@@ -30,7 +31,8 @@
         {% if here|length > 8 %}<li class="lr-more">+{{ here|length - 8 }}</li>{% endif %}
       </ul>
       <p class="muted lr-count-line">{{ t('practice.members_n', n=here|length, cap=r.capacity) }}{% if r.breakouts|selectattr('is_open')|list %} · {{ t('practice.breakouts_n', n=r.breakouts|selectattr('is_open')|list|length) }}{% endif %}</p>
-      {% if mine %}<a class="btn btn-primary lr-btn" href="{{ url_for('practice.room', room_id=r.id) }}">{{ t('practice.back_in') }}</a>
+      {% if r.id in locked %}<a class="btn btn-outline lr-btn" href="{{ url_for('events.detail', event_id=ev.id) }}#paid-only">{{ t('events.details') }}</a>
+      {% elif mine %}<a class="btn btn-primary lr-btn" href="{{ url_for('practice.room', room_id=r.id) }}">{{ t('practice.back_in') }}</a>
       {% elif full %}<span class="btn lr-btn lr-btn-off" aria-disabled="true">{{ t('practice.room_full') }}</span>
       {% else %}<a class="btn btn-primary lr-btn" href="{{ url_for('practice.room', room_id=r.id) }}">{{ t('practice.join_room') }}</a>{% endif %}
     </article>

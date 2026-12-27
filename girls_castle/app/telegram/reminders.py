@@ -9,6 +9,7 @@ from flask import current_app, url_for
 from sqlalchemy.exc import IntegrityError
 
 from ..events.audience import recipient_ids
+from ..events.exclusive import locked_for
 from ..events.timing import SUDAN_OFFSET, saved_offset, to_local, when_text
 from ..extensions import db
 from ..models import Event, ReminderLog, User
@@ -54,6 +55,8 @@ def run_due_reminders(now=None):
                 continue
             sent_to = {uid for (uid,) in db.session.query(ReminderLog.user_id).filter_by(event_id=ev.id, kind=kind)}
             for uid in sorted(recipient_ids(ev) - sent_to):
+                if locked_for(ev, db.session.get(User, uid)):
+                    continue   # she booked before it became a paid-course session
                 log = ReminderLog(event_id=ev.id, user_id=uid, kind=kind)
                 db.session.add(log)
                 try:
