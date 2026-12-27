@@ -5,6 +5,7 @@ FAQ: used when no AI key is set (or the AI is unreachable): keywords -> answer +
 """
 
 PAGES = {
+    "/guest": ("جولة الضيفة", "Guest tour"),
     "/start": ("ابدئي من هنا", "Start here"),
     "/placement/": ("اختبار تحديد المستوى", "Placement test"),
     "/events/": ("الفعاليات ونادي الخميس", "Events & Thursday club"),
@@ -26,6 +27,7 @@ PAGES = {
 GUIDE = """Girls' Castle is a women-only community for practising spoken English, with courses by Miss Ibtihal.
 Pages (use these exact paths in "links"):
 - /start : first steps for a new member.
+- /guest : guest tour for a visitor who only wants to look around: no account needed; a sample of what members see, a small exercise, and what an account adds.
 - /auth/register : create an account (free 7-day trial with full access). /auth/login : sign in (email or Google).
 - /placement/ : placement test, done with the microphone only (she records short spoken answers; an automatic estimate first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
 - /events/ : scheduled practice discussions and official events, including the Thursday English Club (open to guests). Press "I'll join" (RSVP) on an event; the voice room opens 15 minutes before the start. Reminders can come by Telegram.
@@ -45,6 +47,10 @@ Contact for anything you cannot solve: the team through the Telegram channel lin
 
 # (keywords, answer ar, answer en, pages)
 FAQ = [
+    (("ضيفة", "كضيفة", "زائرة", "أتفرج", "اطلاع", "بدون حساب", "بدون تسجيل", "guest", "visitor", "look around", "without an account"),
+     "تستطيعين التجوّل في القلعة كضيفة بلا حساب: ترين نموذجًا لصفحة العضوة ومهام اليوم والجلسات، وتجرّبين تمرينًا قصيرًا. وعندما تعجبك القلعة، أنشئي حسابك المجاني.",
+     "You can tour the castle as a guest, no account needed: see a sample member page, daily tasks and sessions, and try a short exercise. When you like it, create your free account.",
+     ["/guest", "/auth/register"]),
     (("مستوى", "مستواي", "اختبار", "تحديد", "placement", "level", "test"),
      "اختبار تحديد المستوى يكون بالميكروفون فقط: تسجّلين إجابات قصيرة بصوتك، ثم تستمع مدرّبة وتؤكّد مستواك. اسمحي للمتصفح باستخدام الميكروفون عندما يسألك.",
      "The placement test uses only your microphone: you record short spoken answers, then a trainer listens and confirms your level. Allow the microphone when the browser asks.",

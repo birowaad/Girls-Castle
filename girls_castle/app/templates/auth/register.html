@@ -8,6 +8,7 @@
     <p class="eyebrow">Join the Castle</p>
     <h1>{{ t('auth.register_title') }}</h1>
     <p class="lead">{{ t('auth.register_intro') }}</p>
+    {% if not guest_mode %}<p><a href="{{ url_for('main.guest_tour') }}">{{ t('gt.just_look') }}</a></p>{% endif %}
     {% if form.errors or human_error %}
     {# The page comes back at its top, far from the box that needs fixing: say what is missing here, with links. #}
     <div class="flash flash-error" role="alert" id="form-problems" tabindex="-1">

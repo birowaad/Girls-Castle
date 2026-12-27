@@ -12,6 +12,10 @@
   <form class="form card" method="post" style="max-width:none;margin-block:20px" novalidate>{{ form.hidden_tag() }}{{ field(form.body) }}
     <button class="btn btn-primary" type="submit">{{ t('community.share') }}</button></form>
   {% else %}<p class="card"><a href="{{ url_for('auth.login', next=request.path) }}">{{ t('nav.login') }}</a> {{ t('community.login_to_post') }}</p>{% endif %}
+  {% if not current_user.is_authenticated %}
+  {# What members write stays between members. #}
+  <p class="card">{{ t('gt.posts_hidden', n=posts|length) }}</p>
+  {% else %}
   {% for p in posts %}
   <article class="post" id="post-{{ p.id }}">
     <div class="post-meta who">{{ avatar(p.author.full_name, 34, p.author) }}<span><strong>{{ p.author.full_name }}</strong> {{ member_title(p.author, 'm-title-sm') }} · {{ fdate(p.created_at) }}</span></div>
@@ -45,6 +49,6 @@
     {% if p.author_id == current_user.id or current_user.is_staff %}{{ post_button(url_for('community.delete_post', post_id=p.id), t('common.delete'), 'btn btn-ghost') }}{% endif %}
     {% endif %}
   </article>
-  {% else %}<p class="muted">{{ t('community.no_posts') }}</p>{% endfor %}
+  {% else %}<p class="muted">{{ t('community.no_posts') }}</p>{% endfor %}{% endif %}
 </div></section>
 {% endblock %}

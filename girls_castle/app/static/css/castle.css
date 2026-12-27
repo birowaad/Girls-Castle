@@ -2496,3 +2496,9 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .cp-weeks .bar { margin: 6px 0; }
 .cp-weeks .cp-current { background: var(--d-gold-tint, #f6e8d3); border-color: #c69a52; }
 .cp-weeks .cp-ahead { border-style: dashed; }
+
+/* Visiting as a guest, without an account: the home page link and the bar on public pages */
+.cv-guest { display: grid; justify-items: center; gap: 6px; margin: 12px 0 0; }
+.cv-guest small { color: #f8e4dc; }
+.guest-bar-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.guest-leave { background: none; border: 0; padding: 8px 4px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

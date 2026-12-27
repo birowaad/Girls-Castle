@@ -29,6 +29,7 @@
       {% endif %}
       <a class="btn cv-btn-gold" href="#towers">{{ t('cv.cta_towers') }}</a>
     </div>
+    {% if not current_user.is_authenticated %}<p class="cv-guest"><a class="btn cv-btn-ghost" href="{{ url_for('main.guest_tour') }}">{{ t('gt.enter') }}</a><small>{{ t('gt.enter_note') }}</small></p>{% endif %}
   </div>
 
   <div class="cv-castle keep-day" dir="ltr"><div class="cv-stage">

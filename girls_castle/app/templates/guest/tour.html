@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon, crown with context %}
+{# The guest tour (app/main/guest.py). Every "phone" here is a drawing with made-up data and says so; nothing comes from
+   a real member. The only live part is the strip of public sessions, the same one as on the home page. #}
+{% block title %}{{ t('gt.title') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/guest.css', v=asset_v) }}">
+
+<section class="damask gt-hero">
+  <div class="container">
+    <svg viewBox="0 0 48 30" width="56" height="35" aria-hidden="true">{{ crown(1, 1, 1) }}</svg>
+    <h1>{{ t('gt.title') }}</h1>
+    <p>{{ t('gt.lead') }}</p>
+    <nav aria-label="{{ t('gt.stops') }}"><ol class="gt-stops">
+      {% for id, ic in [('castle', 'home'), ('day', 'target'), ('try', 'star'), ('room', 'mic'), ('coach', 'crown'), ('join', 'gift')] %}
+      <li><a href="#{{ id }}">{{ icon(ic) }}<span>{{ t('gt.stop.' ~ id) }}</span></a></li>
+      {% endfor %}
+    </ol></nav>
+  </div>
+</section>
+
+{% macro stop(id, n) %}
+<article class="gt-stop" id="{{ id }}" aria-labelledby="{{ id }}-h">
+  <div class="gt-text">
+    <p class="eyebrow">{{ t('gt.stop_n', n=n) }}</p>
+    <h2 id="{{ id }}-h">{{ t('gt.' ~ id ~ '.title') }}</h2>
+    <p>{{ t('gt.' ~ id ~ '.text') }}</p>
+    <ul class="gt-ticks">{% for i in [1, 2, 3] %}<li>{{ t('gt.' ~ id ~ '.b' ~ i) }}</li>{% endfor %}</ul>
+  </div>
+  <figure class="gt-art"><div class="phone" aria-hidden="true">{{ caller() }}</div><figcaption>{{ t('gt.sample') }}</figcaption></figure>
+</article>
+{% endmacro %}
+
+<section class="section"><div class="container gt-stops-list">
+  {% call stop('castle', 1) %}
+    <div class="ph-title">{{ t('nav.my_castle') }}</div>
+    <div class="ph-card ph-center"><strong>{{ t('gt.m.hello') }}</strong><small>B1–B2</small></div>
+    <div class="ph-row"><span class="ph-score">{{ t('gt.m.hours') }} <b>12</b></span><span class="ph-score">{{ t('gt.m.streak') }} <b>6</b></span><span class="ph-score">{{ t('gt.m.badges') }} <b>3</b></span></div>
+    <small class="ph-note">{{ t('gt.m.week_goal') }}</small><div class="ph-progress"><span style="width:65%"></span></div>
+    <div class="ph-card ph-gold"><b>{{ t('gt.m.next') }}</b><small>{{ t('gt.m.next_t') }}</small></div>
+  {% endcall %}
+
+  {% call stop('day', 2) %}
+    <div class="ph-title">{{ t('gt.m.today') }}</div>
+    {% for k, done in [('watch', true), ('shadow', true), ('record', false), ('partner', false)] %}
+    <div class="ph-story gt-task{% if done %} is-done{% endif %}"><i>{{ '✓' if done else '' }}</i><span>{{ t('gt.m.' ~ k) }}</span></div>
+    {% endfor %}
+    <div class="ph-progress"><span style="width:50%"></span></div>
+    <div class="ph-card"><small>{{ t('gt.m.feedback') }}</small></div>
+  {% endcall %}
+
+  <section class="gt-try" id="try" aria-labelledby="try-h">
+    <p class="eyebrow">{{ t('gt.stop_n', n=3) }}</p>
+    <h2 id="try-h">{{ t('gt.try.title') }}</h2>
+    <p>{{ t('gt.try.text') }}</p>
+    <noscript><p class="flash flash-info">{{ t('gt.try.nojs') }}</p></noscript>
+    <div data-quiz hidden data-right="{{ t('gt.try.right') }}" data-wrong="{{ t('gt.try.wrong') }}">
+      {% for ask, options, good in [
+        ('She ____ English every evening.', ['practise', 'practises', 'practising'], 1),
+        ('“Would you like some tea?”', ['Yes, I like.', 'Yes, please.', 'Yes, I am.'], 1),
+        ('I am looking forward to ____ you.', ['seeing', 'see', 'saw'], 0),
+      ] %}
+      <fieldset class="gt-q" data-good="{{ good }}">
+        <legend><span lang="en" dir="ltr">{{ ask }}</span></legend>
+        <div class="gt-options" lang="en" dir="ltr">{% for o in options %}<button type="button" class="gt-option" aria-pressed="false">{{ o }}</button>{% endfor %}</div>
+        <p class="gt-answer" role="status" data-tip="{{ t('gt.try.tip' ~ loop.index) }}"></p>
+      </fieldset>
+      {% endfor %}
+      <div class="gt-result" data-result hidden>
+        <h3 tabindex="-1" data-score="{{ t('gt.try.score') }}"></h3>
+        <p>{{ t('gt.try.after') }}</p>
+        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('gt.join') }}</a>
+      </div>
+    </div>
+  </section>
+
+  {% call stop('room', 4) %}
+    <div class="ph-title">{{ icon('mic') }} {{ t('gt.m.room') }}</div>
+    <div class="ph-voices">
+      {% for name, on in [('H', true), ('A', true), ('S', false), ('M', false)] %}<div class="ph-v{{ ' on' if on }}"><span class="avatar" style="width:36px;height:36px">{{ name }}</span><small>{{ t('gt.m.speaking') if on else t('gt.m.listening') }}</small></div>{% endfor %}
+    </div>
+    <div class="ph-row gt-center"><span class="ph-pill">{{ icon('hand') }}</span><span class="ph-pill">{{ icon('mic') }}</span><span class="ph-pill">{{ icon('chat') }}</span><span class="ph-pill">{{ icon('heart') }}</span></div>
+    <small class="ph-note">{{ t('gt.m.no_cam') }}</small>
+  {% endcall %}
+
+  {% call stop('coach', 5) %}
+    <div class="ph-title">{{ icon('crown') }} {{ t('nav.coach') }}</div>
+    <div class="ph-bubble" lang="en" dir="ltr">What did you do yesterday?</div>
+    <div class="ph-bubble ph-me" lang="en" dir="ltr">I go to the market with my sister.</div>
+    <div class="ph-bubble" lang="en" dir="ltr">Lovely! One small tip: <b>I went</b> to the market. What did you buy?</div>
+    <div class="ph-rec">{{ icon('mic') }} 0:18</div>
+  {% endcall %}
+</div></section>
+
+<section class="section gt-real" aria-labelledby="gt-real-h"><div class="container">
+  <h2 id="gt-real-h">{{ t('gt.real.title') }}</h2>
+  <p class="muted">{{ t('gt.real.text') }}</p>
+  <div class="cn gt-now">{% include "partials/castle_now.html" %}</div>
+  <div class="gt-links">
+    {% for url, ic, key in [(url_for('programs.index'), 'cap', 'courses'), (url_for('events.index'), 'calendar', 'events'), (url_for('main.how_it_works'), 'home', 'how'), (url_for('main.guidelines'), 'shield', 'rules')] %}
+    <a class="card" href="{{ url }}"><span class="gt-ico">{{ icon(ic) }}</span><strong>{{ t('gt.real.' ~ key) }}</strong><span class="muted">{{ t('gt.real.' ~ key ~ '_t') }}</span></a>
+    {% endfor %}
+  </div>
+</div></section>
+
+<section class="section" id="join" aria-labelledby="join-h"><div class="container">
+  <div class="gt-head"><h2 id="join-h">{{ t('gt.join.title') }}</h2><p class="muted">{{ t('gt.join.text') }}</p></div>
+  <div class="gt-plans">
+    <article class="card gt-plan">
+      <h3>{{ t('gt.free.title') }}</h3>
+      <p class="gt-price">{{ t('gt.free.price') }}</p>
+      <ul class="gt-ticks">{% for i in [1, 2, 3, 4, 5] %}<li>{{ t('gt.free.b' ~ i) }}</li>{% endfor %}</ul>
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('gt.join') }}</a>
+    </article>
+    <article class="card card-gold gt-plan">
+      <h3>{{ t('gt.member.title') }}</h3>
+      <p class="gt-price">{{ t('gt.member.price', n='%g' % best.per_month, months=best.months) }}</p>
+      <ul class="gt-ticks">{% for f in features %}<li>{{ t(f) }}</li>{% endfor %}</ul>
+      <a class="btn btn-outline" href="{{ url_for('main.membership') }}">{{ t('gt.member.cta') }}</a>
+    </article>
+    {% if founding_open %}
+    <article class="card gt-plan">
+      <h3>{{ t('gt.gift.title') }}</h3>
+      <p class="gt-price">{{ t('gt.gift.price', months_word=format_months(config.FOUNDING_DAYS // 30)) }}</p>
+      <p>{{ t('founding.simple_lead', need=config.FOUNDING_VISITS, months_word=format_months(config.FOUNDING_DAYS // 30)) }}</p>
+      <ul class="gt-ticks"><li>{{ t('founding.perk_badge') }}</li><li>{{ t('founding.perk_discount', discount=config.FOUNDING_DISCOUNT) }}</li></ul>
+      <a class="btn btn-outline" href="{{ url_for('auth.register', next=url_for('member.founding')) }}">{{ t('founding.cta_guest') }}</a>
+    </article>
+    {% endif %}
+  </div>
+
+  <h3 class="gt-table-h">{{ t('gt.cmp.title') }}</h3>
+  <div class="table-wrap"><table class="gt-table">
+    <thead><tr><th scope="col"><span class="sr-only">{{ t('a11y.feature') }}</span></th><th scope="col">{{ t('gt.cmp.guest') }}</th><th scope="col">{{ t('gt.cmp.free') }}</th><th scope="col">{{ t('gt.cmp.member') }}</th></tr></thead>
+    <tbody>
+      {% for row, guest, free in [('look', 'yes', 'yes'), ('level', 'no', 'yes'), ('progress', 'no', 'yes'), ('live', 'no', 'week'), ('coach', 'no', 'week'), ('sisters', 'no', 'week')] %}
+      <tr><th scope="row">{{ t('gt.cmp.' ~ row) }}</th>{% for v in [guest, free, 'yes'] %}<td>{% if v == 'week' %}{{ t('gt.cmp.week') }}{% else %}<span aria-hidden="true">{{ '✓' if v == 'yes' else '—' }}</span><span class="sr-only">{{ t('gt.cmp.' ~ v) }}</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody></table></div>
+  <p class="muted gt-note">{{ t('gt.cmp.note') }}</p>
+</div></section>
+
+<script>
+/* The small exercise: checked on her phone, nothing is sent or kept. */
+(function () {
+  var quiz = document.querySelector("[data-quiz]"); if (!quiz) return;
+  var questions = quiz.querySelectorAll(".gt-q"), left = questions.length, right = 0;
+  quiz.hidden = false;
+  questions.forEach(function (q) {
+    var options = q.querySelectorAll(".gt-option"), good = Number(q.dataset.good), note = q.querySelector(".gt-answer");
+    options.forEach(function (b, i) {
+      b.addEventListener("click", function () {
+        if (q.classList.contains("is-done")) return;
+        q.classList.add("is-done");
+        b.setAttribute("aria-pressed", "true");
+        options[good].classList.add("is-good");
+        if (i === good) right++; else b.classList.add("is-off");
+        options.forEach(function (o) { o.setAttribute("aria-disabled", "true"); });
+        note.textContent = (i === good ? quiz.dataset.right : quiz.dataset.wrong) + " " + note.dataset.tip;
+        if (--left) return;
+        var box = quiz.querySelector("[data-result]"), title = box.querySelector("h3");
+        title.textContent = title.dataset.score.replace("{right}", right).replace("{all}", questions.length);
+        box.hidden = false;
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

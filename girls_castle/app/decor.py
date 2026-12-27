@@ -15,6 +15,7 @@ All motion stops by itself, and none runs for reduced-motion or accessibility mo
 PAGES = {
     # welcome
     "main.home": ("blossom", "petals"),
+    "main.guest_tour": ("blossom", "petals"),
     "auth.login": ("oleander", "petals"),
     "auth.register": ("oleander", "petals"),
     # celebrations

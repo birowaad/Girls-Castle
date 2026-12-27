@@ -38,7 +38,8 @@ def _team_signup_alert(user, google=False):
     pr = user.profile
     team.alert("marketing", f"🌸 عضوة جديدة سجّلت: {user.first_name}"
                             f"{' · ' + pr.country if pr and pr.country else ''}"
-                            f"{' · عبر Google' if google else ''}\nالعدد الكلي الآن: {User.query.count()}")
+                            f"{' · عبر Google' if google else ''}"
+                            f"{' · بدأت بجولة كضيفة' if session.get('guest') else ''}\nالعدد الكلي الآن: {User.query.count()}")
 
 
 @bp.route("/register", methods=["GET", "POST"])
