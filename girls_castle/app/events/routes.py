@@ -16,7 +16,7 @@ from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom,
 from ..models.base import utcnow
 from ..services import notify
 from .audience import batch_choices, batch_from_form, invited, seats_for
-from .exclusive import (MAX_SLOTS, access_from_form, can_attend, locked_for, on_team, paid_only, save_slots, seat_waiting,
+from .exclusive import (MAX_SLOTS, access_from_form, can_attend, is_teacher, locked_for, paid_only, save_slots, seat_waiting,
                         slots)
 from .edit import apply_template, cancel, move, template_values, update_details
 from .timing import (SUDAN_OFFSET, clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
@@ -56,7 +56,7 @@ def fday(d):
 def helpers(off):
     return dict(off=off, tz_label=offset_label(off), local=lambda dt: to_local(dt, off), ftime=ftime, fday=fday,
                 type_photo=lambda ev: TYPE_PHOTO.get(ev.event_type, "photo-speak"),
-                paid_only=paid_only, can_set_access=on_team(current_user))
+                paid_only=paid_only, can_set_access=is_teacher(current_user))
 
 
 def _safe_next(default):
@@ -216,6 +216,8 @@ def new():
     from ..practice.files import attach_from_form
     attach_from_form(rooms)
     flash(t("events.created"), "success")
+    if paid_only(first):
+        flash(t("paidev.made"), "info")
     return redirect(url_for("events.detail", event_id=first.id))
 
 

@@ -32,11 +32,11 @@ def _room_allowed(room):
         from ..courses.partners import room_allows
         return room_allows(root, current_user)
     from ..events.audience import invited
-    from ..events.exclusive import locked_for, paid_only
+    from ..events.exclusive import room_locked_for, room_paid_only
     from ..models import Event, EventRSVP
     ev = Event.query.filter_by(room_id=root.id).first()
-    if ev and paid_only(ev):          # only for paid-course students: the membership neither opens it nor is needed
-        return not locked_for(ev, current_user)
+    if room_paid_only(root, ev):      # only for paid-course students: the membership neither opens it nor is needed
+        return not room_locked_for(root, current_user, ev)
     if current_user.has_full_access:
         return True
     if ev and invited(ev, current_user):
@@ -144,9 +144,9 @@ def index():
                                                                      VoicePeer.room_id.in_([r.id for r in shown] or [0]))}
     # live rooms first (someone is in), the ones ending soonest first
     shown.sort(key=lambda r: (not r.present(now), r.ends_at or ((r.created_at or now) + timedelta(days=1))))
-    from ..events.exclusive import locked_for, paid_only
-    paid = {rid for rid, ev in events.items() if paid_only(ev)}
-    locked = {rid for rid in paid if locked_for(events[rid], current_user)}
+    from ..events.exclusive import room_locked_for, room_paid_only
+    paid = {r.id for r in shown if room_paid_only(r, events.get(r.id))}
+    locked = {r.id for r in shown if r.id in paid and room_locked_for(r, current_user, events.get(r.id))}
     return render_template("practice/index.html", rooms=shown, paid=paid, locked=locked, events=events, talking=talking, now=now,
                            levels=LEVELS, minutes=ROOM_MINUTES, default_minutes=ROOM_DEFAULT_MINUTES, seats=ROOM_SEATS,
                            confirm=ConfirmForm())
@@ -172,6 +172,9 @@ def new():
     db.session.flush()
     db.session.add(RoomMember(room_id=room.id, user_id=current_user.id, last_seen=utcnow()))
     db.session.commit()
+    from ..events.exclusive import room_paid_only
+    if room_paid_only(room):
+        flash(t("paidev.made"), "info")
     return redirect(url_for("practice.room", room_id=room.id))
 
 
@@ -185,11 +188,12 @@ def room(room_id):
         flash(t("practice.private_" + private), "info")
         return redirect(url_for("member.dashboard"))
     if not _room_allowed(room):
-        from ..events.exclusive import locked_for
-        from ..models import Event
-        ev = Event.query.filter_by(room_id=room.parent_id or room.id).first()
-        if ev and locked_for(ev, current_user):
-            return redirect(url_for("events.detail", event_id=ev.id) + "#paid-only")   # the note there says why
+        from ..events.exclusive import room_event, room_locked_for, seat_waiting
+        if room_locked_for(room, current_user):
+            ev = room_event(room)
+            if ev:
+                return redirect(url_for("events.detail", event_id=ev.id) + "#paid-only")   # the note there says why
+            return render_template("practice/paid_only.html", waiting=seat_waiting(current_user))
         flash(t("membership.locked"), "info")
         return redirect(url_for("main.membership"))
     if not room.is_open and not _can_manage(room):
