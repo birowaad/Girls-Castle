@@ -23,7 +23,7 @@ from datetime import timedelta
 from flask import current_app, url_for
 from sqlalchemy.exc import IntegrityError
 
-from ..courses.partners import batch_students
+from ..courses.partners import partner_students
 from ..courses.tasks import local_day
 from ..courses.week_plan import daily_due, due_parts, plan_batch
 from ..extensions import db
@@ -152,7 +152,7 @@ def _clock(dt, lang):
 def _batch_tasks(batch, now):
     """The dated lessons this batch got in the last BACKLOG_DAYS, oldest first."""
     planned_for = plan_batch(batch.program)
-    size = len(batch_students(batch))
+    size = len(partner_students(batch))
     rows = (Lesson.query.join(CourseModule, CourseModule.id == Lesson.module_id)
             .filter(CourseModule.program_id == batch.program_id, Lesson.publish_at <= now,
                     Lesson.publish_at > now - timedelta(days=BACKLOG_DAYS))
