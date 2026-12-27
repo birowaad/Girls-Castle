@@ -1,0 +1,14 @@
+{# mates: app/courses/classmates.py. Needs avatar, icon and progress imported by the page. #}
+{% macro mate(r) %}<li {% if r.me %}class="cm-me"{% endif %}>{{ avatar(r.user.full_name, 42, r.user) }}
+  <div class="cm-body"><p class="cm-name"><strong dir="auto">{{ r.name }}</strong>{% if r.me %} <span class="chip">{{ t('mates.you') }}</span>{% endif %}{% if r.today %} <span class="chip chip-gold">{{ t('mates.today_done') }}</span>{% endif %}</p>
+    {{ progress(r.pct, t('mates.bar', name=r.name)) }}
+    <small class="muted">{{ t('mates.count', done=r.done, total=r.total) }} · {{ t('mates.pct', pct=r.pct) }}</small></div></li>{% endmacro %}
+<div class="panel" id="classmates" style="margin-top:18px">
+  <h2 style="margin-top:0">{{ icon('heart') }} {{ t('mates.title') }}</h2>
+  {% if mates.rows %}
+  <ul class="cm-list">{% for r in mates.rows[:8] %}{{ mate(r) }}{% endfor %}</ul>
+  {% if mates.rows|length > 8 %}<details class="cm-more"><summary>{{ t('mates.more', n=mates.rows|length - 8) }}</summary>
+    <ul class="cm-list">{% for r in mates.rows[8:] %}{{ mate(r) }}{% endfor %}</ul></details>{% endif %}
+  {% else %}<p class="muted" style="margin:0">{{ t('mates.empty') }}</p>{% endif %}
+  {% if mates.can_share %}{% with sharing=mates.sharing, slug=program.slug %}{% include "partials/_share_progress.html" %}{% endwith %}{% endif %}
+</div>

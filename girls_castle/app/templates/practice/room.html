@@ -108,6 +108,12 @@
             {{ round('data-v-camlock', 'unlock', 'lock', t('voice.camlock_on'), title=t('voice.camlock_note')) }}
             {{ round('data-v-pip', 'float', 'float', t('away.float'), title=t('away.float_t'), pressed=False) }}
           </div>
+          {% if room.kind == 'pair' %}{# partner call: more minutes. static/js/room.js shows it once the clock is running #}
+          <div class="v-extend" data-ext data-url="{{ url_for('practice.extend_call', room_id=room.id) }}" hidden>
+            <b class="lr-timer"><span class="sr-only">{{ t('practice.time_left') }}</span><span data-ext-left></span></b>
+            <p data-ext-text role="status"></p>
+            <button class="btn btn-primary btn-sm" type="button" data-ext-btn>{{ icon('clock') }} {{ t('ext.btn', n=extend_minutes) }}</button>
+          </div>{% endif %}
           <button class="btn btn-outline btn-sm" type="button" data-v-sound hidden style="margin-top:8px">{{ t('voice.tap_sound') }}</button>
           <p class="v-error" data-v-camnote role="status" hidden></p>
           <button class="btn btn-outline btn-sm" type="button" data-v-view aria-pressed="true" hidden style="margin-top:8px">{{ t('voice.view_off') }}</button>

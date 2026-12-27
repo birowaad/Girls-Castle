@@ -100,11 +100,13 @@ def course(slug):
         return redirect(url_for("programs.detail", slug=slug))
     from .tasks import todays_tasks, achievement
     from .progress import daily, overall
+    from .classmates import classmates
     p = course_progress(current_user.id, program)
     released = [ls for m in program.modules for ls in m.lessons if ls.is_released()]
     return render_template("courses/course.html", program=program, p=p, visible=visible_lessons,
                            today=todays_tasks(released, p["status"]), ach=achievement(current_user.id, program, p),
                            daily=daily(program, p["status"]), whole=overall(current_user.id, program, p["status"]),
+                           mates=classmates(current_user, program),
                            **_together(program))
 
 
@@ -412,7 +414,7 @@ def partner_room(lesson_id):
         flash(t("due.closed"), "error")
         return redirect(url_for("courses.lesson", lesson_id=ls.id))
     if partners.call_over(pair):
-        flash(t("partner.time_over", n=partners.pair_minutes(pair)), "info")
+        flash(t("partner.time_over", n=pair.room.duration_minutes or partners.pair_minutes(pair)), "info")
         return redirect(url_for("courses.lesson", lesson_id=ls.id))
     room = partners.pair_room(pair, current_user.id)
     db.session.commit()

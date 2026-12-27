@@ -1,0 +1,8 @@
+{# sharing: is her progress visible now; slug: the course page to return to ('' = "What I have done") #}
+<div class="cm-share" id="share-progress">
+  <p><strong>{{ t('mates.on' if sharing else 'mates.off') }}</strong><br><small class="muted">{{ t('mates.help') }}</small></p>
+  <form method="post" action="{{ url_for('member.progress_visibility') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="course" value="{{ slug }}">
+    <button class="btn {{ 'btn-outline' if sharing else 'btn-primary' }} btn-sm" type="submit" name="show" value="{{ 0 if sharing else 1 }}">{{ t('mates.hide' if sharing else 'mates.show') }}</button>
+  </form>
+</div>

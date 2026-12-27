@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import progress with context %}
-{% from "partials/icons.html" import icon with context %}
+{% from "partials/icons.html" import icon, avatar with context %}
 {% block title %}{{ tr(program, 'name') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:960px">
@@ -61,6 +61,7 @@
     <p class="muted" style="margin:12px 0 0;font-size:.9rem">{{ t('cprog.help') }}</p>
     {% endif %}
   </div>
+  {% include "courses/_classmates.html" %}
   {% if together %}{% include "courses/_together.html" %}{% endif %}
   {% for m in program.modules %}
   <div class="panel" style="margin-top:18px">
@@ -71,7 +72,7 @@
         <a class="who" href="{{ url_for('courses.lesson', lesson_id=ls.id) }}" style="text-decoration:none">
           <span class="avatar" style="width:38px;height:38px;{% if st == 'completed' %}background:var(--burgundy);color:#fff{% endif %}">{{ icon('star' if ls.kind == 'task' else ('book' if ls.kind == 'reading' else 'mic')) }}</span>
           <span><strong>{{ tr(ls, 'title') }}</strong><br><small class="muted">{{ t('lesson.kind.' ~ ls.kind) }}{% if ls.quiz %} · {{ t('quiz.auto_checked') }}{% endif %}</small></span></a>
-        {% if not ls.is_released() %}<span class="chip">{{ t('lesson.scheduled', date=fdate(ls.publish_at, True)) }}</span>{% else %}<span class="chip {% if st == 'completed' %}chip-gold{% endif %}">{{ t('lesson.status.' ~ (st or 'new')) }}</span>{% endif %}
+        {% if not ls.is_released() %}<span class="chip">{{ t('lesson.scheduled', date=fdate(ls.local('publish_at'), True)) }}</span>{% else %}<span class="chip {% if st == 'completed' %}chip-gold{% endif %}">{{ t('lesson.status.' ~ (st or 'new')) }}</span>{% endif %}
       </li>
       {% endfor %}
     </ul>

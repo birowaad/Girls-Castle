@@ -46,7 +46,7 @@
   {% endif %}
 
   <div class="table-wrap"><table>
-    <thead><tr><th>{{ t('fu.student') }}</th><th>{{ t('fu.batch') }}</th><th>{{ t('fu.away') }}</th><th>{{ t('fu.telegram') }}</th><th>{{ t('fu.last_msg') }}</th></tr></thead>
+    <thead><tr><th>{{ t('fu.student') }}</th><th>{{ t('fu.batch') }}</th><th>{{ t('fu.away') }}</th><th>{{ t('fu.telegram') }}</th><th>{{ t('fu.last_msg') }}</th><th>{{ t('fu.task_msg') }}</th></tr></thead>
     <tbody>{% for r in rows %}
       <tr>
         <td><a href="{{ url_for('admin.member_detail', user_id=r.user.id) if current_user.is_staff else url_for('member.person', user_id=r.user.id) }}">{{ r.user.full_name }}</a></td>
@@ -60,8 +60,13 @@
             {% if r.last.step == 0 %}{{ t('fu.replied') }}{% else %}{{ t('fu.step', n=r.last.step) }}{% if not r.last.telegram_ok %} <span class="muted">({{ t('fu.not_delivered') }})</span>{% endif %}{% endif %}
             <div class="muted" style="font-size:.85rem">{{ fdate(r.last.sent_at) }}</div>
           {% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if r.task_msg %}{% set msg, n = r.task_msg %}{{ t('fu.task.' ~ msg.kind, n=n) }}
+            <span class="muted">({{ t('fu.task_ok') if msg.telegram_ok else t('fu.not_delivered') }})</span>
+            <div class="muted" style="font-size:.85rem">{{ fdate(msg.sent_at + local_offset, True) }}</div>
+          {% elif not r.linked or not r.tasks_off %}<span class="muted">—</span>{% endif %}
+          {% if r.linked and r.tasks_off %}<div class="muted" style="font-size:.85rem">{{ t('fu.tasks_off') }}</div>{% endif %}</td>
       </tr>
-    {% else %}<tr><td colspan="5" class="muted">{{ t('fu.empty') }}</td></tr>{% endfor %}</tbody>
+    {% else %}<tr><td colspan="6" class="muted">{{ t('fu.empty') }}</td></tr>{% endfor %}</tbody>
   </table></div>
   <p class="muted" style="margin-top:12px">{{ t('fu.ladder', steps=steps|join('، ' if lang == 'ar' else ', ')) }}</p>
 </div></section>

@@ -2134,6 +2134,11 @@ html[dir="rtl"] .tower-level:not(:last-child)::after { transform: translateX(-50
 .cv-btn-ghost { background: transparent; color: #fff5f0; border: 1px solid rgba(243,215,166,.8); font-weight: 700; }
 .cv-btn-ghost:hover { background: rgba(255,245,240,.12); color: #fff; }
 .cv-start .cv-btn-ghost { color: var(--d-accent, var(--burgundy)); border-color: var(--d-accent, var(--burgundy)); }
+/* Visiting as a guest, without an account: the home page link and the bar on public pages */
+.cv-guest { display: grid; justify-items: center; gap: 6px; margin: 12px 0 0; }
+.cv-guest small { color: #f8e4dc; }
+.guest-bar-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.guest-leave { background: none; border: 0; padding: 8px 4px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .cv-live { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; text-decoration: none; padding: 6px 12px; border-radius: 999px; background: rgba(255,245,240,.1); color: #fff5f0; border: 1px solid rgba(243,215,166,.45); }
 .cv-live:hover { color: #fff; background: rgba(255,245,240,.18); }
 .cv-live-dot { width: 9px; height: 9px; border-radius: 50%; background: #c0182c; box-shadow: 0 0 0 4px rgba(192,24,44,.18); }
@@ -2497,8 +2502,17 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .cp-weeks .cp-current { background: var(--d-gold-tint, #f6e8d3); border-color: #c69a52; }
 .cp-weeks .cp-ahead { border-style: dashed; }
 
-/* Visiting as a guest, without an account: the home page link and the bar on public pages */
-.cv-guest { display: grid; justify-items: center; gap: 6px; margin: 12px 0 0; }
-.cv-guest small { color: #f8e4dc; }
-.guest-bar-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.guest-leave { background: none; border: 0; padding: 8px 4px; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+/* ---------- classmates' progress and the show / hide choice (app/courses/classmates.py) ---------- */
+.cm-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.cm-list li { display: flex; gap: 12px; align-items: center; border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.cm-list .avatar { flex: none; }
+.cm-list .cm-me { border-color: #c69a52; background: var(--d-gold-tint, #f6e8d3); }
+.cm-body { flex: 1; min-width: 0; }
+.cm-me .bar { background: var(--card); }
+.cm-body .bar { margin: 6px 0 4px; }
+.cm-name { margin: 0; overflow-wrap: anywhere; }
+.cm-more { margin-top: 10px; }
+.cm-more summary { cursor: pointer; padding: 8px 0; font-weight: 700; }
+.cm-share { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.panel > .cm-share:only-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.cm-share p { margin: 0; flex: 1 1 280px; }

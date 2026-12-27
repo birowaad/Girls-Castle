@@ -288,10 +288,7 @@ def test_clock_starts_with_two_and_grows_when_one_joins(app, client, data, tg):
     assert room.ends_at is None                                     # waiting alone costs nothing
     room, _html = talk(client, e, ls)
     assert room.duration_minutes == 30 and 29 * 60 < room.seconds_left() <= 30 * 60
-    assert client.post(f"/practice/room/{room.id}/extend").status_code == 403
     end = room.ends_at
-    as_user(client, d)                                             # the one who opened the room cannot extend it either
-    assert client.post(f"/practice/room/{room.id}/extend").status_code == 403
     assert press(client, a, ls)["url"]
     room = db.session.get(PracticeRoom, room.id)
     assert room.duration_minutes == 40 and room.ends_at == end + timedelta(minutes=10)
@@ -315,3 +312,61 @@ def test_after_the_time_is_up(app, client, data, tg):
     db.session.commit()
     r = client.get(f"/courses/lesson/{ls.id}/partner-room")
     assert r.headers["Location"].endswith(f"/courses/lesson/{ls.id}") and not db.session.get(PracticeRoom, room.id).is_open
+
+
+def extend(client, room, seen):
+    return client.post(f"/practice/room/{room.id}/extend-call", json={"extra": seen})
+
+
+def test_either_partner_extends_the_call(app, client, data, tg):
+    _p, b, ls, pairs = day(app, client, data, 4)
+    (a, _), (d, e) = pairs[0].ids(), pairs[1].ids()
+    enter(client, a, ls)
+    later()
+    room, _html = talk(client, d, ls)
+    assert client.get(f"/practice/room/{room.id}/messages").get_json()["extend"] is None      # no clock yet
+    assert extend(client, room, 0).get_json()["extend"] is None
+    room, _html = talk(client, e, ls)
+    end = room.ends_at
+    r = extend(client, room, 0).get_json()
+    assert r["extend"]["extra"] == 10 and r["extend"]["can"] and 39 * 60 < r["left"] <= 40 * 60
+    as_user(client, d)                                             # the other one sees who did it, and has the button too
+    note = client.get(f"/practice/room/{room.id}/messages").get_json()["extend"]
+    assert db.session.get(User, e).first_name in note["text"] and "40" in note["text"] and note["can"]
+    assert extend(client, room, 0).get_json()["extend"]["extra"] == 10         # both pressed together: added once
+    as_user(client, a)                                             # not her call
+    assert extend(client, room, 10).status_code == 403
+    assert press(client, a, ls)["url"]                             # she joins: her ten minutes come on top
+    room = db.session.get(PracticeRoom, room.id)
+    assert room.duration_minutes == 50 and room.ends_at == end + timedelta(minutes=20)
+    assert extend(client, room, 10).get_json()["extend"]["extra"] == 20
+    last = extend(client, room, 20).get_json()["extend"]
+    assert last["extra"] == 30 and not last["can"]
+    assert extend(client, room, 30).get_json()["extend"]["extra"] == 30        # three times at most
+    assert db.session.get(PracticeRoom, room.id).duration_minutes == 70
+
+
+def test_extension_ends_with_the_call(app, client, data, tg):
+    _p, b, ls, pairs = day(app, client, data, 4)
+    d, e = pairs[1].ids()
+    talk(client, d, ls)
+    room, _html = talk(client, e, ls)
+    extend(client, room, 0)
+    room = db.session.get(PracticeRoom, room.id)
+    room.ends_at = utcnow() - timedelta(seconds=1)
+    db.session.commit()
+    extend(client, room, 10)                                       # too late
+    client.get(f"/practice/room/{room.id}/messages")
+    assert not db.session.get(PracticeRoom, room.id).is_open
+    enter(client, d, ls)                                           # a new try starts again from the usual length
+    room, _html = talk(client, e, ls)
+    assert room.duration_minutes == 30 and my_pair(e, ls, b).extra_minutes == 0
+
+
+def test_only_partner_calls_have_it(app, client, data):
+    room = PracticeRoom(title="Open", host_id=data["member"], duration_minutes=20, ends_at=utcnow() + timedelta(minutes=9))
+    db.session.add(room)
+    db.session.commit()
+    as_user(client, data["member"])
+    assert extend(client, room, 0).status_code == 404
+    assert client.get(f"/practice/room/{room.id}/messages").get_json()["extend"] is None

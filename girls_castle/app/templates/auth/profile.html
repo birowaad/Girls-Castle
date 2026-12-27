@@ -27,7 +27,7 @@
     <form class="form" method="post" novalidate>
       {{ form.hidden_tag() }}
       {{ field(form.full_name) }}{{ field(form.occupation) }}{{ field(form.city) }}{{ field(form.country) }}{{ field(form.preferred_language) }}
-      <div id="telegram">{{ field(form.telegram_username, help=t('tg.handle_help')) }}</div>{{ field(form.goals) }}{{ field(form.weekly_goal_sessions, type='number') }}{{ field(form.weekly_goal_minutes) }}{{ field(form.bio) }}{{ field(form.open_to_partners) }}{{ field(form.a11y_mode) }}<p class="muted" style="margin-top:-6px">{{ t('a11y.mode_help') }}</p>{{ field(form.show_on_honor) }}<p class="muted" style="margin-top:-6px">{{ t('honor.show_help') }}</p>
+      <div id="telegram">{{ field(form.telegram_username, help=t('tg.handle_help')) }}</div>{{ field(form.goals) }}{{ field(form.weekly_goal_sessions, type='number') }}{{ field(form.weekly_goal_minutes) }}{{ field(form.bio) }}{{ field(form.open_to_partners) }}{{ field(form.a11y_mode) }}<p class="muted" style="margin-top:-6px">{{ t('a11y.mode_help') }}</p>{{ field(form.show_on_honor) }}<p class="muted" style="margin-top:-6px">{{ t('honor.show_help') }}</p>{% if current_user.has_role('member') %}{{ field(form.show_progress) }}<p class="muted" style="margin-top:-6px">{{ t('mates.help') }}</p>{% endif %}
       <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
     </form>
   </div>
