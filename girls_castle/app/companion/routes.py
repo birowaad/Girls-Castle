@@ -130,7 +130,7 @@ def ask():
         system = SYSTEM.format(
             name_ar=name_ar, name_en=name_en, who=_who(), page=page_path or "unknown", a11y="on" if a11y_on() else "off",
             guide=GUIDE.format(founding_until=cfg.get("FOUNDING_UNTIL"), visits=cfg.get("FOUNDING_VISITS"),
-                               discount=cfg.get("FOUNDING_DISCOUNT")))
+                               discount=cfg.get("FOUNDING_DISCOUNT"), months=cfg["FOUNDING_DAYS"] // 30))
         try:
             from ..coach.engine import call_openrouter
             raw = call_openrouter(system, msgs, key)
