@@ -1,4 +1,6 @@
 """Daily course tasks on Telegram: new tasks, cheers, evening nudge, help offer, limits and switches."""
+import io
+import urllib.error
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -267,3 +269,75 @@ def test_cheer_still_waits_for_eight(app, student, tg):
     finish(student, ls, DAY + timedelta(hours=4))
     assert run(app, DAY + timedelta(hours=5)) == 0                  # 7:00 in Sudan
     assert run(app, DAY + timedelta(hours=6)) == 1
+
+
+def _flaky(monkeypatch, *errors):
+    """Telegram fails with these errors first, then works. Returns the messages that got through."""
+    left, got = list(errors), []
+
+    def call(method, payload, timeout=8):
+        if left:
+            raise left.pop(0)
+        got.append((method, payload))
+        return {"ok": True}
+    monkeypatch.setattr(bot, "call", call)
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    return got
+
+
+def _http(code, body=b"{}"):
+    return urllib.error.HTTPError("https://api.telegram.org", code, "x", {}, io.BytesIO(body))
+
+
+def test_a_short_network_problem_does_not_lose_the_message(app, student, tg, monkeypatch):
+    task("مهمة")
+    got = _flaky(monkeypatch, OSError("down"), _http(429, b'{"parameters": {"retry_after": 3}}'))
+    assert run(app, MORNING) == 1 and "مهمة" in texts(got)[0]
+    assert TaskNudge.query.filter_by(kind="new").one().telegram_ok
+
+
+def test_when_telegram_is_down_the_next_round_tries_again(app, student, tg, monkeypatch):
+    task("أولى"), task("ثانية")
+    got = _flaky(monkeypatch, *[OSError("down")] * 3)
+    assert run(app, MORNING) == 0 and TaskNudge.query.count() == 0
+    assert run(app, MORNING + timedelta(minutes=10)) == 1
+    assert "أولى" in texts(got)[0] and "ثانية" in texts(got)[0]
+
+
+def test_a_blocked_bot_is_not_tried_again(app, student, tg, monkeypatch):
+    task("مهمة")
+    got = _flaky(monkeypatch, _http(403))
+    run(app, MORNING)
+    assert not TaskNudge.query.filter_by(kind="new").one().telegram_ok
+    assert run(app, MORNING + timedelta(minutes=10)) == 0 and got == []
+
+
+def test_follow_up_page_shows_the_last_task_message(app, client, student, data, tg, monkeypatch):
+    batch = db.session.get(Batch, data["batch"])
+    batch.start_date, batch.end_date = date.today() - timedelta(days=5), date.today() + timedelta(days=30)
+    db.session.commit()
+    monkeypatch.setattr(tn, "WAKING", (0, 24))
+    monkeypatch.setattr(tn, "NEW_FROM", 0)
+    student.last_seen_at = utcnow()
+    task("أولى", opens=utcnow() - timedelta(minutes=5)), task("ثانية", opens=utcnow() - timedelta(minutes=5))
+    assert run(app, utcnow()) == 1
+    login(client, "admin@t.dev")
+    client.set_cookie("lang", "en")
+    page = client.get("/admin/follow-up").get_data(as_text=True)
+    assert "New tasks: 2" in page or "مهام جديدة: 2" in page
+
+
+def test_typed_opening_time_is_riyadh_time_and_can_be_emptied(app, client, student, data):
+    module = CourseModule.query.first()
+    login(client, "admin@t.dev")
+    url = f"/admin/programs/{module.program_id}/content"
+    form = {"action": "lesson", "module_id": module.id, "kind": "task", "title_ar": "مهمة", "title_en": "Task"}
+    client.post(url, data={**form, "publish_at": "2099-01-12T08:00"})
+    ls = Lesson.query.one()
+    assert ls.publish_at == datetime(2099, 1, 12, 5)
+    assert 'value="2099-01-12T08:00"' in client.get(f"{url}?edit={ls.id}").get_data(as_text=True)
+    client.post(url, data={**form, "lesson_id": ls.id, "publish_at": ""})       # "publish now" after all
+    opened = ls.publish_at
+    assert abs(utcnow() - opened) < timedelta(minutes=1)
+    client.post(url, data={**form, "lesson_id": ls.id, "publish_at": ""})       # already open: not announced again
+    assert ls.publish_at == opened

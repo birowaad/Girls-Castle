@@ -637,7 +637,7 @@ def content(program_id):
             lesson.title_en, lesson.title_ar = f["title_en"][:200], f["title_ar"][:200]
             lesson.body_en, lesson.body_ar = f.get("body_en"), f.get("body_ar")
             lesson.video_url = url or None
-            from ..courses.tasks import parse_quiz
+            from ..courses.tasks import LOCAL_OFFSET, parse_quiz
             quiz_text = (f.get("quiz") or "").strip()[:8000]
             questions, bad = parse_quiz(quiz_text)
             if bad:
@@ -649,11 +649,15 @@ def content(program_id):
             lesson.review_mode = "teacher" if (f.get("review_mode") == "teacher" and lesson.kind == "task") else None
             lesson.position = f.get("position", type=int) or len(module.lessons) + 1
             from datetime import datetime as _dt
-            try:
-                lesson.publish_at = _dt.strptime(f.get("publish_at"), "%Y-%m-%dT%H:%M") if f.get("publish_at") else None
+            was_open, opened = lesson.id is not None and lesson.is_released(), lesson.publish_at
+            try:   # typed on the platform's clock (Riyadh), kept in UTC
+                lesson.publish_at = (_dt.strptime(f.get("publish_at"), "%Y-%m-%dT%H:%M") - LOCAL_OFFSET
+                                     if f.get("publish_at") else None)
             except ValueError:
                 lesson.publish_at = None
-            if lesson.publish_at is None and lesson.id is None:
+            if lesson.publish_at is None and was_open:
+                lesson.publish_at = opened          # already open: emptying the date does not open it again
+            elif lesson.publish_at is None:
                 # open now: keep the moment it opened, so it shows in "today's tasks" and the bot announces it
                 # (telegram/task_nudges.py goes by the opening time)
                 lesson.publish_at = utcnow()
@@ -726,6 +730,7 @@ def _autoschedule(program, f):
     from ..models import CourseModule, Lesson, LESSON_KINDS
     from ..models.base import utcnow
     from ..courses.schedule import plan_release, ordered_lessons, parse_bulk, DAY_CODES
+    from ..courses.tasks import LOCAL_OFFSET
     form = {k: f.get(k, "") for k in ("start", "at", "scope", "bulk", "module_id")}
     form["days"] = [d for d in f.getlist("days") if d in DAY_CODES]
     form["per"] = {k: f.get(f"per_{k}", type=int) or 1 for k in LESSON_KINDS}
@@ -765,6 +770,7 @@ def _autoschedule(program, f):
     res["rows"] = [{"title": (ls.title_ar, ls.title_en), "kind": ls.kind, "when": when, "new": ls in pending} for ls, when in plan]
     if f.get("step") == "apply" and not res["errors"] and plan:
         for ls, when in plan:
+            when -= LOCAL_OFFSET          # chosen on the platform's clock (Riyadh), kept in UTC
             ls.publish_at = when
             ls.release_notified = when <= now
             db.session.add(ls)

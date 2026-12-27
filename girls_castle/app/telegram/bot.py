@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 
 from flask import current_app
@@ -28,8 +30,19 @@ def call(method, payload, timeout=8):
         return json.loads(r.read().decode())
 
 
+SENT, REFUSED, UNREACHED = "sent", "refused", "unreached"
+RETRY_WAIT = 2          # seconds before the first new try, then twice as long
+RETRY_WAIT_MAX = 20     # Telegram can ask for a longer wait than this: then the caller tries again later
+
+
 def send(chat_id, text, button=None, rows=None):
     """Send a message with an optional link button, or `rows` of (label, link or callback data) buttons; returns True on success. Never raises (a failed reminder must not break the site)."""
+    return deliver(chat_id, text, button, rows, tries=1) == SENT
+
+
+def deliver(chat_id, text, button=None, rows=None, tries=3):
+    """The same for the background loop, which can wait: a network error, a busy Telegram (429) or its own failure (5xx)
+    is tried again. SENT, REFUSED (she blocked the bot, a bad message: trying again is useless) or UNREACHED."""
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     if button:
         payload["reply_markup"] = {"inline_keyboard": [[{"text": button[0], "url": button[1]}]]}
@@ -37,11 +50,30 @@ def send(chat_id, text, button=None, rows=None):
         payload["reply_markup"] = {"inline_keyboard": [
             [{"text": label, "url" if target.startswith(("https://", "http://")) else "callback_data": target}
              for label, target in row] for row in rows]}
+    for n in range(tries):
+        wait = RETRY_WAIT * 2 ** n
+        try:
+            return SENT if call("sendMessage", payload).get("ok") else REFUSED
+        except urllib.error.HTTPError as exc:
+            current_app.logger.warning("Telegram send failed: %s", exc)
+            if exc.code != 429 and exc.code < 500:
+                return REFUSED
+            if exc.code == 429:
+                wait = max(wait, _retry_after(exc))
+        except Exception as exc:  # network error, timeout…
+            current_app.logger.warning("Telegram send failed: %s", exc)
+        if n + 1 == tries or wait > RETRY_WAIT_MAX:
+            break
+        time.sleep(wait)
+    return UNREACHED
+
+
+def _retry_after(exc):
+    """How many seconds Telegram asked us to wait (429)."""
     try:
-        return bool(call("sendMessage", payload).get("ok"))
-    except Exception as exc:  # network error, blocked bot, wrong token…
-        current_app.logger.warning("Telegram send failed: %s", exc)
-        return False
+        return int(json.loads(exc.read().decode())["parameters"]["retry_after"])
+    except Exception:
+        return 0
 
 
 def answered(callback_id):

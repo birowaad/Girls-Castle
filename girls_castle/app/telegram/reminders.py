@@ -75,7 +75,7 @@ def run_due_reminders(now=None):
                     lang = "ar" if (user.preferred_language or "ar") == "ar" else "en"
                     msg = TEXT[lang][kind].format(title=html.escape(ev.title), day=DAY[lang][today],
                                                   when=when_text(ev.starts_at, lang, zone))
-                    log.telegram_ok = bot.send(pr.telegram_chat_id, msg, (TEXT[lang]["btn"][kind], link))
+                    log.telegram_ok = bot.deliver(pr.telegram_chat_id, msg, (TEXT[lang]["btn"][kind], link)) == bot.SENT
                 db.session.commit()
                 sent += 1
     return sent

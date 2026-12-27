@@ -360,9 +360,28 @@ def _deliver(user, now, day, kind, key, text, buttons=None, tasks=()):
     row = _claim(user.id, day, kind, key, now, tasks)
     if row is None:
         return False
-    row.telegram_ok = bot.send(chat_id, text, rows=buttons)
+    result = bot.deliver(chat_id, text, rows=buttons)
+    if result == bot.UNREACHED:      # Telegram is down for now: give the claim back, the next round tries again
+        TaskNudge.query.filter(TaskNudge.user_id == user.id, TaskNudge.kind == TASK,
+                               TaskNudge.key.in_([_task_key(t) for t in tasks])).delete()
+        db.session.delete(row)
+        db.session.commit()
+        return False
+    row.telegram_ok = result == bot.SENT
     db.session.commit()
     return True
+
+
+def last_messages(user_ids):
+    """{user_id: (TaskNudge, how many tasks it announced)}: her latest task message, for Admin -> Follow-up."""
+    out = {}
+    for row in (TaskNudge.query.filter(TaskNudge.user_id.in_(user_ids or [0]), TaskNudge.kind.notin_((TASK, PARTNER)))
+                .order_by(TaskNudge.sent_at, TaskNudge.id)):
+        out[row.user_id] = row
+    counts = dict(db.session.query(TaskNudge.user_id, db.func.count(TaskNudge.id)).filter(
+        TaskNudge.kind == TASK, db.or_(*[db.and_(TaskNudge.user_id == r.user_id, TaskNudge.sent_at == r.sent_at)
+                                         for r in out.values()])).group_by(TaskNudge.user_id)) if out else {}
+    return {uid: (row, counts.get(uid, 0)) for uid, row in out.items()}
 
 
 # ---------------------------------------------------------------- her answers in the chat

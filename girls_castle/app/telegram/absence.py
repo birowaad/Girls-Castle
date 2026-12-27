@@ -221,12 +221,13 @@ def _text(user, key, general=False):
 
 
 def _send(user, key, general=False):
+    """bot.SENT, bot.REFUSED, bot.UNREACHED, or None when the bot has no way to write to her."""
     pr = user.profile
     if not (bot.enabled() and pr and pr.telegram_chat_id and pr.telegram_reminders):
-        return False
+        return None
     lang = lang_of(user)
     text = _text(user, key, general).format(name=html.escape(user.first_name or user.full_name or ""))
-    return bot.send(pr.telegram_chat_id, text, (TEXT[lang]["btn"], _link()))
+    return bot.deliver(pr.telegram_chat_id, text, (TEXT[lang]["btn"], _link()))
 
 
 def _serializer():
@@ -308,8 +309,13 @@ def run_absence_nudges(now=None, force=False):
         row = _claim(user.id, anchor, step)
         if not row:
             continue
-        row.telegram_ok = _send(user, step, is_general)
+        result = _send(user, step, is_general)
+        row.telegram_ok = result == bot.SENT
         row.email_ok = _email(user, step, is_general)
+        if result == bot.UNREACHED and not row.email_ok:   # Telegram is down for now: the next round tries again
+            db.session.delete(row)
+            db.session.commit()
+            continue
         db.session.commit()
         (general if is_general else digest).append((step, days, user, row.telegram_ok, row.email_ok))
     if digest or general:
@@ -371,7 +377,7 @@ def welcome_back(now=None):
         row = _claim(user.id, r.anchor, WELCOME)
         if not row:
             continue
-        row.telegram_ok = _send(user, WELCOME)
+        row.telegram_ok = _send(user, WELCOME) == bot.SENT
         db.session.commit()
         sent += 1
     return sent
@@ -393,14 +399,19 @@ def note_reply(profile, text):
 
 def follow_up_rows(batches, today=None):
     """Rows for Admin -> Follow-up, most absent first."""
+    from .task_nudges import last_messages
     today = today or local_now().date()
     rows = []
-    for user, bs in students(today, batches).items():
+    course = students(today, batches)
+    task_msgs = last_messages([u.id for u in course])
+    for user, bs in course.items():
         anchor = anchor_for(user, bs)
         days = (today - anchor).days if anchor else None
         last = (AbsenceNudge.query.filter(AbsenceNudge.user_id == user.id, AbsenceNudge.step != WELCOME)
                 .order_by(AbsenceNudge.sent_at.desc()).first())
         rows.append({"user": user, "batches": bs, "days": days, "level": level(days), "last": last,
+                     "task_msg": task_msgs.get(user.id),
+                     "tasks_off": bool(user.profile and not (user.profile.telegram_reminders and user.profile.task_reminders)),
                      "linked": bool(user.profile and user.profile.telegram_chat_id),
                      "handle": user.profile.telegram_username if user.profile else None})
     rows.sort(key=lambda r: (-(r["days"] or 0), r["user"].full_name))
