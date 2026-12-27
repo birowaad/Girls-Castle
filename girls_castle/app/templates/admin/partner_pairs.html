@@ -22,6 +22,18 @@
     </article>
     {% else %}<p class="panel muted">{{ t('pp.no_students') }}</p>{% endfor %}
   </div>
+  {% if seats %}
+  <form class="form panel" method="post" style="max-width:none;margin-top:16px" aria-labelledby="pp-out">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="lesson" value="{{ ls.id }}">
+    <input type="hidden" name="action" value="leave_out">
+    <h3 id="pp-out" style="margin-top:0">{{ t('pp.out_title') }}</h3>
+    <p class="muted" style="margin:0 0 10px">{{ t('pp.out_help') }}</p>
+    <div class="checks">{% for e, out, _auto in seats %}
+      <input type="hidden" name="seat" value="{{ e.id }}">
+      <label><input type="checkbox" name="out" value="{{ e.id }}" {% if out %}checked{% endif %}> {{ e.user.full_name }}</label>{% endfor %}</div>
+    <button class="btn btn-primary btn-sm" type="submit" style="margin-top:12px">{{ t('pp.out_save') }}</button>
+  </form>
+  {% endif %}
   {% if moves %}
   <section class="panel" style="margin-top:16px" aria-labelledby="pp-away">
     <h3 id="pp-away" style="margin-top:0">{{ t('pp.away_title') }}</h3>
