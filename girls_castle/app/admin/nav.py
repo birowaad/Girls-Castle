@@ -39,6 +39,7 @@ GROUPS = [
         ("admin.points", "pts.admin_title", True, ()),
         ("admin.contact", "contact.admin_title", True, ()),
         ("admin.open_towers_page", "otw.admin_title", True, ()),
+        ("admin.coach_voice", "cvo.title", True, ()),
         ("admin.reviews", "review.admin_title", True, ()),
         ("admin.suggestions", "sug.admin_title", True, ()),
         ("admin.certificates", "cert.admin_title", False, ()),

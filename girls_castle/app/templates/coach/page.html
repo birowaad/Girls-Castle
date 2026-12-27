@@ -8,11 +8,13 @@
   data-send="{{ url_for('coach.challenge_message', challenge_id=cc.id) if cc else (url_for('coach.message', slug=program.slug) if program else url_for('coach.message')) }}"
   {% if cc %}data-left="{{ seconds_left }}" data-finish="{{ url_for('coach.challenge_finish', challenge_id=cc.id) }}"
     data-goal="{{ url_for('coach.challenge_goal', challenge_id=cc.id) }}" {% if achieved %}data-achieved="1"{% endif %}{% endif %}
+  {% if server_voice %}data-server-voice="1" data-transcribe="{{ url_for('coach.transcribe') }}"{% endif %}
   data-i18n='{{ {"tip": t("coach.tip"), "listening": t("coach.listening"), "no_sr": t("coach.no_sr"), "done": t("coach.done_now"),
      "error": t("error.500"), "thinking": t("coach.thinking"), "streak": t("coach.streak"),
      "mic_error": t("coach.mic_error"), "mic_not_allowed": t("coach.mic_not_allowed"),
      "mic_service_not_allowed": t("coach.mic_service_not_allowed"), "mic_no_speech": t("coach.mic_no_speech"),
      "mic_no_mic": t("coach.mic_no_mic"), "mic_network": t("coach.mic_network"), "mic_aborted": t("coach.mic_aborted"),
+     "recording": t("coach.recording"), "reading": t("coach.reading"), "voice_failed": t("coach.voice_failed"),
      "time_up": t("coach.time_up"), "sending": t("coach.sending"), "need_answer": t("coach.need_answer"),
      "win_today": t("coach.win_today", n="{n}"), "win_points": t("coach.win_points", n="{n}")}|tojson }}'>
   {% if cc %}<a href="{{ url_for('learning.challenge', challenge_id=cc.id) }}">← {{ tr(cc, 'title') }}</a>
@@ -59,8 +61,8 @@
   <div class="panel" style="margin-top:16px">
     <div class="row"><h2 style="margin:0">{{ icon('chat') }} {{ t('coach.title') }}</h2>
       <label class="check" style="font-size:.95rem"><input type="checkbox" data-voice-out checked><span>{{ t('coach.read_aloud') }}</span></label></div>
-    <label class="voice-pick" data-voice-wrap hidden>{{ t('tts.voice') }}
-      <select data-voice-pick data-auto="{{ t('tts.auto') }}" data-test="Hello! I'm Coach Castle. Let's practise together."></select></label>
+    {% if not server_voice %}<label class="voice-pick" data-voice-wrap hidden>{{ t('tts.voice') }}
+      <select data-voice-pick data-auto="{{ t('tts.auto') }}" data-test="Hello! I'm Coach Castle. Let's practise together."></select></label>{% endif %}
     {% if not ai %}<p class="muted" style="font-size:.9rem;margin:6px 0 0">{{ t('coach.basic_mode') }}</p>{% endif %}
     <div data-log aria-live="polite" style="height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:10px;background:var(--d-tint, #fdf6f3);border-radius:14px;margin-top:12px">
       <div class="post" style="align-self:flex-start;max-width:85%"><div class="post-meta">Coach Castle</div><div dir="ltr" lang="en">{{ t('coach.hello_challenge', name=current_user.first_name) if cc else t('coach.hello', name=current_user.first_name) }}</div></div>
@@ -78,7 +80,7 @@
       <input id="coach-text" dir="auto" maxlength="1200" autocomplete="off" data-emoji="{{ t('emoji.open') }}" placeholder="{{ t('coach.type') }}" style="flex:1;min-width:200px;padding:11px 14px;border:1.5px solid var(--coral);border-radius:12px;font:inherit">
       <button class="btn btn-primary" type="submit">{{ t('practice.send') }}</button>
     </form>
-    <p class="muted" style="font-size:.88rem;margin:8px 0 0">{{ t('coach.privacy') }}</p>
+    <p class="muted" style="font-size:.88rem;margin:8px 0 0">{% if server_voice %}{{ t('coach.privacy_server') }} <span dir="ltr">Speech recognition: <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener" target="_blank">Parakeet by NVIDIA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>).</span>{% else %}{{ t('coach.privacy') }}{% endif %}</p>
   </div>
 </div></section>
 {% if cc %}

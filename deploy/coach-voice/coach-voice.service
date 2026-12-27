@@ -1,0 +1,31 @@
+# systemd service for the speaking coach's ears and voice. Installed by deploy/setup-coach-voice.sh.
+# The website always goes first: this service gets processor time only when the site does not need it, and is
+# restarted if it ever grows past MemoryMax (it normally uses about 2 GB).
+[Unit]
+Description=Girls' Castle speaking coach voice (speech recognition + speech)
+After=network.target
+
+[Service]
+User=castle
+Group=castle
+WorkingDirectory=/srv/girls-castle/voice
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 COACH_VOICE_MODELS=/srv/girls-castle/voice/models
+ExecStart=/srv/girls-castle/voice/venv/bin/python /srv/girls-castle/repo/deploy/coach-voice/server.py
+Restart=always
+RestartSec=5
+Nice=10
+CPUWeight=20
+MemoryHigh=2800M
+MemoryMax=3200M
+# Recordings never leave the server: this service can only talk to the server itself, and cannot write to disk
+# outside its own temporary folder.
+IPAddressDeny=any
+IPAddressAllow=localhost
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+# Logs: journalctl -u coach-voice -f
+
+[Install]
+WantedBy=multi-user.target

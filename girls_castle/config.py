@@ -110,8 +110,17 @@ class Config:
     # Speaking coach bot. Without a key the coach runs in a simple built-in practice mode.
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
     OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
-    # Recommended: anthropic/claude-haiku-5.5 (needs OpenRouter credit; ~4,000 replies per $1). Default = free models.
-    COACH_MODEL = os.environ.get("COACH_MODEL", "openrouter/free")
+    # Open-source models only (Abeer's choice, 2026-12-26): Gemma 4 (Apache 2.0). With both Cloudflare values the coach
+    # uses the free daily allowance of Cloudflare Workers AI first and OpenRouter when that is used up or down.
+    # COACH_PROVIDER picks one instead: "cloudflare", "openrouter" or "anthropic" ("auto" = every one that has a key).
+    COACH_PROVIDER = (os.environ.get("COACH_PROVIDER") or "auto").strip().lower()
+    CLOUDFLARE_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+    CLOUDFLARE_AI_TOKEN = os.environ.get("CLOUDFLARE_AI_TOKEN")
+    COACH_CLOUDFLARE_MODEL = os.environ.get("COACH_CLOUDFLARE_MODEL") or "@cf/google/gemma-4-26b-a4b-it"
+    COACH_MODEL = os.environ.get("COACH_MODEL") or "google/gemma-4-31b-it:free"     # on OpenRouter
+    # The coach's own ears and voice on our server (deploy/setup-coach-voice.sh sets this). Empty = the phone's.
+    # Who gets it is chosen in the admin pages (app/coach/voice.py).
+    COACH_VOICE_URL = os.environ.get("COACH_VOICE_URL")
     COACH_FALLBACK_MODEL = os.environ.get("COACH_FALLBACK_MODEL", "openrouter/free")  # used when COACH_MODEL fails
     # The companion who guides members on every page (built on the coach's Claude connection). Rename freely.
     COMPANION_NAME_AR = os.environ.get("COMPANION_NAME_AR", "دليلة")
@@ -149,5 +158,7 @@ class TestConfig(Config):
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
     HUMAN_CHECK = False  # tests that need it switch it on
+    COACH_VOICE_URL = None
+    CLOUDFLARE_AI_TOKEN = None
     SUGGESTIONS_GITHUB_TOKEN = None  # never open real GitHub issues from tests (tests that need it fake the API)
     SECRET_KEY = "test"
