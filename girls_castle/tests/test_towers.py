@@ -120,8 +120,8 @@ def test_founding_month_then_locked_with_founder_title(app, data):
     db.session.commit()
     m = Fresh(app.test_client()); login(m, "member@t.dev")
     html = m.get("/tower/3/").get_data(as_text=True)
-    assert "Founding member&#39;s free month" in html or "Founding member's free month" in html
-    u.founding_until = utcnow() - timedelta(days=1)               # the free month is over: features lock
+    assert "Founding member&#39;s free access" in html or "Founding member's free access" in html
+    u.founding_until = utcnow() - timedelta(days=1)               # the free access is over: features lock
     db.session.commit()
     html = m.get("/tower/3/").get_data(as_text=True)
     assert "Extra features open with a membership" in html and "Founder" in html

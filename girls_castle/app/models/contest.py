@@ -39,5 +39,7 @@ class ContestAward(db.Model):
     awarded_by = db.relationship("User", foreign_keys=[awarded_by_id])
 
     def usable_for(self, batch):
-        """An issued discount works on any course seat, except (Tower 1) the batch she won it in."""
-        return self.status == "issued" and not (self.tower == 1 and self.batch_id == batch.id)
+        """An issued discount works on any course seat, except (Tower 1) the batch she won it in. Discounts do not add
+        up: when the batch's own offer is as good, she keeps her code for a later course."""
+        return (self.status == "issued" and not (self.tower == 1 and self.batch_id == batch.id)
+                and (batch.discount_percent or 0) < self.percent)

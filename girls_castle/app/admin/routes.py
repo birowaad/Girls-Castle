@@ -264,6 +264,10 @@ def batch_form(batch_id=None):
         else:
             form.populate_obj(batch)
             batch.instructor_id = form.instructor_id.data or None
+            batch.discount_percent = form.discount_percent.data or 0
+            for e in batch.enrollments:      # members already waiting to pay get the new offer too
+                if e.status == "pending":
+                    batch.give_offer(e)
             db.session.add(batch)
             db.session.commit()
             flash(t("flash.saved"), "success")

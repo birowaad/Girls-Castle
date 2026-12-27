@@ -1582,7 +1582,7 @@
   "founding.open_page": "Your membership details",
   "notif.founding": "Congratulations! You are a founding member — every feature is open to you until {date}.",
   "founding.bar_cta": "Unlock everything free",
-  "founding.nav": "1 month free",
+  "founding.nav": "{months_word} free",
   "founding.welcome_title": "Welcome, {name}! A gift before you start",
   "founding.simple_lead": "Send your link to your friends. When {need} of them open it, every feature unlocks for you, free, for {months_word}.",
   "founding.how_title": "3 simple steps",
@@ -2600,7 +2600,7 @@
   "otw.legend": "Choose which towers are open now",
   "tw.acc_staff": "Team account: every tower open",
   "tw.acc_member": "Active membership: every feature open",
-  "tw.acc_founding": "Founding member's free month: {n} days left",
+  "tw.acc_founding": "Founding member's free access: {n} days left",
   "tw.acc_trial": "Free trial: {n} days left",
   "tw.acc_guest": "Extra features open with a membership",
   "t3.title": "Tower 03: The Castle Community",
@@ -3508,5 +3508,13 @@
   "ext.by": "{name} extended the call.",
   "ext.added": "The call was extended.",
   "ext.total": "It now lasts {n} minutes in all.",
-  "ext.last": "That was the last extension."
+  "ext.last": "That was the last extension.",
+  "admin.seat_price": "Full seat price (US dollars)",
+  "admin.seat_price_help": "The price before any discount. Leave it empty to show no price on the course page, only the discount.",
+  "admin.seat_discount": "Seat discount %",
+  "admin.seat_discount_help": "For example 20. Type 0 to end the offer. Members who asked for a seat during the offer keep it.",
+  "programs.seat_price": "Seat price",
+  "programs.offer": "{pct}% off",
+  "programs.price_before": "Price before the discount",
+  "programs.price_now": "Price now"
 }

@@ -1,0 +1,14 @@
+{# The price of a seat: seat_price(batch, percent). With an offer: the old price struck through, the new one and the
+   percentage; without a price only the percentage shows; without either, nothing. #}
+{% macro money(v) %}<span dir="ltr">${{ ('%.2f' % v)|replace('.00', '') }}</span>{% endmacro %}
+{% macro seat_price(batch, percent) %}
+{% if batch.price is not none or percent %}
+<p class="seat-price"><strong>{{ t('programs.seat_price') }}:</strong>
+  {% if batch.price is not none %}
+    {% if percent %}<del class="price-was"><span class="sr-only">{{ t('programs.price_before') }}</span> {{ money(batch.price) }}</del>
+    <span class="sr-only">{{ t('programs.price_now') }}</span>{% endif %}
+    <strong class="seat-price-now">{{ money(batch.price_after(percent)) }}</strong>
+  {% endif %}
+  {% if percent %}<span class="chip chip-gold">{{ t('programs.offer', pct=percent) }}</span>{% endif %}</p>
+{% endif %}
+{% endmacro %}
