@@ -88,6 +88,8 @@
   </div>
 </section>
 
+{% if pulse %}<section class="pulse-home"><div class="container">{% include "partials/_course_pulse.html" %}</div></section>{% endif %}
+
 {# Members' voices: only reviews an admin approved AND whose author agreed to publish (PlatformReview.public).
    A CSS-only moving ribbon (no JavaScript); it pauses on hover/focus and stands still for "reduce motion". #}
 {% if voices or rating %}

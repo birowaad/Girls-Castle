@@ -107,6 +107,8 @@
     </section>
     {% endif %}
 
+    {% include "partials/_course_pulse.html" %}
+
     {# ---- invite friends: always here, also after she reached the visits the launch offer asks for ---- #}
     {% if invite %}{% set link = invite.link %}
     <section class="panel" id="invite" data-share data-copied="{{ t('founding.copied') }}">

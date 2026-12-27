@@ -60,7 +60,8 @@ def dashboard():
                 if f.is_current(today)][:6]
     from ..models import PlatformReview
     my_review = PlatformReview.query.filter_by(user_id=current_user.id).first()
-    return render_template("member/dashboard.html", s=stats, progress_form=ProgressForm(), confirm=ConfirmForm(),
+    from ..courses.pulse import course_pulse
+    return render_template("member/dashboard.html", pulse=course_pulse(current_user), s=stats, progress_form=ProgressForm(), confirm=ConfirmForm(),
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),

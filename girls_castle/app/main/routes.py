@@ -19,7 +19,9 @@ def home():
     rated = PlatformReview.query.filter(PlatformReview.status != "hidden").all()
     rating = {"avg": round(sum(r.rating for r in rated) / len(rated), 1), "n": len(rated)} if len(rated) >= 3 else None
     from .live_now import castle_now
-    return render_template("home.html", voices=voices, rating=rating, now_info=castle_now(current_user))
+    from ..courses.pulse import course_pulse     # visitors: totals only; members have it on their own page
+    pulse = None if current_user.is_authenticated else course_pulse(None)
+    return render_template("home.html", pulse=pulse, voices=voices, rating=rating, now_info=castle_now(current_user))
 
 
 @bp.route("/castle-now")

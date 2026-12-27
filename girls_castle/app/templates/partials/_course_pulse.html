@@ -1,0 +1,35 @@
+{# pulse: app/courses/pulse.py. Paid students' progress in general: numbers only, never a name or a task. #}
+{% if pulse %}
+{% from "partials/macros.html" import progress with context %}
+{% macro student(r) %}<li{% if r.me %} class="cm-me"{% endif %}><div class="cm-body">
+  <p class="cm-name pulse-name"><strong>{{ t('pulse.student', n=r.n) }}{% if r.me %} <span class="chip">{{ t('mates.you') }}</span>{% endif %}</strong><span dir="ltr">{{ r.pct }}%</span></p>
+  {{ progress(r.pct, t('pulse.bar', n=r.n)) }}</div></li>{% endmacro %}
+<section class="panel pulse" id="course-pulse" aria-labelledby="course-pulse-h">
+  <h2 id="course-pulse-h">{{ t('pulse.title') }}</h2>
+  <p class="muted pulse-sub">{{ t('pulse.sub') }}</p>
+  <ul class="pulse-stats">
+    {% for key in ('students', 'tasks', 'minutes', 'live') %}{% if pulse[key] %}
+    <li><span class="stat">{{ pulse[key] }}</span><span>{{ t('pulse.' ~ key) }}</span></li>
+    {% endif %}{% endfor %}
+  </ul>
+  {% for c in pulse.courses if c.rows %}
+  <h3 class="pulse-course"><span dir="auto">{{ c['name_' ~ lang] }}</span> <small class="muted" dir="auto">· {{ c.batch }}</small>{% if c.week %} <span class="chip chip-gold">{{ t('pulse.week', n=c.week) }}</span>{% endif %}</h3>
+  <ul class="cm-list pulse-list">{% for r in c.rows[:6] %}{{ student(r) }}{% endfor %}</ul>
+  {% if c.rows|length > 6 %}<details class="cm-more"><summary>{{ t('mates.more', n=c.rows|length - 6) }}</summary>
+    <ul class="cm-list pulse-list">{% for r in c.rows[6:] %}{{ student(r) }}{% endfor %}</ul></details>{% endif %}
+  {% endfor %}
+  <div class="pulse-join">
+    {% if pulse.state == 'in' %}
+    <p>{{ t('pulse.in') }}</p><a class="btn btn-outline" href="{{ url_for('courses.mine') }}">{{ t('mine.title') }}</a>
+    {% elif pulse.state == 'waiting' %}
+    <p>{{ t('pulse.waiting') }}</p><a class="btn btn-outline" href="{{ url_for('courses.mine') }}">{{ t('mine.title') }}</a>
+    {% elif pulse.next %}
+    <p><strong>{{ t('pulse.invite') }}</strong><br><span class="muted">{{ t('pulse.next', batch=pulse.next.name) }}</span>{% if pulse.next.discount_percent %} <span class="chip chip-gold">{{ t('programs.offer', pct=pulse.next.discount_percent) }}</span>{% endif %}</p>
+    <a class="btn cv-btn-gold" href="{{ url_for('programs.detail', slug=pulse.next.program.slug) }}">{{ t('pulse.cta') }}</a>
+    {% else %}
+    <p><strong>{{ t('pulse.invite') }}</strong></p>
+    <a class="btn cv-btn-gold" href="{{ url_for('programs.index') }}">{{ t('t1.see_courses') }}</a>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
