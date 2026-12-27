@@ -18,13 +18,16 @@ concurrency:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - name: Ping the site
         env:
           SITE_URL: ${{ vars.SITE_URL || 'https://girls-castle.com' }}
         run: |
           url="${SITE_URL%/}/healthz"
-          # Allow a few retries (a restart or a sleeping free instance can take up to a minute) before calling it down.
-          curl --fail --silent --show-error --max-time 90 --retry 4 --retry-delay 15 --retry-all-errors "$url"
+          # Retry for about 3 minutes (a restart can take up to a minute) before calling it down. The whole attempt
+          # must end well inside timeout-minutes: a run stopped by the timeout shows as "cancelled", and GitHub
+          # sends no failure email for that, so real outages went unreported (2026-12-22 and 2026-12-23).
+          curl --fail --silent --show-error --connect-timeout 20 --max-time 30 --retry 5 --retry-delay 10 \
+               --retry-max-time 200 --retry-all-errors "$url"
           echo
