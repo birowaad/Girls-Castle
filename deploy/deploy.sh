@@ -18,6 +18,14 @@ main() {   # everything inside a function: bash reads it fully before git replac
     castle-flask db upgrade
     castle-flask init-roles
     systemctl restart girls-castle
+    # The coach's voice service (deploy/setup-coach-voice.sh), only where it is installed and only when it changed.
+    if [ -f /etc/systemd/system/coach-voice.service ] \
+        && ! sudo -u castle git -C "$BASE/repo" diff --quiet "$OLD" "$NEW" -- deploy/coach-voice; then
+        sudo -u castle "$BASE/voice/venv/bin/pip" install -q --no-cache-dir -r "$BASE/repo/deploy/coach-voice/requirements.txt" || true
+        install -m 644 "$BASE/repo/deploy/coach-voice/coach-voice.service" /etc/systemd/system/coach-voice.service
+        systemctl daemon-reload
+        systemctl restart coach-voice || true
+    fi
     for i in 1 2 3 4 5 6 7 8 9 10; do
         sleep 3
         if curl -fsS -o /dev/null -H "Host: ${DOMAIN:-girls-castle.com}" http://127.0.0.1/healthz; then

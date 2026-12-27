@@ -74,6 +74,11 @@ def _daily_record():
     return ProgressRecord.query.filter_by(user_id=current_user.id, note=f"Daily challenge {_get_today().isoformat()}").first()
 
 
+def _voice(message):
+    from .voice import urls_for
+    return urls_for(message)
+
+
 def _program(slug):
     if slug is None:
         return None
@@ -91,13 +96,14 @@ def page(slug=None):
     if program and not can_view_course(program):
         flash(t("course.enroll_first"), "info")
         return redirect(url_for("programs.detail", slug=slug))
+    from .voice import on_for
     today = _get_today()
     en, ar, _ = challenge_for(program, today)
     msgs = _today(program)
     state = completion(msgs)
     state["done"] = state["done"] or bool(_daily_record())
     return render_template("coach/page.html", program=program, challenge_en=en, challenge_ar=ar, msgs=msgs,
-                           state=state, streak=_streak(current_user.id),
+                           state=state, streak=_streak(current_user.id), server_voice=on_for(current_user),
                            ai=ai_enabled(), goal_minutes=current_app.config["COACH_GOAL_MINUTES"],
                            today=today)
 
@@ -125,7 +131,7 @@ def message(slug=None):
         state = completion(history)
         return jsonify({"reply": again, "tip": "", "ai": False, "turns": state["turns"], "words": state["words"],
                         "seconds": state["seconds"], "done": state["done"] or bool(already), "just_done": False,
-                        "streak": _streak(current_user.id)})
+                        "streak": _streak(current_user.id), "voice": _voice(history[-1]) if again else []})
     # Free practice: after today's goal (COACH_GOAL_MINUTES of conversation) she can keep talking as long as she likes.
     en, _, qs = challenge_for(program, today)
     level = current_user.profile.english_level if current_user.profile else "B1-B2"
@@ -135,9 +141,9 @@ def message(slug=None):
     db.session.add(CoachMessage(user_id=current_user.id, program_id=pid, day=today,
                                 challenge_session_id=session_id, completed=False,
                                 role="member", body=text, spoken=bool(data.get("spoken"))))
-    db.session.add(CoachMessage(user_id=current_user.id, program_id=pid, day=today,
-                                challenge_session_id=session_id, completed=False,
-                                role="coach", body=answer, tip=tip or None))
+    said = CoachMessage(user_id=current_user.id, program_id=pid, day=today, challenge_session_id=session_id,
+                        completed=False, role="coach", body=answer, tip=tip or None)
+    db.session.add(said)
     db.session.flush()
     state = completion(_today(program))
     just_done = state["done"] and not already
@@ -157,8 +163,9 @@ def message(slug=None):
     db.session.commit()
     return jsonify({"reply": answer, "tip": tip, "ai": used_ai, "turns": state["turns"],
                     "words": state["words"], "seconds": state["seconds"], "done": state["done"] or bool(already),
-                    "just_done": just_done,
+                    "just_done": just_done, "voice": _voice(said),
                     "streak": _streak(current_user.id)})
 
 
 from . import challenge  # noqa: E402,F401  (coach practice inside a challenge, limited by minutes)
+from . import voice  # noqa: E402,F401  (speech recognition and the coach's voice on our server)
