@@ -11,7 +11,7 @@ from flask import Blueprint, request, jsonify, current_app, render_template, abo
 from flask_login import current_user
 
 from ..extensions import limiter
-from ..i18n import get_locale
+from ..i18n import get_locale, format_period
 from .knowledge import PAGES, GUIDE, FAQ
 
 bp = Blueprint("companion", __name__)
@@ -130,7 +130,9 @@ def ask():
         system = SYSTEM.format(
             name_ar=name_ar, name_en=name_en, who=_who(), page=page_path or "unknown", a11y="on" if a11y_on() else "off",
             guide=GUIDE.format(founding_until=cfg.get("FOUNDING_UNTIL"), visits=cfg.get("FOUNDING_VISITS"),
-                               discount=cfg.get("FOUNDING_DISCOUNT"), months=cfg["FOUNDING_DAYS"] // 30))
+                               discount=cfg.get("FOUNDING_DISCOUNT"), 
+                               paid_period=format_period(cfg["FOUNDING_DAYS"], "en"),
+                               others_period=format_period(cfg["FOUNDING_DAYS_OTHERS"], "en")))
         try:
             from ..coach.engine import call_openrouter
             raw = call_openrouter(system, msgs, key)

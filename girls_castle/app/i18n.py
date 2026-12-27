@@ -76,6 +76,19 @@ def format_months(count, lang=None):
     return f"{count} months"
 
 
+def format_period(days, lang=None):
+    """A number of days said in months, to the nearest half: 90 -> "3 months" / "3 أشهر",
+    45 -> "a month and a half" / "شهر ونصف"."""
+    lang = lang or get_locale()
+    halves = max(1, round(days / 15))
+    months, half = divmod(halves, 2)
+    if not half:
+        return format_months(months, lang)
+    if lang == "ar":
+        return "نصف شهر" if not months else "شهر ونصف" if months == 1 else f"{format_months(months, lang)} ونصف"
+    return "half a month" if not months else "a month and a half" if months == 1 else f"{months} and a half months"
+
+
 def template_helpers():
     lang = get_locale()
     return {
@@ -85,6 +98,6 @@ def template_helpers():
         "other_lang": "ar" if lang == "en" else "en",
         "tr": lambda obj, field: obj.t(field, lang) if obj is not None else "",
         "fdate": format_date,
-        "format_months": format_months,
+        "format_period": format_period,
         "today": date.today(),
     }
