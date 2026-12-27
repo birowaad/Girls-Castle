@@ -86,11 +86,11 @@ def test_a_task_added_later_gets_its_own_message_up_to_the_limit(app, student, t
 
 def test_quiet_hours_follow_her_own_time_zone(app, student, tg):
     task("مهمة")
-    assert run(app, DAY + timedelta(hours=5, minutes=30)) == 0      # 7:30 in Sudan
+    assert run(app, DAY + timedelta(hours=3, minutes=30)) == 0      # 5:30 in Sudan
     student.profile.tz_offset = -300
     db.session.commit()
-    assert run(app, DAY + timedelta(hours=12)) == 0                 # 7:00 in New York
-    assert run(app, DAY + timedelta(hours=13, minutes=10)) == 1
+    assert run(app, DAY + timedelta(hours=10, minutes=30)) == 0     # 5:30 in New York
+    assert run(app, DAY + timedelta(hours=11, minutes=10)) == 1
 
 
 def test_cheer_when_all_done_and_mention_of_the_evening_message(app, student, tg):
@@ -234,14 +234,14 @@ def test_browser_time_zone_is_remembered(app, client, data):
     assert db.session.get(User, data["member"]).profile.tz_offset == 120
 
 
-def test_weekly_task_opened_at_night_is_announced_at_eight_her_time(app, student, tg):
+def test_weekly_task_opened_at_night_is_announced_at_six_her_time(app, student, tg):
     sent, _ = tg
     student.profile.tz_offset = 120                                 # Sudan
     db.session.commit()
     task("تحدي الثلاثاء", opens=DAY - timedelta(hours=3))           # midnight in Riyadh
     assert run(app, DAY + timedelta(hours=3, minutes=14)) == 0      # open on the site, 5:14 in Sudan
-    assert run(app, DAY + timedelta(hours=5, minutes=59)) == 0
-    assert run(app, DAY + timedelta(hours=6)) == 1
+    assert run(app, DAY + timedelta(hours=3, minutes=59)) == 0
+    assert run(app, DAY + timedelta(hours=4)) == 1
     assert "تحدي الثلاثاء" in texts(sent)[0]
 
 
@@ -260,3 +260,10 @@ def test_task_added_by_hand_without_a_date_is_announced(app, client, student, da
     assert r.status_code == 302
     assert run(app, utcnow()) == 1
     assert "مهمة الأحد" in texts(sent)[0]
+
+
+def test_cheer_still_waits_for_eight(app, student, tg):
+    ls = task("مهمة", opens=DAY - timedelta(hours=3))
+    finish(student, ls, DAY + timedelta(hours=4))
+    assert run(app, DAY + timedelta(hours=5)) == 0                  # 7:00 in Sudan
+    assert run(app, DAY + timedelta(hours=6)) == 1

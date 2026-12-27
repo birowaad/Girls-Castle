@@ -5,7 +5,7 @@ Who: students with a confirmed seat in a running batch who linked the bot and di
 
 What she can get, never more than MAX_PER_DAY a day (an absence message that day counts too):
 
-- "new"      soon after tasks open: every task that opened, in one message, with its due time.
+- "new"      soon after tasks open (from NEW_FROM in the morning): every task that opened, in one message, with its due time.
 - "evening"  a soft evening nudge when some of today's tasks are still open.
 - "done"     a cheer once everything that opened today is done.
 - "help"     HELP_FROM or more earlier tasks are waiting: an offer of help instead of the evening nudge, with
@@ -35,7 +35,8 @@ from . import absence, bot, team
 
 MAX_PER_DAY = 3
 MAX_NEW = 2                          # "new" messages a day; tasks opened after that wait for the evening one
-WAKING = (8, 22)                     # her local hours for any message
+WAKING = (8, 22)                     # her local hours for any message...
+NEW_FROM = 6                         # ...except "new", which can go out from this hour
 EVENING = (18, 21)                   # her local hours for the evening nudge and the help offer
 NEW_FOR = timedelta(hours=20)        # a task older than this is no longer announced as new
 QUIET_GAP = timedelta(hours=3)       # no evening message this soon after another one
@@ -279,7 +280,7 @@ def _nudge(user_id, tasks, done, sent, joined, away_msg, asked, now):
     here = timedelta(minutes=offset_of(pr))
     local = now + here
     day = local.date()
-    if not WAKING[0] <= local.hour < WAKING[1]:
+    if not min(NEW_FROM, WAKING[0]) <= local.hour < WAKING[1]:
         return False
     messages = [m for m in sent if m[0] not in (TASK, PARTNER)]
     today = [m for m in messages if m[2] == day]
@@ -304,6 +305,8 @@ def _nudge(user_id, tasks, done, sent, joined, away_msg, asked, now):
             text += "\n\n" + tx["hint"]
         return _deliver(user, now, day, "new", f"{day}:{n_new + 1}", text, [[(tx["btn"], _link(fresh))]], fresh)
 
+    if local.hour < WAKING[0]:
+        return False
     # everything that opened on the platform's day (Riyadh), live sessions aside
     todays = [t for t in tasks if local_day(t.publish_at) == local_day(now) and t.slot != "live"]
     left = [t for t in todays if t.id not in done]
