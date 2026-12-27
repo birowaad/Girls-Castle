@@ -3504,5 +3504,13 @@
   "ext.by": "{name} extended the call.",
   "ext.added": "The call was extended.",
   "ext.total": "It now lasts {n} minutes in all.",
-  "ext.last": "That was the last extension."
+  "ext.last": "That was the last extension.",
+  "admin.seat_price": "Full seat price (US dollars)",
+  "admin.seat_price_help": "The price before any discount. Leave it empty to show no price on the course page, only the discount.",
+  "admin.seat_discount": "Seat discount %",
+  "admin.seat_discount_help": "For example 20. Type 0 to end the offer. Members who asked for a seat during the offer keep it.",
+  "programs.seat_price": "Seat price",
+  "programs.offer": "{pct}% off",
+  "programs.price_before": "Price before the discount",
+  "programs.price_now": "Price now"
 }

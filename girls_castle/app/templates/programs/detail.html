@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import post_button with context %}
+{% from "partials/_seat_price.html" import seat_price with context %}
 {% block title %}{{ tr(program, 'name') }}{% endblock %}
 {% block content %}
 {% set contact = program.contact_link() %}
@@ -27,11 +28,14 @@
         {% else %}{{ t('programs.seats_left', n=b.seats_left(), cap=b.capacity) }}{% if b.few_seats_left() %} <span class="chip chip-gold">{{ t('programs.few_left') }}</span>{% endif %}{% endif %}</p>
       {% endif %}
       {% if e and e.status != 'withdrawn' %}
+        {% set sd = seat_discount(e) %}
+        {% if e.status == 'pending' %}{{ seat_price(b, [e.discount_percent, sd.percent if sd else 0]|max) }}{% endif %}
         <p><span class="chip {% if e.paid %}chip-gold{% endif %}">{{ t('enroll.' ~ e.status) }}</span> {% if program.modules and e.paid %}<a class="btn btn-primary btn-sm" href="{{ url_for('courses.course', slug=program.slug) }}">{{ t('course.open') }}</a>{% endif %}</p>
-        {% set sd = seat_discount(e) %}{% if sd %}<p class="chip chip-gold" style="margin:4px 0">🏆 {{ t('contest.seat_note', pct=sd.percent, code=sd.code) }}</p>{% endif %}
+        {% if sd %}<p class="chip chip-gold" style="margin:4px 0">🏆 {{ t('contest.seat_note', pct=sd.percent, code=sd.code) }}</p>{% endif %}
         {% if e.status == 'pending' %}<p class="muted" style="margin:4px 0 8px">{{ t('course.pay_note') }}{% if contact %} <a href="{{ contact }}" target="_blank" rel="noopener">{{ t('programs.contact_trainer') }}</a>{% endif %}</p>{% endif %}
         {% if e.status in ('pending', 'active') %}{{ post_button(url_for('programs.withdraw', batch_id=b.id), t('programs.withdraw'), 'btn btn-ghost') }}{% endif %}
       {% elif b.status in ('open', 'upcoming') %}
+        {{ seat_price(b, b.discount_percent) }}
         {% if current_user.is_authenticated %}
           {% if b.is_full() %}<button class="btn btn-outline" disabled>{{ t('programs.full') }}</button>
           {% else %}{{ post_button(url_for('programs.enroll', batch_id=b.id), t('programs.enroll'), 'btn btn-primary') }}
