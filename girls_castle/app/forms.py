@@ -2,7 +2,7 @@
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
 from wtforms import (
-    StringField, PasswordField, BooleanField, SelectField, TextAreaField, IntegerField,
+    StringField, PasswordField, BooleanField, SelectField, TextAreaField, IntegerField, DecimalField,
     DateField, DateTimeLocalField, SelectMultipleField, SubmitField,
 )
 from wtforms.validators import DataRequired, Email, Length, EqualTo, Optional, NumberRange, URL, ValidationError
@@ -153,6 +153,10 @@ class BatchForm(FlaskForm):
     capacity = IntegerField("admin.capacity", validators=[REQ, NumberRange(1, 500, message="v.range")])
     remaining_seats = IntegerField("admin.remaining_seats", validators=[Optional(), NumberRange(0, 500, message="v.range")],
                                    description="admin.remaining_seats_help")
+    price = DecimalField("admin.seat_price", validators=[Optional(), NumberRange(0, 9999, message="v.range")],
+                         description="admin.seat_price_help")
+    discount_percent = IntegerField("admin.seat_discount", validators=[Optional(), NumberRange(0, 100, message="v.range")],
+                                    description="admin.seat_discount_help")
     schedule_note = StringField("admin.schedule", validators=[Optional(), Length(max=200)])
     meeting_url = StringField("admin.meeting_url", validators=[Optional(), URL(message="v.url")])
     status = SelectField("admin.status", choices=[(s, f"status.{s}") for s in BATCH_STATUSES])

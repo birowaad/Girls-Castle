@@ -67,7 +67,9 @@
           <span class="ev-time">{{ ftime(ls) }} – {{ ftime(le) }}</span>
           {% if ev.series_id %}<span class="ev-badge">{{ icon('flame') }} {{ t('events.recurring') }}</span>{% endif %}
           {% if ev.is_featured or ev.kind == 'official' %}<span class="ev-badge ev-badge-gold">{{ icon('star') }} {{ t('events.featured') }}</span>{% endif %}
-          {% if ev.is_public %}<span class="ev-badge ev-badge-gold">{{ t('events.public') }}</span>{% endif %}
+          {% set excl = paid_only(ev) %}
+          {% if excl %}<span class="ev-badge ev-badge-gold">{{ icon('crown') }} {{ t('paidev.badge') }}</span>{% endif %}
+          {% if ev.is_public and not excl %}<span class="ev-badge ev-badge-gold">{{ t('events.public') }}</span>{% endif %}
           {% if ev.id in going %}<span class="ev-badge ev-badge-ok">✓ {{ t('events.you_going') }}</span>{% elif ev.seats_left() <= 0 %}<span class="ev-badge">{{ t('events.is_full') }}</span>{% endif %}
         </p>
       </div>

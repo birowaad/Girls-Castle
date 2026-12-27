@@ -37,7 +37,7 @@ Pages (use these exact paths in "links"):
 - /book-club : the Book Club. Members read an English book together on a schedule (chapters with read-by dates), follow the PDF on the platform, mark parts as read and join voice-room discussions about each part. Also short graded reads (A1-B2) with read-aloud, glossary and questions, free for guests.
 - /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.
 - /my-castle/members : find other members and add friends / speaking partners.
-- /my-castle/founding : founding-member offer (until {founding_until}): she shares her personal link; when {visits} different people open it she becomes a founding member: about 1 month of full access, a permanent gold «مؤسِّسة» (Founder) title, a lifelong {discount}% discount and a line on her certificates.
+- /my-castle/founding : founding-member offer (until {founding_until}): she shares her personal link; when {visits} different people open it she becomes a founding member: full access for {paid_period} if she has a confirmed seat in a paid course, {others_period} for every other member; plus a permanent gold «مؤسِّسة» (Founder) title, a lifelong {discount}% discount and a line on her certificates.
 - /membership : plans and prices; payment is arranged with the team, then an admin activates the plan.
 - /auth/profile : settings: name, language, Telegram reminders, weekly practice goal, accessibility mode.
 Accessibility mode (button with the person icon at the top of every page, or in settings): larger text, high contrast, no motion, read-aloud buttons with a female voice, and the text version of PDFs opened by default. Screen readers are supported.

@@ -121,8 +121,9 @@
     {% if founding_open %}
     <article class="card gt-plan">
       <h3>{{ t('gt.gift.title') }}</h3>
-      <p class="gt-price">{{ t('gt.gift.price', months_word=format_months(config.FOUNDING_DAYS // 30)) }}</p>
-      <p>{{ t('founding.simple_lead', need=config.FOUNDING_VISITS, months_word=format_months(config.FOUNDING_DAYS // 30)) }}</p>
+      <p class="gt-price">{{ t('gt.gift.price', months_word=format_period(config.FOUNDING_DAYS_OTHERS)) }}</p>
+      <p>{{ t('founding.simple_lead', need=config.FOUNDING_VISITS, months_word=format_period(config.FOUNDING_DAYS_OTHERS)) }}</p>
+      <p class="muted">{{ t('founding.by_course', paid=format_period(config.FOUNDING_DAYS), others=format_period(config.FOUNDING_DAYS_OTHERS)) }}</p>
       <ul class="gt-ticks"><li>{{ t('founding.perk_badge') }}</li><li>{{ t('founding.perk_discount', discount=config.FOUNDING_DISCOUNT) }}</li></ul>
       <a class="btn btn-outline" href="{{ url_for('auth.register', next=url_for('member.founding')) }}">{{ t('founding.cta_guest') }}</a>
     </article>

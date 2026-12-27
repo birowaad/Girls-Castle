@@ -62,6 +62,7 @@ def dashboard():
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
+                           invite=_invite_card(current_user),
                            d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user))
 
 
@@ -115,13 +116,22 @@ def _honor_preview():
 def _founding_card(user):
     """Dashboard card for the launch offer: shown while it is open (and to founding members)."""
     from flask import current_app
-    from ..founding import is_open, eligible, visit_count
+    from ..founding import is_open, eligible, visit_count, offer_days
     if user.is_founding:
         return {"state": "member"}
     if not is_open() or not eligible(user):
         return None
     return {"state": "open", "visits": visit_count(user) if user.ref_code else 0,
-            "need": current_app.config["FOUNDING_VISITS"], "days": current_app.config["FOUNDING_DAYS"] // 30}
+            "need": current_app.config["FOUNDING_VISITS"], "days": offer_days(user)}
+
+
+def _invite_card(user):
+    """Dashboard: her personal link, to invite as many friends as she likes, whatever the state of the launch offer."""
+    from ..founding import ensure_code, is_open, visit_count
+    if user.is_staff or user.has_role("trainer"):
+        return None
+    return {"link": url_for("main.referral", code=ensure_code(user), _external=True),
+            "visits": visit_count(user) if user.is_founding and is_open() else 0}   # before that, the offer card counts
 
 
 # ---------------------------------------------------------------- rate the platform
@@ -142,17 +152,20 @@ def founding():
     """Her share link, how many people opened it, and what a founding member gets."""
     from datetime import timedelta
     from flask import current_app
-    from ..founding import ensure_code, visit_count, is_open, window_end, eligible
+    from ..founding import ensure_code, visit_count, is_open, window_end, eligible, offer_days
     from ..models.base import utcnow
     staff = current_user.is_staff or current_user.has_role("trainer")
     code = None if staff else ensure_code(current_user)
     end = window_end()
     cfg = current_app.config
+    days = offer_days(current_user)
+    if current_user.is_founding and current_user.founding_until:      # what she really received, not today's offer
+        days = round((current_user.founding_until - current_user.founding_at).total_seconds() / 86400)
     return render_template("member/founding.html", code=code, staff=staff,
                            link=url_for("main.referral", code=code, _external=True) if code else None,
                            visits=visit_count(current_user) if code else 0, need=cfg["FOUNDING_VISITS"],
                            open=is_open(), last_day=(end - timedelta(days=1)) if end else None,
-                           eligible=eligible(current_user), days=cfg["FOUNDING_DAYS"], discount=cfg["FOUNDING_DISCOUNT"],
+                           eligible=eligible(current_user), days=days, discount=cfg["FOUNDING_DISCOUNT"],
                            now=utcnow(), welcome=request.args.get("welcome") == "1")
 
 
@@ -419,7 +432,8 @@ def event_ics(event_id):
     from datetime import timedelta
     from ..models import Event
     ev = db.get_or_404(Event, event_id)
-    if not ev.is_public and not current_user.has_full_access:
+    from ..events.exclusive import can_attend
+    if not can_attend(ev, current_user):
         abort(403)
     fmt = "%Y%m%dT%H%M%SZ"
     end = ev.starts_at + timedelta(minutes=ev.duration_minutes or 45)

@@ -192,7 +192,7 @@ def apply_to_pending(a):
     """If she already asked for a seat in another course and has not paid yet, the discount goes on that seat."""
     from .models import Enrollment
     for e in Enrollment.query.filter_by(user_id=a.user_id, status="pending").order_by(Enrollment.created_at):
-        if a.usable_for(e.batch) and not on_enrollment(e):
+        if a.usable_for(e.batch) and (e.discount_percent or 0) < a.percent and not on_enrollment(e):
             a.status, a.enrollment_id = "reserved", e.id
             return e
     return None

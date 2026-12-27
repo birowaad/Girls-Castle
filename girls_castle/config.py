@@ -54,11 +54,13 @@ class Config:
     R2_ENDPOINT = os.environ.get("R2_ENDPOINT")                            # optional override
     # ---- founding members (launch offer) ----
     # Until FOUNDING_UNTIL (end of that day, UTC) a member whose share link is opened by FOUNDING_VISITS different
-    # people becomes a founding member: FOUNDING_DAYS of full access, a profile badge, FOUNDING_DISCOUNT % off every
+    # people becomes a founding member: full access (FOUNDING_DAYS for a student with a confirmed seat in a paid course,
+    # FOUNDING_DAYS_OTHERS for every other member), a profile badge, FOUNDING_DISCOUNT % off every
     # plan for good, and a line on her certificates.
     FOUNDING_UNTIL = os.environ.get("FOUNDING_UNTIL", "2027-01-29")
     FOUNDING_VISITS = int(os.environ.get("FOUNDING_VISITS", "3"))
-    FOUNDING_DAYS = int(os.environ.get("FOUNDING_DAYS", "30"))
+    FOUNDING_DAYS = int(os.environ.get("FOUNDING_DAYS", "90"))
+    FOUNDING_DAYS_OTHERS = int(os.environ.get("FOUNDING_DAYS_OTHERS", "45"))
     FOUNDING_DISCOUNT = int(os.environ.get("FOUNDING_DISCOUNT", "20"))
     # Render (and most hosts) sit behind one proxy: trust its X-Forwarded-For so visitors and rate limits use real addresses
     PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "1" if os.environ.get("RENDER") else "0"))

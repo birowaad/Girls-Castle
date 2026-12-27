@@ -34,7 +34,7 @@ class User(UserMixin, TimestampMixin, db.Model):
     membership_until = db.Column(db.DateTime)
     trial_ends_at = db.Column(db.DateTime)
     # Founding member (launch offer): her share link /r/<ref_code> opened by enough different people unlocks
-    # full access for 1 month; founding_at stays for good (badge, lifelong discount, line on certificates).
+    # full access for a while (app/founding.py offer_days); founding_at stays for good (badge, lifelong discount, line on certificates).
     ref_code = db.Column(db.String(12), unique=True, index=True)
     founding_at = db.Column(db.DateTime)
     founding_until = db.Column(db.DateTime)
@@ -80,7 +80,7 @@ class User(UserMixin, TimestampMixin, db.Model):
 
     @property
     def is_founding(self):
-        """Became a founding member (kept for good, even after the 1 free month ends)."""
+        """Became a founding member (kept for good, even after the free months end)."""
         return self.founding_at is not None
 
     @property

@@ -89,11 +89,21 @@
           {% if current_user.founding_until %}<p class="muted" style="margin:4px 0 0">{{ t('founding.until', date=fdate(current_user.founding_until)) }}</p>{% endif %}
         {% else %}
           <h2 style="margin:0">{{ t('founding.card_title') }}</h2>
-          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months_word=format_months(founding.days)) }}</p>
+          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months_word=format_period(founding.days)) }}</p>
           {% if founding.visits %}<p style="margin:4px 0 0;font-weight:700">{{ t('founding.progress', n=founding.visits, need=founding.need) }}</p>{% endif %}
         {% endif %}
       </div>
       <a class="btn {{ 'btn-outline' if founding.state == 'member' else 'btn-primary' }} btn-sm" href="{{ url_for('member.founding') }}">{{ t('founding.open_page') if founding.state == 'member' else t('founding.cta_member') }}</a>
+    </section>
+    {% endif %}
+
+    {# ---- invite friends: always here, also after she reached the visits the launch offer asks for ---- #}
+    {% if invite %}{% set link = invite.link %}
+    <section class="panel" id="invite" data-share data-copied="{{ t('founding.copied') }}">
+      <h2 style="margin:0">{{ t('invite.title_more' if current_user.is_founding else 'invite.title') }}</h2>
+      <p class="muted" style="margin:4px 0 14px">{{ t('invite.text') }}</p>
+      {% include "partials/share_link.html" %}
+      {% if invite.visits %}<p style="margin:0;font-weight:700">{{ t('invite.visits', n=invite.visits) }}</p>{% endif %}
     </section>
     {% endif %}
 
@@ -276,4 +286,5 @@
     </div>
   </div>
 </div></section>
+{% if invite %}<script src="{{ url_for('static', filename='js/share.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}

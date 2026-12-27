@@ -205,8 +205,10 @@ def membership_helpers():
     ctx["guest_mode"] = guest.guest_mode()
     ctx["founding_offer"] = False
     if current_user.is_authenticated and request.endpoint not in (None, "static", "main.service_worker"):
-        from ..founding import is_open, eligible
+        from ..founding import is_open, eligible, offer_days
         ctx["founding_offer"] = is_open() and eligible(current_user)
+        if ctx["founding_offer"]:
+            ctx["founding_offer_days"] = offer_days(current_user)      # side-menu link: "3 months free"
         ctx["shell"] = _shell_data()
     return ctx
 
@@ -220,10 +222,11 @@ def _shell_data():
     now = utcnow()
     recent = (Event.query.filter(Event.is_published.is_(True), Event.starts_at <= now + timedelta(minutes=10),
                                  Event.starts_at >= now - timedelta(hours=4)).order_by(Event.starts_at).all())
-    full = current_user.has_full_access
-    live = [e for e in recent if e.starts_at + timedelta(minutes=e.duration_minutes or 45) >= now and (full or e.is_public)]
+    from ..events.exclusive import can_attend, locked_for
+    live = [e for e in recent if e.starts_at + timedelta(minutes=e.duration_minutes or 45) >= now and can_attend(e, current_user)]
     nxt = (Event.query.filter(Event.is_published.is_(True), Event.is_public.is_(True), Event.starts_at > now)
-           .order_by(Event.starts_at).first())
+           .order_by(Event.starts_at).limit(10).all())
+    nxt = next((e for e in nxt if not locked_for(e, current_user)), None)
     return {
         "unread": Notification.query.filter_by(user_id=current_user.id, is_read=False).count(),
         "notes": Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).limit(6).all(),
@@ -236,7 +239,7 @@ def _shell_data():
 
 @bp.route("/membership")
 def membership():
-    from ..founding import is_open, window_end, discounted
+    from ..founding import is_open, window_end, discounted, offer_days
     from datetime import timedelta
     user = current_user if current_user.is_authenticated else None
     plans = [dict(p, mine=discounted(p["price"], user)) for p in PLANS]
@@ -249,7 +252,7 @@ def membership():
     return render_template("membership.html", plans=plans, features=PLAN_FEATURES, founding_open=is_open(),
                            share_link=share_link,
                            founding_last=(end - timedelta(days=1)) if end else None,
-                           founding_cfg=current_app.config)
+                           founding_cfg=current_app.config, founding_days=offer_days(user))
 
 
 @bp.route("/r/<code>")

@@ -2,7 +2,7 @@
 
 During the launch window a member shares her own link (/r/<code>) on social media. When enough *different* people
 open it, she becomes a founding member automatically:
-- full access for FOUNDING_DAYS (about 1 month),
+- full access: FOUNDING_DAYS (3 months) for a paid-course student, FOUNDING_DAYS_OTHERS (a month and a half) for others,
 - a "Founding member" badge on her profile,
 - FOUNDING_DISCOUNT % off every plan, for good,
 - "Founding member" printed on her certificates.
@@ -50,6 +50,17 @@ def is_open(now=None):
 def eligible(user):
     """Members and guests can earn it; trainers and admins already have full access."""
     return user is not None and not user.is_staff and not user.has_role("trainer") and not user.is_founding
+
+
+def in_paid_course(user):
+    """She has a confirmed seat (payment checked by the team) in a paid course, running or completed."""
+    return any(e.paid and not e.batch.program.is_free for e in user.enrollments)
+
+
+def offer_days(user=None):
+    """Days of free full access the offer gives her: longer for students of a paid course."""
+    paid = user is not None and getattr(user, "is_authenticated", False) and in_paid_course(user)
+    return current_app.config["FOUNDING_DAYS" if paid else "FOUNDING_DAYS_OTHERS"]
 
 
 def ensure_code(user):
@@ -100,12 +111,12 @@ def record_visit(referrer, address, user_agent, visitor=None):
 
 
 def grant(user, by_admin=False):
-    """Make her a founding member: full access for FOUNDING_DAYS, badge, discount, certificate line."""
+    """Make her a founding member: full access for offer_days(user), badge, discount, certificate line."""
     from .models import Achievement, MemberAchievement
     from .services import notify
     now = utcnow()
     user.founding_at = user.founding_at or now
-    user.founding_until = max(user.founding_until or now, now) + timedelta(days=current_app.config["FOUNDING_DAYS"])
+    user.founding_until = max(user.founding_until or now, now) + timedelta(days=offer_days(user))
     ach = Achievement.query.filter_by(code="founding_member").first()
     if ach and not MemberAchievement.query.filter_by(user_id=user.id, achievement_id=ach.id).first():
         db.session.add(MemberAchievement(user_id=user.id, achievement_id=ach.id))

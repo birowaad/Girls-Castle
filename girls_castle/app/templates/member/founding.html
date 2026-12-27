@@ -8,7 +8,7 @@
     <div style="flex:1 1 360px">
       <p class="eyebrow" style="color:#f3d7a6;margin:0">Founding Member</p>
       <h1>{{ t('founding.welcome_title', name=current_user.first_name) if welcome else t('founding.title') }}</h1>
-      <p style="margin:6px 0 0;color:#fbe4e1;font-size:1.08rem">{{ t('founding.simple_lead', months_word=format_months(days // 30), need=need) }}</p>
+      <p style="margin:6px 0 0;color:#fbe4e1;font-size:1.08rem">{{ t('founding.simple_lead', months_word=format_period(days), need=need) }}</p>
     </div>
     <div class="founding-medal">{{ badge('founding_member', current_user.is_founding, 112) }}</div>
   </div>
@@ -25,31 +25,15 @@
   {% elif not open %}
     <p class="panel muted">{{ t('founding.closed') }}</p>
   {% else %}
-    {% set msg = t('founding.share_text') ~ '\n' ~ link %}
     <div class="panel" data-share data-copied="{{ t('founding.copied') }}">
       <h2 style="margin:0">{{ t('founding.how_title') }}</h2>
       <ol class="steps-big">
         <li><span>{{ t('founding.step1') }}</span></li>
         <li><span>{{ t('founding.step2') }}</span></li>
-        <li><span>{{ t('founding.step3', need=need, months_word=format_months(days // 30)) }}</span></li>
+        <li><span>{{ t('founding.step3', need=need, months_word=format_period(days)) }}</span></li>
       </ol>
 
-      <div class="share-main">
-        <a class="btn btn-whatsapp" href="https://wa.me/?text={{ msg|urlencode }}" target="_blank" rel="noopener">{{ icon('chat') }} {{ t('founding.whatsapp') }}</a>
-        <button class="btn btn-outline" type="button" data-native hidden data-text="{{ t('founding.share_text') }}">{{ t('founding.share_other') }}</button>
-      </div>
-
-      <details style="margin-bottom:12px">
-        <summary style="cursor:pointer;font-weight:700">{{ t('founding.more_ways') }}</summary>
-        <label for="ref-link" style="display:block;margin-top:10px">{{ t('founding.your_link') }}</label>
-        <div class="share-link"><input id="ref-link" type="text" value="{{ link }}" readonly dir="ltr" data-link>
-          <button class="btn btn-primary" type="button" data-copy>{{ t('founding.copy') }}</button></div>
-        <div class="share-buttons">
-          <a class="btn btn-outline btn-sm" href="https://www.facebook.com/sharer/sharer.php?u={{ link|urlencode }}" target="_blank" rel="noopener">Facebook</a>
-          <a class="btn btn-outline btn-sm" href="https://t.me/share/url?url={{ link|urlencode }}&text={{ t('founding.share_text')|urlencode }}" target="_blank" rel="noopener">Telegram</a>
-          <a class="btn btn-outline btn-sm" href="https://twitter.com/intent/tweet?text={{ t('founding.share_text')|urlencode }}&url={{ link|urlencode }}" target="_blank" rel="noopener">X</a>
-        </div>
-      </details>
+      {% include "partials/share_link.html" %}
 
       <h3 style="margin:14px 0 0">{{ t('founding.progress', n=[visits, need]|min, need=need) }}</h3>
       <div class="visit-dots" aria-hidden="true">{% for i in range(need) %}<span class="{{ 'on' if i < visits else '' }}">{{ '✓' if i < visits else i + 1 }}</span>{% endfor %}</div>
@@ -61,11 +45,12 @@
   <div class="panel" style="margin-top:18px">
     <h2 style="margin-top:0">{{ t('founding.perks_title') }}</h2>
     <ul class="founding-perks">
-      <li>{{ icon('crown') }}<span>{{ t('founding.perk_access', months_word=format_months(days // 30)) }}</span></li>
+      <li>{{ icon('crown') }}<span>{{ t('founding.perk_access', months_word=format_period(days)) }}</span></li>
       <li>{{ icon('medal') }}<span>{{ t('founding.perk_badge') }}</span></li>
       <li>{{ icon('star') }}<span>{{ t('founding.perk_discount', discount=discount) }}</span></li>
       <li>{{ icon('cap') }}<span>{{ t('founding.perk_certificate') }}</span></li>
     </ul>
+    {% if not current_user.is_founding %}<p class="muted" style="margin:12px 0 0">{{ t('founding.by_course', paid=format_period(config.FOUNDING_DAYS), others=format_period(config.FOUNDING_DAYS_OTHERS)) }}</p>{% endif %}
   </div>
 </div></section>
 <script src="{{ url_for('static', filename='js/share.js', v=asset_v) }}" defer></script>

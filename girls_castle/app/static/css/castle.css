@@ -625,13 +625,15 @@ body { background: var(--ivory); }  /* paper.svg was never added to the repo: th
 .founding-bar { height: 12px; border-radius: 999px; background: var(--d-tint, #f3e3de); overflow: hidden; }
 .founding-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--burgundy), var(--gold)); border-radius: inherit; transition: width .6s ease; }
 .share-link { display: flex; gap: 8px; margin: 6px 0 12px; }
-.share-link input { flex: 1; min-width: 0; font-size: .95rem; }
+.share-link input { flex: 1; min-width: 0; font-size: .95rem; padding: 11px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--d-card, #fff); color: inherit; }
 .share-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .founding-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .founding-perks li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--d-card, #fff); }
 .founding-perks .ico { flex: 0 0 auto; color: var(--gold-text); }
 .plan-founding { box-shadow: 0 0 0 3px var(--burgundy); background: linear-gradient(180deg, var(--d-card, #fff) 0%, var(--d-tint, #fbeee9) 100%); }
 .price-was { text-decoration: line-through; color: var(--muted); font-size: 1rem; margin-inline-end: 6px; }
+.seat-price { margin: 6px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.seat-price-now { font-size: 1.25rem; }
 @media (max-width: 600px) { .founding-medal svg { width: 84px; height: 84px; } .share-link { flex-direction: column; } }
 .founding-card { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border: 2px solid var(--gold); background: linear-gradient(135deg, var(--d-card, #fff) 0%, var(--d-tint, #fbeee9) 100%); }
 .promo-split { display: grid; grid-template-columns: minmax(180px, 300px) 1fr; gap: 24px; align-items: center; margin: 18px 0 6px; }
@@ -1101,6 +1103,17 @@ html[lang="ar"] .ev-create .h2like { font-family: "Tajawal", serif; font-weight:
 .ev-actions .btn, .ev-actions form, .ev-actions form .btn { width: 100%; }
 .ev-attend { font-size: 1.05rem; min-height: 54px; }
 .ev-cancel { background: none; border: 0; color: var(--d-ruby, var(--ruby)); font-weight: 700; text-decoration: underline; cursor: pointer; width: 100%; padding: 6px; font-size: .95rem; }
+.ex-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+.ex-row .check { padding-bottom: 12px; }
+@media (max-width: 520px) { .ex-row { grid-template-columns: 1fr 1fr; } .ex-row .check { grid-column: 1 / -1; padding-bottom: 6px; } }
+/* "Only for paid-course students" note on an event page */
+.ev-paid { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; padding: 18px 16px; border: 1.5px solid var(--gold); border-radius: 18px; background: var(--d-gold-tint, #fbeee1); color: var(--ink); scroll-margin-top: 100px; }
+.ev-paid h3, .ev-paid p { margin: 0; }
+.ev-paid h3 { font-size: 1.12rem; }
+.ev-paid-ico { color: var(--gold-text); line-height: 0; }
+.ev-paid-ico svg { width: 34px; height: 34px; }
+.ev-paid-wait { font-weight: 700; }
+.ev-paid-more { font-size: .9rem; font-weight: 700; }
 .ev-small { font-size: .88rem; margin: 0; text-align: center; }
 @media (max-width: 900px) {
   .ev-detail { grid-template-columns: 1fr; margin-top: 16px; }
