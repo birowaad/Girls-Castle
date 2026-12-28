@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import progress, read_aloud with context %}
 {% from "partials/icons.html" import icon with context %}
+{% from "partials/_cheers.html" import cheer_panel with context %}
 {% block title %}{{ tr(ls, 'title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:24px"><div class="container" style="max-width:960px" id="lesson"
@@ -18,6 +19,7 @@
     {% else %}<span class="chip">⏳ {{ t('due.until', when=due_text(ls.due_at)) }}</span>{% endif %}
   </p>
   {% endif %}
+  {{ cheer_panel(cheers) }}
   {% if together %}{% include "courses/_study_timer.html" %}{% endif %}
   {% if live %}{% include "courses/_live.html" %}{% endif %}
   {% if ls.video_url and ls.slot != 'live' %}

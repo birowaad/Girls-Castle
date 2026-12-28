@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, avatar with context %}
 {% from "partials/challenge_video.html" import challenge_video, challenge_video_script with context %}
+{% from "partials/_cheers.html" import cheer_panel with context %}
 {% block title %}{{ tr(c, 'title') }}{% endblock %}
 {% block content %}
 {% set ar = (lang == 'ar') %}
@@ -79,6 +80,7 @@
 
   {% if progress %}{% include "partials/_course_achievement.html" %}{% endif %}
 
+  {{ cheer_panel(cheers) }}
   {# ---- the task ---- #}
   <section class="card" style="margin-bottom:16px" id="task">
     <h2 style="margin-top:0">{{ 'مهمتكِ' if ar else 'Your task' }}</h2>

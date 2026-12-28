@@ -25,17 +25,22 @@ RECENT_TASKS = 5
 
 
 def teaches(user):
-    """The signed-in user is an admin, or a trainer of one of this student's batches (confirmed seat)."""
-    if user.id == current_user.id or not user.has_role("member"):
+    """The signed-in user is an admin, or a trainer of one of this student's batches (confirmed seat). A trainer or an
+    admin who takes a course herself is a student there too."""
+    if user.id == current_user.id:
         return False
     if current_user.is_staff:
-        return True
+        return user.has_role("member") or has_seat(user)
     if not current_user.has_role("trainer"):
         return False
     return db.session.query(Enrollment.id).join(Batch, Batch.id == Enrollment.batch_id).join(
         Instructor, Instructor.id == Batch.instructor_id).filter(
         Enrollment.user_id == user.id, Enrollment.status.in_(PAID_ENROLLMENT),
         Instructor.user_id == current_user.id).first() is not None
+
+
+def has_seat(user):
+    return Enrollment.query.filter(Enrollment.user_id == user.id, Enrollment.status.in_(PAID_ENROLLMENT)).first() is not None
 
 
 def may_cheer(target):
@@ -128,6 +133,27 @@ def latest(user, limit=PROFILE_ROWS):
             if len(out) == limit:
                 break
     return out
+
+
+def by_lesson(user, program):
+    """{lesson id: [TaskCheer]} for her finished tasks of this course: the marks beside them on the course page."""
+    from .models import CourseModule, Lesson
+    out = {}
+    q = (TaskCheer.query.join(LessonProgress, LessonProgress.id == TaskCheer.progress_id)
+         .join(Lesson, Lesson.id == LessonProgress.lesson_id).join(CourseModule, CourseModule.id == Lesson.module_id)
+         .options(joinedload(TaskCheer.author), joinedload(TaskCheer.progress))
+         .filter(TaskCheer.user_id == user.id, CourseModule.program_id == program.id,
+                 LessonProgress.status == "completed").order_by(TaskCheer.id))
+    for c in q:
+        out.setdefault(c.progress.lesson_id, []).append(c)
+    return out
+
+
+def of(target):
+    """The reactions to one finished task or challenge of hers (None = she has not started it)."""
+    if target is None or not finished(target):
+        return []
+    return TaskCheer.query.filter(_column(target) == target.id).order_by(TaskCheer.id).all()
 
 
 def recent_tasks(user, limit=RECENT_TASKS):
