@@ -110,6 +110,14 @@ def tower_for(endpoint, program=None):
     return 0
 
 
+def bar_towers(endpoint, program=None):
+    """The towers shown in the slim bar. A paid course's own pages (its page, content, lessons and coach) leave out
+    Tower 2, Way to Speak: the course is separate from the free self-study tower (Abeer 2026-12-28)."""
+    if program is not None and tower_for(endpoint, program) == 1:
+        return tuple(n for n in TOWERS if n != 2)
+    return TOWERS
+
+
 def shows_tower_bar(endpoint, user, view_args=None):
     """True when the slim tower cards go at the top of the page: signed-in members, on every page except the ones above.
     Her own profile page already shows the large cards."""

@@ -58,11 +58,12 @@ class Program(TimestampMixin, BilingualMixin, db.Model):
     batches = db.relationship("Batch", back_populates="program", cascade="all, delete-orphan", order_by="Batch.start_date")
 
     def contact_link(self):
-        from ..contact import trainer_contact_url
-        url = (self.contact_url or trainer_contact_url() or "").strip()
-        if url and not url.startswith(("http://", "https://")):
-            url = "https://" + url.lstrip("/")
-        return url or None
+        """Her trainer's link as a working https address, whatever the admin typed ('@name', 't.me/name', a full link).
+        Something that can't be a link falls back to the site's teacher contact instead of a dead button."""
+        from ..contact import normalize, trainer_contact_url
+        raw = (self.contact_url or "").strip()
+        bare = raw.split("://", 1)[-1].lstrip("/")      # 'https://@name' is a handle too
+        return normalize(bare if bare.startswith("@") else raw) or normalize("https://" + bare) or trainer_contact_url()
 
     def level_list(self):
         return [x.strip() for x in (self.levels or "").split(",") if x.strip()]

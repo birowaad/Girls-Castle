@@ -1,10 +1,12 @@
 {# Slim tower cards at the top of every member page (base.html), so she can switch towers from anywhere.
    Same burgundy royal cards as partials/_tower_nav.html, smaller: no pictures, only an inline crown, so it stays light
-   on slow networks. The tower the page belongs to (app/towers.py tower_for) wears the gold frame and "أنتِ هنا". #}
+   on slow networks. The tower the page belongs to (app/towers.py tower_for) wears the gold frame and "أنتِ هنا".
+   Inside a paid course (Tower 1) the Way to Speak card is left out (app/towers.py bar_towers). #}
 {% set bar_here = tower_for(request.endpoint, program if program is defined else None) %}
+{% set bar_nums = bar_towers(request.endpoint, program if program is defined else None) %}
 <nav class="tw-bar" aria-label="{{ t('tw.nav_label') }}">
-  <div class="container"><ul class="tw-cards tw-cards-sm">
-    {% for n in (1, 2, 3, 4) %}{% set closed = not tower_open(n) %}{% set tag = 'a' if tower_link_on(n, current_user) else 'span' %}
+  <div class="container"><ul class="tw-cards tw-cards-sm"{% if bar_nums|length < 4 %} style="grid-template-columns:repeat({{ bar_nums|length }},minmax(0,1fr))"{% endif %}>
+    {% for n in bar_nums %}{% set closed = not tower_open(n) %}{% set tag = 'a' if tower_link_on(n, current_user) else 'span' %}
     <li><{{ tag }} class="tw-card{% if closed %} tw-card-closed{% endif %}"{% if tag == 'a' %} href="{{ url_for('main.tower', num=n) }}"{% else %} aria-disabled="true"{% endif %} {% if n == bar_here %}aria-current="true"{% endif %}>
       <svg class="tw-crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2 14h20l1-10-6 4-5-7-5 7-6-4z" fill="currentColor"/></svg>
       <strong>{{ t('tw.tower_n', n=n) }}</strong>
