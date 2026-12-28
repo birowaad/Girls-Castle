@@ -64,3 +64,32 @@
 @keyframes st-light { from { opacity: 0; transform: scale(.2, .1); } }
 @keyframes st-sway { 25% { transform: scale(1.03, .97) skewX(2deg); } 75% { transform: scale(.98, 1.04) skewX(-2deg); } }
 @keyframes st-fly { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-20px); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--far, 130px))) rotate(260deg); } }
+
+/* the streak with a friend */
+.st-duos h2 { margin: 0; font-size: 1.15rem; }
+.st-duos > p { margin: 4px 0 10px; }
+.duo { border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; scroll-margin-top: 90px; }
+.duo p { margin: 8px 0; }
+.duo h3 { margin: 0; font-size: 1.05rem; color: var(--d-accent, var(--burgundy)); }
+.duo-top, .duo-row, .duo-got { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.duo-row { justify-content: flex-start; }
+.duo-row select { flex: 1 1 200px; min-width: 0; max-width: 100%; }
+.duo-days { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.duo-days span { flex: none; width: 4.2rem; font-weight: 700; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.duo-days div { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.duo-days i { height: 14px; border-radius: 999px; background: var(--line); }
+.duo-days .d-yes { background: #c89858; }
+.duo-days .d-wait { background: none; border: 1.5px dashed var(--line); }
+.duo-got { padding: 10px 12px; border-radius: 14px; background: var(--d-tint, #fdf3ef); margin-top: 8px; }
+.duo-got span { flex: 1 1 180px; }
+.duo-label { font-weight: 700; }
+.duo-cheers { display: flex; gap: 8px; }
+.duo-cheers button { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--d-card, #fff); font-size: 1.3rem; cursor: pointer; }
+.duo-cheers button:hover, .duo-cheers button:focus-visible { border-color: var(--gold); }
+.duo details { margin: 10px 0; }
+.duo details summary, .st-duos > details > summary { cursor: pointer; padding: 6px 0; font-weight: 700; }
+.duo-leave { font-size: .88rem; text-decoration: underline; color: var(--muted); padding: 6px 0; }
+.duo-invite { display: grid; gap: 12px; margin-top: 8px; }
+.duo-invite label { display: grid; gap: 4px; font-weight: 700; }
+.st-duos select { min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--d-card, #fff); color: inherit; font: inherit; }
+.duo-leave { font-family: inherit; background: none; border: 0; cursor: pointer; }

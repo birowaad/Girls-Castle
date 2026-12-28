@@ -436,6 +436,10 @@ def friend(user_id):
         flash(t("friends.accepted"), "success")
     elif action in ("decline", "cancel", "remove") and fr:
         db.session.delete(fr)
+        from ..duo import leave, open_duos, other as duo_friend
+        for d in open_duos(current_user.id):      # and their streak together
+            if duo_friend(d, current_user.id).id == other.id:
+                leave(d, current_user)
         flash(t("friends.removed"), "info")
     db.session.commit()
     back = request.form.get("next")

@@ -46,6 +46,8 @@
     </table>
   </section>
 
+  {% if duos is not none %}{% include "member/_duos.html" %}{% endif %}
+
   <div class="st-links">
     {% if can_rank %}<a class="btn btn-outline" href="{{ url_for('member.ranking') }}">{{ icon('medal') }} {{ t('rank2.title') }}</a>{% endif %}
     <span class="chip chip-gold" style="align-self:center">{{ t('pts.your_balance') }} {{ points.balance }}</span>

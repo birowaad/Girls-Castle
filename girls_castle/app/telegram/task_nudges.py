@@ -47,6 +47,7 @@ AWAY_DAYS = 7
 KEEP_DAYS = 60
 MAX_LISTED = 6
 PARTNER = "partner"                  # "your partner is waiting" (courses/partner_away.py): outside the daily limit
+OUTSIDE = (PARTNER, "streak", "friend")   # kinds with their own limits: streak_nudges.py keeps under this one
 TASK = "task"                        # TaskNudge.kind of a task already announced (not a message itself)
 REASONS = ("tasks", "time")          # what she can ask for from the help offer
 
@@ -282,7 +283,7 @@ def _nudge(user_id, tasks, done, sent, joined, away_msg, asked, now):
     day = local.date()
     if not min(NEW_FROM, WAKING[0]) <= local.hour < WAKING[1]:
         return False
-    messages = [m for m in sent if m[0] not in (TASK, PARTNER)]
+    messages = [m for m in sent if m[0] not in (TASK,) + OUTSIDE]
     today = [m for m in messages if m[2] == day]
     away_today = [at for at in away_msg if (at + here).date() == day]
     if len(today) + len(away_today) >= MAX_PER_DAY:
@@ -375,7 +376,7 @@ def _deliver(user, now, day, kind, key, text, buttons=None, tasks=()):
 def last_messages(user_ids):
     """{user_id: (TaskNudge, how many tasks it announced)}: her latest task message, for Admin -> Follow-up."""
     out = {}
-    for row in (TaskNudge.query.filter(TaskNudge.user_id.in_(user_ids or [0]), TaskNudge.kind.notin_((TASK, PARTNER)))
+    for row in (TaskNudge.query.filter(TaskNudge.user_id.in_(user_ids or [0]), TaskNudge.kind.notin_((TASK,) + OUTSIDE))
                 .order_by(TaskNudge.sent_at, TaskNudge.id)):
         out[row.user_id] = row
     counts = dict(db.session.query(TaskNudge.user_id, db.func.count(TaskNudge.id)).filter(
