@@ -14,12 +14,13 @@ as_castle() { sudo -u castle "$@"; }
 repo() { sudo -u castle git -C "$BASE/repo" "$@"; }
 write_revision() { as_castle tee "$APP/REVISION" >/dev/null <<<"$1"; }   # shown by /healthz
 
+# Ask the app itself (gunicorn), not nginx: on port 80 nginx only answers with a redirect to https.
 # Wait until the site answers with this version (while old workers finish, some answers still show the old one).
 wait_for() {
     local body
     for _ in $(seq 1 25); do
         sleep 2
-        body="$(curl -fsS --max-time 10 -H "Host: ${DOMAIN:-girls-castle.com}" http://127.0.0.1/healthz 2>/dev/null)" || continue
+        body="$(curl -fsS --max-time 10 http://127.0.0.1:8000/healthz 2>/dev/null)" || continue
         if [ -z "$1" ] || [[ "$body" == *"$1"* ]]; then return 0; fi
     done
     return 1
