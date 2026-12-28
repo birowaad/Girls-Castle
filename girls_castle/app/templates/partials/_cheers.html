@@ -1,0 +1,51 @@
+{# The trainer's presence (app/cheers.py). Import "with context". Pages with cheer_bar or react_bar load js/save.js and
+   js/cheer.js at the end; without them the buttons still work, the page just reloads.
+     {{ cheer_bar(progress, entry, cheers) }}   the trainer's buttons on one finished task (progress or entry is none)
+     {{ cheer_view(cheers) }}                   what the student sees: the reaction, who sent it, the comment
+     {{ tg_chat(user) }}                        opens the student's Telegram chat; the username is shown when small=true #}
+{% macro _buttons(chosen, counts=none) %}{% for k, e in cheer_kinds.items() %}<button type="submit" name="kind" value="{{ 'off' if chosen == k else k }}" data-kind="{{ k }}" aria-pressed="{{ 'true' if chosen == k else 'false' }}" title="{{ t('cheer.k.' ~ k) }}" aria-label="{{ t('cheer.k.' ~ k) }}">{{ e }}{% if counts is not none %}<b>{{ counts.get(k) or '' }}</b>{% endif %}</button>{% endfor %}{% endmacro %}
+
+{% macro cheer_bar(p, e, cheers) %}
+{% set own = (cheers or [])|selectattr('author_id', 'equalto', current_user.id)|first %}
+{% if (p or e).user_id != current_user.id %}
+<form class="cheer" method="post" data-cheer action="{{ url_for('admin.cheer', what='task' if p else 'challenge', target_id=(p or e).id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+  <span class="cheer-btns" role="group" aria-label="{{ t('cheer.react') }}">{{ _buttons(own.kind if own else none) }}</span>
+  <details{% if own and own.note %} class="has-note"{% endif %}><summary>💬 {{ t('cheer.comment') }}</summary>
+    <textarea name="note" rows="2" maxlength="{{ cheer_note_max }}" dir="auto" aria-label="{{ t('cheer.comment') }}" placeholder="{{ t('cheer.comment_ph') }}">{{ own.note if own and own.note else '' }}</textarea>
+    <button class="btn btn-primary btn-sm" type="submit" name="kind" value="note">{{ t('common.save') }}</button></details>
+  <small class="cheer-say" role="status"></small>
+</form>{% endif %}
+{% for c in cheers or [] if c.author_id != current_user.id %}<small class="muted cheer-other">{{ c.emoji }} {{ c.author.full_name }}{% if c.note %}: <bdi>{{ c.note }}</bdi>{% endif %}</small>{% endfor %}
+{% endmacro %}
+
+{% macro cheer_view(cheers) %}{% for c in cheers or [] %}
+<p class="cheer-got"><span aria-hidden="true">{{ c.emoji }}</span> <strong>{{ c.author.full_name }}</strong>{% if c.kind %} <span>{{ t('cheer.k.' ~ c.kind) }}</span>{% endif %}{% if c.note %}<q dir="auto">{{ c.note }}</q>{% endif %}</p>{% endfor %}{% endmacro %}
+
+{% macro react_bar(post, s) %}
+<form class="cheer" method="post" data-cheer action="{{ url_for('courses.circle_react', post_id=post.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <span class="cheer-btns" role="group" aria-label="{{ t('cheer.react') }}">{{ _buttons(s.mine, s.counts) }}</span>
+  {% if s.trainer %}<span class="chip chip-gold">{% for k in s.trainer %}{{ cheer_kinds[k] }}{% endfor %} {{ t('circle.from_trainer') }}</span>{% endif %}
+  <small class="cheer-say" role="status"></small>
+</form>{% endmacro %}
+
+{% macro tg_chat(u, small=false) %}{% set link = chat_link(u) %}
+{% if link and small %}{% set h = u.profile.telegram_username.lstrip('@') %}<a href="{{ link }}" target="_blank" rel="noopener" title="{{ t('tgchat.open', name=u.first_name) }}" dir="ltr">{{ h if h.startswith('+') else '@' ~ h }}</a>
+{% elif link %}<a class="btn btn-primary btn-sm tg-chat" href="{{ link }}" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1L18 6.6c.4-.4-.1-.6-.6-.2L5.8 13.7l-4.9-1.5c-1.1-.3-1.1-1 .2-1.5L20.4 3.2c.9-.3 1.7.2 1.5 1.1z"/></svg> {{ t('tgchat.open', name=u.first_name) }}</a>
+{% else %}<span class="muted">{{ t('tgchat.none') }}</span>{% if not small %} <a href="mailto:{{ u.email }}">{{ t('tgchat.email') }}</a>{% endif %}{% endif %}{% endmacro %}
+
+{# The team's box on a student's page: message her, and react to her latest finished tasks. Needs who, team_tasks. #}
+{% macro team_box(who, rows) %}
+<section class="card team-box" id="team-box" aria-labelledby="team-box-h">
+  <h2 id="team-box-h">{{ t('cheer.box_title', name=who.first_name) }}</h2>
+  <p>{{ tg_chat(who) }}</p>
+  {% if rows %}<p class="muted">{{ t('cheer.box_help') }}</p>
+  <ul class="list">{% for r in rows %}<li><strong dir="auto">{{ tr(r.item, 'title') }}</strong> <small class="muted">· {{ fdate(r.at + local_offset) }}</small>
+    {{ cheer_bar(r.progress, r.entry, r.cheers) }}</li>{% endfor %}</ul>
+  {% else %}<p class="muted">{{ t('cheer.box_empty') }}</p>{% endif %}
+</section>
+{{ cheer_js() }}{% endmacro %}
+
+{% macro cheer_js() %}<script src="{{ url_for('static', filename='js/save.js', v=asset_v) }}" defer></script>
+<script src="{{ url_for('static', filename='js/cheer.js', v=asset_v) }}" data-failed="{{ t('cheer.failed') }}" defer></script>{% endmacro %}

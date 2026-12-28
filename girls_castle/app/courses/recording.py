@@ -65,6 +65,7 @@ def withdraw(prog):
     the activity it added are taken back until the new recording arrives, and a mark goes with the recording it was for.
     The caller has checked who may do it: she herself while it is unmarked and the task is open, or the team
     (admin/recording_routes.py). Commits, then deletes the file."""
+    from ..cheers import forget
     from ..models import ProgressRecord
     from . import summary_score
     old = (prog.audio_store, prog.audio_key)
@@ -77,6 +78,7 @@ def withdraw(prog):
     prog.audio_key = prog.audio_store = prog.audio_seconds = None
     prog.teacher_score = prog.teacher_feedback = prog.graded_at = prog.graded_by_id = None
     summary_score.drop(prog)
+    forget(prog)
     db.session.commit()
     remove(*old)
 

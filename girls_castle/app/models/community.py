@@ -68,15 +68,22 @@ class Reaction(TimestampMixin, db.Model):
 
 
 class Report(TimestampMixin, db.Model):
-    """Moderation report on a post or comment."""
+    """Moderation report on a post, a comment or a message in a course circle."""
     __tablename__ = "reports"
     id = db.Column(db.Integer, primary_key=True)
     reporter_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     post_id = db.Column(db.Integer, db.ForeignKey("posts.id"))
     comment_id = db.Column(db.Integer, db.ForeignKey("comments.id"))
+    circle_post_id = db.Column(db.Integer, db.ForeignKey("circle_posts.id", name="fk_reports_circle_post", ondelete="CASCADE"))
     reason = db.Column(db.String(300), nullable=False)
     resolved = db.Column(db.Boolean, default=False, nullable=False, index=True)
 
     reporter = db.relationship("User")
     post = db.relationship("Post")
     comment = db.relationship("Comment")
+    circle_post = db.relationship("CirclePost")
+
+    @property
+    def target(self):
+        """The reported message (each has body and is_hidden)."""
+        return self.comment or self.circle_post or self.post

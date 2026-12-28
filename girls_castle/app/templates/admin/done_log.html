@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import progress with context %}
+{% from "partials/_cheers.html" import tg_chat with context %}
 {% block title %}{{ t('donelog.title') }}{% if program %} · {{ tr(program, 'name') }}{% endif %}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
@@ -37,7 +38,7 @@
   {% if me %}
   <section class="panel" aria-labelledby="dl-one">
     <div class="row"><h2 id="dl-one" style="margin:0">{{ member.full_name }}</h2>
-      <span class="chips">{% if current_user.is_staff %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.member_detail', user_id=member.id) }}">{{ t('donelog.open_account') }}</a>{% endif %}
+      <span class="chips">{{ tg_chat(member) }} {% if current_user.is_staff %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.member_detail', user_id=member.id) }}">{{ t('donelog.open_account') }}</a>{% endif %}
         <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.done_tasks', program_id=program.id, batch=batch_id, days=days) }}">← {{ t('donelog.all_students') }}</a></span></div>
     <p style="margin:8px 0 4px">{{ t('donelog.done_of', done=me.done, total=me.total) }} · {{ me.pct }}%{% if me.avg is not none %} · {{ t('donelog.avg') }} {{ me.avg }}%{% endif %}{% if me.last %} · {{ t('daily.last_done', date=fdate(me.last + local_offset)) }}{% endif %}</p>
     {{ progress(me.pct, member.full_name) }}
@@ -52,7 +53,7 @@
     <div class="table-wrap"><table>
       <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('daily.done_col') }}</th><th>{{ t('donelog.week') }}</th><th>{{ t('donelog.last') }}</th><th>{{ t('donelog.avg') }}</th><th>{{ t('donelog.notes') }}</th></tr></thead>
       <tbody>{% for r in table %}
-        <tr><td><a href="{{ url_for('admin.done_tasks', program_id=program.id, member=r.user.id, batch=batch_id, days=days) }}"><strong>{{ r.user.full_name }}</strong></a></td>
+        <tr><td><a href="{{ url_for('admin.done_tasks', program_id=program.id, member=r.user.id, batch=batch_id, days=days) }}"><strong>{{ r.user.full_name }}</strong></a><br><small>{{ tg_chat(r.user, true) }}</small></td>
           <td style="min-width:130px"><span dir="ltr">{{ r.done }}/{{ r.total }}</span> <small class="muted">· {{ r.pct }}%</small>{{ progress(r.pct, r.user.full_name) }}</td>
           <td>{{ r.week }}</td>
           <td>{{ fdate(r.last + local_offset) if r.last else '—' }}</td>
