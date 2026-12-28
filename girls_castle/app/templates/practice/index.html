@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, avatar, photo, page_icon with context %}
+{% from "partials/macros.html" import share_room with context %}
 {% block title %}{{ t('nav.practice') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container">
@@ -31,10 +32,11 @@
         {% if here|length > 8 %}<li class="lr-more">+{{ here|length - 8 }}</li>{% endif %}
       </ul>
       <p class="muted lr-count-line">{{ t('practice.members_n', n=here|length, cap=r.capacity) }}{% if r.breakouts|selectattr('is_open')|list %} · {{ t('practice.breakouts_n', n=r.breakouts|selectattr('is_open')|list|length) }}{% endif %}</p>
-      {% if r.id in locked %}<a class="btn btn-outline lr-btn" href="{{ url_for('events.detail', event_id=ev.id) }}#paid-only">{{ t('events.details') }}</a>
+      {% if r.id in locked %}<a class="btn btn-outline lr-btn" href="{{ url_for('events.detail', event_id=ev.id) ~ '#paid-only' if ev else url_for('practice.room', room_id=r.id) }}">{{ t('events.details') }}</a>
       {% elif mine %}<a class="btn btn-primary lr-btn" href="{{ url_for('practice.room', room_id=r.id) }}">{{ t('practice.back_in') }}</a>
       {% elif full %}<span class="btn lr-btn lr-btn-off" aria-disabled="true">{{ t('practice.room_full') }}</span>
       {% else %}<a class="btn btn-primary lr-btn" href="{{ url_for('practice.room', room_id=r.id) }}">{{ t('practice.join_room') }}</a>{% endif %}
+      {% if r.id not in locked %}{{ share_room(r, 'btn-sm lr-share') }}{% endif %}
     </article>
     {% endfor %}
 

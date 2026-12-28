@@ -5,6 +5,7 @@ import json
 from unittest import mock
 
 from app.coach import engine, voice
+from app.coach.routes import MAX_ANSWER
 from app.extensions import db
 from app.models import CoachMessage, SiteSetting
 from tests.conftest import login
@@ -134,3 +135,13 @@ def test_daily_allowance_used_up_goes_to_the_next_model(app, data):
         answer, _, ai = engine.reply("B1-B2", "Food", [], [], "I cook")
     assert ai and answer == "Nice. What do you cook?"
     assert [h for h, _ in seen] == ["cloudflare", "openrouter"] and seen[1][1]["model"] == "google/gemma-4-31b-it:free"
+
+
+def test_a_long_answer_is_kept_whole(app, data):
+    """One tap, she speaks as long as she needs: about three minutes of words fit in the box and in the message."""
+    m = _as(app, "member@t.dev")
+    html = m.get("/coach/").get_data(as_text=True)
+    assert f'maxlength="{MAX_ANSWER}"' in html
+    text = ("I like tea. " * 200).strip()[:MAX_ANSWER].strip()
+    assert m.post("/coach/message", json={"text": text, "spoken": True}).status_code == 200
+    assert CoachMessage.query.filter_by(role="member").one().body == text

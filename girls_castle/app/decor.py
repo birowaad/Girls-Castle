@@ -23,6 +23,8 @@ PAGES = {
     "member.achievements": ("blossom", "petals"),
     "placement.result": ("blossom", "petals"),
     "practice.well_done": ("blossom", "petals"),
+    "member.streak": ("rose", "sway"),
+    "member.ranking": ("rose", "sway"),
     # speaking
     "coach.page": ("blossom", "breathe"),
     "companion.page": ("blossom", "breathe"),
@@ -32,6 +34,7 @@ PAGES = {
     "learning.index": ("rose", "sway"),
     "courses.course": ("rose", "sway"),
     "courses.lesson": ("rose", "still"),
+    "courses.circle": ("rose", "still"),
     "courses.media_page": ("rose", "still"),
     "placement.test": ("blossom", "still"),
     # reading
@@ -58,6 +61,7 @@ PAGES = {
     "programs.index": ("blossom", "sway"),
     "programs.detail": ("blossom", "sway"),
     "events.index": ("oleander", "sway"),
+    "community.index": ("oleander", "sway"),
     "events.detail": ("oleander", "sway"),
     "auth.profile": ("oleander", "sway"),
     "auth.reset_request": ("oleander", "sway"),

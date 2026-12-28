@@ -1,0 +1,15 @@
+{# The first mark as the student sees it: what came through, and only how many ideas are missing. Needs: first_mark. #}
+{% if first_mark %}
+<div class="panel ssc-card" role="status">
+  {% if first_mark.state == 'waiting' %}<p style="margin:0">⏳ {{ t('ssc.s_waiting') }}</p>
+  {% elif first_mark.state == 'listen' %}<p style="margin:0">🎧 {{ t('ssc.s_listen') }}</p>
+  {% else %}
+  <div class="row"><strong>{{ t('ssc.s_title') }}</strong><span class="chip chip-gold" dir="ltr">{{ first_mark.score }}/100</span></div>
+  {% if first_mark.count('full', 'part') %}<p style="margin:8px 0 4px">{{ t('ssc.s_said') }}</p>
+  <ul class="list ssc-ideas">{% for i in first_mark.items() if i.v in ('full', 'part') %}
+    <li><span class="chip ssc-{{ i.v }}">{{ '✓' if i.v == 'full' else '◐' }} {{ t('ssc.v.' ~ i.v) }}</span> <span dir="ltr" lang="en" class="ssc-en">{{ i.idea }}</span></li>{% endfor %}</ul>{% endif %}
+  {% set missed = first_mark.count('none', 'part') %}
+  <p class="muted" style="margin:8px 0 0">{{ t('ssc.s_missed', n=missed) if missed else (t('ssc.s_all') if not first_mark.count('check') else '') }}</p>
+  {% endif %}
+</div>
+{% endif %}

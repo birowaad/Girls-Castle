@@ -147,6 +147,18 @@ def start_background_loop(app, every=60):
                             app.logger.warning("Challenge schedule error: %s", str(exc)[:300])
                     run_due_reminders()
                     announce_released_lessons()
+                    if rounds % 60 == 2:  # about hourly: batches that ended, certificates ready
+                        try:
+                            from ..courses.completion import announce_certificates, delete_early_notifications
+                            removed = delete_early_notifications()
+                            if removed:
+                                app.logger.info("Early certificate notifications deleted: %s", removed)
+                            announce_certificates()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Certificate notice error: %s", str(exc)[:300])
+                    from ..courses import summary_score      # first marks for new summaries, in a thread of their own
+                    summary_score.kick(app)
                     if rounds % 10 == 1:  # every ~10 minutes: absence follow-up (ladder only in the evening)
                         try:  # partner calls and live sessions done by talk time / attendance
                             from ..courses.partners import sweep
@@ -167,6 +179,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Task reminders error: %s", str(exc)[:300])
+                        try:  # last: these give way to every other message of the day
+                            from .streak_nudges import run_streak_nudges
+                            run_streak_nudges()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Streak messages error: %s", str(exc)[:300])
             except Exception as exc:  # keep the loop alive whatever happens
                 app.logger.warning("Reminder loop error: %s: %s", type(exc).__name__, str(exc)[:300])
                 try:

@@ -21,7 +21,8 @@ def index():
         programs = [p for p in programs if level in p.level_list()]
     else:
         level = None
-    return render_template("programs/index.html", programs=programs, level=level, levels=LEVELS)
+    from ..courses.pulse import course_pulse
+    return render_template("programs/index.html", pulse=course_pulse(current_user), programs=programs, level=level, levels=LEVELS)
 
 
 def _my_enrollments():

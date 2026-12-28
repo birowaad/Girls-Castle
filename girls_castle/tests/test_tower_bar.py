@@ -23,7 +23,7 @@ def test_bar_on_member_pages_with_current_tower(app, data):
     from app.towers import save_open_towers
     save_open_towers((1, 2, 3, 4)); db.session.commit()      # towers 2-4 start closed (see test_closed_towers.py)
     m = Fresh(app.test_client()); login(m, "member@t.dev")
-    for url, here in (("/events/", 1), ("/community/", 1), ("/book-club/", 3), ("/practice/", 1),
+    for url, here in (("/events/", 1), ("/community/", 3), ("/book-club/", 3), ("/practice/", 1),
                       ("/placement/", 2), ("/search?q=a", 0), ("/", 0)):
         r = m.get(url, follow_redirects=True)
         bar = _bar(r.get_data(as_text=True))
@@ -51,3 +51,26 @@ def test_tower_for_follows_course_tower():
     assert tower_for("courses.course") == 1
     assert tower_for("bookclub.index") == 3
     assert tower_for("main.home") == 0
+
+
+def test_paid_course_pages_leave_out_way_to_speak(app, data):
+    from app.extensions import db
+    from app.models import CourseModule, Enrollment, Lesson, Program
+    db.session.add(Enrollment(user_id=data["member"], batch_id=data["batch"], status="active"))
+    mod = CourseModule(program_id=data["program"], title_en="W1", title_ar="W1")
+    ls = Lesson(module=mod, title_en="L1", title_ar="L1", kind="reading")
+    free = Program(slug="phonetics", name_en="Phonetics", name_ar="P", tower=2)
+    db.session.add_all([mod, ls, free]); db.session.commit()
+    from flask import url_for
+    with app.test_request_context():
+        paid = [url_for("programs.detail", slug="speaking-course"), url_for("courses.course", slug="speaking-course"),
+                url_for("courses.lesson", lesson_id=ls.id)]
+        free_url = url_for("courses.course", slug="phonetics")
+    m = Fresh(app.test_client()); login(m, "member@t.dev")
+    for url in paid:
+        r = m.get(url)
+        bar = _bar(r.get_data(as_text=True))
+        assert r.status_code == 200 and bar, url
+        assert "Way to Speak" not in bar and "Tower 2" not in bar and bar.count("<li>") == 3 and _here(bar) == 1, url
+    for url in (free_url, "/events/"):                       # everywhere else keeps the four cards
+        assert "Way to Speak" in _bar(m.get(url).get_data(as_text=True)), url

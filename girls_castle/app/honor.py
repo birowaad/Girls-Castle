@@ -76,6 +76,8 @@ def describe(c):
         return "honor.kind.badge", {"badge": a}
     if c.kind == "streak":
         return "honor.kind.streak", {"n": c.code}
+    if c.kind == "days":
+        return "honor.kind.days", {"n": c.code}
     if c.kind == "rank":
         return "honor.kind.rank", {"rank": c.code}
     return "honor.kind." + c.kind, {}
@@ -133,23 +135,30 @@ def _minutes_by_user(start, end, program_id=None):
 def leaderboard(offset=0, program_id=None, limit=TOP_N, me=None):
     """Top members by practice minutes in a month. Returns {rows: [{place, user, minutes}], me: {...} or None}.
     Members who opted out are skipped (the others close the gap); ties share a place."""
-    from .models import User
     start, end = month_bounds(offset)
-    mins = {u: int(m) for u, m in _minutes_by_user(start, end, program_id).items() if m >= 1}
-    users = {u.id: u for u in User.query.filter(User.id.in_(list(mins) or [0]))}
-    ranked = sorted(((uid, m) for uid, m in mins.items() if uid in users and opted_in(users[uid])),
+    out = board({u: int(m) for u, m in _minutes_by_user(start, end, program_id).items()}, limit, me, value="minutes")
+    return dict(out, start=start, end=end)
+
+
+def board(values, limit=TOP_N, me=None, value="points"):
+    """A ranking from {user_id: whole number}: {"rows": the top places [{place, user, <value>}], "me": her own line or
+    None}. Members who opted out are skipped, and her place is told only when it is one of the top ones."""
+    from .models import User
+    values = {u: v for u, v in values.items() if v >= 1}
+    users = {u.id: u for u in User.query.filter(User.id.in_(list(values) or [0]))}
+    ranked = sorted(((uid, v) for uid, v in values.items() if uid in users and opted_in(users[uid])),
                     key=lambda x: (-x[1], users[x[0]].full_name))
     rows, place, last = [], 0, None
-    for i, (uid, m) in enumerate(ranked):
-        if m != last:
-            place, last = i + 1, m
-        rows.append({"place": place, "user": users[uid], "minutes": m})
+    for i, (uid, v) in enumerate(ranked):
+        if v != last:
+            place, last = i + 1, v
+        rows.append({"place": place, "user": users[uid], value: v})
     mine = None
     if me is not None:
-        own = next((r for r in rows if r["user"].id == me.id), None)
+        own, have = next((r for r in rows if r["user"].id == me.id), None), values.get(me.id, 0)
         top = rows[:limit]
-        cutoff = top[-1]["minutes"] if len(top) >= limit else 0
-        mine = {"listed": opted_in(me), "minutes": int(mins.get(me.id, 0)),
-                "place": own["place"] if own else None, "in_top": bool(own and own["place"] <= limit),
-                "to_top": max(1, cutoff - int(mins.get(me.id, 0)) + 1) if len(top) >= limit else 0}
-    return {"rows": [r for r in rows if r["place"] <= limit], "me": mine, "start": start, "end": end}
+        cutoff = top[-1][value] if len(top) >= limit else 0
+        mine = {"listed": opted_in(me), value: have, "place": own["place"] if own else None,
+                "in_top": bool(own and own["place"] <= limit),
+                "to_top": max(1, cutoff - have + 1) if len(top) >= limit else 0}
+    return {"rows": [r for r in rows if r["place"] <= limit], "me": mine}

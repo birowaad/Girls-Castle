@@ -157,6 +157,7 @@
 <div class="sr-only" id="gc-live" aria-live="polite" aria-atomic="true"></div>
 <div class="sr-only" id="gc-alert" aria-live="assertive" aria-atomic="true"></div>
 {% include "partials/companion.html" %}
+{% if shell and shell.streak.party %}{% with pop = shell.streak.party %}{% include "partials/_streak_pop.html" %}{% endwith %}{% endif %}
 <script src="{{ url_for('static', filename='js/app.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/female-voice.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/a11y.js', v=asset_v) }}" defer></script>

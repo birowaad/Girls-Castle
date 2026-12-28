@@ -1,0 +1,11 @@
+{# The inside of a tower challenge's topic card: questions, words, practice. Used on her page and inside the room. #}
+{% macro tower_card_body(card) %}
+<div class="tch-body">
+  {% set qs = card.question_list() %}{% if qs %}<h4>{{ t('tch.questions') }}</h4>
+  <ol class="tch-q" dir="ltr" lang="en">{% for q in qs %}<li>{{ q }}</li>{% endfor %}</ol>{% endif %}
+  {% set ws = card.word_list() %}{% if ws %}<h4>{{ t('tch.words') }}</h4>
+  <ul class="tch-w">{% for en, ar in ws %}<li><b dir="ltr" lang="en">{{ en }}</b>{% if ar %}<span dir="rtl" lang="ar">{{ ar }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% set p = tr(card, 'practice') %}{% if p %}<h4>{{ t('tch.practice') }}</h4><p class="tch-p" dir="auto">{{ p }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% macro tower_card_title(card) %}<span dir="auto">{{ tr(card, 'title') }}</span>{% if lang == 'ar' and card.title_en and card.title_en != card.title_ar %} <small dir="ltr" lang="en">{{ card.title_en }}</small>{% endif %}{% endmacro %}

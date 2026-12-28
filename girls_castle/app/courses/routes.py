@@ -4,7 +4,7 @@ from flask_login import login_required, current_user
 from ..decorators import member_access_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
-from ..i18n import translate as t
+from ..i18n import format_date, translate as t
 from ..models import Program, Lesson, LessonProgress, Enrollment, Batch, ProgressRecord, LessonFile, PAID_ENROLLMENT
 from ..models.base import utcnow
 from datetime import timedelta
@@ -101,12 +101,18 @@ def course(slug):
     from .tasks import todays_tasks, achievement
     from .progress import daily, overall
     from .classmates import classmates
+    from .circle import my_circles
+    from ..cheers import by_lesson, week_counts
+    from .completion import state
     p = course_progress(current_user.id, program)
+    marks = by_lesson(current_user, program)
     released = [ls for m in program.modules for ls in m.lessons if ls.is_released()]
     return render_template("courses/course.html", program=program, p=p, visible=visible_lessons,
                            today=todays_tasks(released, p["status"]), ach=achievement(current_user.id, program, p),
                            daily=daily(program, p["status"]), whole=overall(current_user.id, program, p["status"]),
-                           mates=classmates(current_user, program),
+                           mates=classmates(current_user, program), circles=my_circles(current_user, program),
+                           cheers=marks, cheer_week=week_counts(marks),
+                           fin=state(current_user.id, program),
                            **_together(program))
 
 
@@ -199,7 +205,11 @@ def lesson(lesson_id):
         if partner and partner["just_done"]:
             return redirect(url_for("courses.well_done", lesson=ls.id))
         prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
-    return render_template("courses/lesson.html", ls=ls, program=program, prog=prog, nxt=nxt, prv=prv,
+    from . import summary_score
+    from ..cheers import of
+    return render_template("courses/lesson.html", ls=ls, cheers=of(prog), program=program, prog=prog, nxt=nxt, prv=prv,
+                           first_mark=summary_score.for_student(ls, prog),
+                           summary_checked=summary_score.applies(ls) and summary_score.mode() != "off",
                            partner=partner, live=live,
                            p=course_progress(current_user.id, program), confirm=ConfirmForm(),
                            questions=questions, mine=mine, checked=checked, need=pass_mark(ls),
@@ -257,8 +267,9 @@ def _save_progress(ls, status, seconds=0, submission=None):
         check_achievements(current_user)
         db.session.commit()
         program = ls.module.program
-        p = course_progress(current_user.id, program)
-        if p["total"] and p["done"] >= p["total"] and not course_certificate(current_user, program):
+        from .completion import issued_early, state
+        cert = course_certificate(current_user, program)
+        if (cert is None or issued_early(cert)) and state(current_user.id, program)["finished"]:
             notify(current_user.id, "notif.certificate_ready", url_for("courses.certificate", slug=program.slug),
                    program=program.name_en, program_ar=program.name_ar)
     db.session.commit()
@@ -597,16 +608,20 @@ def well_done():
 @bp.route("/<slug>/certificate", methods=["GET", "POST"])
 @login_required
 def certificate(slug):
-    """Claim the certificate once every released lesson of the course is completed."""
+    """Claim the certificate once the course is really finished (app/courses/completion.py). A certificate claimed
+    before her batch ended is renewed at the end, cancelled or not: same code, new date, name and lesson count."""
+    from .completion import issued_early, state
     program = Program.query.filter_by(slug=slug).first_or_404()
     if not can_view_course(program):
         abort(403)
     existing = course_certificate(current_user, program)
-    if existing:
+    early = existing is not None and issued_early(existing)
+    if existing and not early:
         return redirect(url_for("main.verify_certificate", code=existing.code))
-    p = course_progress(current_user.id, program)
-    if not p["total"] or p["done"] < p["total"]:
-        flash(t("cert.not_yet", done=p["done"], total=p["total"]), "info")
+    p = state(current_user.id, program)
+    if not p["finished"]:
+        flash(t("cert.at_end", date=format_date(p["ends_on"])) if p["ends_on"]
+              else t("cert.not_yet", done=p["done"], total=p["total"]), "info")
         return redirect(url_for("courses.course", slug=slug))
     form = ConfirmForm()
     if request.method == "POST":
@@ -616,7 +631,11 @@ def certificate(slug):
         if len(name) < 3:
             flash(t("cert.name_needed"), "error")
             return redirect(request.url)
-        cert = issue_course_certificate(current_user, program, name=name, lessons_done=p["done"])
+        if early:
+            cert = existing
+            cert.name, cert.lessons_done, cert.created_at, cert.revoked = name, p["done"], utcnow(), False
+        else:
+            cert = issue_course_certificate(current_user, program, name=name, lessons_done=p["done"])
         db.session.commit()
         flash(t("cert.congrats"), "success")
         return redirect(url_for("main.verify_certificate", code=cert.code))

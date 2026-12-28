@@ -66,11 +66,12 @@ def test_course_page_shows_today_and_level(app, client, data):
     assert 'id="today"' in page and 'id="achievement"' in page
     assert "Grammar check" in page or "تدريب القواعد" in page
     status = {}
-    res = todays_tasks([ls], status)
+    now = ls.publish_at      # "today" is the day the lesson opened: right after midnight, 5 minutes ago was yesterday
+    res = todays_tasks([ls], status, now)
     assert res["today"] == [ls] and res["done_today"] == 0
     old = Lesson(module=ls.module, kind="reading", title_en="Old", title_ar="قديم", position=3,
                  publish_at=utcnow() - timedelta(days=3))
-    res = todays_tasks([old, ls], {})
+    res = todays_tasks([old, ls], {}, now)
     assert res["late"] == [old] and res["late_n"] == 1
 
 

@@ -38,6 +38,10 @@ class LocalStorage:
             fh.write(data)
         os.replace(tmp, self.path(key))
 
+    def read(self, key):
+        with open(self.path(key), "rb") as fh:
+            return fh.read()
+
     def delete(self, key):
         try:
             os.remove(self.path(key))
@@ -82,6 +86,9 @@ class R2Storage:
 
     def put_bytes(self, data, key, mime):
         self.client.put_object(Bucket=self.bucket, Key=_check(key), Body=data, ContentType=mime)
+
+    def read(self, key):
+        return self.client.get_object(Bucket=self.bucket, Key=_check(key))["Body"].read()
 
     def delete(self, key):
         try:

@@ -56,6 +56,8 @@ def settings():
         pr.telegram_reminders = not pr.telegram_reminders
     elif action == "tasks_toggle":
         pr.task_reminders = not pr.task_reminders
+    elif action == "streak_toggle":
+        pr.streak_reminders = not pr.streak_reminders
     elif action == "email_toggle":
         pr.email_reminders = not pr.email_reminders
     else:
@@ -107,6 +109,10 @@ def webhook():
             pr := MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()):
         from .task_nudges import set_wanted
         bot.send(chat_id, set_wanted(pr, text == "/tasks_on"))
+    elif text in ("/streak_off", "/streak_on") and (
+            pr := MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()):
+        from .streak_nudges import set_wanted as streak_wanted
+        bot.send(chat_id, streak_wanted(pr, text == "/streak_on"))
     else:
         pr = MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()
         if pr:   # a linked member writing back (often answering an absence message): pass it to the course team

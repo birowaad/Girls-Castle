@@ -89,7 +89,7 @@
   }
   function schedule() { clearTimeout(timer); timer = setTimeout(poll, nextDelay()); }
   function poll() {
-    if (busy) return; busy = true;
+    if (busy || moving) return; busy = true;
     fetch(root.dataset.messages + "?after=" + last, { credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
@@ -102,12 +102,20 @@
         if (news.length) document.dispatchEvent(new CustomEvent("castle:chat", { detail: { n: news.length, last: news[news.length - 1] } }));
         quiet = d.messages.length ? 0 : quiet + 1;
         if (d.messages.length && atBottom) log.scrollTop = log.scrollHeight;
+        if (d.move) { move(d.move); return; }
         if (d.partner) partner(d.partner);
         extension(d.extend);
         if (d.files) document.dispatchEvent(new CustomEvent("castle:files", { detail: { v: d.files } }));
         if (typeof d.left === "number") syncTimer(d.left, d.open);
       }).catch(function () { errors++; })
       .then(function () { busy = false; schedule(); });
+  }
+  // A tower challenge with many members: the server gives her a small room (app/tower_rooms.py). Her call goes on there.
+  var moving = false;
+  function move(url) {
+    if (moving) return; moving = true;
+    if (window.castleAway) castleAway.moveTo(url);
+    if (window.castleKeep) castleKeep.open(url); else location.href = url;
   }
   // Partner call: a partner is missing. The server says what to show; the button moves her to another pair's room.
   var pBox = root.querySelector("[data-partner]"), pText = pBox && pBox.querySelector("[data-partner-text]"),

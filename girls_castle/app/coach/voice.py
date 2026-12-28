@@ -19,7 +19,7 @@ from flask_login import current_user
 from ..decorators import member_access_required
 from ..extensions import db, limiter
 from ..models import CoachMessage, SiteSetting
-from .routes import bp
+from .routes import MAX_ANSWER, bp
 
 MODES = ("off", "staff", "all")
 MODE_KEY, VOICE_KEY = "coach_voice_mode", "coach_voice_name"
@@ -169,8 +169,8 @@ def transcribe():
         abort(400)
     db.session.remove()
     try:
-        d = json.loads(_call("/stt", data, "application/octet-stream", timeout=40))
+        d = json.loads(_call("/stt", data, "application/octet-stream", timeout=75))
     except (VoiceError, ValueError) as exc:
         current_app.logger.warning("Coach voice (transcribe): %s", exc)
         return jsonify({"error": "voice"}), 503
-    return jsonify({"text": str(d.get("text") or "").strip()[:1200]})
+    return jsonify({"text": str(d.get("text") or "").strip()[:MAX_ANSWER]})

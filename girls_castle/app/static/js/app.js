@@ -102,7 +102,7 @@ if ("launchQueue" in window && window.top === window) {
   var box = document.querySelector("[data-slides]");
   if (box) {
     var track = box.querySelector("[data-track]"), dots = box.querySelectorAll("[data-dot]"), i = 0, timer = null;
-    var go = function (n) { i = (n + dots.length) % dots.length; track.scrollTo({ left: track.clientWidth * i * (document.dir === "rtl" ? -1 : 1), behavior: "smooth" }); mark(); };
+    var go = function (n) { if (!track.clientWidth) return; i = (n + dots.length) % dots.length; track.scrollTo({ left: track.clientWidth * i * (document.dir === "rtl" ? -1 : 1), behavior: "smooth" }); mark(); };
     var mark = function () { dots.forEach(function (d, k) { d.setAttribute("aria-current", k === i ? "true" : "false"); }); };
     dots.forEach(function (d) { d.addEventListener("click", function () { go(+d.dataset.dot); restart(); }); });
     track.addEventListener("scroll", function () { var n = Math.round(Math.abs(track.scrollLeft) / track.clientWidth); if (n !== i) { i = n; mark(); } }, { passive: true });
@@ -198,12 +198,12 @@ if ("launchQueue" in window && window.top === window) {
     a.addEventListener("click", function (e) {
       e.preventDefault();
       var url = a.href;
-      if (navigator.share) { navigator.share({ title: a.dataset.title, url: url }).catch(function () {}); return; }
+      if (navigator.share) { navigator.share({ title: a.dataset.title, text: a.dataset.text || "", url: url }).catch(function () {}); return; }
       if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(function () {
           var old = a.textContent; a.textContent = a.dataset.copied;
           setTimeout(function () { a.textContent = old; }, 2200);
-        });
+        }, function () { window.prompt("", url); });
       } else { window.prompt("", url); }
     });
   });

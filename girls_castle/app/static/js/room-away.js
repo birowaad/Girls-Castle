@@ -72,7 +72,12 @@
   var KEY = "gc-in-call";
   function read() { try { return JSON.parse(sessionStorage.getItem(KEY)); } catch (e) { return null; } }
   function write(v) { try { if (v) sessionStorage.setItem(KEY, JSON.stringify(v)); else sessionStorage.removeItem(KEY); } catch (e) {} }
-  var was = read(), resumed = false;
+  var was = read(), resumed = false, moving = false;
+  // The platform moves her to a small room (room.js): the new page joins the call by itself, her microphone as it was.
+  window.castleAway = { moveTo: function (url) {
+    if (!call.active()) return;
+    write({ url: url, at: Date.now(), moved: true, muted: call.muted() }); moving = true;
+  } };
   write(null);
   if (was && was.url === location.pathname && Date.now() - was.at < 600000 && navigator.permissions) {
     // only where the browser remembers her "allow": otherwise she presses Join herself
@@ -86,15 +91,17 @@
 
   document.addEventListener("castle:call-start", function () {
     awake(); controls(); here();
-    if (resumed) { resumed = false; setMuted(true); say("resumed"); }
+    if (resumed && was.moved) { resumed = false; if (was.muted) setMuted(true); }
+    else if (resumed) { resumed = false; setMuted(true); say("resumed"); }
     else if (!known()) say(kind);
   });
   document.addEventListener("castle:mic-error", function () { resumed = false; });
-  function here() { write({ url: location.pathname, at: Date.now() }); }
+  function here() { if (!moving) write({ url: location.pathname, at: Date.now() }); }
   document.addEventListener("castle:call", here);
   document.addEventListener("castle:mic-held", function (e) { if (e.detail.held) say("held"); else if (shown === "held") say(null); });
   document.addEventListener("castle:call-end", function () {
-    write(null); say(null); byControl = false;
+    if (!moving) write(null);
+    say(null); byControl = false;
     if (lock) lock.then(function (l) { l.release(); }, function () {});
     if (quiet) quiet.pause();
     if (ms) { ms.metadata = null; ms.playbackState = "none"; ["hangup", "togglemicrophone", "pause", "play"].forEach(function (a) { on(a, null); }); }

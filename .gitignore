@@ -12,6 +12,7 @@ venv/
 # Local data
 girls_castle/instance/
 girls_castle/*.db
+girls_castle/REVISION
 *.sqlite3
 
 # OS / editors

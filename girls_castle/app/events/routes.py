@@ -16,7 +16,7 @@ from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom,
 from ..models.base import utcnow
 from ..services import notify
 from .audience import batch_choices, batch_from_form, invited, seats_for
-from .exclusive import (MAX_SLOTS, access_from_form, can_attend, locked_for, on_team, paid_only, save_slots, seat_waiting,
+from .exclusive import (MAX_SLOTS, access_from_form, can_attend, is_teacher, locked_for, paid_only, save_slots, seat_waiting,
                         slots)
 from .edit import apply_template, cancel, move, template_values, update_details
 from .timing import (SUDAN_OFFSET, clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
@@ -56,7 +56,23 @@ def fday(d):
 def helpers(off):
     return dict(off=off, tz_label=offset_label(off), local=lambda dt: to_local(dt, off), ftime=ftime, fday=fday,
                 type_photo=lambda ev: TYPE_PHOTO.get(ev.event_type, "photo-speak"),
-                paid_only=paid_only, can_set_access=on_team(current_user))
+                paid_only=paid_only, can_set_access=is_teacher(current_user))
+
+
+@bp.before_request
+def _tower_sessions():
+    """A tower challenge's session has no event page: its members see it in the challenge, and the team edits it there."""
+    event_id = (request.view_args or {}).get("event_id")
+    ev = db.session.get(Event, event_id) if event_id else None
+    if ev is None or not ev.tower_card_id:
+        return None
+    if current_user.is_authenticated and request.endpoint in ("events.edit", "events.delete") and current_user.is_staff:
+        return redirect(url_for("admin.tower_card", card_id=ev.tower_card_id))
+    if locked_for(ev, current_user):
+        flash(t("tch.locked"), "info")
+        return redirect(url_for("events.index"))
+    return redirect(url_for("member.tower_challenge", challenge_id=ev.tower_card.challenge_id, track=ev.tower_card.track,
+                            _anchor=f"card-{ev.tower_card_id}"))
 
 
 def _safe_next(default):
@@ -66,6 +82,7 @@ def _safe_next(default):
 
 @bp.route("/")
 def index():
+    from ..community.hall import may_announce
     off = member_offset()
     now = utcnow()
     tab = request.args.get("tab") if request.args.get("tab") in ("mine", "featured") else "all"
@@ -80,7 +97,7 @@ def index():
 
     events = (Event.query.options(selectinload(Event.rsvps).selectinload(EventRSVP.user), selectinload(Event.creator))
               .filter(Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=4),
-                      Event.starts_at <= now + timedelta(days=DAYS_AHEAD))
+                      Event.starts_at <= now + timedelta(days=DAYS_AHEAD), Event.tower_card_id.is_(None))
               .order_by(Event.starts_at).all())
     events = [e for e in events if e.ends_at >= now and not e.book_id and e.event_type != "book_club"]
 
@@ -132,7 +149,8 @@ def index():
                            level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
                            going=going, saved=saved, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
                            categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
-                           event_minutes=EVENT_MINUTES, batches=batch_choices(), confirm=ConfirmForm(), **helpers(off))
+                           event_minutes=EVENT_MINUTES, batches=batch_choices(), confirm=ConfirmForm(),
+                           can_announce=current_user.is_authenticated and may_announce(current_user), **helpers(off))
 
 
 def _book_for_event(form):
@@ -212,10 +230,15 @@ def new():
         db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))
         first = first or ev
         rooms.append(room)
+    if f.get("announce"):
+        from ..community.hall import announce_new
+        announce_new(first)
     db.session.commit()
     from ..practice.files import attach_from_form
     attach_from_form(rooms)
     flash(t("events.created"), "success")
+    if paid_only(first):
+        flash(t("paidev.made"), "info")
     return redirect(url_for("events.detail", event_id=first.id))
 
 
@@ -246,13 +269,14 @@ def detail(event_id):
     if ev.series_id:
         series_left = Event.query.filter(Event.series_id == ev.series_id, Event.starts_at >= ev.starts_at).count()
     attendees = [r.user for r in ev.rsvps]
+    from ..community.hall import event_link
     from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
     return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, locked=locked_for(ev, current_user),
                            waiting=seat_waiting(current_user), saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
-                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, **helpers(off))
+                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, hall=event_link(ev), **helpers(off))
 
 
 @bp.route("/<int:event_id>/rsvp", methods=["POST"])

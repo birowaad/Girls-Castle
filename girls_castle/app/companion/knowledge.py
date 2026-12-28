@@ -31,9 +31,12 @@ Pages (use these exact paths in "links"):
 - /auth/register : create an account (free 7-day trial with full access). /auth/login : sign in (email or Google).
 - /placement/ : placement test, done with the microphone only (she records short spoken answers; an automatic estimate first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
 - /events/ : scheduled practice discussions and official events, including the Thursday English Club (open to guests). Press "I'll join" (RSVP) on an event; the voice room opens 15 minutes before the start. Reminders can come by Telegram.
+- /community/ : the castle community, one place for all members to talk, with replies and reactions. Students of a paid course and members with an active membership can also announce their own events there; writing in the name of a course group is optional.
 - /practice/ : voice practice rooms; the camera is optional and off on joining. The host or trainer can show a lesson everyone watches together, and members can share a screen from a computer. Open a room or enter one, press "Join voice", allow the microphone; mute/unmute button; text chat beside it. Time spent talking with others counts towards her practice time and badges.
 - /programs/ : courses. Each course has lessons (videos, voice notes, PDFs with a readable text version) and live sessions; finishing a course gives a certificate.
 - /coach/ : the speaking coach: a daily speaking challenge, she writes or speaks, the coach answers with one tip. Builds a daily streak.
+- /my-castle/streak : her streaks (days in a row in the castle, and days in a row of course tasks), celebrations at 7, 14, 21, 30... days, and winning back a missed day with castle points. She can also invite a friend to keep the streak together for 7, 14 or 21 days, with a cheer and a small challenge a day. The flame at the top of every page opens it.
+- /my-castle/ranking : castle points ranking: the whole castle (this month / all time) and her own course. She can hide her name.
 - /book-club : the Book Club. Members read an English book together on a schedule (chapters with read-by dates), follow the PDF on the platform, mark parts as read and join voice-room discussions about each part. Also short graded reads (A1-B2) with read-aloud, glossary and questions, free for guests.
 - /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.
 - /my-castle/members : find other members and add friends / speaking partners.
@@ -83,7 +86,11 @@ FAQ = [
      "تجدين وقت تدريبك (هذا الأسبوع، هذا الشهر، المجموع) وهدفك الأسبوعي وشاراتك ولقبك في «قلعتي». كل شارة فيها شرح لطريقة الحصول عليها وشريط تقدّم.",
      "Your practice time (week, month, total), weekly goal, badges and title are in My Castle. Every badge shows how to earn it and a progress bar.",
      ["/my-castle/"]),
-    (("مدربة", "تحدي", "تحدّي", "coach", "challenge", "streak"),
+    (("حماس", "سلسلة", "شعلة", "استرايك", "ترتيب", "streak", "flame", "ranking"),
+     "الشعلة أعلى الصفحة تعدّ أيام دخولكِ المتتالية، وفي صفحة «حماسي» ترين أيضًا أيام التزامكِ بمهام الكورس، ويمكنكِ استعادة يوم فاتكِ بنقاط القلعة. وترتيب النقاط للقلعة كلها ولكورسكِ في صفحة «ترتيب النقاط».",
+     "The flame at the top counts your days in a row in the castle. “My streaks” also shows your days in a row of course tasks and lets you win back a missed day with castle points. The points ranking covers the whole castle and your course.",
+     ["/my-castle/streak", "/my-castle/ranking"]),
+    (("مدربة", "تحدي", "تحدّي", "coach", "challenge"),
      "مدرّبة المحادثة تعطيك تحدّيًا يوميًا: اكتبي أو تكلّمي بالإنجليزية وستردّ عليك بنصيحة واحدة لطيفة، ويكبر عدد أيامك المتتالية.",
      "The speaking coach gives you a daily challenge: write or speak in English and it answers with one gentle tip, and your daily streak grows.",
      ["/coach/"]),

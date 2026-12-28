@@ -11,6 +11,7 @@
       {% set items = [
         ('member.dashboard', 'home', t('nav.home'), ep == 'member.dashboard', 0),
         ('events.index', 'calendar', t('nav.events'), ep.startswith('events.'), 0),
+        ('community.index', 'chat', t('hall.title'), ep.startswith('community.'), shell.hall_new),
         ('member.directory', 'user', t('nav.members'), ep in ('member.directory', 'member.person'), shell.requests),
         ('member.honor', 'medal', t('honor.nav'), ep.startswith('member.honor'), 0),
         ('practice.index', 'mic', t('nav.practice'), ep.startswith('practice.'), 0),

@@ -1,0 +1,23 @@
+{# Her course at the top of the home page. Needs c (member/routes.py _course_cards) and first:
+   the first course lists today's tasks, a second one shows only how many are done. #}
+{% set url = url_for('courses.course', slug=c.program.slug) if c.today else url_for('programs.detail', slug=c.program.slug) %}
+{% set w = c.whole %}
+<section class="hm-course" aria-label="{{ tr(c.program, 'name') }}">
+  <div class="hm-top"><div><h2><bdi>{{ tr(c.program, 'name') }}</bdi></h2>
+      <p class="hm-sub"><bdi>{{ c.batch.name }}</bdi>{% if w and w.current %} · {{ t('cprog.week_of', n=w.current, total=w.weeks|length) }}{% endif %}</p></div>
+    {% if w %}<div class="hm-ring" style="--p:{{ w.pct }}" role="img" aria-label="{{ t('cprog.of_course', pct=w.pct) }}"><span dir="ltr">{{ w.pct }}%</span></div>{% endif %}</div>
+  {% if c.today %}{% set day = c.today %}
+  <div class="hm-tasks">
+    {% if day.today %}
+    <p><b>{{ t('ctask.today') }}</b><b>{{ t('hm.n_of', done=day.done_today, total=day.today|length) }}</b></p>
+    {% if first %}<ul>{% for ls in day.today[:5] %}{% set ok = c.status.get(ls.id) == 'completed' %}
+      <li><a {% if ok %}class="is-done"{% endif %} href="{{ url_for('courses.lesson', lesson_id=ls.id) }}"><i aria-hidden="true">{{ '✓' if ok }}</i><span dir="auto">{{ tr(ls, 'title') }}</span>{% if ok %}<span class="sr-only">{{ t('lesson.status.completed') }}</span>{% endif %}</a></li>{% endfor %}
+      {% if day.today|length > 5 %}<li><a href="{{ url }}#today"><i aria-hidden="true">+</i><span>{{ t('hm.more_tasks', n=day.today|length - 5) }}</span></a></li>{% endif %}</ul>{% endif %}
+    {% else %}
+    <p><span>{{ t('hm.none_today') }}</span>{% if w.total %}<b>{{ t('course.done_of', done=w.done, total=w.total) }}</b>{% endif %}</p>
+    {% endif %}
+    {% if day.late_n %}<a class="hm-late" href="{{ url }}#today">{{ t('hm.late', n=day.late_n) }}</a>{% endif %}
+  </div>
+  {% endif %}
+  <a class="btn btn-gold-solid" href="{{ url }}">{{ t('hm.open_course') }}</a>
+</section>

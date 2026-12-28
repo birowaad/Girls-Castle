@@ -6,10 +6,12 @@ a recording lives in memory (and in one temporary file while ffmpeg reads it) an
 
   GET  /health                              {"ok": true, "stt": "...", "tts": "..."}
   POST /stt   body = webm / m4a / ogg / wav  {"text": "...", "seconds": 7.2, "took": 0.8}
+  POST /stt-long   the same for a whole recording (a student's weekly summary, up to 30 minutes)
   POST /tts   {"text", "voice", "speed"}     audio/mpeg
 
 The server has two processors, so one job of each kind runs at a time and a few may wait; beyond that the answer is
-503 at once and the website falls back to the phone's own recognition or voice.
+503 at once and the website falls back to the phone's own recognition or voice. A long recording is done one at a
+time in short pieces and lets every live answer pass first, so a student talking with the coach does not wait for it.
 
 Models (all allow commercial use): Parakeet TDT 0.6B v2/v3 by NVIDIA, CC BY 4.0 (credited on the coach page);
 Kokoro-82M, Apache 2.0.
@@ -31,8 +33,10 @@ MODELS = os.environ.get("COACH_VOICE_MODELS", "/srv/girls-castle/voice/models")
 STT_DIR = os.path.join(MODELS, "parakeet")
 TTS_DIR = os.path.join(MODELS, "kokoro")
 THREADS = int(os.environ.get("COACH_VOICE_THREADS", 2))
-MAX_AUDIO_SECONDS = 95             # the page stops recording at 90
+MAX_AUDIO_SECONDS = 185            # the page stops recording at 180
 MAX_AUDIO_BYTES = 6 * 1024 * 1024
+LONG_AUDIO_SECONDS = 31 * 60       # /stt-long
+LONG_AUDIO_BYTES = 10 * 1024 * 1024
 MAX_TEXT = 600
 MAX_WAITING = 4                    # jobs of one kind, running + waiting
 WAIT_SECONDS = 12
@@ -69,15 +73,15 @@ class Lane:
 
 
 # ------------------------------------------------------------------ speech -> text
-def decode_audio(data):
+def decode_audio(data, limit=MAX_AUDIO_SECONDS, timeout=20):
     """Any phone recording -> 16 kHz mono samples. Only plain audio containers are opened (no playlists or links)."""
     with tempfile.NamedTemporaryFile(prefix="coach-", suffix=".bin") as fh:
         fh.write(data)
         fh.flush()
         r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-protocol_whitelist", "file",
                             "-format_whitelist", "matroska,webm,mov,mp4,m4a,ogg,wav,mp3,aac", "-i", fh.name,
-                            "-t", str(MAX_AUDIO_SECONDS), "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
-                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20, check=False)
+                            "-t", str(limit), "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout, check=False)
     return np.frombuffer(r.stdout[:len(r.stdout) // 2 * 2], "<i2").astype("float32") / 32768
 
 
@@ -102,9 +106,26 @@ class Recogniser:
             encoder=f("encoder.int8.onnx"), decoder=f("decoder.int8.onnx"), joiner=f("joiner.int8.onnx"),
             tokens=f("tokens.txt"), num_threads=THREADS, model_type="nemo_transducer")
         self.lane = Lane()
+        self.long = threading.Lock()
 
     def text(self, data):
-        x = decode_audio(data)
+        return self.hear(decode_audio(data), long=False)
+
+    def long_text(self, data):
+        if not self.long.acquire(blocking=False):
+            raise Busy()
+        try:
+            return self.hear(decode_audio(data, LONG_AUDIO_SECONDS, 120), long=True)
+        finally:
+            self.long.release()
+
+    def piece(self, part):
+        s = self.model.create_stream()
+        s.accept_waveform(16000, part)
+        self.model.decode_stream(s)
+        return s.result.text.strip()
+
+    def hear(self, x, long):
         if len(x) < 1600:
             return "", 0.0
         peak = float(np.abs(x).max())
@@ -113,12 +134,16 @@ class Recogniser:
         if peak < 0.3:                         # she speaks softly or far from the phone
             x = x * min(0.6 / peak, 12)
         words = []
-        with self.lane:
+        if long:
             for part in pieces(x):
-                s = self.model.create_stream()
-                s.accept_waveform(16000, part)
-                self.model.decode_stream(s)
-                words.append(s.result.text.strip())
+                while self.lane.count:         # someone is talking with the coach: she goes first
+                    time.sleep(0.2)
+                with self.lane:
+                    words.append(self.piece(part))
+        else:
+            for part in pieces(x):             # piece by piece: a long answer does not hold up the other students
+                with self.lane:
+                    words.append(self.piece(part))
         return " ".join(w for w in words if w), len(x) / 16000
 
 
@@ -193,11 +218,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             size = int(self.headers.get("Content-Length") or 0)
-            if not 0 < size <= MAX_AUDIO_BYTES:
+            if not 0 < size <= (LONG_AUDIO_BYTES if self.path == "/stt-long" else MAX_AUDIO_BYTES):
                 return self.send(413, {"error": "size"})
             data, started = self.rfile.read(size), time.monotonic()
-            if self.path == "/stt":
-                text, seconds = STT.text(data)
+            if self.path in ("/stt", "/stt-long"):
+                text, seconds = (STT.text if self.path == "/stt" else STT.long_text)(data)
                 return self.send(200, {"text": text, "seconds": round(seconds, 1), "took": round(time.monotonic() - started, 2)})
             if self.path == "/tts":
                 d = json.loads(data)

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{# A practice room opened for the paid courses, without an event: shown to a member who may not enter it. #}
+{% block title %}{{ t('paidev.badge') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:460px">{% include "partials/paid_note.html" %}</div></section>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ t('ssc.admin_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:880px">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('sfu.title') }}</h1>
+  {% include "admin/_summary_tabs.html" %}
+  <h2>{{ t('ssc.admin_title') }}</h2>
+  <p class="lead">{{ t('ssc.admin_intro') }}</p>
+  <form method="post" class="panel">
+    {{ confirm.hidden_tag() }}
+    <fieldset class="field">
+      <legend>{{ t('ssc.who') }}</legend>
+      {% for m in modes %}
+      <label style="display:flex;gap:10px;align-items:baseline;margin:8px 0">
+        <input type="radio" name="mode" value="{{ m }}" {% if m == mode %}checked{% endif %}>
+        <span><strong>{{ t('ssc.mode_' ~ m) }}</strong><br><small class="muted">{{ t('ssc.mode_' ~ m ~ '_help') }}</small></span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+  <div class="panel" style="margin-top:16px">
+    <h2 style="margin-top:0">{{ t('ssc.svc') }}</h2>
+    <p class="flash {{ 'flash-success' if voice_up else 'flash-error' }}">{{ t('ssc.svc_voice_up') if voice_up else t('ssc.svc_voice_down') }}</p>
+    <p class="flash {{ 'flash-success' if ai_up else 'flash-error' }}">{{ t('ssc.svc_ai_up') if ai_up else t('ssc.svc_ai_down') }}</p>
+    <p class="muted" style="margin-bottom:0">{{ t('ssc.queue', n=waiting) }}</p>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <h2 style="margin-top:0">{{ t('ssc.compare') }}</h2>
+    {% if cmp.n %}
+    <dl class="ssc-stats">
+      <div><dt>{{ t('ssc.compare_n') }}</dt><dd>{{ cmp.n }}</dd></div>
+      <div><dt>{{ t('ssc.compare_typical') }}</dt><dd>{{ cmp.typical }}</dd></div>
+      <div><dt>{{ t('ssc.compare_close', n=close) }}</dt><dd dir="ltr">{{ cmp.close_pct }}%</dd></div>
+      <div><dt>{{ t('ssc.compare_lean') }}</dt><dd dir="ltr">{{ '%+d'|format(cmp.lean) if cmp.lean else 0 }}</dd></div>
+    </dl>
+    <p class="muted">{{ t('ssc.compare_tip') }}</p>
+    {% for course in cmp.rows|groupby('0.progress.lesson.module.program_id') %}
+    <details style="margin-top:8px"><summary><strong>{{ tr(course.list[0][0].progress.lesson.module.program, 'name') }}</strong> ({{ course.list|length }})</summary>
+    <div style="overflow-x:auto"><table class="table"><thead><tr><th>{{ t('ssc.col_task') }}</th><th>{{ t('ssc.col_first') }}</th><th>{{ t('ssc.col_final') }}</th><th>{{ t('ssc.col_diff') }}</th></tr></thead><tbody>
+      {% for r, d in course.list %}<tr><td>{{ r.progress.user.full_name }} · {{ tr(r.progress.lesson, 'title') }}</td><td>{{ r.score }}</td><td>{{ r.progress.teacher_score }}</td><td dir="ltr">{{ '%+d'|format(d) if d else 0 }}</td></tr>{% endfor %}
+    </tbody></table></div></details>
+    {% endfor %}
+    {% else %}<p class="muted" style="margin-bottom:0">{{ t('ssc.compare_none') }}</p>{% endif %}
+  </div>
+</div></section>
+{% endblock %}

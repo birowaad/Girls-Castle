@@ -87,6 +87,8 @@ class PracticeRoom(TimestampMixin, db.Model):
     # "Mute everyone": only the room's managers, and members they allow (RoomLimit), may open their microphones.
     # Each room has its own: members sent to a breakout room can talk there.
     mics_locked = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    # A tower challenge's room that already got its one extension (app/tower_rooms.py)
+    extended = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
     host = db.relationship("User")
     parent = db.relationship("PracticeRoom", remote_side=[id], backref=db.backref("breakouts", order_by="PracticeRoom.id"))
@@ -118,6 +120,7 @@ class RoomMember(TimestampMixin, db.Model):
     room_id = db.Column(db.Integer, db.ForeignKey("practice_rooms.id"), nullable=False, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
     last_seen = db.Column(db.DateTime, default=utcnow)   # last time her room page checked in
+    wants_more = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())   # asked for the extension
     room = db.relationship("PracticeRoom", back_populates="members")
     user = db.relationship("User")
 
@@ -170,7 +173,8 @@ class RoomFile(db.Model):
 class Event(TimestampMixin, db.Model):
     """A scheduled practice discussion (opened by any member) or an official community event (staff)."""
     __tablename__ = "events"
-    __table_args__ = (db.UniqueConstraint("template_id", "slot_at", name="uq_event_template_slot"),)
+    __table_args__ = (db.UniqueConstraint("template_id", "slot_at", name="uq_event_template_slot"),
+                      db.UniqueConstraint("tower_card_id", name="uq_events_tower_card"))
     id = db.Column(db.Integer, primary_key=True)
     kind = db.Column(db.String(12), default="practice", nullable=False)  # practice | official
     title = db.Column(db.String(160), nullable=False)
@@ -206,7 +210,10 @@ class Event(TimestampMixin, db.Model):
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_events_batch", ondelete="SET NULL"), index=True)
     # "paid" = only paid-course students, "all" = everyone, NULL = follow the weekly list (app/events/exclusive.py)
     access = db.Column(db.String(8))
+    # A session of a tower challenge: only the members the team added to its level enter (app/tower_challenge.py)
+    tower_card_id = db.Column(db.Integer, db.ForeignKey("tower_cards.id", name="fk_events_tower_card", ondelete="SET NULL"))
 
+    tower_card = db.relationship("TowerCard", back_populates="event")
     creator = db.relationship("User")
     room = db.relationship("PracticeRoom")
     book = db.relationship("Book", backref=db.backref("events", order_by="Event.starts_at"))

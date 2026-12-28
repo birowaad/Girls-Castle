@@ -94,7 +94,7 @@
     if (recording || reading) { sendAfter = true; stopRecording(); return; }     // she pressed Send while speaking
     var text = input.value.trim(); if (!text || busy) return;
     busy = true;
-    if (rec && listening) { try { rec.abort(); } catch (x) {} }
+    endListening(true);
     input.value = "";
     var mine = bubble(root.dataset.me, text, "", true);
     var wait = bubble("Coach Castle", L.thinking, "", false);
@@ -129,7 +129,7 @@
   function finish() {
     if (finishing || !root.dataset.finish) return;
     finishing = true;
-    form.hidden = true; if (rec && listening) { try { rec.stop(); } catch (e) {} }
+    form.hidden = true; endListening(true);
     dropped = true; stopRecording(); hush();
     bubble("Girls' Castle", L.sending, "", false);
     var fd = new FormData(); fd.append("csrf_token", csrf);
@@ -181,11 +181,18 @@
 
   // Speaking, the server way: record a small file (about 3 KB a second), send it, and get the words back in the box.
   // Works on phones whose browser has no speech recognition. If it fails, the next tap uses the browser's own.
-  var MAX_SECONDS = 90, recording = null, reading = false, sendAfter = false, dropped = false, serverEars = !!root.dataset.transcribe;
+  var MAX_SECONDS = 180, recording = null, reading = false, sendAfter = false, dropped = false, serverEars = !!root.dataset.transcribe;
   function canRecord() { return serverEars && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia; }
+  var speakLabel = micBtn.getAttribute("aria-label");
   function micText(text, on) {
     micBtn.classList.toggle("btn-ruby", !!on);
-    micBtn.querySelector("span").textContent = text || micBtn.getAttribute("aria-label");
+    micBtn.setAttribute("aria-label", on ? L.stop : text || speakLabel);
+    micBtn.querySelector("span").textContent = text || speakLabel;
+  }
+  function stopText(from) {      // while she speaks the same button is "Stop", with the time
+    var s = Math.floor((Date.now() - from) / 1000);
+    micText(L.stop + " " + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2), true);
+    return s;
   }
   function stopRecording() { if (recording && recording.rec && recording.rec.state !== "inactive") recording.rec.stop(); }
   function startRecording() {
@@ -207,9 +214,7 @@
       };
       r.rec.start(1000); r.from = Date.now();
       function show() {
-        var s = Math.floor((Date.now() - r.from) / 1000);
-        micText(L.recording + " " + Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2), true);
-        if (s >= MAX_SECONDS) stopRecording();
+        if (stopText(r.from) >= MAX_SECONDS) stopRecording();
       }
       show(); r.timer = setInterval(show, 500);
       if (sendAfter) stopRecording();
@@ -220,7 +225,7 @@
   }
   function upload(blob, tries) {
     var fd = new FormData(); fd.append("audio", blob, "answer");
-    var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 60000);
+    var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 90000);
     return fetch(root.dataset.transcribe, { method: "POST", credentials: "same-origin", body: fd, headers: { "X-CSRFToken": csrf }, signal: ctl ? ctl.signal : undefined })
       .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error("voice"); return r.json(); }, function (e) { clearTimeout(timer); throw e; })
       .catch(function (e) {
@@ -249,36 +254,76 @@
     });
   }
 
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null, listening = false;
+  // Speaking, the browser's way. One tap starts, and only her second tap (or Send) ends it. Browsers close the
+  // microphone by themselves at a pause, so each time that happens it is opened again and her words are added up.
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, ANDROID = /Android/i.test(navigator.userAgent);
+  var QUIET_MS = 60000, MAX_TEXT = input.maxLength > 0 ? input.maxLength : 2400;
+  var listening = null;     // { rec, base, from, last (when words last came), heard, fails, timer, stopping }
+  function heardText(results) {
+    var out = "";
+    for (var k = 0; k < results.length; k++) {
+      var part = results[k][0].transcript.trim();
+      if (!part) continue;
+      // Chrome on Android sends the whole sentence again in every result: keep the longest one, not all of them.
+      if (ANDROID && out && part.toLowerCase().indexOf(out.toLowerCase()) === 0) out = part;
+      else out += (out ? " " : "") + part;
+    }
+    return out;
+  }
+  function endListening(now, msg) {     // now: drop whatever is still being recognised (her words were sent)
+    var me = listening; if (!me) return;
+    if (!now && !me.stopping) {         // her tap on Stop: the last words may still be on their way
+      me.stopping = true;
+      setTimeout(function () { if (listening === me) endListening(true); }, 2500);
+      try { me.rec.stop(); } catch (e) { endListening(true); }
+      return;
+    }
+    if (!now) return;
+    listening = null; clearInterval(me.timer); micText();
+    try { me.rec.abort(); } catch (e) {}
+    if (msg) bubble("Girls' Castle", msg, "", false);
+    else if (me.stopping && !me.heard) bubble("Girls' Castle", L.mic_no_speech, "", false);
+  }
+  function listen(me) {
+    var r = me.rec = new SR(), began = Date.now(), error = "";
+    r.lang = "en-US"; r.interimResults = true; r.continuous = !ANDROID;
+    me.base = input.value.trim(); if (me.base) me.base += " ";
+    r.onresult = function (e) {
+      if (listening !== me || me.rec !== r) return;
+      var text = heardText(e.results); if (!text) return;
+      me.last = Date.now(); me.heard = true; me.fails = 0;
+      input.value = (me.base + text).slice(0, MAX_TEXT); spoken = true;
+      input.scrollLeft = input.scrollWidth;
+      if (input.value.length >= MAX_TEXT) endListening(false);
+    };
+    r.onerror = function (e) { error = e.error || "error"; };
+    r.onend = function () {
+      if (listening !== me || me.rec !== r) return;
+      if (me.stopping) { endListening(true); return; }
+      var fatal = { "not-allowed": L.mic_not_allowed, "service-not-allowed": L.mic_service_not_allowed, "audio-capture": L.mic_no_mic }[error];
+      if (fatal) { endListening(true, me.heard ? L.mic_paused : fatal); return; }
+      if ((error && error !== "no-speech") || Date.now() - began < 800) me.fails++;
+      if (me.fails > 3 || document.hidden || Date.now() - me.last > QUIET_MS) {
+        endListening(true, me.heard ? L.mic_paused : error === "network" ? L.mic_network : error === "aborted" ? L.mic_aborted
+          : error && error !== "no-speech" ? L.mic_error : L.mic_no_speech);
+        return;
+      }
+      setTimeout(function () {
+        if (listening !== me) return;
+        if (me.stopping) endListening(true); else listen(me);
+      }, me.fails ? 400 : 50);
+    };
+    try { r.start(); } catch (e) { endListening(true, me.heard ? L.mic_paused : L.mic_error); }
+  }
   micBtn.addEventListener("click", function () {
     if (recording) { stopRecording(); return; }
-    if (canRecord() && !listening) { if (busy || reading) return; unlock(); hush(); startRecording(); return; }
+    if (listening) { endListening(false); return; }
+    if (busy || reading) return;
+    if (canRecord()) { unlock(); hush(); startRecording(); return; }
     if (!SR) { bubble("Girls' Castle", L.no_sr, "", false); return; }
-    if (listening) { rec.stop(); return; }
-    hush();     // her turn: the coach stops reading aloud
-    rec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.continuous = false;
-    var base = input.value ? input.value + " " : "";
-    rec.onresult = function (e) {
-      if (busy) return;
-      var txt = ""; for (var k = 0; k < e.results.length; k++) txt += e.results[k][0].transcript;
-      input.value = base + txt; spoken = true;
-    };
-    rec.onend = function () { listening = false; micBtn.classList.remove("btn-ruby"); micBtn.querySelector("span").textContent = micBtn.getAttribute("aria-label"); };
-    rec.onerror = function (e) {
-      if (busy && e.error === "aborted") return;     // we stopped the microphone because she pressed Send
-      listening = false;
-      micBtn.classList.remove("btn-ruby");
-      micBtn.querySelector("span").textContent = micBtn.getAttribute("aria-label");
-      var msg = L.mic_error;
-      if (e.error === "not-allowed") msg = L.mic_not_allowed;
-      else if (e.error === "service-not-allowed") msg = L.mic_service_not_allowed;
-      else if (e.error === "no-speech") msg = L.mic_no_speech;
-      else if (e.error === "audio-capture") msg = L.mic_no_mic;
-      else if (e.error === "network") msg = L.mic_network;
-      else if (e.error === "aborted") msg = L.mic_aborted;
-      bubble("Girls' Castle", msg, "", false);
-    };
-    listening = true; micBtn.classList.add("btn-ruby"); micBtn.querySelector("span").textContent = L.listening;
-    try { rec.start(); } catch (e) { listening = false; }
+    unlock(); hush();     // her turn: the coach stops reading aloud
+    var me = listening = { rec: null, base: "", from: Date.now(), last: Date.now(), heard: false, fails: 0, timer: 0, stopping: false };
+    stopText(me.from); me.timer = setInterval(function () { stopText(me.from); }, 500);
+    listen(me);
   });
 })();

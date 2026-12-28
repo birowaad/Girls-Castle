@@ -80,3 +80,17 @@ def test_program_contact_link_override(app, client, data):
     assert p.contact_link() == "https://t.me/someone_else"
     html = client.get("/programs/speaking-course").get_data(as_text=True)
     assert "https://t.me/someone_else" in html
+
+
+def test_program_contact_link_from_a_handle(app, client, data):
+    """The live Batch 6 page had '@Ibtihaaalll' typed in the course form and linked to https://@Ibtihaaalll."""
+    p = db.session.get(Program, data["program"])
+    for typed, link in (("@Ibtihaaalll", "https://t.me/Ibtihaaalll"), ("https://@Ibtihaaalll", "https://t.me/Ibtihaaalll"),
+                        (" someone_else ", "https://t.me/someone_else"), ("wa.me/249123", "https://wa.me/249123"),
+                        ("example.com/ask", "https://example.com/ask"), ("https://t.me/+abc", "https://t.me/+abc"),
+                        ("call me", "https://t.me/Ibtihaaalll"), ("", "https://t.me/Ibtihaaalll")):
+        p.contact_url = typed
+        assert p.contact_link() == link, typed
+    p.contact_url = "@Ibtihaaalll"; db.session.commit()
+    html = client.get("/programs/speaking-course").get_data(as_text=True)
+    assert 'href="https://t.me/Ibtihaaalll"' in html and "https://@" not in html

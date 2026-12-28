@@ -14,7 +14,7 @@
     </select>
   </form>
   <div class="app-tools">
-    <a class="app-streak" href="{{ url_for('coach.page') }}" title="{{ t('shell.streak_help') }}">{{ icon('flame') }} <b>{{ shell.streak }}</b> <span class="streak-word">{{ t('shell.days') }}</span></a>
+    {% set stk = shell.streak %}<a class="app-streak{{ ' is-lit' if stk.lit }}" href="{{ url_for('member.streak') }}{{ '#restore' if stk.offer }}" title="{{ t('shell.streak_offer' if stk.offer else 'shell.streak_help') }}">{{ icon('flame') }} <b>{{ stk.n }}</b> <span class="streak-word">{{ t('shell.days') }}</span>{% if stk.offer %}<em class="streak-dot" aria-hidden="true"></em><span class="sr-only">{{ t('shell.streak_offer') }}</span>{% endif %}</a>
     {% include "partials/theme_toggle.html" %}
     {% include "partials/a11y_toggle.html" %}
     <a class="app-lang" href="{{ url_for('main.set_language', code='en' if lang == 'ar' else 'ar') }}" lang="{{ 'en' if lang == 'ar' else 'ar' }}">{{ 'EN' if lang == 'ar' else 'ع' }}</a>

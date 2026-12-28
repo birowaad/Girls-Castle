@@ -10,6 +10,7 @@ import io
 from flask import Response, abort, redirect, render_template, request, url_for
 
 from .. import done_log as log
+from ..cheers import attach
 from ..courses.tasks import LOCAL_OFFSET
 from ..decorators import role_required
 from ..extensions import db
@@ -73,7 +74,7 @@ def done_tasks(program_id):
     me = next((r for r in table if member and r["user"].id == member.id), None)
     return render_template("admin/done_log.html", program=program, programs=_my_programs(), students=students,
                            table=table, member=member, me=me, why=log.states(member, me["missing"]) if me else {},
-                           rows=rows[(page - 1) * PER_PAGE:page * PER_PAGE], total=len(rows), page=page, pages=pages,
+                           rows=attach(rows[(page - 1) * PER_PAGE:page * PER_PAGE]), total=len(rows), page=page, pages=pages,
                            batch_id=batch_id, days=days, periods=PERIODS)
 
 

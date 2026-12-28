@@ -1,0 +1,29 @@
+{# pulse: app/courses/pulse.py. General percentages of all the paid students together: never a name, a task or how many they are. #}
+{% if pulse %}
+{% from "partials/macros.html" import progress with context %}
+<section class="panel pulse" id="course-pulse" aria-labelledby="course-pulse-h">
+  <h2 id="course-pulse-h">{{ t('pulse.title') }}</h2>
+  <p class="muted pulse-sub">{{ t('pulse.sub') }}</p>
+  {% for c in pulse.courses %}
+  <h3 class="pulse-course"><span dir="auto">{{ c['name_' ~ lang] }}</span> <small class="muted" dir="auto">· {{ c.batch }}</small>{% if c.week %} <span class="chip chip-gold">{{ t('pulse.week', n=c.week) }}</span>{% endif %}</h3>
+  <ul class="pulse-stats">
+    {% for key in ('course', 'tasks', 'active') if c[key] %}
+    <li><span class="stat" dir="ltr">{{ c[key] }}%</span><span>{{ t('pulse.' ~ key) }}</span>{{ progress(c[key], t('pulse.' ~ key)) }}</li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+  <div class="pulse-join">
+    {% if pulse.state == 'in' %}
+    <p>{{ t('pulse.in') }}</p><a class="btn btn-outline" href="{{ url_for('courses.mine') }}">{{ t('mine.title') }}</a>
+    {% elif pulse.state == 'waiting' %}
+    <p>{{ t('pulse.waiting') }}</p><a class="btn btn-outline" href="{{ url_for('courses.mine') }}">{{ t('mine.title') }}</a>
+    {% elif pulse.next %}
+    <p><strong>{{ t('pulse.invite') }}</strong><br><span class="muted">{{ t('pulse.next', batch=pulse.next.name) }}</span>{% if pulse.next.discount_percent %} <span class="chip chip-gold">{{ t('programs.offer', pct=pulse.next.discount_percent) }}</span>{% endif %}</p>
+    <a class="btn cv-btn-gold" href="{{ url_for('programs.detail', slug=pulse.next.program.slug) }}">{{ t('pulse.cta') }}</a>
+    {% else %}
+    <p><strong>{{ t('pulse.invite') }}</strong></p>
+    <a class="btn cv-btn-gold" href="{{ url_for('programs.index') }}">{{ t('t1.see_courses') }}</a>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

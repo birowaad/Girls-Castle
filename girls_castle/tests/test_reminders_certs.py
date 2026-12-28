@@ -1,10 +1,10 @@
 """Telegram reminders and course-completion certificates."""
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
 from app.extensions import db
-from app.models import (Event, EventRSVP, ReminderLog, Notification, User, Enrollment, Certificate, CourseModule, Lesson,
+from app.models import (Batch, Event, EventRSVP, ReminderLog, Notification, User, Enrollment, Certificate, CourseModule, Lesson,
                         Program)
 from app.models.base import utcnow
 from app.telegram import bot
@@ -46,7 +46,8 @@ def test_reminders_sent_once_each(app, data, tg):
     from app.telegram.reminders import run_due_reminders
     u = db.session.get(User, data["member"]); u.profile.telegram_chat_id = "555"; db.session.commit()
     start = utcnow() + timedelta(hours=20)
-    ev = Event(kind="official", title="Grammar Spot", starts_at=start, created_by_id=data["admin"], is_published=True)
+    # access="all": on Monday and Friday evenings, 20 hours ahead is a paid-course session time (app/events/exclusive.py)
+    ev = Event(kind="official", title="Grammar Spot", starts_at=start, created_by_id=data["admin"], is_published=True, access="all")
     db.session.add(ev); db.session.flush()
     db.session.add(EventRSVP(event_id=ev.id, user_id=u.id)); db.session.commit()
     with app.test_request_context():
@@ -139,8 +140,15 @@ def _course(data, n=2):
     return p, [ls.id for ls in lessons]
 
 
+def _end_batch(data, days=0):
+    b = db.session.get(Batch, data["batch"])
+    b.start_date, b.end_date = date.today() - timedelta(days=40), date.today() - timedelta(days=days)
+    db.session.commit()
+
+
 def test_certificate_after_all_lessons(app, client, data):
     p, ids = _course(data)
+    _end_batch(data)
     login(client, "member@t.dev")
     r = client.get(f"/courses/{p.slug}/certificate")
     assert r.status_code == 302 and Certificate.query.count() == 0  # not yet
@@ -170,3 +178,127 @@ def test_trainer_issues_and_revokes(app, client, data):
     assert client.post("/admin/certificates", data={"action": "issue", "email": "member@t.dev",
                                                     "program_id": data["program"]}).status_code in (302, 403)
     assert Certificate.query.count() == 1
+
+
+def _finish(client, ids):
+    for i in ids:
+        client.post(f"/courses/lesson/{i}/progress", json={"status": "completed", "seconds": 300})
+
+
+def _ready(data):
+    return Notification.query.filter_by(user_id=data["member"], message_key="notif.certificate_ready").count()
+
+
+def test_no_certificate_in_the_first_days(app, client, data):
+    """Everything open so far is done, but the course runs for weeks: no certificate, no notification, no medal."""
+    from app.achievement import course_progress
+    p, ids = _course(data)                          # the batch started today and ends in 30 days
+    login(client, "member@t.dev")
+    _finish(client, ids)
+    url = f"/courses/{p.slug}/certificate"
+    assert _ready(data) == 0 and client.get(url).status_code == 302
+    client.post(url, data={"name": "Mona Ahmed Osman"})
+    assert Certificate.query.count() == 0
+    end = db.session.get(Batch, data["batch"]).end_date
+    page = client.get(f"/courses/{p.slug}").get_data(as_text=True)
+    assert url not in page and str(end.year) in page
+    assert not course_progress(db.session.get(User, data["member"]), p.id)["complete"]
+
+
+def test_lessons_still_to_open_block_the_certificate(app, client, data):
+    from app.courses.completion import state
+    from app.telegram_import import HOLD_DATE
+    p, ids = _course(data)
+    _end_batch(data)
+    later = Lesson(module=p.modules[0], kind="video", title_en="Later", title_ar="لاحقًا", publish_at=utcnow() + timedelta(days=3))
+    draft = Lesson(module=p.modules[0], kind="video", title_en="Draft", title_ar="مسودة", publish_at=HOLD_DATE)
+    db.session.add_all([later, draft]); db.session.commit()
+    login(client, "member@t.dev")
+    _finish(client, ids)
+    st = state(data["member"], p)
+    assert not st["finished"] and st["left"] == 1       # the draft without a date does not count in an ended batch
+    later.publish_at = utcnow(); db.session.commit()
+    _finish(client, [later.id])
+    assert state(data["member"], p)["finished"] and _ready(data) == 1
+    p.tower = 2; db.session.commit()                    # a free course has no end date: the draft counts
+    assert not state(data["member"], p)["finished"]
+
+
+def test_told_once_when_the_batch_ends(app, client, data):
+    from app.courses.completion import announce_certificates
+    p, ids = _course(data)
+    login(client, "member@t.dev")
+    _finish(client, ids)
+    with app.test_request_context():
+        assert announce_certificates() == 0
+        _end_batch(data)
+        assert announce_certificates() == 1 and announce_certificates() == 0
+    assert _ready(data) == 1
+
+
+def test_certificate_claimed_too_early_is_renewed_at_the_end(app, client, data):
+    p, ids = _course(data)
+    login(client, "member@t.dev")
+    _finish(client, ids)
+    cert = Certificate(user_id=data["member"], program_id=p.id, code="GC-EARLY", name="Mona", lessons_done=2)
+    db.session.add(cert); db.session.commit()
+    url = f"/courses/{p.slug}/certificate"
+    link = "/certificate/GC-EARLY"
+    for key, to in (("notif.certificate_ready", url), ("notif.certificate", link)):
+        db.session.add(Notification(user_id=data["member"], message_key=key, link=to, params="program=X|program_ar=X"))
+    db.session.commit()
+
+    def shown(path):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        html = r.get_data(as_text=True)
+        return link in html or f'href="{url}"' in html
+    # she sees it nowhere: home page, course page, bell; its link leads back to the course, and is closed to others
+    assert not any(shown(x) for x in ("/my-castle/", f"/courses/{p.slug}", "/courses/mine", f"/my-castle/members/{data['member']}"))
+    assert client.get(link).headers["Location"].endswith(url)
+    assert client.get(url).headers["Location"].endswith(f"/courses/{p.slug}")
+    client.post("/auth/logout")
+    assert client.get(link).status_code == 404 and client.get(link + "/signature/founder.png").status_code == 404
+
+    def switch(email):
+        client.post("/auth/logout"); login(client, email)
+    switch("trainer@t.dev")
+    assert "chip" in client.get("/admin/certificates").get_data(as_text=True).split("GC-EARLY")[-1].split("</tr>")[0]
+    client.post("/admin/certificates", data={"action": "revoke", "cert_id": cert.id})
+    switch("member@t.dev")
+    assert "/courses/" in client.get(url).headers["Location"]
+    cert.created_at = utcnow() - timedelta(days=5); db.session.commit()
+    _end_batch(data)
+    assert client.get(url).status_code == 200
+    client.post(url, data={"name": "Mona Ahmed"})
+    cert = Certificate.query.one()
+    assert cert.code == "GC-EARLY" and cert.name == "Mona Ahmed" and not cert.revoked
+    assert shown("/my-castle/") and client.get(link).status_code == 200
+    # cancelled after a genuine finish: stays cancelled
+    switch("trainer@t.dev")
+    client.post("/admin/certificates", data={"action": "revoke", "cert_id": cert.id})
+    switch("member@t.dev")
+    client.post(url, data={"name": "Mona Ahmed"})
+    assert db.session.get(Certificate, cert.id).revoked
+
+
+def test_only_early_certificate_notifications_are_deleted(app, data):
+    from app.courses.completion import delete_early_notifications
+    p, _ = _course(data)                            # the member's batch is still running
+    ready = f"/courses/{p.slug}/certificate"
+    db.session.add_all([Certificate(user_id=data["member"], program_id=p.id, code="GC-EARLY"),
+                        Certificate(user_id=data["member"], batch_id=data["batch"], program_id=p.id, code="GC-TEAM",
+                                    issued_by_id=data["admin"])])
+
+    def note(key, link, days_ago=0):
+        n = Notification(user_id=data["member"], message_key=key, link=link, created_at=utcnow() - timedelta(days=days_ago))
+        db.session.add(n); db.session.commit()
+        return n.id
+    early = {note("notif.certificate_ready", ready), note("notif.certificate", "/certificate/GC-EARLY")}
+    keep = {note("notif.certificate", "/certificate/GC-TEAM"), note("notif.new_lesson", f"/courses/{p.slug}")}
+    assert delete_early_notifications() == 2 and delete_early_notifications() == 0
+    left = {i for (i,) in db.session.query(Notification.id)}
+    assert keep <= left and not early & left and Certificate.query.count() == 2
+    _end_batch(data, days=3)                        # sent after the batch ended: she really finished
+    done = note("notif.certificate_ready", ready, days_ago=1)
+    assert delete_early_notifications() == 0 and db.session.get(Notification, done)

@@ -10,7 +10,7 @@
       <div class="card" style="margin-bottom:20px"><h2>{{ t('admin.moderation') }}</h2>
         <ul class="list">{% for r in reports %}
           <li><p style="margin:0"><strong>{{ r.reason }}</strong> <small class="muted">— {{ r.reporter.full_name }}</small></p>
-            <blockquote class="comment">{{ (r.comment.body if r.comment else r.post.body)|truncate(240) }}</blockquote>
+            <blockquote class="comment">{{ (r.target.body or (r.target.event.title if r.target.event else '') if r.target else '')|truncate(240) }}</blockquote>
             {{ post_button(url_for('admin.handle_report', report_id=r.id, action='hide'), t('admin.hide'), 'btn btn-ruby btn-sm') }} {{ post_button(url_for('admin.handle_report', report_id=r.id, action='dismiss'), t('admin.dismiss')) }}</li>
         {% else %}<li class="muted">{{ t('admin.no_reports') }}</li>{% endfor %}</ul></div>
       <div class="card"><h2>{{ t('admin.announcements') }}</h2>

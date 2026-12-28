@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ tr(ch, 'title') }}{% endblock %}
+{% block content %}
+{% set ar = (lang == 'ar') %}
+{% macro tok() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tower-challenge.css', v=asset_v) }}">
+<section class="section"><div class="container" style="max-width:1000px">
+  {% include "admin/_nav.html" %}
+  <p class="admin-crumb"><a href="{{ url_for('admin.tower_challenges') }}">{{ t('tch.admin_title') }}</a></p>
+  <h1>{{ tr(ch, 'title') }}</h1>
+  <div class="tch-sum">
+    <span class="chip {{ 'chip-ok' if ch.is_published }}">{{ ('منشور' if ar else 'Published') if ch.is_published else ('مسودة' if ar else 'Draft') }}</span>
+    <form method="post" action="{{ url_for('admin.tower_challenge_publish', challenge_id=ch.id) }}">{{ tok() }}<input type="hidden" name="on" value="{{ '0' if ch.is_published else '1' }}">
+      <button class="btn {{ 'btn-ghost' if ch.is_published else 'btn-primary' }} btn-sm" type="submit" {% if ch.is_published %}onclick="return confirm('{{ 'سيختفي التحدي عن العضوات وتُلغى جلساته القادمة. متابعة؟' if ar else 'Members will no longer see it and its coming sessions will be cancelled. Continue?' }}')"{% endif %}>{{ ('إخفاء التحدي' if ar else 'Hide the challenge') if ch.is_published else ('نشر التحدي' if ar else 'Publish the challenge') }}</button></form>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('member.tower_challenge', challenge_id=ch.id) }}">{{ 'كما تراه العضوة' if ar else 'As a member sees it' }}</a>
+  </div>
+  {% if not ch.is_published %}<p class="muted">{{ 'عند النشر تُنشأ غرف الجلسات وتذكيراتها، ويصل إشعار لكل عضوة أضفتِها.' if ar else 'Publishing creates the session rooms and reminders, and tells every member you added.' }}</p>{% endif %}
+
+  <section class="panel" id="members" style="margin-top:18px"><h2 style="margin-top:0">{{ 'المشتركات' if ar else 'Members' }}</h2>
+    <div class="tch-seats">{% for track in tracks %}<div>
+      <h3 style="margin:0">{{ t('tch.track.' ~ track) }} <small class="muted">{{ seats[track]|length }}/{{ ch.capacity }}</small></h3>
+      <ul class="list">{% for s in seats[track] %}<li>
+        <span><a href="{{ url_for('admin.member_detail', user_id=s.seat.user_id) }}" dir="auto">{{ s.seat.user.full_name }}</a>
+          <small class="muted" style="display:block">{{ 'الحضور' if ar else 'Attended' }}: {{ s.total }}{% if s.total %} ({% for w, n in s.weeks.items() %}{{ 'أ' if ar else 'W' }}{{ w }}: {{ n }}{{ ' · ' if not loop.last }}{% endfor %}){% endif %}</small></span>
+        <span><form method="post" action="{{ url_for('admin.tower_seat', seat_id=s.seat.id) }}">{{ tok() }}<button class="btn btn-ghost btn-sm" name="action" value="track">{{ 'نقل للمستوى الآخر' if ar else 'Move to the other level' }}</button>
+          <button class="btn btn-ghost btn-sm" name="action" value="remove" onclick="return confirm('{{ 'إزالة العضوة من التحدي؟' if ar else 'Remove her from the challenge?' }}')">{{ 'إزالة' if ar else 'Remove' }}</button></form></span></li>
+      {% else %}<li class="muted">{{ 'لم تُضف عضوات بعد.' if ar else 'No members yet.' }}</li>{% endfor %}</ul></div>{% endfor %}</div>
+
+    <details {% if q or not ch.seats %}open{% endif %} style="margin-top:12px"><summary><strong>{{ 'إضافة مشتركات' if ar else 'Add members' }}</strong></summary>
+      <form method="get" action="#members" class="row" style="gap:8px;margin:12px 0" role="search">
+        <label class="sr-only" for="q">{{ t('addst.search') }}</label><input id="q" name="q" value="{{ q }}" placeholder="{{ t('addst.search') }}" style="flex:1;min-width:0">
+        <button class="btn btn-outline btn-sm" type="submit">{{ t('addst.search_btn') }}</button></form>
+      <form method="post" action="{{ url_for('admin.tower_challenge_members', challenge_id=ch.id) }}">{{ tok() }}<input type="hidden" name="q" value="{{ q }}">
+        {% if found %}<ul class="list tch-found">{% for u in found %}<li><label class="check"><input type="checkbox" name="user_id" value="{{ u.id }}">
+          <span><strong dir="auto">{{ u.full_name }}</strong> <small class="muted">{{ u.email }}{% if u.profile and u.profile.english_level %} · {{ t('level.' ~ u.profile.english_level) }}{% endif %}</small></span></label></li>{% endfor %}</ul>
+        {% if found|length >= limit %}<p class="muted">{{ t('addst.more', n=limit) }}</p>{% endif %}
+        <fieldset class="checks" style="border:0;padding:0;margin:12px 0"><legend style="font-weight:700;margin-bottom:6px">{{ 'المستوى' if ar else 'Level' }}</legend>
+          {% for x in tracks %}<label><input type="radio" name="track" value="{{ x }}" required> {{ t('tch.track.' ~ x) }}</label>{% endfor %}</fieldset>
+        <button class="btn btn-primary btn-sm" type="submit">{{ 'إضافة إلى التحدي' if ar else 'Add to the challenge' }}</button>
+        {% else %}<p class="muted">{{ t('addst.none') }}</p>{% endif %}</form></details>
+  </section>
+
+  <section class="panel" id="schedule" style="margin-top:18px"><h2 style="margin-top:0">{{ 'جدول المواضيع' if ar else 'Topic schedule' }}</h2>
+    <p class="muted" style="margin-top:0">{{ 'كل يوم جلسة له بطاقة لكل مستوى. اضغطي على أي بطاقة لتعديل موضوعها وأسئلتها أو نقل موعدها. الأوقات بتوقيت السودان.' if ar else 'Each session day has one card per level. Open a card to edit its topic and questions or to move its session. Times are Sudan time.' }}</p>
+    {% for w, rows in weeks.items() %}
+    <div id="week-{{ w }}" style="margin-top:18px">
+      <div class="row" style="margin-bottom:8px"><h3 style="margin:0">{{ t('tch.week', n=w) }}</h3>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('admin.tower_card_new', challenge_id=ch.id, week=w) }}">+ {{ 'بطاقة أسبوعية' if ar else 'Weekly card' }}</a></div>
+      <div class="tch-pair">
+      {% for c in extra[w] %}<a class="tch-cell{{ ' wide' if not c.track }}" {% if c.track %}style="grid-column:{{ tracks.index(c.track) + 1 }}"{% endif %} href="{{ url_for('admin.tower_card', card_id=c.id) }}"><small>{{ t('tch.week_card') }} · {{ t('tch.track.' ~ c.track) if c.track else ('للمستويين' if ar else 'both levels') }}</small><b dir="auto">{{ tr(c, 'title') }}</b></a>{% endfor %}
+      </div>
+      {% for r in rows %}<div class="tch-pair">{% for x in r.cells %}
+        <a class="tch-cell{{ ' is-blank' if x.card.is_blank }}" href="{{ url_for('admin.tower_card', card_id=x.card.id) }}">
+          <small>{{ t('day.' ~ x.start.weekday()) }} {{ x.start.strftime('%d/%m') }} · {{ clock(x.start) }}</small>
+          <b dir="auto">{{ tr(x.card, 'title') or ('بطاقة فارغة: أضيفي الموضوع' if ar else 'Empty card: add a topic') }}</b>
+          <small>{{ t('tch.track.' ~ x.card.track) }}{% if x.came %} · {{ 'حضرت' if ar else 'came' }}: {{ x.came }}{% endif %}</small></a>{% endfor %}</div>{% endfor %}
+    </div>{% endfor %}
+  </section>
+
+  <section class="panel" id="settings" style="margin-top:18px"><h2 style="margin-top:0">{{ 'الإعدادات' if ar else 'Settings' }}</h2>
+    <form method="post" class="form tch-set">{{ confirm.hidden_tag() }}
+      <div class="field"><label for="title_ar">{{ 'الاسم بالعربية' if ar else 'Arabic name' }}</label><input type="text" id="title_ar" name="title_ar" value="{{ ch.title_ar }}" maxlength="120" dir="rtl"></div>
+      <div class="field"><label for="title_en">{{ 'الاسم بالإنجليزية' if ar else 'English name' }}</label><input type="text" id="title_en" name="title_en" value="{{ ch.title_en }}" maxlength="120" dir="ltr"></div>
+      <fieldset class="field wide" style="border:0;padding:0;margin:0"><legend>{{ 'أيام الجلسات' if ar else 'Session days' }}</legend><div class="checks">
+        {% for d in [5, 6, 0, 1, 2, 3, 4] %}<label><input type="checkbox" name="weekdays" value="{{ d }}" {% if d in ch.weekday_list() %}checked{% endif %}> {{ t('day.' ~ d) }}</label>{% endfor %}</div></fieldset>
+      <div class="field"><label for="starts_on">{{ 'تاريخ البداية' if ar else 'Start date' }}</label><input type="date" id="starts_on" name="starts_on" value="{{ ch.starts_on.isoformat() }}" required></div>
+      <div class="field"><label for="weeks">{{ 'عدد الأسابيع' if ar else 'Weeks' }}</label><select id="weeks" name="weeks">{% for n in range(1, max_weeks + 1) %}<option {% if n == ch.weeks %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="local_time">{{ 'الوقت (السودان)' if ar else 'Time (Sudan)' }}</label><input type="time" id="local_time" name="local_time" value="{{ ch.local_time }}" required></div>
+      <div class="field"><label for="duration">{{ 'مدة الجلسة بالدقائق' if ar else 'Session length (minutes)' }}</label><select id="duration" name="duration">{% for n in minutes %}<option {% if n == ch.duration_minutes %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="capacity">{{ 'المقاعد في كل مستوى' if ar else 'Seats in each level' }}</label><input type="number" id="capacity" name="capacity" min="2" max="50" value="{{ ch.capacity }}"></div>
+      <div class="field"><label for="min_per_week">{{ 'الحضور المطلوب في الأسبوع' if ar else 'Sessions to attend a week' }}</label><input type="number" id="min_per_week" name="min_per_week" min="1" max="5" value="{{ ch.min_per_week }}"></div>
+      <p class="muted wide" style="margin:0">{{ 'إذا حضر 6 أو أكثر في مستوى واحد، توزّعهن المنصة تلقائيًا على غرف من 3 بعد 3 دقائق من البداية. إن زادت واحدة أو اثنتان تصير غرفة أو غرفتان من 4، فلا تبقى بنت وحدها.' if ar else 'When 6 or more come in one level, the platform splits them into rooms of 3 by itself, 3 minutes after the start. One or two extra members make one or two rooms of 4, so nobody is left alone.' }}</p>
+      <div class="wide"><button class="btn btn-primary" type="submit">{{ t('common.save') }}</button></div>
+    </form>
+    {% if not started %}<form method="post" action="{{ url_for('admin.tower_challenge_delete', challenge_id=ch.id) }}" style="margin-top:14px">{{ tok() }}
+      <button class="btn btn-ghost btn-sm" type="submit" onclick="return confirm('{{ 'حذف التحدي وبطاقاته نهائيًا؟' if ar else 'Delete the challenge and its cards for good?' }}')">{{ 'حذف التحدي' if ar else 'Delete the challenge' }}</button></form>{% endif %}
+  </section>
+</div></section>
+{% endblock %}

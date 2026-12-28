@@ -374,19 +374,20 @@ def swap(ls, batch, a, b):
 
 
 def room_allows(room, user):
-    """Private course rooms: only the pair / only the batch (the team always)."""
+    """Private course rooms: only the pair / only the batch, with a confirmed seat in it (the team always)."""
     if not room.kind:
         return True
     if user.is_staff or user.has_role("trainer"):
         return True
     from ..models import PartnerPair, Enrollment, PAID_ENROLLMENT
+    batch_id = room.batch_id
     if room.kind == "pair":
         pair = PartnerPair.query.filter_by(room_id=room.id).first()
-        return bool(pair and user.id in pair.ids())
-    if room.kind == "live":
-        return Enrollment.query.filter(Enrollment.batch_id == room.batch_id, Enrollment.user_id == user.id,
-                                       Enrollment.status.in_(PAID_ENROLLMENT)).first() is not None
-    return False
+        if pair is None or user.id not in pair.ids():
+            return False
+        batch_id = pair.batch_id
+    return Enrollment.query.filter(Enrollment.batch_id == batch_id, Enrollment.user_id == user.id,
+                                   Enrollment.status.in_(PAID_ENROLLMENT)).first() is not None
 
 
 # ---------------------------------------------------------------- talk time and completion

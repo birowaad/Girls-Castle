@@ -256,15 +256,16 @@ def test_tower_01_landing_page_destinations(app, client):
 
 def test_practice_rooms_replace_topics_in_menu(app, client, data):
     """Abeer 2026-12-22: the Topics page is gone; the menu has one direct link to the practice rooms and one to
-    "Welcome & rules" (not repeated in the footer). Old Topics links land on the practice rooms."""
+    "Welcome & rules" (not repeated in the footer). Since 2026-12-28 /community/ is the castle community (test_hall.py),
+    with one link in the menu, and old Topics links land there."""
     login(client, "member@t.dev")
     html = client.get("/my-castle/").get_data(as_text=True)
     side = html[html.find('id="app-side"'):html.find("</aside>")]
-    assert side.count('href="/practice/"') == 1 and "/community/" not in html
+    assert side.count('href="/practice/"') == 1
+    assert html.count('href="/community/"') == 1 and 'href="/community/"' in side
     assert html.count('href="/guidelines"') == 1 and 'href="/guidelines"' in side
     for old in ("/community/", "/community/?view=topics", "/community/?category=culture_society&view=topics"):
-        r = client.get(old)
-        assert r.status_code == 302 and r.headers["Location"].endswith("/practice/"), old
+        assert client.get(old).status_code == 200, old
     assert client.get("/practice/").status_code == 200
     client.post("/auth/logout")
     home = client.get("/").get_data(as_text=True)
@@ -377,7 +378,7 @@ def test_tower_03_community(app, client, data):
     r = client.get("/tower/3/")
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    assert "Book discussions" in html and "/community/" not in html
+    assert "Book discussions" in html
 
 def test_practice_rooms_accessible_from_events(app, client, data):
     """Practice rooms remain accessible through Events context."""

@@ -35,7 +35,7 @@ class Config:
     REMEMBER_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE")
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10 MB uploads
     # Static files carry ?v=ASSET_VERSION, so phones can keep them for a week; bump the version to refresh them.
-    ASSET_VERSION = "2026.12.27b"
+    ASSET_VERSION = "2026.12.28c"
     SEND_FILE_MAX_AGE_DEFAULT = 7 * 24 * 3600
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER") or os.path.join(BASE_DIR, "instance", "uploads")  # outside /static: served only via permission-checked routes
     # ---- course media (videos, voice notes, PDFs) kept on the platform instead of Telegram ----
@@ -75,6 +75,7 @@ class Config:
     # warm Telegram messages to course students after 2, 3, 7 and 14 days away (see app/telegram/absence.py)
     ABSENCE_NUDGES = os.environ.get("ABSENCE_NUDGES", "1") == "1"
     # Telegram messages for daily course tasks, cheers and the help offer (see app/telegram/task_nudges.py)
+    STREAK_NUDGES = os.environ.get("STREAK_NUDGES", "1") == "1"    # streak and friends' messages on Telegram
     TASK_NUDGES = os.environ.get("TASK_NUDGES", "1") == "1"
     VOICE_PROVIDER = os.environ.get("VOICE_PROVIDER", "builtin")
     VOICE_MAX_PEERS = int(os.environ.get("VOICE_MAX_PEERS", 8))  # direct (peer-to-peer) mode

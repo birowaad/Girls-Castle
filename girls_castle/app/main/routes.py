@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response, abort, flash
 from flask_login import current_user, login_required
 
@@ -11,6 +13,17 @@ bp = Blueprint("main", __name__)
 guest.register(bp)
 
 
+def _live_version():
+    """The commit this server runs. deploy/deploy.sh writes the REVISION file; without it (local, tests) there is none."""
+    try:
+        return (Path(__file__).resolve().parents[2] / "REVISION").read_text().strip() or None
+    except OSError:
+        return None
+
+
+LIVE_VERSION = _live_version()   # read once, so it is the version of the running code, not of the files on disk
+
+
 @bp.route("/")
 def home():
     """Castle homepage: the four-tower entrance to Girls' Castle."""
@@ -21,7 +34,9 @@ def home():
     rated = PlatformReview.query.filter(PlatformReview.status != "hidden").all()
     rating = {"avg": round(sum(r.rating for r in rated) / len(rated), 1), "n": len(rated)} if len(rated) >= 3 else None
     from .live_now import castle_now
-    return render_template("home.html", voices=voices, rating=rating, now_info=castle_now(current_user))
+    from ..courses.pulse import course_pulse     # visitors only: members have it on their own page
+    pulse = None if current_user.is_authenticated else course_pulse(None)
+    return render_template("home.html", pulse=pulse, voices=voices, rating=rating, now_info=castle_now(current_user))
 
 
 @bp.route("/castle-now")
@@ -93,7 +108,10 @@ def healthz():
         db.session.rollback()
         current_app.logger.warning("Health check: database unreachable: %s", type(exc).__name__)
         ok = False
-    resp = make_response({"status": "ok" if ok else "db_error"}, 200 if ok else 503)
+    body = {"status": "ok" if ok else "db_error"}
+    if LIVE_VERSION:
+        body["version"] = LIVE_VERSION   # the deploy script and the Deploy workflow check it after each merge
+    resp = make_response(body, 200 if ok else 503)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
@@ -119,7 +137,7 @@ def guidelines():
     return render_template("guidelines.html")
 
 
-LEGAL_UPDATED = "2026-12-26"  # change when the privacy policy or terms change
+LEGAL_UPDATED = "2026-12-28"  # change when the privacy policy or terms change
 
 
 @bp.route("/privacy")
@@ -218,7 +236,7 @@ def _shell_data():
     from datetime import timedelta
     from ..models import Notification, Event, Friendship
     from ..models.base import utcnow
-    from ..coach.routes import _streak
+    from ..streak import for_shell
     now = utcnow()
     recent = (Event.query.filter(Event.is_published.is_(True), Event.starts_at <= now + timedelta(minutes=10),
                                  Event.starts_at >= now - timedelta(hours=4)).order_by(Event.starts_at).all())
@@ -227,12 +245,17 @@ def _shell_data():
     nxt = (Event.query.filter(Event.is_published.is_(True), Event.is_public.is_(True), Event.starts_at > now)
            .order_by(Event.starts_at).limit(10).all())
     nxt = next((e for e in nxt if not locked_for(e, current_user)), None)
+    from ..services import notifications_of
+    notes = notifications_of(current_user.id)
+    from ..community.hall import unseen
+    hall_new = unseen(current_user)
     return {
-        "unread": Notification.query.filter_by(user_id=current_user.id, is_read=False).count(),
-        "notes": Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).limit(6).all(),
-        "streak": _streak(current_user.id),
+        "unread": notes.filter(Notification.is_read.is_(False)).count(),
+        "notes": notes.order_by(Notification.created_at.desc()).limit(6).all(),
+        "streak": for_shell(current_user),
         "live": live[0] if live else None,
         "next_public": nxt,
+        "hall_new": hall_new,
         "requests": Friendship.query.filter_by(addressee_id=current_user.id, status="pending").count(),
     }
 
@@ -335,7 +358,8 @@ def search():
                                          | Book.summary_en.ilike(like) | Book.summary_ar.ilike(like))
                        .order_by(Book.kind, Book.position).limit(40).all())
         else:
-            q2 = Event.query.filter(Event.is_published.is_(True), Event.starts_at >= utcnow(), Event.title.ilike(like))
+            q2 = Event.query.filter(Event.is_published.is_(True), Event.starts_at >= utcnow(), Event.title.ilike(like),
+                                    Event.tower_card_id.is_(None))
             if not current_user.has_full_access:
                 q2 = q2.filter(Event.is_public.is_(True))
             results = q2.order_by(Event.starts_at).limit(40).all()
@@ -348,13 +372,19 @@ def verify_certificate(code):
     import segno
     from ..models import Certificate
     cert = Certificate.query.filter_by(code=code.upper()[:32]).first_or_404()
+    from ..courses.completion import issued_early
+    early = issued_early(cert)
+    if early and current_user.is_authenticated and current_user.id == cert.user_id:
+        return redirect(url_for("courses.certificate", slug=cert.the_program.slug))
+    if early and not (current_user.is_authenticated and (current_user.is_staff or current_user.has_role("trainer"))):
+        abort(404)      # claimed before the course ended: not a valid certificate until she renews it at the end
     url = url_for("main.verify_certificate", code=cert.code, _external=True)
     qr = segno.make(url, error="m").svg_inline(scale=3, dark="#3a0005", light=None, border=0)
     mine = current_user.is_authenticated and current_user.id == cert.user_id
     from ..services import certificate_signers
     founder, trainer = certificate_signers(cert)
     return render_template("certificate.html", cert=cert, program=cert.the_program, qr=qr, url=url, mine=mine,
-                           founder=founder, trainer=trainer)
+                           founder=founder, trainer=trainer, void=early or cert.revoked)
 
 
 @bp.route("/certificate/<code>/signature/<slot>.png")
@@ -364,7 +394,8 @@ def certificate_signature(code, slot):
     from ..models import Certificate, Instructor
     from ..services import certificate_signers
     cert = Certificate.query.filter_by(code=code.upper()[:32]).first_or_404()
-    if cert.revoked or slot not in ("founder", "trainer"):
+    from ..courses.completion import issued_early
+    if cert.revoked or slot not in ("founder", "trainer") or issued_early(cert):
         abort(404)
     founder, trainer = certificate_signers(cert)
     who = founder if slot == "founder" else trainer

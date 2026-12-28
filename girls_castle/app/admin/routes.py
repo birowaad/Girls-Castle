@@ -121,11 +121,14 @@ def member_detail(user_id):
 def _member_page(user, form=None, reset_url=None):
     feedback = Feedback.query.filter_by(user_id=user.id).order_by(Feedback.created_at.desc()).all()
     from ..achievement import today_done
+    from ..cheers import recent_tasks, teaches
     from .member_routes import can_edit, remove_block
+    from .recording_routes import member_recordings
     staff = current_user.has_role(*STAFF)
     return render_template("admin/member_detail.html", user=user, form=form or FeedbackForm(), feedback=feedback,
                            confirm=ConfirmForm(), reset_url=reset_url, can_reset=_can_reset(user),
-                           today_list=today_done(user), can_edit=staff and can_edit(user),
+                           today_list=today_done(user),
+                           team_tasks=recent_tasks(user) if teaches(user) else None, recs=member_recordings(user), can_edit=staff and can_edit(user),
                            can_remove=staff and not remove_block(user))
 
 
@@ -448,10 +451,8 @@ def handle_report(report_id, action):
     _confirm()
     rep = db.get_or_404(Report, report_id)
     if action == "hide":
-        if rep.comment:
-            rep.comment.is_hidden = True
-        elif rep.post:
-            rep.post.is_hidden = True
+        if rep.target:
+            rep.target.is_hidden = True
     elif action != "dismiss":
         abort(400)
     rep.resolved = True
@@ -932,7 +933,8 @@ def certificates():
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.certificates"))
     rows = Certificate.query.order_by(Certificate.created_at.desc()).limit(300).all()
-    return render_template("admin/certificates.html", rows=rows, programs=Program.query.order_by(Program.sort_order).all(),
+    from ..courses.completion import issued_early
+    return render_template("admin/certificates.html", rows=rows, early={c.id for c in rows if issued_early(c)}, programs=Program.query.order_by(Program.sort_order).all(),
                            confirm=ConfirmForm())
 
 
@@ -1019,6 +1021,7 @@ from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation
 from . import points_routes  # noqa: E402,F401  (castle points settings)
 from . import contact_routes  # noqa: E402,F401  (subscription contact link)
 from . import tower_open_routes  # noqa: E402,F401  (which towers are open)
+from . import summary_routes  # noqa: E402,F401  (the first mark for weekly summaries)
 from . import coach_voice_routes  # noqa: E402,F401  (the speaking coach's voice)
 from . import challenge_week  # noqa: E402,F401  (weekly challenge plan + announcement)
 from . import tower2_routes  # noqa: E402,F401  (Tower 2 free courses, their sessions and distinguished members)

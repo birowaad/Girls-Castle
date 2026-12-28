@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from flask import url_for
 
 from ..extensions import db
-from ..models import Event, EventTemplate, ReminderLog, User
+from ..models import CirclePost, Event, EventTemplate, ReminderLog, User
 from ..models.base import utcnow
 from ..services import notify
 from ..telegram.reminders import WINDOWS
@@ -26,9 +26,9 @@ def update_details(ev, values):
             setattr(ev.room, field, value)
 
 
-def move(ev, starts, duration, by_id=None, now=None):
+def move(ev, starts, duration, by_id=None, now=None, tell=True):
     """Set the start (UTC) and length, move the room's timer along, and tell the members who booked (and its batch).
-    Returns True if anything changed."""
+    Returns True if anything changed. tell=False: the caller tells them itself."""
     now = now or utcnow()
     new_start = starts != ev.starts_at
     if not new_start and duration == ev.duration_minutes:
@@ -47,7 +47,7 @@ def move(ev, starts, duration, by_id=None, now=None):
         for kind, before, _ in WINDOWS:
             if starts - before > now:
                 ReminderLog.query.filter_by(event_id=ev.id, kind=kind).delete()
-    for uid in recipient_ids(ev):
+    for uid in recipient_ids(ev) if tell else ():
         if uid != by_id:
             zone = saved_offset(db.session.get(User, uid))
             notify(uid, "notif.event_moved", url_for("events.detail", event_id=ev.id), title=ev.title, title_ar=ev.title,
@@ -55,12 +55,12 @@ def move(ev, starts, duration, by_id=None, now=None):
     return True
 
 
-def cancel(ev, by_id=None):
+def cancel(ev, by_id=None, tell=True):
     """Delete an event: tell the members who booked (and its batch), close its room, and keep a template from making it
     again. Its attached files go too: returns what to pass to practice.files.free after the commit."""
     from ..practice.files import drop_files
     keys = drop_files(ev.room) if ev.room else []
-    for uid in recipient_ids(ev):
+    for uid in recipient_ids(ev) if tell else ():
         if uid != by_id:
             notify(uid, "notif.event_cancelled", url_for("events.index"), title=ev.title, title_ar=ev.title)
     if ev.room:
@@ -71,6 +71,7 @@ def cancel(ev, by_id=None):
         day = to_local(ev.slot_at or ev.starts_at, DEFAULT_OFFSET).date().isoformat()
         tpl.skip_dates = ",".join(sorted(d for d in tpl.skipped() | {day} if d >= today)) or None
     ReminderLog.query.filter_by(event_id=ev.id).delete()   # they point at the event and would block deleting it
+    CirclePost.query.filter_by(event_id=ev.id).update({"event_id": None})   # its announcement says it was cancelled
     db.session.delete(ev)
     return keys
 

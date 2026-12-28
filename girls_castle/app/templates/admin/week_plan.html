@@ -100,6 +100,10 @@
         </div>
         <div class="field" style="margin:8px 0 0"><label for="{{ key }}_text">{{ t('wp.f_text.' ~ slot) }}</label>
           <textarea id="{{ key }}_text" name="{{ key }}_text" rows="2" dir="auto" maxlength="4000" placeholder="{{ t('wp.ph_text.' ~ slot) }}">{{ ls.body_en if ls and ls.body_en else '' }}</textarea></div>
+        {% if slot == 'presentation' %}{% set guide = guides.get(ls.id) if ls else none %}
+        <p style="margin:10px 0 4px">{% if ls %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.summary_guide', lesson_id=ls.id) }}">📝 {{ t('ssc.guide_link') }}</a>
+          <span class="chip {% if guide and guide.approved %}chip-gold{% endif %}">{{ t('ssc.guide_ready') if guide and guide.approved else t('ssc.guide_missing') }}</span>
+          {% else %}<small class="muted">📝 {{ t('ssc.guide_save_first') }}</small>{% endif %}</p>{% endif %}
         <div class="wp-files" data-uploader data-prepare="wpPrepare" data-key="{{ key }}" data-lesson="{{ ls.id if ls else '' }}"
              data-init="{{ url_for('admin.media_init') }}" data-up="{{ url_for('admin.media_status', uid='UID') }}"
              data-status="{{ url_for('admin.media_file_status', file_id=0) }}" data-max-mb="{{ upload_mb }}"

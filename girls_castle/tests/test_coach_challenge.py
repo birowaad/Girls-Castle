@@ -209,6 +209,11 @@ def test_course_achievement_level_after_all_tasks(app, data):
         db.session.add(LessonProgress(user_id=user.id, lesson_id=x.id, status="completed", completed_at=utcnow()))
     db.session.commit()
     p = course_progress(user, data["program"])
+    assert p["percent"] == 100 and not p["complete"]        # the batch is still running
+    from app.models import Batch
+    db.session.get(Batch, data["batch"]).status = "completed"
+    db.session.commit()
+    p = course_progress(user, data["program"])
     assert p["complete"] and p["percent"] == 100 and p["level"] == "gold" and p["coach_minutes"] >= 1
     html = m.get(f"/learning/challenges/{c.id}").get_data(as_text=True)
     assert "ach-gold" in html

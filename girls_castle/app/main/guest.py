@@ -13,7 +13,7 @@ from flask_login import current_user
 # A members-only path -> the door page text (gt.door.<key>)
 DOORS = (("/practice", "practice"), ("/coach", "coach"), ("/courses", "courses"), ("/programs", "courses"),
          ("/placement", "placement"), ("/learning", "learning"), ("/my-castle/members", "members"),
-         ("/book-club", "book"), ("/events", "events"), ("/my-castle", "castle"))
+         ("/book-club", "book"), ("/events", "events"), ("/community", "community"), ("/my-castle", "castle"))
 
 
 def guest_mode():

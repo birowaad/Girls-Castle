@@ -51,7 +51,7 @@ def test_members_pages_stay_closed_and_show_the_door(app, data):
     r = c.get("/practice/")
     assert r.status_code == 302 and "/auth/login" in r.headers["Location"]      # not touring: sign-in as before
     c.get("/guest")
-    for path in ("/practice/", "/coach/", "/my-castle/", "/my-castle/members", "/placement/", "/courses/speaking-course"):
+    for path in ("/practice/", "/community/", "/coach/", "/my-castle/", "/my-castle/members", "/placement/", "/courses/speaking-course"):
         r = c.get(path)
         assert r.status_code == 302 and "/guest/door?next=" in r.headers["Location"], path
         door = c.get(r.headers["Location"])

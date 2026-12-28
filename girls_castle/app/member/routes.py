@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, abort, request
 from flask_login import login_required, current_user
 
-from ..decorators import member_access_required
+from ..decorators import community_access_required, member_access_required
 from ..extensions import db, limiter
 from ..forms import ProgressForm, ConfirmForm
 from ..i18n import get_locale, translate as t
@@ -24,10 +24,9 @@ def dashboard():
     from ..models import Program
     level = current_user.profile.english_level if current_user.profile else "A1-A2"
     # only her own current courses (app/my_courses.py): no list or suggestion of other courses once she has one
-    from ..my_courses import tower1
+    from ..my_courses import tower1, sees_everything
     m1 = tower1(current_user)
     now_ids = {c["e"].id for c in m1["current"] + m1["waiting"]}
-    stats["batches"] = [b for b in stats["batches"] if b["enrollment"].id in now_ids]
     suggestion = None if now_ids else next(
         (p for p in Program.query.filter_by(is_published=True).filter(Program.tower != 2).order_by(Program.sort_order)
          if level in p.level_list() and p.open_batches()), None)
@@ -35,20 +34,16 @@ def dashboard():
     greeting = "member.morning" if hour < 12 else "member.afternoon" if hour < 18 else "member.evening"
     from ..models import PlacementAttempt, EventRSVP, Event
     from ..models.base import utcnow
-    from ..courses.routes import course_progress
-    courses = []
-    paid = {c["program"].id for c in m1["current"]}   # Tower 1: open after payment, while the batch runs
-    for pid in sorted(paid):
-        prog = db.session.get(Program, pid)
-        if prog and prog.modules:
-            courses.append({"program": prog, **course_progress(current_user.id, prog)})
+    courses = _course_cards(current_user, m1["current"])
     placement = (PlacementAttempt.query.filter_by(user_id=current_user.id)
                  .order_by(PlacementAttempt.created_at.desc()).first())
     from datetime import timedelta, date
     from ..models import FeaturedTopic
     now = utcnow()
     from ..events.audience import my_batch_ids   # events for her batch show here without booking
-    soon = (Event.query.filter(Event.rsvps.any(EventRSVP.user_id == current_user.id) | Event.batch_id.in_(my_batch_ids(current_user)),
+    from ..tower_challenge import dashboard_card, my_event_ids
+    soon = (Event.query.filter(Event.rsvps.any(EventRSVP.user_id == current_user.id) | Event.batch_id.in_(my_batch_ids(current_user))
+                               | Event.id.in_(my_event_ids(current_user)),
                                Event.is_published.is_(True), Event.starts_at >= now - timedelta(hours=3))
             .order_by(Event.starts_at).limit(8).all())
     soon = [e for e in soon if e.starts_at + timedelta(minutes=e.duration_minutes or 45) > now]
@@ -58,20 +53,41 @@ def dashboard():
                 if f.is_current(today)][:6]
     from ..models import PlatformReview
     my_review = PlatformReview.query.filter_by(user_id=current_user.id).first()
-    return render_template("member/dashboard.html", s=stats, progress_form=ProgressForm(), confirm=ConfirmForm(),
+    from ..courses.pulse import course_pulse
+    return render_template("member/dashboard.html", pulse=course_pulse(current_user), s=stats, waiting=m1["waiting"],
+                           is_team=sees_everything(current_user), progress_form=ProgressForm(), confirm=ConfirmForm(),
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
                            invite=_invite_card(current_user),
-                           d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user))
+                           d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user),
+                           tower_ch=dashboard_card(current_user))
+
+
+def _course_cards(user, seats):
+    """The cards at the top of her home page, one per current course (seats: my_courses.tower1()["current"]):
+    the whole course's percentage and week, and today's tasks. "today" is None for a course without lessons yet."""
+    from ..courses.progress import overall
+    from ..courses.tasks import todays_tasks
+    out = []
+    for c in seats:
+        p = c["program"]
+        card = {"program": p, "batch": c["batch"], "today": None}
+        if p.modules:
+            status = c["progress"]["status"]
+            lessons = [ls for m in p.modules for ls in m.lessons if ls.is_released()]
+            card.update(status=status, today=todays_tasks(lessons, status),
+                        whole=overall(user.id, p, status, batch=c["batch"]))
+        out.append(card)
+    return out
 
 
 def _done_card(user):
-    """Dashboard: what she has done. The team sees it only if they finished something themselves."""
-    from ..done_log import member_card
+    """Dashboard: her weekly achievement. The team sees it only if they finished something themselves."""
+    from ..done_log import entries
     from ..my_courses import sees_everything
-    card = member_card(user)
-    return card if card["total"] or not sees_everything(user) else None
+    from ..weekly import charts
+    return None if sees_everything(user) and not entries([user.id]) else charts(user)
 
 
 @bp.route("/done")
@@ -79,6 +95,7 @@ def _done_card(user):
 def done():
     """Everything she has finished in all her courses, newest first, with her marks and her trainer's notes."""
     from ..courses.classmates import can_share
+    from ..cheers import attach
     from ..done_log import entries
     per = 50
     rows = entries([current_user.id])
@@ -88,7 +105,7 @@ def done():
         counts[name] = counts.get(name, 0) + 1
     pages = max(1, -(-len(rows) // per))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
-    return render_template("member/done.html", rows=rows[(page - 1) * per:page * per], page=page, pages=pages,
+    return render_template("member/done.html", rows=attach(rows[(page - 1) * per:page * per]), page=page, pages=pages,
                            by_course=sorted(counts.items(), key=lambda x: -x[1]),
                            can_share=can_share(current_user))
 
@@ -313,7 +330,7 @@ def _profile_data(user, private):
                 .order_by(Session.starts_at.desc()).all())
     joined = (Event.query.join(EventRSVP, EventRSVP.event_id == Event.id)
               .filter(EventRSVP.user_id == user.id, Event.starts_at <= now).order_by(Event.starts_at.desc()).all())
-    hosted = Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now).all()
+    hosted = Event.query.filter(Event.created_by_id == user.id, Event.starts_at <= now, Event.tower_card_id.is_(None)).all()
     hosted_past = [e for e in hosted if e not in joined]
     events = joined + hosted_past
     from ..journey import contribution, badge_progress, rank_for, practice_time, next_badge, shows_rank
@@ -369,13 +386,14 @@ def person(user_id):
         update_rank(user)
     db.session.commit()
     from ..tower2 import profile_achievements
-    from ..honor import opted_in
-    from ..achievement import today_done
     from ..tower2_courses import achievement_log, tower_totals
-    log = achievement_log(user, limit=12) if (private or opted_in(user)) else None
+    from ..weekly import charts
+    from ..cheers import recent_tasks, teaches
+    log = achievement_log(user, limit=12) if private and state != "self" else None      # her own list is /my-castle/done
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
                            together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private,
-                           ach=profile_achievements(user, private), today_list=today_done(user) if private else None,
+                           ach=profile_achievements(user, private), weekly=charts(user) if private else None,
+                           team_tasks=recent_tasks(user) if teaches(user) else None,
                            ach_log=log, ach_totals=tower_totals(log) if log else {})
 
 
@@ -418,6 +436,10 @@ def friend(user_id):
         flash(t("friends.accepted"), "success")
     elif action in ("decline", "cancel", "remove") and fr:
         db.session.delete(fr)
+        from ..duo import leave, open_duos, other as duo_friend
+        for d in open_duos(current_user.id):      # and their streak together
+            if duo_friend(d, current_user.id).id == other.id:
+                leave(d, current_user)
         flash(t("friends.removed"), "info")
     db.session.commit()
     back = request.form.get("next")
@@ -505,7 +527,7 @@ def honor_hide(cid):
 
 
 @bp.route("/honor/visibility", methods=["POST"])
-@member_access_required
+@community_access_required
 def honor_visibility():
     """Show or hide my name on the wall of honour and in the ranking."""
     if not ConfirmForm().validate_on_submit() or not current_user.profile:
@@ -513,8 +535,31 @@ def honor_visibility():
     current_user.profile.show_on_honor = request.form.get("show") == "1"
     db.session.commit()
     flash(t("honor.shown") if current_user.profile.show_on_honor else t("honor.hidden_msg"), "success")
-    return redirect(url_for("member.honor"))
+    return redirect(url_for("member.ranking" if request.form.get("next") == "ranking" else "member.honor"))
 
 
 from . import suggest_routes  # noqa: E402,F401  (the "help us improve" survey)
+from . import streak_routes  # noqa: E402,F401  (her streaks and the points ranking)
 from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation clinic)
+
+
+@bp.route("/challenge/<int:challenge_id>")
+@login_required
+def tower_challenge(challenge_id):
+    """Her page of a tower challenge: the schedule of her level, one topic card a day, her stones."""
+    from datetime import datetime
+    from .. import tower_challenge as svc
+    from ..events.exclusive import on_team
+    from ..events.timing import clock
+    from ..models import TowerChallenge, TRACKS
+    ch = db.get_or_404(TowerChallenge, challenge_id)
+    team = on_team(current_user)
+    seat = svc.seat_of(ch, current_user)
+    if not team and not (seat and ch.is_published):
+        flash(t("tch.not_added"), "info")
+        return redirect(url_for("member.dashboard"))
+    track = request.args.get("track") if team and request.args.get("track") in TRACKS else seat.track if seat else TRACKS[0]
+    return render_template("member/tower_challenge.html", ch=ch, track=track, tracks=TRACKS, team=team, ends=svc.ends_on(ch),
+                           v=svc.member_view(ch, track, current_user, show_all=team), attend=svc.ATTEND_MINUTES,
+                           usual=datetime.strptime(ch.local_time, "%H:%M"),
+                           clock=lambda dt: clock(dt, get_locale()))

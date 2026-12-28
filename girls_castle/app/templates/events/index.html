@@ -99,7 +99,7 @@
   </div>
   {% endif %}
 
-  <details class="panel ev-create" id="new-event" style="margin-top:28px">
+  <details class="panel ev-create" id="new-event" style="margin-top:28px"{% if request.args.get('announce') %} open{% endif %}>
     <summary><span class="h2like">{{ icon('calendar') }} {{ t('events.new') }}</span></summary>
     {% if current_user.is_authenticated and not current_user.has_full_access %}
     <p class="flash flash-info">{{ t('membership.locked_schedule') }}</p><a class="btn btn-primary btn-sm" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
@@ -114,6 +114,7 @@
         <label for="ev-until">{{ t('events.repeat_until') }}</label><input id="ev-until" type="date" name="repeat_until">
         <small class="muted">{{ t('events.repeat_help') }}</small>
       </fieldset>
+      {% if can_announce %}<div class="ev-wide"><label class="check"><input type="checkbox" name="announce" value="1"{% if request.args.get('announce') %} checked{% endif %}><span>{{ t('hall.announce_box') }}</span></label></div>{% endif %}
       {{ staff_boxes() }}
       <div class="ev-wide"><button class="btn btn-primary" type="submit">{{ t('events.schedule') }}</button></div>
     </form>

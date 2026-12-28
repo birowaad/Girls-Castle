@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% from "partials/tower_card.html" import tower_card_body, tower_card_title with context %}
+{% block title %}{{ tr(ch, 'title') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tower-challenge.css', v=asset_v) }}">
+<section class="section" style="padding-top:22px"><div class="container tch">
+  {% if team %}<div class="tch-team">
+    <span class="chip chip-gold">{{ t('tch.preview') }}</span>
+    {% for x in tracks %}<a class="chip{{ ' tch-on' if x == track }}" {% if x == track %}aria-current="page"{% endif %} href="{{ url_for('member.tower_challenge', challenge_id=ch.id, track=x) }}">{{ t('tch.track.' ~ x) }}</a>{% endfor %}
+    {% if current_user.is_staff %}<a href="{{ url_for('admin.tower_challenge', challenge_id=ch.id) }}">{{ t('common.edit') }}</a>{% endif %}
+    {% if not ch.is_published %}<span class="muted">{{ t('tch.draft') }}</span>{% endif %}
+  </div>{% endif %}
+
+  <header class="tch-hero keep-day">
+    <div>
+      <p class="tch-level">{{ t('tch.track.' ~ track) }}</p>
+      <h1>{{ tr(ch, 'title') }}</h1>
+      <p>{{ t('tch.intro') }}</p>
+      {% set names = [] %}{% for d in [5, 6, 0, 1, 2, 3, 4] if d in ch.weekday_list() %}{% set _ = names.append(t('day.' ~ d)) %}{% endfor %}
+      <p class="tch-when">{{ fdate(ch.starts_on) }} – {{ fdate(ends) }}<br>{{ t('tch.when', days=names|join('، ' if lang == 'ar' else ', '), time=clock(usual), n=ch.duration_minutes) }}</p>
+    </div>
+    <div class="tch-tower" role="img" aria-label="{{ t('tch.stones', n=v.stones, total=v.total) }}">
+      {% for w in v.weeks|reverse %}<div>{% for r in w.rows %}<i class="{{ 'on' if r.mine }}"></i>{% endfor %}</div>{% endfor %}
+    </div>
+  </header>
+
+  <p class="tch-stones"><b>{{ t('tch.stones', n=v.stones, total=v.total) }}</b> · {{ t('tch.group', n=v.group) if v.group else t('tch.group_none') }}</p>
+
+  {% if v.next %}{% set r = v.next %}
+  <section class="panel tch-next">
+    <div><h2>{{ t('tch.next') }}</h2>
+      <p><b>{{ tower_card_title(r.card) }}</b></p>
+      <p class="muted">{{ t('day.' ~ r.local.weekday()) }}، {{ fdate(r.local) }} · {{ clock(r.local) }} {{ t('tch.sudan') }}</p></div>
+    {% if r.room_open %}<a class="btn btn-primary" href="{{ url_for('practice.room', room_id=r.card.event.room_id) }}">{{ icon('mic') }} {{ t('tch.enter') }}</a>
+    {% else %}<small class="muted">{{ t('tch.room_opens') }}</small>{% endif %}
+  </section>
+  {% elif v.weeks %}<p class="panel">{{ t('tch.finished') }}</p>{% endif %}
+
+  {% for w in v.weeks %}
+  <section class="tch-week">
+    <header><h2>{{ t('tch.week', n=w.number) }}</h2>
+      {% if w.now %}<span class="chip chip-gold">{{ t('tch.this_week') }}</span>{% endif %}
+      {% if w.came or w.now %}<span class="chip{{ ' chip-ok' if w.came >= w.goal }}">{{ t('tch.week_goal', n=w.came, goal=w.goal) }}</span>{% endif %}</header>
+    {% for c in w.extra %}
+    <details class="tch-card tch-extra"><summary><span class="tch-tag">{{ t('tch.week_card') }}</span><b>{{ tower_card_title(c) }}</b></summary>{{ tower_card_body(c) }}</details>
+    {% endfor %}
+    {% for r in w.rows %}
+    {% macro line() %}<span class="tch-day"><b>{{ t('day.' ~ r.local.weekday()) }}</b><small>{{ r.local.strftime('%d/%m') }} · {{ clock(r.local) }}</small></span>
+      <b>{{ tower_card_title(r.card) }}</b>{% if r.mine %}<span class="chip chip-ok">✓ {{ t('tch.came') }}</span>{% elif r.over %}<small class="muted">{{ t('tch.missed') }}</small>{% endif %}{% endmacro %}
+    {% if r.open %}
+    <details class="tch-card{{ ' is-next' if v.next and v.next.card.id == r.card.id }}" id="card-{{ r.card.id }}" {% if v.next and v.next.card.id == r.card.id %}open{% endif %}><summary>{{ line() }}</summary>{{ tower_card_body(r.card) }}</details>
+    {% else %}<div class="tch-card is-shut" id="card-{{ r.card.id }}">{{ line() }}<small class="muted tch-lock">{{ icon('lock') }} {{ t('tch.opens_on') }}</small></div>{% endif %}
+    {% endfor %}
+  </section>
+  {% endfor %}
+  <p class="muted">{{ t('tch.goal_note' ~ (ch.min_per_week if ch.min_per_week < 3 else ''), n=ch.min_per_week, m=attend) }}</p>
+</div></section>
+{% endblock %}

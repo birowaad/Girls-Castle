@@ -1,41 +1,56 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
+{% from "partials/_player.html" import player, rec_delete with context %}
 {% block title %}{{ t('grade.title') }} · {{ tr(program, 'name') }}{% endblock %}
-{% macro grade_form(g) %}
+{% macro grade_form(g) %}{% set fm = first_marks.get(g.id) %}
   <form class="form grade-form" method="post" style="max-width:none;margin-top:8px">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="progress_id" value="{{ g.id }}">
     <div class="grid" style="grid-template-columns:120px 1fr;gap:10px;align-items:end">
       <div class="field" style="margin:0"><label for="s{{ g.id }}">{{ t('grade.score') }}</label>
-        <input id="s{{ g.id }}" type="number" name="score" min="0" max="100" step="1" inputmode="numeric" required value="{{ g.teacher_score if g.teacher_score is not none else '' }}"></div>
+        <input id="s{{ g.id }}" type="number" name="score" min="0" max="100" step="1" inputmode="numeric" required value="{{ g.teacher_score if g.teacher_score is not none else (fm.score if fm and fm.state == 'done' else '') }}"></div>
       <div class="field" style="margin:0"><label for="f{{ g.id }}">{{ t('grade.feedback') }}</label>
         <textarea id="f{{ g.id }}" name="feedback" rows="2" dir="auto" maxlength="2000">{{ g.teacher_feedback or '' }}</textarea></div>
     </div>
-    <button class="btn btn-primary btn-sm" type="submit" style="margin-top:8px">{{ t('grade.save') }}</button>
+    <button class="btn btn-primary btn-sm" type="submit" style="margin-top:8px">{{ t('ssc.confirm') if fm and fm.state == 'done' and g.teacher_score is none else t('grade.save') }}</button>
   </form>
 {% endmacro %}
 {% macro work(g) %}
-  {% if g.audio_key %}<audio controls preload="none" src="{{ url_for('courses.recording_file', progress_id=g.id) }}" style="width:100%;margin:6px 0"></audio>
-  <small class="muted">{{ icon('mic') }} {{ '%d:%02d' % ((g.audio_seconds or 0) // 60, (g.audio_seconds or 0) % 60) }}</small>
+  {% if g.audio_key %}{{ player(url_for('courses.recording_file', progress_id=g.id)) }}
+  <small class="muted">{{ icon('mic') }} {{ '%d:%02d' % ((g.audio_seconds or 0) // 60, (g.audio_seconds or 0) % 60) }}</small> {{ rec_delete(g) }}
   {% elif g.audio_seconds %}<p class="muted">{{ t('rec.removed') }}</p>{% endif %}
   {% if g.submission or not g.audio_seconds %}
   <div class="panel" dir="auto" style="white-space:pre-line;background:var(--ivory);margin:6px 0">{{ g.submission|urlize(60, true, target='_blank') if g.submission else '—' }}</div>{% endif %}
 {% endmacro %}
+{% macro first_mark(g) %}{% set fm = first_marks.get(g.id) %}
+  {% if fm %}<div class="panel ssc-card">{% include "admin/_first_mark.html" %}</div>{% endif %}
+{% endmacro %}
 {% block content %}
 <section class="section"><div class="container" style="max-width:980px">
   {% include "admin/_nav.html" %}
-  <div class="row"><a href="{{ url_for('admin.daily_tasks', program_id=program.id) }}">← {{ t('daily.title') }}</a>
+  <div class="row"><span class="chips"><a href="{{ url_for('admin.summaries', program_id=program.id) }}">← {{ t('sfu.title') }}</a> · <a href="{{ url_for('admin.daily_tasks', program_id=program.id) }}">{{ t('daily.title') }}</a></span>
     <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=program.id) }}">{{ t('course.content') }}</a></div>
   <h1 style="margin-top:10px">{{ icon('star') }} {{ t('grade.title') }} · {{ tr(program, 'name') }}</h1>
   <p class="lead">{{ t('grade.intro') }}</p>
 
+  {% if tasks|length > 1 or only %}
+  <nav class="chips" aria-label="{{ t('sfu.by_task') }}" style="margin-bottom:12px">
+    <a class="chip {% if not only %}chip-gold{% endif %}" {% if not only %}aria-current="page"{% endif %} href="{{ url_for('admin.grading', program_id=program.id) }}">{{ t('sfu.all_tasks') }} ({{ n_all }})</a>
+    {% for ls, gs in tasks %}<a class="chip {% if only and only.id == ls.id %}chip-gold{% endif %}" {% if only and only.id == ls.id %}aria-current="page"{% endif %} href="{{ url_for('admin.grading', program_id=program.id, lesson=ls.id) }}">{{ tr(ls, 'title') }} ({{ gs|length }})</a>{% endfor %}
+    {% if only and only not in tasks|map(attribute=0)|list %}<a class="chip chip-gold" aria-current="page" href="{{ url_for('admin.grading', program_id=program.id, lesson=only.id) }}">{{ tr(only, 'title') }} (0)</a>{% endif %}
+  </nav>
+  {% endif %}
   <h2>{{ t('grade.pending', n=pending|length) }}</h2>
-  {% for g in pending %}
+  {% for ls, gs in groups %}
+  <h3 style="margin:18px 0 8px">{{ tr(ls, 'title') }} <small class="muted">({{ gs|length }})</small></h3>
+  {% for g in gs %}
   <article class="panel" id="p{{ g.id }}" style="margin-bottom:12px">
     <div class="row"><strong>{{ g.user.full_name }}</strong><span class="chips">{% if g.is_late %}<span class="chip">{{ t('due.sent_late') }}</span>{% endif %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span></span></div>
-    <p class="muted" style="margin:4px 0">{{ tr(g.lesson, 'title') }} · {{ fdate(g.completed_at, True) }}</p>
+    <p class="muted" style="margin:4px 0">{{ fdate(g.completed_at, True) }}</p>
     {{ work(g) }}
+    {{ first_mark(g) }}
     {{ grade_form(g) }}
   </article>
+  {% endfor %}
   {% else %}<p class="panel muted">{{ t('grade.none') }}</p>{% endfor %}
 
   {% if graded %}
@@ -45,8 +60,9 @@
       <span class="chip chip-gold">{{ g.teacher_score }}/100</span></div>
       {% if g.teacher_feedback %}<p class="muted" dir="auto" style="margin:4px 0;white-space:pre-line">{{ g.teacher_feedback }}</p>{% endif %}
       <details {% if edit_id == g.id %}open{% endif %}><summary>{{ t('grade.change') }}</summary>
-        {{ work(g) }}{{ grade_form(g) }}</details></li>
+        {{ work(g) }}{{ first_mark(g) }}{{ grade_form(g) }}</details></li>
   {% endfor %}</ul>
   {% endif %}
 </div></section>
+<script src="{{ url_for('static', filename='js/player.js', v=asset_v) }}" defer></script>
 {% endblock %}
