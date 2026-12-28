@@ -10,7 +10,8 @@ Step-by-step Arabic guide (buying the server, setup, moving from Render, backups
 | `set-coach-ai.sh` | Connects the coach to Gemma 4 on Cloudflare Workers AI (free daily allowance); asks for the Account ID and token. |
 | `coach-voice/` | The voice service itself (`server.py`) and its systemd unit. |
 | `import-from-render.sh` | Copies the whole Render database into the server's database (`pg_dump` → `pg_restore`). |
-| `deploy.sh` | Updates the site to the latest `main` (installed as `castle-deploy`; also run by `.github/workflows/deploy.yml`). |
+| `deploy.sh` | Updates the site to the latest `main` without cutting members off; puts the previous version back if the new one fails (installed as `castle-deploy`). |
+| `autodeploy.sh`, `castle-autodeploy.service`, `.timer` | Automatic updates: every 2 minutes, if a newer commit of `main` has passed the Tests workflow, runs `castle-deploy` for it. Installed and turned on by `deploy.sh`. `.github/workflows/deploy.yml` then checks that the version is live and fails (GitHub emails) if not. |
 | `backup.sh` | Nightly database dump + weekly uploaded-files archive in `/srv/girls-castle/backups` (installed as `castle-backup`). |
 | `castle-flask` | Runs `flask …` commands for the live site as the app user. |
 | `girls-castle.service`, `nginx-girls-castle.conf` | systemd unit and nginx site. |
@@ -25,7 +26,9 @@ Everyday commands (as root):
 systemctl status girls-castle          # is it running?
 journalctl -u girls-castle -f          # live logs
 nano /etc/girls-castle/env && systemctl restart girls-castle   # change a setting
-castle-deploy                          # update to latest main
+castle-deploy                          # update to latest main now, without waiting for the tests
+journalctl -u castle-autodeploy -n 50  # what the automatic updates did
+systemctl disable --now castle-autodeploy.timer   # pause automatic updates (enable --now to resume)
 castle-backup --files                  # backup now (database + files)
 ```
 

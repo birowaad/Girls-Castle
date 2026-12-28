@@ -1,0 +1,11 @@
+# Looks for a newly merged and tested version every 2 minutes. Pause: systemctl disable --now castle-autodeploy.timer
+[Unit]
+Description=Girls' Castle automatic update check
+
+[Timer]
+OnActiveSec=1min
+OnUnitInactiveSec=2min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
