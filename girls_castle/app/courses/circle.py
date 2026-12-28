@@ -272,7 +272,7 @@ def circle_report(post_id):
         db.session.add(Report(reporter_id=current_user.id, circle_post_id=post.id, reason=reason))
         db.session.commit()
         from ..telegram import team
-        team.alert("moderation", "🛡️ بلاغ جديد من مجلس كورس على المنصة. راجعيه من لوحة الإدارة ← المجتمع.")
+        team.alert("moderation", "🛡️ بلاغ جديد من قروب كورس على المنصة. راجعيه من لوحة الإدارة ← المجتمع.")
         flash(t("flash.reported"), "success")
     else:
         flash(t("v.required"), "error")
