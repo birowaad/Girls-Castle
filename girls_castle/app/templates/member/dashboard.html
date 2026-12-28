@@ -161,7 +161,8 @@
         {% if pr.telegram_chat_id %}
           <form method="post" action="{{ url_for('telegram.settings') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('member.dashboard') }}">
             <button class="btn btn-outline btn-sm" name="action" value="toggle">{{ t('tg.pause') if pr.telegram_reminders else t('tg.resume') }}</button>
-            {% if pr.telegram_reminders %}<button class="btn-ghost" name="action" value="tasks_toggle" style="text-decoration:underline">{{ t('tg.tasks_pause') if pr.task_reminders else t('tg.tasks_resume') }}</button>{% endif %}
+            {% if pr.telegram_reminders %}<button class="btn-ghost" name="action" value="tasks_toggle" style="text-decoration:underline">{{ t('tg.tasks_pause') if pr.task_reminders else t('tg.tasks_resume') }}</button>
+            <button class="btn-ghost" name="action" value="streak_toggle" style="text-decoration:underline">{{ t('tg.streak_pause') if pr.streak_reminders else t('tg.streak_resume') }}</button>{% endif %}
             <button class="btn-ghost" name="action" value="unlink" style="text-decoration:underline">{{ t('tg.unlink') }}</button></form>
         {% else %}
           <a class="btn btn-primary btn-sm" href="{{ url_for('telegram.link') }}" target="_blank" rel="noopener">{{ t('tg.connect') }}</a>
@@ -214,6 +215,8 @@
   {% endif %}
   {% call fold('my-castle', 'crown', t('hm.castle'), t('hm.castle_sub')) %}
     {% set here = 0 %}{% include "partials/_tower_nav.html" %}
+    <div class="panel hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('flame') }}</span>
+      <div class="hm-text"><b>{{ t('streak.card') }}</b><small>{{ t('streak.card_text') }}</small><small><a href="{{ url_for('member.streak') }}">{{ t('streak.open') }}</a>{% if current_user.has_full_access or courses %} · <a href="{{ url_for('member.ranking') }}">{{ t('rank2.title') }}</a>{% endif %}</small></div></div>
     <section class="hero-slides damask-soft" aria-roledescription="carousel" aria-label="{{ t('home2.slides') }}" data-slides>
       <div class="hero-track" data-track>
         {% for f in featured %}

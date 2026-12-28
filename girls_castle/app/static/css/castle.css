@@ -716,6 +716,10 @@ html.a11y .gc-meter-bar { height: 20px; border: 2px solid var(--d-ink, #1a0508);
 .journey-times dd { margin: 4px 0 0; font-size: 1.35rem; font-weight: 800; color: var(--d-accent, var(--burgundy)); }
 .journey-note { font-size: .85rem; margin: 0 0 10px; }
 .journey-sub { font-size: 1rem; margin: 14px 0 4px; }
+.app-streak { position: relative; }
+.app-streak .streak-dot { position: absolute; top: -3px; inset-inline-end: -2px; width: 12px; height: 12px; border-radius: 50%; background: #c89858; border: 2px solid var(--d-card, #fff); }
+@media (prefers-reduced-motion: no-preference) { html:not(.a11y) .app-streak.is-lit .ico { animation: streak-lit .9s ease-out .4s 2; } }
+@keyframes streak-lit { 40% { transform: scale(1.5) rotate(-8deg); } 70% { transform: scale(.9) rotate(5deg); } }
 .journey-streak { font-weight: 700; margin: 6px 0; }
 .journey-near { background: var(--d-gold-tint, #f6e8d3); color: var(--gold-text); border-radius: 12px; padding: 8px 12px; font-weight: 700; }
 .journey-how { margin-top: 8px; font-size: .9rem; }

@@ -1,0 +1,46 @@
+{# Keeping the streak with a friend (app/duo.py). Needs duos, to_invite, cheers, dares, lengths, confirm. #}
+{% macro act(d, action) %}<form class="inline" method="post" action="{{ url_for('member.streak_friends') }}">{{ confirm.hidden_tag() }}<input type="hidden" name="duo" value="{{ d.id }}"><input type="hidden" name="action" value="{{ action }}">{{ caller() }}</form>{% endmacro %}
+<section class="panel st-duos" id="friends" aria-labelledby="friends-h">
+  <h2 id="friends-h">{{ t('duo.title') }}</h2>
+  <p class="muted">{{ t('duo.intro') }}</p>
+  {% for c in duos %}{% set d = c.duo %}{% set name = c.friend.first_name %}
+  <article class="duo" id="duo-{{ d.id }}">
+    {% if c.state == 'asked' %}
+    <p><b>{{ t('duo.asked', name=name, n=days_word(d.days)) }}</b></p>
+    <div class="duo-row">{% call act(d, 'accept') %}<button class="btn btn-primary btn-sm">{{ t('duo.yes') }}</button>{% endcall %}
+      {% call act(d, 'decline') %}<button class="btn btn-ghost btn-sm">{{ t('duo.not_now') }}</button>{% endcall %}</div>
+    {% elif c.state == 'sent' %}
+    <div class="duo-row"><span>{{ t('duo.waiting', name=name, n=days_word(d.days)) }}</span>
+      {% call act(d, 'leave') %}<button class="btn btn-ghost btn-sm">{{ t('duo.take_back') }}</button>{% endcall %}</div>
+    {% else %}
+    <div class="duo-top"><h3>{{ t('duo.with', name=name) }}</h3>{% if c.state == 'running' %}<span class="chip chip-gold">{{ t('duo.day_of', day=c.day, n=d.days) }}</span>{% endif %}</div>
+    {% for u, days in c.rows %}{% set who = t('duo.you') if u.id == current_user.id else name %}
+    <div class="duo-days" role="img" aria-label="{{ t('duo.row', name=who, k=days|select('equalto', 'yes')|list|length, n=d.days) }}"><span>{{ who }}</span><div>{% for x in days %}<i class="d-{{ x }}"></i>{% endfor %}</div></div>
+    {% endfor %}
+    {% if c.state == 'over' %}<p><b>{{ t('duo.over', k=c.together, n=days_word(d.days)) }}</b> {{ t('duo.again') }}</p>
+    {% else %}
+    <p class="muted">{{ t('duo.together', k=c.together) }}</p>
+    {% for n in c.today %}
+    <div class="duo-got">{% if n.kind == 'cheer' %}<span>{{ cheers.get(n.code) }} {{ t('duo.got_cheer', name=name, text=t('duo.cheer.' ~ n.code)) }}</span>
+      {% else %}<span>🎯 {{ t('duo.got_dare', name=name, text=t('duo.dare.' ~ n.code)) }}</span>
+      {% if n.done_at %}<b class="st-ok">✓</b>{% else %}{% call act(d, 'done') %}<input type="hidden" name="note" value="{{ n.id }}"><button class="btn btn-primary btn-sm">{{ t('duo.did_it') }}</button>{% endcall %}{% endif %}{% endif %}</div>
+    {% endfor %}
+    {% if c.sent.cheer %}<p class="muted">{{ cheers.get(c.sent.cheer.code) }} {{ t('duo.cheer_sent') }}</p>
+    {% else %}<p class="duo-label">{{ t('duo.cheer') }}</p>
+    {% call act(d, 'cheer') %}<span class="duo-cheers">{% for code, ic in cheers.items() %}<button name="code" value="{{ code }}" title="{{ t('duo.cheer.' ~ code) }}" aria-label="{{ t('duo.cheer.' ~ code) }}">{{ ic }}</button>{% endfor %}</span>{% endcall %}{% endif %}
+    {% if c.sent.dare %}<p class="muted">🎯 {{ t('duo.dare_sent_done' if c.sent.dare.done_at else 'duo.dare_sent', text=t('duo.dare.' ~ c.sent.dare.code)) }}</p>
+    {% else %}<details><summary>🎯 {{ t('duo.dare') }}</summary>
+      {% call act(d, 'dare') %}<label class="sr-only" for="dare-{{ d.id }}">{{ t('duo.dare_pick') }}</label>
+      <span class="duo-row"><select id="dare-{{ d.id }}" name="code">{% for x in dares %}<option value="{{ x }}">{{ t('duo.dare.' ~ x) }}</option>{% endfor %}</select><button class="btn btn-primary btn-sm">{{ t('duo.send') }}</button></span>{% endcall %}</details>{% endif %}
+    {% call act(d, 'leave') %}<button class="btn-ghost duo-leave">{{ t('duo.leave') }}</button>{% endcall %}
+    {% endif %}{% endif %}
+  </article>
+  {% endfor %}
+  {% if to_invite %}
+  <details {{ 'open' if not duos }}><summary><b>🤝 {{ t('duo.invite') }}</b></summary>
+    <form class="duo-invite" method="post" action="{{ url_for('member.streak_friends') }}">{{ confirm.hidden_tag() }}<input type="hidden" name="action" value="invite">
+      <label>{{ t('duo.who') }}<select name="friend">{% for u in to_invite %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}</select></label>
+      <label>{{ t('duo.days') }}<select name="days">{% for n in lengths %}<option value="{{ n }}">{{ days_word(n) }}</option>{% endfor %}</select></label>
+      <button class="btn btn-primary" type="submit">{{ t('duo.send_invite') }}</button></form></details>
+  {% elif not duos %}<p>{{ t('duo.no_friends') }} <a href="{{ url_for('member.directory') }}">{{ t('duo.find') }}</a></p>{% endif %}
+</section>

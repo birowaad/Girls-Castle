@@ -58,6 +58,8 @@ def create_app(config_class=Config):
             from .telegram.absence import touch
             from .events.timing import parse_offset
             touch(current_user._get_current_object(), parse_offset(request.cookies.get("tzo")))
+            from .streak import remember_day
+            remember_day(current_user._get_current_object())
 
     @login_manager.unauthorized_handler
     def unauthorized():
@@ -69,6 +71,8 @@ def create_app(config_class=Config):
     app.jinja_env.globals["decor_for"] = decor_for
     from .points import setting as point_value
     app.jinja_env.globals["point_value"] = point_value
+    from .streak import days_word
+    app.jinja_env.globals["days_word"] = days_word  # "7 أيام" / "21 يومًا"
     from .admin.nav import admin_menu
     app.jinja_env.globals["admin_menu"] = admin_menu
     from .events.timing import ev_local
@@ -180,7 +184,7 @@ def create_app(config_class=Config):
 
 
 # pages that show what she has finished: never shown from the browser's saved copy
-FRESH_PAGES = {"courses.course", "member.dashboard", "member.done", "courses.circle"}
+FRESH_PAGES = {"courses.course", "member.dashboard", "member.done", "courses.circle", "member.streak", "member.ranking"}
 
 
 def _stale_page(error):

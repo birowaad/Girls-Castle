@@ -223,7 +223,8 @@ password hashes, so keep it private. Files on the server disk (lesson materials 
 - **Daily task messages** (`app/telegram/task_nudges.py`) — students of a running batch who linked the bot get their new
   course tasks when they open, an evening nudge or a cheer, and an offer of help when 3 or more tasks pile up (her answer
   shows on *Admin → Absence follow-up* and reaches her trainer and the team group). At most 3 messages a day, 8:00 to
-  22:00 her time. She stops them from *My Castle* or with `/tasks_off`; `TASK_NUDGES=0` turns them off for everyone.
+  22:00 her time. She stops them from *My Castle* or with `/tasks_off`; `TASK_NUDGES=0` turns them off for everyone. Streak messages and what friends send each other
+  (`app/telegram/streak_nudges.py`) have their own switch: *My Castle*, `/streak_off`, or `STREAK_NUDGES=0` for everyone.
 - **Certificates** — when a member completes every released lesson of a course she is notified and can claim a
   certificate (she confirms the name to print). Printable A4 certificate (Print / Save as PDF) with a QR code and a
   public verification page `/certificate/<code>` that shows only the printed name, course, level and date.

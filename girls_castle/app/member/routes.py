@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, abort, request
 from flask_login import login_required, current_user
 
-from ..decorators import member_access_required
+from ..decorators import community_access_required, member_access_required
 from ..extensions import db, limiter
 from ..forms import ProgressForm, ConfirmForm
 from ..i18n import get_locale, translate as t
@@ -436,6 +436,10 @@ def friend(user_id):
         flash(t("friends.accepted"), "success")
     elif action in ("decline", "cancel", "remove") and fr:
         db.session.delete(fr)
+        from ..duo import leave, open_duos, other as duo_friend
+        for d in open_duos(current_user.id):      # and their streak together
+            if duo_friend(d, current_user.id).id == other.id:
+                leave(d, current_user)
         flash(t("friends.removed"), "info")
     db.session.commit()
     back = request.form.get("next")
@@ -523,7 +527,7 @@ def honor_hide(cid):
 
 
 @bp.route("/honor/visibility", methods=["POST"])
-@member_access_required
+@community_access_required
 def honor_visibility():
     """Show or hide my name on the wall of honour and in the ranking."""
     if not ConfirmForm().validate_on_submit() or not current_user.profile:
@@ -531,10 +535,11 @@ def honor_visibility():
     current_user.profile.show_on_honor = request.form.get("show") == "1"
     db.session.commit()
     flash(t("honor.shown") if current_user.profile.show_on_honor else t("honor.hidden_msg"), "success")
-    return redirect(url_for("member.honor"))
+    return redirect(url_for("member.ranking" if request.form.get("next") == "ranking" else "member.honor"))
 
 
 from . import suggest_routes  # noqa: E402,F401  (the "help us improve" survey)
+from . import streak_routes  # noqa: E402,F401  (her streaks and the points ranking)
 from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation clinic)
 
 
