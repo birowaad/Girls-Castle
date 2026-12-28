@@ -31,9 +31,9 @@ def test_reaction_and_comment_reach_the_student(app, client, data):
     assert 'value="off" data-kind="heart"' in client.get(f"/admin/programs/{p.id}/done").get_data(as_text=True)
     client.post("/auth/logout")
     login(client, "member@t.dev")
-    for page in (f"/my-castle/members/{data['member']}", "/my-castle/done"):
-        html = client.get(page).get_data(as_text=True)
-        assert "Lovely rhythm &lt;b&gt;" in html and "❤️" in html and "👏" in html and "data-cheer" not in html
+    assert "Lovely rhythm" not in client.get(f"/my-castle/members/{data['member']}").get_data(as_text=True)   # calm profile
+    html = client.get("/my-castle/done").get_data(as_text=True)
+    assert "Lovely rhythm &lt;b&gt;" in html and "❤️" in html and "👏" in html and "data-cheer" not in html
     client.post("/auth/logout")
     login(client, "member2@t.dev")          # private: other students never see it
     assert "Lovely rhythm" not in client.get(f"/my-castle/members/{data['member']}").get_data(as_text=True)
@@ -87,14 +87,15 @@ def test_reactions_show_on_the_course_and_the_task_page(app, client, data):
     client.post("/auth/logout")
     course, lesson = f"/courses/{p.slug}", f"/courses/lesson/{prog.lesson_id}"
     login(client, "member@t.dev")
-    assert "🌟💬 Trainer" in client.get(course).get_data(as_text=True)
+    html = client.get(course).get_data(as_text=True)
+    assert "🌟💬" in html and "From your trainer this week:" in html and "<span>🌟 1</span>" in html
     assert "Great talk" in client.get(lesson).get_data(as_text=True)
     assert 'id="cheers"' in client.get(f"/learning/challenges/{entry.challenge_id}").get_data(as_text=True)
     client.post("/auth/logout")
-    login(client, "member2@t.dev")          # her classmate sees neither; her own profile says where they will show
-    assert "cheer-mark" not in client.get(course).get_data(as_text=True)
+    login(client, "member2@t.dev")          # her classmate sees neither
+    html = client.get(course).get_data(as_text=True)
+    assert "cheer-mark" not in html and "cheer-week" not in html
     assert "Great talk" not in client.get(lesson).get_data(as_text=True)
-    assert "it shows here and on the task" in client.get(f"/my-castle/members/{data['member2']}").get_data(as_text=True)
 
 
 def test_a_trainer_who_takes_the_course_is_a_student_there(app, client, data):

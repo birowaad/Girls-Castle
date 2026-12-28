@@ -2610,6 +2610,9 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .cheer-other { display: block; margin-top: 4px; }
 .cheer-got { margin: 6px 0 0; padding: 8px 12px; border-radius: 14px; background: var(--d-tint, #fdf3ef); }
 .cheer-got q { display: block; margin-top: 2px; white-space: pre-line; overflow-wrap: anywhere; }
+.cheer-mark { display: inline-block; font-size: 1.05rem; }
+.cheer-week { margin: 12px 0 18px; }
+.cheer-week span { margin-inline-start: 8px; white-space: nowrap; }
 .team-box { margin-bottom: 20px; }
 .tg-chat svg { vertical-align: -2px; }
 .circle-link { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; }
@@ -2702,3 +2705,7 @@ html[dir="rtl"] .hm-tasks li a:not(.is-done)::after, html[dir="rtl"] .hm-late::a
 .hm-body > * { min-width: 0; margin: 0; }
 .hm-body h2 { font-size: 1.25rem; }
 .hm-body .tw-nav { padding-top: 8px; }
+
+.hall-banner { flex-wrap: nowrap; }
+.hall-banner > div:first-child { min-width: 0; }
+@media (max-width: 600px) { .hall-banner .banner-icon { align-self: flex-start; } }

@@ -388,13 +388,11 @@ def person(user_id):
     from ..tower2 import profile_achievements
     from ..tower2_courses import achievement_log, tower_totals
     from ..weekly import charts
-    from ..cheers import has_seat, latest, recent_tasks, teaches
+    from ..cheers import recent_tasks, teaches
     log = achievement_log(user, limit=12) if private and state != "self" else None      # her own list is /my-castle/done
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
                            together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private,
                            ach=profile_achievements(user, private), weekly=charts(user) if private else None,
-                           cheers=latest(user) if state == "self" else [],
-                           waits_cheer=state == "self" and has_seat(user),
                            team_tasks=recent_tasks(user) if teaches(user) else None,
                            ach_log=log, ach_totals=tower_totals(log) if log else {})
 

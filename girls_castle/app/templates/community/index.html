@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon with context %}
 {% from "partials/_cheers.html" import cheer_js with context %}
 {% from "partials/_circle.html" import message with context %}
 {% block title %}{{ t('hall.title') }}{% endblock %}
 {% macro tab(label, on, args) %}<li><a href="{{ url_for('community.index', **args) }}"{% if on %} aria-current="true"{% endif %}>{{ label }}</a></li>{% endmacro %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:820px">
-  <h1 style="margin:0 0 4px">{{ icon('chat') }} {{ t('hall.title') }}</h1>
-  <p class="lead" style="margin:0">{{ t('hall.lead') }}</p>
+  <div class="banner damask-soft hall-banner" style="margin-bottom:14px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Community</p><h1>{{ t('hall.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('hall.lead') }}</p></div>
+    {# three members talking under the castle's crown #}
+    <div class="banner-icon" aria-hidden="true"><svg viewBox="0 0 120 120" width="100%" height="100%"><path d="M43 23l3-13 9 7 5-11 5 11 9-7 3 13z" fill="#C89858"/><path d="M26 31h50a9 9 0 0 1 9 9v18a9 9 0 0 1-9 9H46L33 77V67h-7a9 9 0 0 1-9-9V40a9 9 0 0 1 9-9z" fill="#fff" stroke="#800008" stroke-width="4" stroke-linejoin="round"/><path d="M51 60s-13-7-13-15a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 8-13 15-13 15z" fill="#800008"/><path d="M66 55h29a8 8 0 0 1 8 8v14a8 8 0 0 1-8 8h-3v5l-8-5H66a8 8 0 0 1-8-8V63a8 8 0 0 1 8-8z" fill="#C89858" stroke="#fff5f0" stroke-width="3" stroke-linejoin="round"/><path d="M71 70h.1M80.5 70h.1M90 70h.1" stroke="#fff" stroke-width="6" stroke-linecap="round"/><g fill="#800008"><circle cx="37" cy="95" r="5.5"/><path d="M27 112a10 10 0 0 1 20 0z"/><circle cx="60" cy="95" r="5.5"/><path d="M50 112a10 10 0 0 1 20 0z"/><circle cx="83" cy="95" r="5.5"/><path d="M73 112a10 10 0 0 1 20 0z"/></g></svg></div></div>
   <p class="muted">🔒 {{ t('hall.private') }} <a href="{{ url_for('main.guidelines') }}">{{ t('nav.guidelines') }}</a>.</p>
 
   <div class="panel" id="write"><form class="form circle-write hall-compose" method="post" data-circle action="{{ url_for('community.index') }}" data-sending="{{ t('circle.sending') }}" data-failed="{{ t('circle.failed') }}">

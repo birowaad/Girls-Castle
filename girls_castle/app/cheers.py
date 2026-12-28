@@ -2,12 +2,14 @@
 
 Reactions (TaskCheer): a heart, a clap... and / or a short comment on a task the student finished. Written from the
 record of finished tasks, the daily board and the student's page (app/admin/cheer_routes.py). The student gets one
-notification and sees them on her profile and beside the task in "What I have done". Private: only she and the course
+notification and sees them on the task's own page, as a small emoji beside the task on the course page (with one line
+that sums up the week) and in "What I have done". Not on her profile: Abeer wants it calm. Private: only she and the course
 team see them, never the other students.
 
 Chat: a link to the student's own Telegram (the username she gave at sign-up "so your course team can follow up"),
 with a greeting already written. Shown only to the admins and to the trainers of her own course.
 """
+from datetime import timedelta
 from urllib.parse import quote
 
 from flask_login import current_user
@@ -20,7 +22,6 @@ from .models import PAID_ENROLLMENT
 from .models.base import utcnow
 
 NOTE_MAX = 300
-PROFILE_ROWS = 3        # the profile stays calm: only the latest ones, the rest is in "What I have done"
 RECENT_TASKS = 5
 
 
@@ -123,15 +124,13 @@ def attach(rows):
     return rows
 
 
-def latest(user, limit=PROFILE_ROWS):
-    """The newest reactions to tasks that are still finished: [(TaskCheer, task or challenge)]."""
-    out = []
-    for c in TaskCheer.query.filter_by(user_id=user.id).order_by(TaskCheer.updated_at.desc(), TaskCheer.id.desc()):
-        target = c.progress or c.entry
-        if target is not None and finished(target):
-            out.append((c, target.lesson if c.progress else target.challenge))
-            if len(out) == limit:
-                break
+def week_counts(by_task, now=None):
+    """One calm line on the course page instead of a list: {emoji: how many} her trainer sent in the last 7 days."""
+    start = (now or utcnow()) - timedelta(days=7)
+    out = {}
+    for c in (c for cheers in by_task.values() for c in cheers):
+        if c.updated_at >= start:
+            out[c.emoji] = out.get(c.emoji, 0) + 1
     return out
 
 
