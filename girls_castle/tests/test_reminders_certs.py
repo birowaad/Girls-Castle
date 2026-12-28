@@ -279,3 +279,25 @@ def test_certificate_claimed_too_early_is_renewed_at_the_end(app, client, data):
     switch("member@t.dev")
     client.post(url, data={"name": "Mona Ahmed"})
     assert db.session.get(Certificate, cert.id).revoked
+
+
+def test_only_early_certificate_notifications_are_deleted(app, data):
+    from app.courses.completion import delete_early_notifications
+    p, _ = _course(data)                            # the member's batch is still running
+    ready = f"/courses/{p.slug}/certificate"
+    db.session.add_all([Certificate(user_id=data["member"], program_id=p.id, code="GC-EARLY"),
+                        Certificate(user_id=data["member"], batch_id=data["batch"], program_id=p.id, code="GC-TEAM",
+                                    issued_by_id=data["admin"])])
+
+    def note(key, link, days_ago=0):
+        n = Notification(user_id=data["member"], message_key=key, link=link, created_at=utcnow() - timedelta(days=days_ago))
+        db.session.add(n); db.session.commit()
+        return n.id
+    early = {note("notif.certificate_ready", ready), note("notif.certificate", "/certificate/GC-EARLY")}
+    keep = {note("notif.certificate", "/certificate/GC-TEAM"), note("notif.new_lesson", f"/courses/{p.slug}")}
+    assert delete_early_notifications() == 2 and delete_early_notifications() == 0
+    left = {i for (i,) in db.session.query(Notification.id)}
+    assert keep <= left and not early & left and Certificate.query.count() == 2
+    _end_batch(data, days=3)                        # sent after the batch ended: she really finished
+    done = note("notif.certificate_ready", ready, days_ago=1)
+    assert delete_early_notifications() == 0 and db.session.get(Notification, done)

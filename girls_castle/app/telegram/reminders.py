@@ -149,7 +149,10 @@ def start_background_loop(app, every=60):
                     announce_released_lessons()
                     if rounds % 60 == 2:  # about hourly: batches that ended, certificates ready
                         try:
-                            from ..courses.completion import announce_certificates
+                            from ..courses.completion import announce_certificates, delete_early_notifications
+                            removed = delete_early_notifications()
+                            if removed:
+                                app.logger.info("Early certificate notifications deleted: %s", removed)
                             announce_certificates()
                         except Exception as exc:
                             db.session.rollback()
