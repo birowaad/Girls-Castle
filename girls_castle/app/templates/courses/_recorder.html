@@ -12,6 +12,7 @@
   <p style="margin-top:0">{{ icon('mic') }}
     {% if need %}<b>{{ t('rec.need', n=need // 60) }}</b>{% else %}<b>{{ t('rec.need_any') }}</b>{% endif %}
     <small class="muted" style="display:block">{{ t('rec.help') }}</small></p>
+  {% if summary_checked %}<p class="muted" style="margin:0 0 8px"><small>🔎 {{ t('ssc.note') }} <a href="{{ url_for('main.privacy') }}">{{ t('ssc.note_link') }}</a></small></p>{% endif %}
   {% if prog and prog.audio_key %}
   <div class="rec-sent" style="margin:8px 0">
     {% if prog.status != 'completed' %}<p class="rec-short" role="status" style="margin:0 0 6px"><span class="chip chip-wait">{{ t('rec.incomplete') }}</span>

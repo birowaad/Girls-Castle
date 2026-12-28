@@ -102,6 +102,7 @@
       {% elif prog and prog.status == 'completed' %}<p><span class="chip chip-wait">{{ t('today.awaiting') }}</span></p>{% endif %}
     {% endif %}
     {% if ls.records %}
+      {% include "courses/_first_mark.html" %}
       {% include "courses/_recorder.html" %}
     {% elif ls.slot == 'partner' %}
       {% include "courses/_partner.html" %}

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
 {% block title %}{{ t('grade.title') }} · {{ tr(program, 'name') }}{% endblock %}
-{% macro grade_form(g) %}
+{% macro grade_form(g) %}{% set fm = first_marks.get(g.id) %}
   <form class="form grade-form" method="post" style="max-width:none;margin-top:8px">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="progress_id" value="{{ g.id }}">
     <div class="grid" style="grid-template-columns:120px 1fr;gap:10px;align-items:end">
       <div class="field" style="margin:0"><label for="s{{ g.id }}">{{ t('grade.score') }}</label>
-        <input id="s{{ g.id }}" type="number" name="score" min="0" max="100" step="1" inputmode="numeric" required value="{{ g.teacher_score if g.teacher_score is not none else '' }}"></div>
+        <input id="s{{ g.id }}" type="number" name="score" min="0" max="100" step="1" inputmode="numeric" required value="{{ g.teacher_score if g.teacher_score is not none else (fm.score if fm and fm.state == 'done' else '') }}"></div>
       <div class="field" style="margin:0"><label for="f{{ g.id }}">{{ t('grade.feedback') }}</label>
         <textarea id="f{{ g.id }}" name="feedback" rows="2" dir="auto" maxlength="2000">{{ g.teacher_feedback or '' }}</textarea></div>
     </div>
-    <button class="btn btn-primary btn-sm" type="submit" style="margin-top:8px">{{ t('grade.save') }}</button>
+    <button class="btn btn-primary btn-sm" type="submit" style="margin-top:8px">{{ t('ssc.confirm') if fm and fm.state == 'done' and g.teacher_score is none else t('grade.save') }}</button>
   </form>
 {% endmacro %}
 {% macro work(g) %}
@@ -19,6 +19,9 @@
   {% elif g.audio_seconds %}<p class="muted">{{ t('rec.removed') }}</p>{% endif %}
   {% if g.submission or not g.audio_seconds %}
   <div class="panel" dir="auto" style="white-space:pre-line;background:var(--ivory);margin:6px 0">{{ g.submission|urlize(60, true, target='_blank') if g.submission else '—' }}</div>{% endif %}
+{% endmacro %}
+{% macro first_mark(g) %}{% set fm = first_marks.get(g.id) %}
+  {% if fm %}<div class="panel ssc-card">{% include "admin/_first_mark.html" %}</div>{% endif %}
 {% endmacro %}
 {% block content %}
 <section class="section"><div class="container" style="max-width:980px">
@@ -34,6 +37,7 @@
     <div class="row"><strong>{{ g.user.full_name }}</strong><span class="chips">{% if g.is_late %}<span class="chip">{{ t('due.sent_late') }}</span>{% endif %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span></span></div>
     <p class="muted" style="margin:4px 0">{{ tr(g.lesson, 'title') }} · {{ fdate(g.completed_at, True) }}</p>
     {{ work(g) }}
+    {{ first_mark(g) }}
     {{ grade_form(g) }}
   </article>
   {% else %}<p class="panel muted">{{ t('grade.none') }}</p>{% endfor %}
@@ -45,7 +49,7 @@
       <span class="chip chip-gold">{{ g.teacher_score }}/100</span></div>
       {% if g.teacher_feedback %}<p class="muted" dir="auto" style="margin:4px 0;white-space:pre-line">{{ g.teacher_feedback }}</p>{% endif %}
       <details {% if edit_id == g.id %}open{% endif %}><summary>{{ t('grade.change') }}</summary>
-        {{ work(g) }}{{ grade_form(g) }}</details></li>
+        {{ work(g) }}{{ first_mark(g) }}{{ grade_form(g) }}</details></li>
   {% endfor %}</ul>
   {% endif %}
 </div></section>

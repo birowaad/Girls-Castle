@@ -199,7 +199,10 @@ def lesson(lesson_id):
         if partner and partner["just_done"]:
             return redirect(url_for("courses.well_done", lesson=ls.id))
         prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
+    from . import summary_score
     return render_template("courses/lesson.html", ls=ls, program=program, prog=prog, nxt=nxt, prv=prv,
+                           first_mark=summary_score.for_student(ls, prog),
+                           summary_checked=summary_score.applies(ls) and summary_score.mode() != "off",
                            partner=partner, live=live,
                            p=course_progress(current_user.id, program), confirm=ConfirmForm(),
                            questions=questions, mine=mine, checked=checked, need=pass_mark(ls),
