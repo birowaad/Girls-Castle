@@ -96,10 +96,10 @@
     <div class="pf-main">
       {# ---------------- her trainer's latest reactions (private: she and her course team) ---------------- #}
       {% if team_tasks is not none %}{{ team_box(u, team_tasks) }}{% endif %}
-      {% if cheers and state == 'self' %}
+      {% if cheers or waits_cheer %}
       <section class="pf-card" id="cheers" aria-labelledby="cheers-h">
         <div class="pf-head"><h2 id="cheers-h">{{ t('cheer.mine_title') }}</h2><a href="{{ url_for('member.done') }}" style="font-weight:700">{{ t('cheer.see_all') }}</a></div>
-        {% for c, item in cheers %}<p class="muted" style="margin:10px 0 0" dir="auto">{{ tr(item, 'title') }}</p>{{ cheer_view([c]) }}{% endfor %}
+        {% for c, item in cheers %}<p class="muted" style="margin:10px 0 0" dir="auto">{{ tr(item, 'title') }}</p>{{ cheer_view([c]) }}{% else %}<p class="muted" style="margin:8px 0 0">{{ t('cheer.mine_empty') }}</p>{% endfor %}
       </section>
       {% endif %}
       {# ---------------- events summary ---------------- #}

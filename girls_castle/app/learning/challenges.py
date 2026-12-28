@@ -100,7 +100,8 @@ def challenge(challenge_id):
     if c.program_id and not teacher:
         from ..achievement import course_progress
         progress = course_progress(current_user, c.program_id)
-    return render_template("learning/challenge.html", c=c, entry=entry, teacher=teacher, today=date.today(),
+    from ..cheers import of
+    return render_template("learning/challenge.html", c=c, entry=entry, cheers=of(entry), teacher=teacher, today=date.today(),
                            finished=finished, room=c.live_room(), room_minutes=ROOM_CHOICES, confirm=ConfirmForm(),
                            progress=progress, coach_left=coach_left)
 

@@ -3786,5 +3786,6 @@
   "circle.unpin": "Unpin",
   "circle.more": "Options",
   "circle.empty": "No messages yet. Be the first to say hello.",
-  "circle.empty_lead": "No messages yet. A welcome from you is a lovely start."
+  "circle.empty_lead": "No messages yet. A welcome from you is a lovely start.",
+  "cheer.mine_empty": "When your trainer reacts to a task you finished, it shows here and on the task's own page."
 }

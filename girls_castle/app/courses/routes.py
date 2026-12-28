@@ -102,6 +102,7 @@ def course(slug):
     from .progress import daily, overall
     from .classmates import classmates
     from .circle import my_circles
+    from ..cheers import by_lesson
     from .completion import state
     p = course_progress(current_user.id, program)
     released = [ls for m in program.modules for ls in m.lessons if ls.is_released()]
@@ -109,6 +110,7 @@ def course(slug):
                            today=todays_tasks(released, p["status"]), ach=achievement(current_user.id, program, p),
                            daily=daily(program, p["status"]), whole=overall(current_user.id, program, p["status"]),
                            mates=classmates(current_user, program), circles=my_circles(current_user, program),
+                           cheers=by_lesson(current_user, program),
                            fin=state(current_user.id, program),
                            **_together(program))
 
@@ -203,7 +205,8 @@ def lesson(lesson_id):
             return redirect(url_for("courses.well_done", lesson=ls.id))
         prog = LessonProgress.query.filter_by(user_id=current_user.id, lesson_id=ls.id).first()
     from . import summary_score
-    return render_template("courses/lesson.html", ls=ls, program=program, prog=prog, nxt=nxt, prv=prv,
+    from ..cheers import of
+    return render_template("courses/lesson.html", ls=ls, cheers=of(prog), program=program, prog=prog, nxt=nxt, prv=prv,
                            first_mark=summary_score.for_student(ls, prog),
                            summary_checked=summary_score.applies(ls) and summary_score.mode() != "off",
                            partner=partner, live=live,

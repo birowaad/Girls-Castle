@@ -76,3 +76,33 @@ def test_chat_link_for_phone_and_missing_handle(app, client, data):
     login(client, "trainer@t.dev")
     html = client.get(f"/admin/programs/{p.id}/done").get_data(as_text=True)
     assert "https://t.me/+249912345678?text=" in html and "No Telegram username yet" in html
+
+
+def test_reactions_show_on_the_course_and_the_task_page(app, client, data):
+    p, prog, entry = _rows(data)
+    login(client, "trainer@t.dev")
+    client.post(f"/admin/cheer/task/{prog.id}", data={"kind": "star"}, headers=JSON)
+    client.post(f"/admin/cheer/task/{prog.id}", data={"kind": "note", "note": "Great talk"}, headers=JSON)
+    client.post(f"/admin/cheer/challenge/{entry.id}", data={"kind": "clap"}, headers=JSON)
+    client.post("/auth/logout")
+    course, lesson = f"/courses/{p.slug}", f"/courses/lesson/{prog.lesson_id}"
+    login(client, "member@t.dev")
+    assert "🌟💬 Trainer" in client.get(course).get_data(as_text=True)
+    assert "Great talk" in client.get(lesson).get_data(as_text=True)
+    assert 'id="cheers"' in client.get(f"/learning/challenges/{entry.challenge_id}").get_data(as_text=True)
+    client.post("/auth/logout")
+    login(client, "member2@t.dev")          # her classmate sees neither; her own profile says where they will show
+    assert "cheer-mark" not in client.get(course).get_data(as_text=True)
+    assert "Great talk" not in client.get(lesson).get_data(as_text=True)
+    assert "it shows here and on the task" in client.get(f"/my-castle/members/{data['member2']}").get_data(as_text=True)
+
+
+def test_a_trainer_who_takes_the_course_is_a_student_there(app, client, data):
+    from app.models import Enrollment
+    _rows(data)
+    login(client, "trainer@t.dev")
+    page = f"/my-castle/members/{db.session.query(User.id).filter_by(email='trainer2@t.dev').scalar()}"
+    assert 'id="team-box"' not in client.get(page).get_data(as_text=True)
+    db.session.add(Enrollment(user_id=int(page.rsplit("/", 1)[1]), batch_id=data["batch"], status="active"))
+    db.session.commit()
+    assert 'id="team-box"' in client.get(page).get_data(as_text=True)
