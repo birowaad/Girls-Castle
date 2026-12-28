@@ -1,4 +1,4 @@
-"""Paid students' progress shown to every member, without names or task details (app/courses/pulse.py)."""
+"""Paid students' progress shown to every member, as general percentages, without names, details or how many they are (app/courses/pulse.py)."""
 from datetime import timedelta
 
 import pytest
@@ -33,19 +33,17 @@ def _member(data, who="member"):
     return db.session.get(User, data[who])
 
 
-def test_totals_and_one_numbered_row_for_each_student_who_started(app, data, course):
-    out = course_pulse(_member(data))
-    assert (out["students"], out["tasks"], out["minutes"], out["live"]) == (4, 3, 6, 1)
-    rows = out["courses"][0]["rows"]
-    assert [r["n"] for r in rows] == [1, 2, 3]
-    assert all(set(r) == {"n", "pct", "me"} and r["pct"] % 5 == 0 and r["pct"] and not r["me"] for r in rows)
+def test_percentages_of_all_the_students_together(app, data, course):
+    row = course_pulse(_member(data))["courses"][0]
+    # 3 of 4 students finished 1 of 2 tasks
+    assert (row["tasks"], row["active"]) == (40, 75) and row["course"] % 5 == 0 and row["course"]
+    assert set(row) == {"name_ar", "name_en", "batch", "week", "course", "tasks", "active"}    # nothing that counts students
 
 
-def test_older_work_is_not_counted_in_the_week(app, data, course):
+def test_older_work_does_not_make_a_student_active(app, data, course):
     LessonProgress.query.filter_by(user_id=course["users"][0].id).one().completed_at = utcnow() - timedelta(days=8)
     db.session.commit()
-    out = course_pulse(_member(data))
-    assert out["tasks"] == 2 and len(out["courses"][0]["rows"]) == 3
+    assert course_pulse(_member(data))["courses"][0]["active"] == 50
 
 
 def test_fewer_than_three_who_started_show_nothing(app, data, course):
@@ -59,38 +57,23 @@ def test_team_and_unconfirmed_seats_are_not_counted(app, data, course):
     db.session.add_all([Enrollment(user_id=data["trainer"], batch=b, status="active"),
                         Enrollment(user_id=data["member2"], batch=b, status="pending")])
     db.session.commit()
-    assert course_pulse(_member(data))["students"] == 4
+    assert course_pulse(_member(data))["courses"][0]["active"] == 75
     assert course_pulse(_member(data, "member2"))["state"] == "waiting"
 
 
-def test_numbers_follow_a_secret_order_that_stays_the_same(app, data, course):
-    ids = list(range(1, 13))
-
-    def order(batch_id):
-        return sorted(ids, key=lambda i: pulse_mod._shuffle_key(batch_id, i))
-    assert order(1) == order(1) != ids
-    assert order(1) != order(2)
-    before = order(1)
-    app.config["SECRET_KEY"] = "another secret"
-    assert order(1) != before
-
-
 def test_rounding():
-    assert [pulse_mod._rounded(p) for p in (1, 7, 8, 52, 99, 100)] == [5, 5, 10, 50, 95, 100]
+    assert [pulse_mod._rounded(p) for p in (0, 1, 7, 8, 52, 99, 100)] == [0, 5, 5, 10, 50, 95, 100]
 
 
-@pytest.mark.parametrize("url", ["/my-castle/", "/programs/"])
-def test_a_member_sees_rows_but_no_names_or_tasks(app, data, client, course, url):
-    login(client, _member(data).email)
+@pytest.mark.parametrize("url, member", [("/my-castle/", True), ("/programs/", True), ("/", False), ("/programs/", False)])
+def test_the_page_shows_percentages_only(app, data, client, course, url, member):
+    if member:
+        login(client, _member(data).email)
     page = client.get(url).text
-    assert 'id="course-pulse"' in page and page.count('class="cm-name pulse-name"') == 3
+    card = page[page.index('id="course-pulse"'):]
+    card = card[:card.index("</section>")]
+    assert "75%" in card and "مشتركة" not in card and "Student" not in card
     assert not [w for w in NAMES + ["Secret task", "مهمة سرية", "s0@t.dev"] if w in page or w.split()[0] in page]
-
-
-@pytest.mark.parametrize("url", ["/", "/programs/"])
-def test_a_visitor_sees_only_the_totals(app, data, client, course, url):
-    page = client.get(url).text
-    assert 'id="course-pulse"' in page and "pulse-name" not in page
 
 
 def test_invitation_goes_to_the_open_batch_and_a_student_is_told_she_is_in(app, data, client, course):
@@ -104,7 +87,7 @@ def test_invitation_goes_to_the_open_batch_and_a_student_is_told_she_is_in(app, 
     login(client, _member(data).email)
     assert f'href="/programs/{p.slug}"' in client.get("/my-castle/").text
     me = course_pulse(course["users"][0])
-    assert me["state"] == "in" and sum(r["me"] for r in me["courses"][0]["rows"]) == 1
+    assert me["state"] == "in"
 
 
 def test_nothing_when_the_course_is_over_or_the_tower_is_closed(app, data, course):

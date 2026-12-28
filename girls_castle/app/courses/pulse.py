@@ -1,19 +1,15 @@
-"""How the paid (Tower 1) courses are going, shown to every member so she feels what she is missing and joins.
+"""How the paid (Tower 1) courses are going, shown to every member and visitor so she feels what she is missing and joins.
 
-Abeer 2026-12-27: all members see the paid students' progress in general, without task details and without names:
-just "Student 1", "Student 2"...
+Abeer 2026-12-27: the paid students' progress in general, without names or task details. 2026-12-28: not the number of
+students either, only percentages for all the students together, to show that there is movement and progress.
 
 Privacy rules
-- never a name, picture, mark, recording or task title: a number and a rounded share of the course;
-- the numbers follow a secret shuffle that is fixed for the batch, not the sign-up order and not the progress, so
-  nobody can work out who is who from a list she knows; shares are rounded to 5% for the same reason;
-- a batch shows only when SHOW_MIN of its students have finished something. A smaller batch is left out of the
-  totals too;
-- signed-out visitors get the totals only (rows=[]).
+- never a name, picture, mark, recording or task title, nor a line for one student;
+- never how many students there are, nor a count that lets anyone work it out (tasks, minutes): percentages only,
+  rounded to 5%;
+- a batch shows only when SHOW_MIN of its students have finished something.
 This is separate from the show / hide choice in classmates.py, which is about her first name and picture.
 """
-import hashlib
-import hmac
 import time
 from datetime import timedelta
 
@@ -27,13 +23,10 @@ DAYS = 7
 CACHE_SECONDS = 300     # the same for everyone, so the busy pages do not count it again each time
 
 
-def _shuffle_key(batch_id, user_id):
-    key = str(current_app.config["SECRET_KEY"]).encode()
-    return hmac.new(key, f"pulse:{batch_id}:{user_id}".encode(), hashlib.sha256).digest()
-
-
 def _rounded(pct):
-    """To the nearest 5%; 100 only for a finished course, and never 0 for someone who has started."""
+    """To the nearest 5%; 100 only for a finished course, and never 0 when something is done."""
+    if not pct:
+        return 0
     return 100 if pct >= 100 else min(95, max(5, 5 * round(pct / 5)))
 
 
@@ -49,28 +42,27 @@ def _batch_pulse(batch, now):
     from .progress import overall
     program = batch.program
     ids = _students(batch)
-    lesson_ids = [ls.id for m in program.modules for ls in m.lessons]
-    if len(ids) < SHOW_MIN or not lesson_ids:
+    lessons = [ls for m in program.modules for ls in m.lessons]
+    if len(ids) < SHOW_MIN or not lessons:
         return None
-    status, tasks, seconds, since = {uid: {} for uid in ids}, 0, 0, now - timedelta(days=DAYS)
-    for uid, lid, st, at, secs in db.session.query(
-            LessonProgress.user_id, LessonProgress.lesson_id, LessonProgress.status, LessonProgress.completed_at,
-            LessonProgress.audio_seconds).filter(LessonProgress.user_id.in_(ids), LessonProgress.lesson_id.in_(lesson_ids)):
+    since = now - timedelta(days=DAYS)
+    recent = {ls.id for ls in lessons if ls.publish_at and since <= ls.publish_at <= now}   # opened in these days
+    status, active, recent_done = {uid: {} for uid in ids}, set(), 0
+    for uid, lid, st, at in db.session.query(
+            LessonProgress.user_id, LessonProgress.lesson_id, LessonProgress.status, LessonProgress.completed_at).filter(
+            LessonProgress.user_id.in_(ids), LessonProgress.lesson_id.in_([ls.id for ls in lessons])):
         status[uid][lid] = st
-        if st == "completed" and at and at >= since:
-            tasks += 1
-            seconds += secs or 0
-    rows, week = [], None
-    for uid in sorted(ids, key=lambda i: _shuffle_key(batch.id, i)):
-        whole = overall(uid, program, status[uid], now, batch=batch)
-        week = whole["current"]
-        if whole["done"]:
-            rows.append({"n": len(rows) + 1, "user_id": uid, "pct": _rounded(whole["pct"])})
-    if len(rows) < SHOW_MIN:
+        if st == "completed":
+            recent_done += lid in recent
+            if at and at >= since:
+                active.add(uid)
+    whole = [overall(uid, program, status[uid], now, batch=batch) for uid in ids]
+    if sum(1 for w in whole if w["done"]) < SHOW_MIN:
         return None
-    return {"name_ar": program.name_ar, "name_en": program.name_en, "batch": batch.name, "week": week,
-            "students": len(ids), "tasks": tasks, "minutes": seconds // 60, "rows": rows,
-            "live": sum(1 for s in batch.sessions if since <= s.starts_at <= now)}
+    return {"name_ar": program.name_ar, "name_en": program.name_en, "batch": batch.name, "week": whole[0]["current"],
+            "course": _rounded(sum(w["pct"] for w in whole) / len(ids)),
+            "tasks": _rounded(100 * recent_done / (len(recent) * len(ids))) if recent else 0,
+            "active": _rounded(100 * len(active) / len(ids))}
 
 
 def _collect(now):
@@ -102,8 +94,8 @@ def _next_batch():
 
 
 def course_pulse(user, now=None):
-    """None when there is nothing to show, otherwise {"students", "tasks", "minutes", "live", "courses": [{"name_ar",
-    "name_en", "batch", "week", "rows": [{"n", "pct", "me"}]}], "state": "in" | "waiting" | "out", "next": Batch}."""
+    """None when there is nothing to show, otherwise {"courses": [{"name_ar", "name_en", "batch", "week", and the
+    percentages "course", "tasks", "active" (0 = not shown)}], "state": "in" | "waiting" | "out", "next": Batch}."""
     from ..my_courses import tower1
     from ..towers import tower_open
     if not tower_open(1):
@@ -112,10 +104,7 @@ def course_pulse(user, now=None):
     if not data:
         return None
     member = bool(user is not None and user.is_authenticated)
-    out = {k: sum(p[k] for p in data) for k in ("students", "tasks", "minutes", "live")}
-    out["courses"] = [{**{k: p[k] for k in ("name_ar", "name_en", "batch", "week")},
-                       "rows": [{"n": r["n"], "pct": r["pct"], "me": r["user_id"] == user.id} for r in p["rows"]]
-                       if member else []} for p in data]
+    out = {"courses": data}
     mine = tower1(user) if member else {"current": [], "waiting": []}
     out["state"] = "in" if mine["current"] else "waiting" if mine["waiting"] else "out"
     out["next"] = _next_batch() if out["state"] == "out" else None
