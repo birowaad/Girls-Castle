@@ -25,6 +25,7 @@
         <ul class="list">{% for e in user.enrollments %}<li>{{ tr(e.batch.program, 'name') }} · {{ e.batch.name }} <span class="chip">{{ t('enroll.' ~ e.status) }}</span></li>{% else %}<li class="muted">—</li>{% endfor %}</ul>
       </div>
       <div style="margin-bottom:20px">{% with done=today_list, who=user.first_name, heading_id='today-admin' %}{% include "partials/_today_done.html" %}{% endwith %}</div>
+      {% include "admin/_member_recordings.html" %}
       {% if can_reset %}
       <div class="card" style="margin-bottom:20px">
         <h2>{{ t('admin.reset_title') }}</h2>

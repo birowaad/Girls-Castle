@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "admin/_icons.html" import aicon %}
+{% from "partials/_player.html" import player with context %}
+{% block title %}{{ t('recadm.title') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-cards.css', v=asset_v) }}">
+<section class="section"><div class="container pg-narrow">
+  <a href="{{ back }}">← {{ t('common.back') }}</a>
+  <article class="pg-card pg-confirm">
+    <header class="pg-head">
+      <span class="pg-crest pg-crest-warn">{{ aicon('trash', 22) }}</span>
+      <div class="pg-title"><h1>{{ t('recadm.title') }}</h1>
+        <p class="pg-name">{{ user.full_name }} · {% if prog %}{{ tr(ls, 'title') }}{% else %}{{ t('recadm.test_n', n=n + 1) }}{% endif %}</p>
+        <div class="chips">{% if prog %}<span class="chip">{{ tr(program, 'name') }}</span>
+          {% if marked %}<span class="chip chip-gold">🔒 {{ t('today.teacher_score', n=prog.teacher_score) }}</span>{% elif prog.awaiting_grade %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span>{% endif %}
+          {% else %}<span class="chip">{{ fdate(attempt.created_at) }}</span>{% endif %}</div></div>
+    </header>
+    {{ player(url_for('courses.recording_file', progress_id=prog.id) if prog else url_for('placement.audio', attempt_id=attempt.id, n=n)) }}
+    <div class="pg-note pg-note-warn">{{ aicon('warn') }}<p>{{ t('recadm.forever') }}</p></div>
+    <form class="form" method="post" style="max-width:none">
+      {{ confirm.hidden_tag() }}<input type="hidden" name="next" value="{{ back }}">
+      {% if prog %}<input type="hidden" name="seen" value="{{ seen }}">
+      {% if can_keep %}
+      <fieldset class="rd-modes"><legend>{{ t('recadm.after') }}</legend>
+        <label><input type="radio" name="mode" value="redo" {% if not marked %}checked{% endif %}><span><strong>{{ t('recadm.redo') }}</strong>
+          <small>{{ t('recadm.redo_marked') if marked else t('recadm.redo_help') }}{% if ls.is_closed() %} <b>{{ t('recadm.closed') }}</b>{% endif %}</small></span></label>
+        <label><input type="radio" name="mode" value="keep" {% if marked %}checked{% endif %}><span><strong>{{ t('recadm.keep') }}</strong>
+          <small>{{ t('recadm.keep_marked') if marked else t('recadm.keep_help') }}</small></span></label>
+      </fieldset>
+      {% else %}<input type="hidden" name="mode" value="redo">
+      <p>{{ t('recadm.redo_help') if prog.status == 'completed' else t('recadm.short_help') }}{% if ls.is_closed() %} <b>{{ t('recadm.closed') }}</b>{% endif %}</p>{% endif %}
+      {% else %}<p>{{ t('recadm.test_help') }}{% if attempt.status != 'confirmed' %} <b>{{ t('recadm.test_pending') }}</b>{% endif %}</p>{% endif %}
+      <div class="field"><label for="rd-reason">{{ t('recadm.reason') }}</label>
+        <input id="rd-reason" type="text" name="reason" maxlength="{{ reason_max }}" dir="auto" aria-describedby="rd-help">
+        <small class="muted" id="rd-help">{{ t('recadm.reason_help') }}</small></div>
+      <div class="pg-confirm-actions">
+        <button class="btn pg-btn-del" type="submit">{{ aicon('trash') }} {{ t('recadm.confirm') }}</button>
+        <a class="btn btn-ghost" href="{{ back }}">{{ t('recadm.cancel') }}</a>
+      </div>
+    </form>
+  </article>
+</div></section>
+<script src="{{ url_for('static', filename='js/player.js', v=asset_v) }}" defer></script>
+{% endblock %}

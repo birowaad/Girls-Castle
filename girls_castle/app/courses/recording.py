@@ -61,9 +61,10 @@ def save(prog, file_storage, seconds):
 
 
 def withdraw(prog):
-    """She deletes her sent recording to send a new one: the task goes back to "not done", so the points and the
-    activity it added are taken back until the new recording arrives. The caller has checked that the trainer has not
-    marked it and that the task is still open. Commits, then deletes the file."""
+    """Her sent recording is deleted so that she sends a new one: the task goes back to "not done", so the points and
+    the activity it added are taken back until the new recording arrives, and a mark goes with the recording it was for.
+    The caller has checked who may do it: she herself while it is unmarked and the task is open, or the team
+    (admin/recording_routes.py). Commits, then deletes the file."""
     from ..models import ProgressRecord
     from . import summary_score
     old = (prog.audio_store, prog.audio_key)
@@ -74,7 +75,19 @@ def withdraw(prog):
             db.session.delete(row)
     prog.status, prog.completed_at, prog.is_late = "started", None, False
     prog.audio_key = prog.audio_store = prog.audio_seconds = None
+    prog.teacher_score = prog.teacher_feedback = prog.graded_at = prog.graded_by_id = None
     summary_score.drop(prog)
+    db.session.commit()
+    remove(*old)
+
+
+def drop_file(prog):
+    """Delete only the voice (and its text): the finished task, its length, points and mark stay, as when a recording
+    reaches its end date (purge_old). Commits, then deletes the file."""
+    from . import summary_score
+    old = (prog.audio_store, prog.audio_key)
+    prog.audio_key = prog.audio_store = None
+    summary_score.forget([prog.id])
     db.session.commit()
     remove(*old)
 

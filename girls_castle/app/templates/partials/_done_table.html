@@ -1,5 +1,6 @@
 {# Finished tasks as a table (app/done_log.py entries). Needs: rows; show_member (admin: adds the student's name and what
    she sent; also needs program, batch_id, days, and member when only one student is shown), show_course (her own page: adds the course). #}
+{% from "partials/_player.html" import player, rec_delete with context %}
 <div class="table-wrap done-table"><table>
   <thead><tr><th>{{ t('donelog.col_date') }}</th>{% if show_member and not member %}<th>{{ t('auth.full_name') }}</th>{% endif %}
     <th>{{ t('donelog.col_task') }}</th>{% if show_course %}<th>{{ t('donelog.col_course') }}</th>{% endif %}<th>{{ t('donelog.col_kind') }}</th>
@@ -18,7 +19,7 @@
         {% if r.score is not none %}<span class="chip chip-gold">{{ t('today.score', n=r.score) }}</span>{% endif %}
         {% if r.late %}<span class="chip chip-wait">{{ t('due.sent_late') }}</span>{% endif %}</td>
       <td>{% if show_member %}
-          {% if p and p.audio_key %}<details><summary>🎙 {{ '%d:%02d' % ((p.audio_seconds or 0) // 60, (p.audio_seconds or 0) % 60) }}</summary><audio controls preload="none" src="{{ url_for('courses.recording_file', progress_id=p.id) }}" style="width:240px"></audio></details>{% endif %}
+          {% if p and p.audio_key %}<details><summary>🎙 {{ '%d:%02d' % ((p.audio_seconds or 0) // 60, (p.audio_seconds or 0) % 60) }}</summary>{{ player(url_for('courses.recording_file', progress_id=p.id), 'ap-cell') }}{{ rec_delete(p) }}</details>{% endif %}
           {% set text = p.submission if p else e.answer %}
           {% if text %}<details><summary>{{ t('lesson.view_work') }}</summary><p dir="auto" style="white-space:pre-line;max-width:280px">{{ text }}</p></details>{% endif %}
           {% if e and e.link and e.link.startswith(('http://', 'https://')) %}<a href="{{ e.link }}" target="_blank" rel="noopener nofollow">{{ t('donelog.link') }}</a>{% endif %}
@@ -29,3 +30,4 @@
   {% endfor %}
   </tbody>
 </table></div>
+{% if show_member %}<script src="{{ url_for('static', filename='js/player.js', v=asset_v) }}" defer></script>{% endif %}

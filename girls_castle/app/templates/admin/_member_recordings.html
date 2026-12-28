@@ -1,0 +1,26 @@
+{# Her voice recordings on the member page (admin/recording_routes.member_recordings). Needs: recs, user. #}
+{% from "partials/_player.html" import player, rec_delete with context %}
+{% set here = url_for('admin.member_detail', user_id=user.id) ~ '#recordings' %}
+{% macro item(p) %}
+<li><div class="row"><span><strong>{{ tr(p.lesson, 'title') }}</strong><br>
+    <small class="muted">{{ tr(p.lesson.module.program, 'name') }} · {{ fdate(p.completed_at or p.updated_at) }} · <span dir="ltr">{{ '%d:%02d' % ((p.audio_seconds or 0) // 60, (p.audio_seconds or 0) % 60) }}</span></small></span>
+    {% if p.teacher_score is not none %}<span class="chip chip-gold">{{ t('today.teacher_score', n=p.teacher_score) }}</span>
+    {% elif p.awaiting_grade %}<a class="chip chip-wait" href="{{ url_for('admin.grading', program_id=p.lesson.module.program_id) }}#p{{ p.id }}">{{ t('today.awaiting') }}</a>
+    {% elif p.status != 'completed' %}<span class="chip chip-wait">{{ t('rec.incomplete') }}</span>{% endif %}</div>
+  {{ player(url_for('courses.recording_file', progress_id=p.id)) }}{{ rec_delete(p, here) }}</li>
+{% endmacro %}
+<div class="card" style="margin-bottom:20px" id="recordings">
+  <h2>🎙 {{ t('recadm.list') }}</h2>
+  {% if recs.tasks %}
+  <ul class="list">{% for p in recs.tasks[:5] %}{{ item(p) }}{% endfor %}</ul>
+  {% if recs.tasks|length > 5 %}<details><summary>{{ t('recadm.older', n=recs.tasks|length - 5) }}</summary>
+    <ul class="list">{% for p in recs.tasks[5:] %}{{ item(p) }}{% endfor %}</ul></details>{% endif %}
+  {% elif not recs.tests %}<p class="muted">{{ t('recadm.none') }}</p>{% endif %}
+  {% for a, answers in recs.tests %}
+  <details><summary>{{ t('recadm.test') }} · {{ fdate(a.created_at) }} ({{ answers|length }})</summary>
+    <ul class="list">{% for n in answers %}<li><strong>{{ t('recadm.test_n', n=n + 1) }}</strong>
+      {{ player(url_for('placement.audio', attempt_id=a.id, n=n)) }}
+      <a class="ap-del" href="{{ url_for('admin.placement_recording_delete', attempt_id=a.id, n=n, next=here) }}" aria-label="{{ t('recadm.delete') }}: {{ t('recadm.test_n', n=n + 1) }}">🗑 {{ t('recadm.delete') }}</a></li>{% endfor %}</ul></details>
+  {% endfor %}
+</div>
+<script src="{{ url_for('static', filename='js/player.js', v=asset_v) }}" defer></script>

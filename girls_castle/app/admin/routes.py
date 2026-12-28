@@ -122,10 +122,11 @@ def _member_page(user, form=None, reset_url=None):
     feedback = Feedback.query.filter_by(user_id=user.id).order_by(Feedback.created_at.desc()).all()
     from ..achievement import today_done
     from .member_routes import can_edit, remove_block
+    from .recording_routes import member_recordings
     staff = current_user.has_role(*STAFF)
     return render_template("admin/member_detail.html", user=user, form=form or FeedbackForm(), feedback=feedback,
                            confirm=ConfirmForm(), reset_url=reset_url, can_reset=_can_reset(user),
-                           today_list=today_done(user), can_edit=staff and can_edit(user),
+                           today_list=today_done(user), recs=member_recordings(user), can_edit=staff and can_edit(user),
                            can_remove=staff and not remove_block(user))
 
 

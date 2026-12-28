@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import progress with context %}
 {% from "partials/icons.html" import icon with context %}
+{% from "partials/_player.html" import player, rec_delete with context %}
 {% block title %}{{ t('daily.title') }} · {{ tr(program, 'name') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
@@ -42,7 +43,7 @@
           {% if g and g.teacher_score is not none %} <span class="chip chip-gold">{{ g.teacher_score }}/100</span>
           {% elif g and g.awaiting_grade %} <a class="chip chip-wait" href="{{ url_for('admin.grading', program_id=program.id) }}#p{{ g.id }}">{{ t('today.awaiting') }}</a>{% endif %}
           {% if g and g.is_late %} <small class="chip">{{ t('due.sent_late') }}</small>{% endif %}
-          {% if g and g.audio_key %}<details><summary>🎙 {{ '%d:%02d' % ((g.audio_seconds or 0) // 60, (g.audio_seconds or 0) % 60) }}</summary><audio controls preload="none" src="{{ url_for('courses.recording_file', progress_id=g.id) }}" style="width:240px"></audio></details>{% endif %}
+          {% if g and g.audio_key %}<details><summary>🎙 {{ '%d:%02d' % ((g.audio_seconds or 0) // 60, (g.audio_seconds or 0) % 60) }}</summary>{{ player(url_for('courses.recording_file', progress_id=g.id), 'ap-cell') }}{{ rec_delete(g) }}</details>{% endif %}
           {% if g and g.submission %}<details><summary>{{ t('lesson.view_work') }}</summary><p dir="auto" style="white-space:pre-line;max-width:260px">{{ g.submission }}</p></details>{% endif %}</td>
         {% endfor %}</tr>
     {% else %}<tr><td colspan="{{ b.lessons|length + 2 }}" class="muted">{{ t('admin.no_enrolled') }}</td></tr>{% endfor %}</tbody>
@@ -57,4 +58,5 @@
     {% else %}<li class="muted">{{ t('daily.no_quiet') }}</li>{% endfor %}</ul>
   </div>
 </div></section>
+<script src="{{ url_for('static', filename='js/player.js', v=asset_v) }}" defer></script>
 {% endblock %}

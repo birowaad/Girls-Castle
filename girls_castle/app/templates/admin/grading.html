@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
+{% from "partials/_player.html" import player, rec_delete with context %}
 {% block title %}{{ t('grade.title') }} · {{ tr(program, 'name') }}{% endblock %}
 {% macro grade_form(g) %}{% set fm = first_marks.get(g.id) %}
   <form class="form grade-form" method="post" style="max-width:none;margin-top:8px">
@@ -14,8 +15,8 @@
   </form>
 {% endmacro %}
 {% macro work(g) %}
-  {% if g.audio_key %}<audio controls preload="none" src="{{ url_for('courses.recording_file', progress_id=g.id) }}" style="width:100%;margin:6px 0"></audio>
-  <small class="muted">{{ icon('mic') }} {{ '%d:%02d' % ((g.audio_seconds or 0) // 60, (g.audio_seconds or 0) % 60) }}</small>
+  {% if g.audio_key %}{{ player(url_for('courses.recording_file', progress_id=g.id)) }}
+  <small class="muted">{{ icon('mic') }} {{ '%d:%02d' % ((g.audio_seconds or 0) // 60, (g.audio_seconds or 0) % 60) }}</small> {{ rec_delete(g) }}
   {% elif g.audio_seconds %}<p class="muted">{{ t('rec.removed') }}</p>{% endif %}
   {% if g.submission or not g.audio_seconds %}
   <div class="panel" dir="auto" style="white-space:pre-line;background:var(--ivory);margin:6px 0">{{ g.submission|urlize(60, true, target='_blank') if g.submission else '—' }}</div>{% endif %}
@@ -53,4 +54,5 @@
   {% endfor %}</ul>
   {% endif %}
 </div></section>
+<script src="{{ url_for('static', filename='js/player.js', v=asset_v) }}" defer></script>
 {% endblock %}
