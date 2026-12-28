@@ -5,7 +5,8 @@
 <section class="section"><div class="container" style="max-width:880px">
   {% include "admin/_nav.html" %}
   <div class="row"><a href="{{ url_for('admin.week_plan', program_id=program.id, week=ls.week_no) }}#task-{{ ls.slot }}_{{ ls.weekday }}">← {{ t('wp.title') }}</a>
-    <a class="btn btn-outline btn-sm" href="{{ url_for('admin.grading', program_id=program.id) }}">{{ t('ssc.to_grading') }}</a></div>
+    <span class="chips"><a class="btn btn-outline btn-sm" href="{{ url_for('admin.summaries', program_id=program.id) }}">{{ t('sfu.title') }}</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('admin.grading', program_id=program.id, lesson=ls.id) }}">{{ t('ssc.to_grading') }}</a></span></div>
   <h1 style="margin-top:10px">📝 {{ t('ssc.guide_title') }}</h1>
   <p style="margin-top:0"><strong>{{ tr(ls, 'title') }}</strong>
     <span class="chip {% if guide and guide.approved %}chip-gold{% endif %}">{{ t('ssc.guide_ready') if guide and guide.approved else t('ssc.guide_missing') }}</span></p>

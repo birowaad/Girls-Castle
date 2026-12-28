@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ t('sfu.title') }}{% if program %} · {{ tr(program, 'name') }}{% endif %}{% endblock %}
+{% macro link(b, s) %}{{ url_for('admin.summaries', program_id=program.id, batch=b or '', show=s or none) }}{% endmacro %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:980px">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('sfu.title') }}</h1>
+  <p class="lead">{{ t('sfu.intro') }}</p>
+  {% include "admin/_summary_tabs.html" %}
+  {% if not program %}<p class="panel muted">{{ t('sfu.none') }}</p>
+  {% else %}
+  {% if batches|length > 1 %}
+  <nav class="chips" aria-label="{{ t('sfu.batch') }}" style="margin-bottom:10px"><small class="muted">{{ t('sfu.batch') }}:</small>
+    {% for b in batches %}<a class="chip {% if b.id == batch_id %}chip-gold{% endif %}" {% if b.id == batch_id %}aria-current="page"{% endif %} href="{{ link(b.id, show) }}">{{ b.name }}</a>{% endfor %}
+    <a class="chip {% if not batch_id %}chip-gold{% endif %}" {% if not batch_id %}aria-current="page"{% endif %} href="{{ link('', show) }}">{{ t('daily.all_batches') }}</a></nav>
+  {% endif %}
+  <nav class="chips" aria-label="{{ t('sfu.state') }}" style="margin-bottom:14px"><small class="muted">{{ t('sfu.state') }}:</small>
+    <a class="chip {% if not show %}chip-gold{% endif %}" {% if not show %}aria-current="page"{% endif %} href="{{ link(batch_id, none) }}">{{ t('sfu.st_all') }}</a>
+    {% for s in states %}<a class="chip {% if s == show %}chip-gold{% endif %}" {% if s == show %}aria-current="page"{% endif %} href="{{ link(batch_id, s) }}">{{ t('sfu.st_' ~ s) }} ({{ totals[s] }})</a>{% endfor %}</nav>
+
+  {% for w in weeks %}
+  <details class="panel sfu-week" id="w{{ w.ls.id }}" style="margin-bottom:12px" {% if show or w.ls.id == first_open or (w.open and w.n.mark) %}open{% endif %}>
+    <summary><strong>{% if w.ls.week_no %}{{ t('sfu.week', n=w.ls.week_no) }}{% else %}{{ tr(w.ls, 'title') }}{% endif %}</strong>{% if ': ' in w.ls.title_en %} · <span dir="auto">{{ w.ls.title_en.split(': ', 1)[1] }}</span>{% endif %}
+      <span class="chips sfu-counts">
+        {% if w.open %}{% if w.n.mark %}<span class="chip chip-wait">{{ t('sfu.st_mark') }} {{ w.n.mark }}</span>{% endif %}
+        <span class="chip">{{ t('sfu.st_missing') }} {{ w.n.missing }}</span> <span class="chip">{{ t('sfu.st_marked') }} {{ w.n.marked }}</span>
+        {% else %}<span class="chip">{{ t('sfu.upcoming') }}</span>{% endif %}</span></summary>
+    <p class="chips" style="margin:10px 0">
+      {% if w.open and w.n.mark %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.grading', program_id=program.id, lesson=w.ls.id) }}">{{ t('sfu.mark_week') }}</a>{% endif %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('admin.summary_guide', lesson_id=w.ls.id) }}">📝 {{ t('ssc.guide_link') }}</a>
+      <span class="chip {% if w.guide and w.guide.approved %}chip-gold{% endif %}">{{ t('ssc.guide_ready') if w.guide and w.guide.approved else t('ssc.guide_missing') }}</span>
+      {% if w.ls.due_at and not w.ls.is_held() %}<small class="muted">{{ t('sfu.due', when=fdate(w.ls.local('due_at'), True)) }}</small>{% endif %}</p>
+    {% if w.open and w.rows %}
+    <div style="overflow-x:auto"><table class="table"><thead><tr><th>{{ t('donelog.student') }}</th><th>{{ t('sfu.state') }}</th><th>{{ t('sfu.first') }}</th><th>{{ t('sfu.final') }}</th><th>{{ t('sfu.sent') }}</th></tr></thead><tbody>
+      {% for r in w.rows %}<tr><td>{{ r.user.full_name }}</td>
+        <td>{% if r.state == 'mark' %}<a class="chip chip-wait" href="{{ url_for('admin.grading', program_id=program.id, lesson=w.ls.id) }}#p{{ r.prog.id }}">{{ t('sfu.st_mark') }}</a>
+          {% elif r.state == 'marked' %}<a class="chip chip-gold" href="{{ url_for('admin.grading', program_id=program.id, lesson=w.ls.id, edit=r.prog.id) }}#p{{ r.prog.id }}">{{ t('sfu.st_marked') }}</a>
+          {% else %}<span class="muted">{{ t('sfu.st_missing') }}</span>{% endif %}</td>
+        <td>{% if r.first and r.first.state == 'done' %}{{ r.first.score }}{% elif r.first and r.first.state == 'waiting' %}⏳{% elif r.first and r.first.state == 'listen' %}🎧{% else %}—{% endif %}</td>
+        <td>{% if r.prog and r.prog.teacher_score is not none %}<strong>{{ r.prog.teacher_score }}</strong>{% else %}—{% endif %}</td>
+        <td>{% if r.prog and r.prog.completed_at %}<small class="muted">{{ fdate(r.prog.completed_at, True) }}{% if r.prog.is_late %} · {{ t('due.sent_late') }}{% endif %}</small>{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% elif w.open %}<p class="muted" style="margin:0">{{ t('sfu.no_students') }}</p>{% endif %}
+  </details>
+  {% else %}<p class="panel muted">{{ t('sfu.none_match') if show else t('sfu.none_here') }}</p>{% endfor %}
+  {% endif %}
+</div></section>
+{% endblock %}

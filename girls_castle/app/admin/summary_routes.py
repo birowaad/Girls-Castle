@@ -1,5 +1,6 @@
 """The first mark for weekly summaries (app/courses/summary_score.py): the trainer's page for one task's video text and
-key ideas, and the admin's page: who sees the first mark, whether its services run, how close it is to the trainers."""
+key ideas, the follow-up page (a tab per course, then batch, week and state), and the admin's page: who sees the first
+mark, whether its services run, how close it is to the trainers."""
 from flask import abort, flash, redirect, render_template, request, url_for
 
 from ..courses import summary_score as ss
@@ -7,7 +8,9 @@ from ..decorators import role_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t
-from ..models import ADMIN, SUPER_ADMIN, Lesson, SummaryGuide, SummaryReview
+from ..models import (ADMIN, SUPER_ADMIN, CourseModule, Lesson, LessonProgress, Program, SummaryGuide,
+                      SummaryReview)
+from .daily_tasks import _students
 from .routes import ALL_STAFF, _can_manage_program, _confirm, bp
 
 
@@ -65,6 +68,87 @@ def summary_guide(lesson_id):
                            ideas=ideas, fresh=fresh, a=ss.MIN_IDEAS, b=ss.MAX_IDEAS, ai=ss.ai_ready())
 
 
+# ---------------------------------------------------------------- follow-up: course > batch > week > state
+SHOW = ("mark", "missing", "marked")          # waiting for the trainer | not sent | marked
+
+
+def _tabs():
+    """[{"program", "waiting"}] for the courses this user teaches or runs that have summary tasks."""
+    has = {pid for (pid,) in db.session.query(CourseModule.program_id).join(Lesson, Lesson.module_id == CourseModule.id)
+           .filter(Lesson.slot == ss.SLOT).distinct()}
+    n = dict(db.session.query(CourseModule.program_id, db.func.count(LessonProgress.id))
+             .join(Lesson, Lesson.module_id == CourseModule.id).join(LessonProgress, LessonProgress.lesson_id == Lesson.id)
+             .filter(Lesson.slot == ss.SLOT, LessonProgress.status == "completed", LessonProgress.teacher_score.is_(None))
+             .group_by(CourseModule.program_id))
+    return [{"program": p, "waiting": n.get(p.id, 0)} for p in Program.query.order_by(Program.sort_order, Program.id)
+            if p.id in has and _can_manage_program(p)]
+
+
+def _state(prog):
+    if prog is None or prog.status != "completed":
+        return "missing"
+    return "mark" if prog.teacher_score is None else "marked"
+
+
+def _weeks(program, students, everyone):
+    """One entry per summary task, newest opened week first and weeks still to come after them:
+    {"ls", "guide", "open", "rows": [{"user", "prog", "state", "first"}], "n": {state: count}}.
+    everyone = also list members who sent something but have no seat now."""
+    lessons = (Lesson.query.join(CourseModule).filter(CourseModule.program_id == program.id, Lesson.slot == ss.SLOT)
+               .order_by(Lesson.week_no, Lesson.id).all())
+    ids = [ls.id for ls in lessons] or [0]
+    guides = {g.lesson_id: g for g in SummaryGuide.query.filter(SummaryGuide.lesson_id.in_(ids))}
+    progs = LessonProgress.query.filter(LessonProgress.lesson_id.in_(ids)).all()
+    first = ss.for_trainer(progs)
+    sent = {}
+    for p in progs:
+        sent.setdefault(p.lesson_id, {})[p.user_id] = p
+    seats, out = {u.id for u in students}, []
+    for ls in lessons:
+        mine = sent.get(ls.id, {})
+        people = list(students) + ([p.user for p in mine.values() if p.user_id not in seats and p.status == "completed"]
+                                   if everyone else [])
+        rows = [{"user": u, "prog": mine.get(u.id), "state": _state(mine.get(u.id)),
+                 "first": first.get(mine[u.id].id) if u.id in mine else None} for u in people]
+        rows.sort(key=lambda r: (SHOW.index(r["state"]), (r["user"].full_name or "").lower()))
+        out.append({"ls": ls, "guide": guides.get(ls.id), "open": not ls.is_held() and ls.is_released(), "rows": rows,
+                    "n": {s: sum(r["state"] == s for r in rows) for s in SHOW}})
+    return [w for w in reversed(out) if w["open"]] + [w for w in out if not w["open"]]
+
+
+@bp.route("/summaries")
+@bp.route("/programs/<int:program_id>/summaries")
+@role_required(*ALL_STAFF)
+def summaries(program_id=None):
+    from ..courses.week_plan import plan_batch
+    tabs = _tabs()
+    if program_id is None:                    # the menu link: the first course with something to mark
+        if tabs:
+            best = next((x for x in tabs if x["waiting"]), tabs[0])
+            return redirect(url_for("admin.summaries", program_id=best["program"].id))
+        return render_template("admin/summaries.html", program=None, tabs=[])
+    program = db.get_or_404(Program, program_id)
+    if not _can_manage_program(program):
+        abort(403)
+    batches = [] if program.is_free else sorted(program.batches, key=lambda b: b.start_date, reverse=True)
+    known = {b.id for b in batches}
+    if "batch" in request.args:               # "" = all batches
+        batch_id = request.args.get("batch", type=int)
+        batch_id = batch_id if batch_id in known else None
+    else:                                     # the batch the weekly plan follows now
+        now = plan_batch(program)
+        batch_id = now.id if now and now.id in known else None
+    show = request.args.get("show") if request.args.get("show") in SHOW else None
+    weeks = _weeks(program, _students(program, batch_id), everyone=not batch_id)
+    totals = {s: sum(w["n"][s] for w in weeks if w["open"]) for s in SHOW}
+    if show:
+        weeks = [{**w, "rows": [r for r in w["rows"] if r["state"] == show]} for w in weeks if w["open"] and w["n"][show]]
+    # what to mark is open on the page; when nothing waits, the newest week is
+    first_open = next((w["ls"].id for w in weeks if w["n"]["mark"]), weeks[0]["ls"].id if weeks else None)
+    return render_template("admin/summaries.html", program=program, tabs=tabs, batches=batches, batch_id=batch_id,
+                           weeks=weeks, show=show, states=SHOW, totals=totals, first_open=first_open)
+
+
 @bp.route("/summary-score", methods=["GET", "POST"])
 @role_required(SUPER_ADMIN, ADMIN)
 def summary_score():
@@ -74,6 +158,6 @@ def summary_score():
         db.session.commit()
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.summary_score"))
-    return render_template("admin/summary_score.html", modes=ss.MODES, mode=ss.mode(), confirm=ConfirmForm(),
+    return render_template("admin/summary_score.html", modes=ss.MODES, mode=ss.mode(), confirm=ConfirmForm(), tabs=_tabs(),
                            voice_up=ss.voice_ready(), ai_up=ss.ai_ready(), cmp=ss.agreement(), close=ss.CLOSE,
                            waiting=SummaryReview.query.filter_by(state="waiting").count())

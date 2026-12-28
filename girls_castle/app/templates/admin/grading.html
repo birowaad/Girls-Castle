@@ -26,20 +26,30 @@
 {% block content %}
 <section class="section"><div class="container" style="max-width:980px">
   {% include "admin/_nav.html" %}
-  <div class="row"><a href="{{ url_for('admin.daily_tasks', program_id=program.id) }}">← {{ t('daily.title') }}</a>
+  <div class="row"><span class="chips"><a href="{{ url_for('admin.summaries', program_id=program.id) }}">← {{ t('sfu.title') }}</a> · <a href="{{ url_for('admin.daily_tasks', program_id=program.id) }}">{{ t('daily.title') }}</a></span>
     <a class="btn btn-outline btn-sm" href="{{ url_for('admin.content', program_id=program.id) }}">{{ t('course.content') }}</a></div>
   <h1 style="margin-top:10px">{{ icon('star') }} {{ t('grade.title') }} · {{ tr(program, 'name') }}</h1>
   <p class="lead">{{ t('grade.intro') }}</p>
 
+  {% if tasks|length > 1 or only %}
+  <nav class="chips" aria-label="{{ t('sfu.by_task') }}" style="margin-bottom:12px">
+    <a class="chip {% if not only %}chip-gold{% endif %}" {% if not only %}aria-current="page"{% endif %} href="{{ url_for('admin.grading', program_id=program.id) }}">{{ t('sfu.all_tasks') }} ({{ n_all }})</a>
+    {% for ls, gs in tasks %}<a class="chip {% if only and only.id == ls.id %}chip-gold{% endif %}" {% if only and only.id == ls.id %}aria-current="page"{% endif %} href="{{ url_for('admin.grading', program_id=program.id, lesson=ls.id) }}">{{ tr(ls, 'title') }} ({{ gs|length }})</a>{% endfor %}
+    {% if only and only not in tasks|map(attribute=0)|list %}<a class="chip chip-gold" aria-current="page" href="{{ url_for('admin.grading', program_id=program.id, lesson=only.id) }}">{{ tr(only, 'title') }} (0)</a>{% endif %}
+  </nav>
+  {% endif %}
   <h2>{{ t('grade.pending', n=pending|length) }}</h2>
-  {% for g in pending %}
+  {% for ls, gs in groups %}
+  <h3 style="margin:18px 0 8px">{{ tr(ls, 'title') }} <small class="muted">({{ gs|length }})</small></h3>
+  {% for g in gs %}
   <article class="panel" id="p{{ g.id }}" style="margin-bottom:12px">
     <div class="row"><strong>{{ g.user.full_name }}</strong><span class="chips">{% if g.is_late %}<span class="chip">{{ t('due.sent_late') }}</span>{% endif %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span></span></div>
-    <p class="muted" style="margin:4px 0">{{ tr(g.lesson, 'title') }} · {{ fdate(g.completed_at, True) }}</p>
+    <p class="muted" style="margin:4px 0">{{ fdate(g.completed_at, True) }}</p>
     {{ work(g) }}
     {{ first_mark(g) }}
     {{ grade_form(g) }}
   </article>
+  {% endfor %}
   {% else %}<p class="panel muted">{{ t('grade.none') }}</p>{% endfor %}
 
   {% if graded %}
