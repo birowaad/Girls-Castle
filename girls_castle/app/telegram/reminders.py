@@ -147,6 +147,8 @@ def start_background_loop(app, every=60):
                             app.logger.warning("Challenge schedule error: %s", str(exc)[:300])
                     run_due_reminders()
                     announce_released_lessons()
+                    from ..courses import summary_score      # first marks for new summaries, in a thread of their own
+                    summary_score.kick(app)
                     if rounds % 10 == 1:  # every ~10 minutes: absence follow-up (ladder only in the evening)
                         try:  # partner calls and live sessions done by talk time / attendance
                             from ..courses.partners import sweep

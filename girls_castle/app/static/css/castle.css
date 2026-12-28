@@ -2536,3 +2536,17 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .pulse-join { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .pulse-join p { margin: 0; flex: 1 1 260px; }
 .pulse-home { padding: 28px 0; }
+
+/* First mark of a weekly summary (courses/summary_score.py) */
+.ssc-card { margin: 8px 0 12px; border-inline-start: 4px solid var(--gold); }
+.ssc-ideas > li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
+.ssc-ideas .chip { flex: none; }
+.ssc-ideas .ssc-en { flex: 1 1 220px; }
+.ssc-en { text-align: left; overflow-wrap: anywhere; }
+.ssc-en q { display: block; font-size: .92em; }
+.ssc-full { background: var(--d-ok, #dff0e2); color: var(--d-ok-ink, #1f5b33); }
+.ssc-part { background: var(--d-gold-tint, #fbeecb); color: var(--d-gold-ink, #6d4a08); }
+.ssc-none { background: var(--d-tint, #f8dcdc); color: var(--d-accent, #7d1a28); }
+.ssc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 12px; }
+.ssc-stats dt { color: var(--muted); font-size: .9rem; }
+.ssc-stats dd { margin: 0; font-size: 1.6rem; font-weight: 700; }

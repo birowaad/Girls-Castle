@@ -6,7 +6,7 @@ Step-by-step Arabic guide (buying the server, setup, moving from Render, backups
 |---|---|
 | `setup-server.sh` | One-time setup of a fresh server: PostgreSQL, Python, gunicorn (systemd), nginx, firewall, security updates, nightly backups. Safe to re-run. |
 | `setup-turn.sh` | Voice relay (coturn) so voice rooms connect between different networks. Run once after certbot; safe to re-run. |
-| `setup-coach-voice.sh` | The speaking coach's own speech recognition (Parakeet) and female voice (Kokoro) on this server, free. Needs KVM 2 (8 GB). Run once; safe to re-run. Starts with the team only: Admin > Speaking coach's voice. |
+| `setup-coach-voice.sh` | The speaking coach's own speech recognition (Parakeet) and female voice (Kokoro) on this server, free. Also turns weekly summaries into text for the first mark (Admin > Courses > First mark for summaries), which needs `set-coach-ai.sh` too. Needs KVM 2 (8 GB). Run once; safe to re-run. Starts with the team only: Admin > Speaking coach's voice. |
 | `set-coach-ai.sh` | Connects the coach to Gemma 4 on Cloudflare Workers AI (free daily allowance); asks for the Account ID and token. |
 | `coach-voice/` | The voice service itself (`server.py`) and its systemd unit. |
 | `import-from-render.sh` | Copies the whole Render database into the server's database (`pg_dump` → `pg_restore`). |

@@ -59,7 +59,9 @@ def week_plan(program_id):
     have = wp.week_lessons(program, week)
     days = [{"weekday": d, "slots": wp.day_slots(plan, d),
              "date": wp.slot_day(batch.start_date, week, d) if batch else None} for d in wp.SAT_FIRST]
-    return render_template("admin/week_plan.html", program=program, plan=plan, week=week, batch=batch, have=have,
+    from ..models import SummaryGuide
+    guides = {g.lesson_id: g for g in SummaryGuide.query.filter(SummaryGuide.lesson_id.in_([ls.id for ls in have.values()]))}
+    return render_template("admin/week_plan.html", program=program, plan=plan, week=week, batch=batch, have=have, guides=guides,
                            days=[d for d in days if d["slots"]], weeks=wp.overview(program, plan),
                            minutes=wp.ladder_minutes(plan, week), sat_first=wp.SAT_FIRST,
                            upload_mb=min(current_app.config["MEDIA_MAX_MB"], wp.UPLOAD_MB),

@@ -1019,6 +1019,7 @@ from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation
 from . import points_routes  # noqa: E402,F401  (castle points settings)
 from . import contact_routes  # noqa: E402,F401  (subscription contact link)
 from . import tower_open_routes  # noqa: E402,F401  (which towers are open)
+from . import summary_routes  # noqa: E402,F401  (the first mark for weekly summaries)
 from . import coach_voice_routes  # noqa: E402,F401  (the speaking coach's voice)
 from . import challenge_week  # noqa: E402,F401  (weekly challenge plan + announcement)
 from . import tower2_routes  # noqa: E402,F401  (Tower 2 free courses, their sessions and distinguished members)

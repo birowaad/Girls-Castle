@@ -156,5 +156,8 @@ def grading(program_id):
         db.session.commit()
         flash(t("grade.saved", name=prog.user.first_name, score=score), "success")
         return redirect(url_for("admin.grading", program_id=program.id))
-    return render_template("admin/grading.html", program=program, pending=to_grade(program), graded=_graded(program),
+    from ..courses import summary_score
+    pending, graded = to_grade(program), _graded(program)
+    return render_template("admin/grading.html", program=program, pending=pending, graded=graded,
+                           first_marks=summary_score.for_trainer(pending + graded),
                            edit_id=request.args.get("edit", type=int))

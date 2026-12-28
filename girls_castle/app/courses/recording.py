@@ -38,6 +38,7 @@ def extension(file_storage):
 def save(prog, file_storage, seconds):
     """Store her recording on the progress row (replacing an older one). Raises ValueError(translation key)."""
     from ..storage import get_storage
+    from . import summary_score
     ext = extension(file_storage) if file_storage else None
     if not ext:
         raise ValueError("rec.bad_file")
@@ -53,6 +54,7 @@ def save(prog, file_storage, seconds):
     store.put_bytes(data, key, MIMES[ext])
     old = (prog.audio_store, prog.audio_key)
     prog.audio_key, prog.audio_store, prog.audio_seconds = key, store.name, seconds
+    summary_score.drop(prog)
     if old[1]:
         remove(*old)
     return prog
@@ -63,6 +65,7 @@ def withdraw(prog):
     activity it added are taken back until the new recording arrives. The caller has checked that the trainer has not
     marked it and that the task is still open. Commits, then deletes the file."""
     from ..models import ProgressRecord
+    from . import summary_score
     old = (prog.audio_store, prog.audio_key)
     if prog.status == "completed":
         row = (ProgressRecord.query.filter_by(user_id=prog.user_id, kind="activity", note=f"Lesson: {prog.lesson.title_en}")
@@ -71,6 +74,7 @@ def withdraw(prog):
             db.session.delete(row)
     prog.status, prog.completed_at, prog.is_late = "started", None, False
     prog.audio_key = prog.audio_store = prog.audio_seconds = None
+    summary_score.drop(prog)
     db.session.commit()
     remove(*old)
 
@@ -99,12 +103,13 @@ def _batch_end(user_id, program_id):
 def purge_old(today=None):
     """Delete recordings whose batch ended more than KEEP_DAYS ago. Returns how many were deleted."""
     from ..models import LessonProgress, Lesson, CourseModule
+    from . import summary_score
     today = today or date.today()
     rows = (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
             .join(CourseModule, CourseModule.id == Lesson.module_id)
             .filter(LessonProgress.audio_key.isnot(None))
             .with_entities(LessonProgress, CourseModule.program_id).all())
-    gone = []
+    gone, ids = [], []
     for prog, program_id in rows:
         end = _batch_end(prog.user_id, program_id)
         sent = (prog.completed_at or prog.updated_at or prog.created_at)
@@ -114,7 +119,9 @@ def purge_old(today=None):
             old = bool(sent) and sent.date() + timedelta(days=FREE_KEEP_DAYS) < today
         if old:
             gone.append((prog.audio_store, prog.audio_key))
+            ids.append(prog.id)
             prog.audio_key = prog.audio_store = None
+    summary_score.forget(ids)
     db.session.commit()
     for store_name, key in gone:
         remove(store_name, key)

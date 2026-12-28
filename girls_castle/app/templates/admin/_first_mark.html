@@ -1,0 +1,14 @@
+{# The automatic first mark of one recording, for the trainer. Needs: fm (SummaryReview). #}
+{% if fm.state == 'waiting' %}<p class="muted" style="margin:0">⏳ {{ t('ssc.waiting') }}</p>
+{% elif fm.state == 'failed' %}<p class="muted" style="margin:0">{{ t('ssc.failed') }}</p>
+{% else %}
+  {% if fm.state == 'done' %}
+  <div class="row"><strong>{{ t('ssc.card') }}</strong><span class="chip chip-gold" dir="ltr">{{ fm.score }}/100</span></div>
+  <p class="muted" style="margin:4px 0 8px"><small>{{ t('ssc.card_help') }}</small></p>
+  {% else %}<p style="margin:0 0 6px"><strong>🎧 {{ t('ssc.listen') }}</strong><br>{{ t('ssc.why.' ~ fm.reason) }}</p>{% endif %}
+  {% if fm.copied %}<p class="flash flash-info" style="margin:0 0 8px">{{ t('ssc.copied') }}</p>{% endif %}
+  {% if fm.result and fm.items() %}<ul class="list ssc-ideas">{% for i in fm.items() %}
+    <li><span class="chip ssc-{{ i.v }}">{{ {'full': '✓', 'part': '◐', 'none': '✗', 'check': '?'}[i.v] }} {{ t('ssc.v.' ~ i.v) }}</span>
+      <span dir="ltr" lang="en" class="ssc-en">{{ i.idea }}{% if i.quote %}<q class="muted">{{ i.quote }}</q>{% endif %}</span></li>{% endfor %}</ul>{% endif %}
+  {% if fm.transcript %}<details><summary>{{ t('ssc.transcript') }}</summary><p dir="ltr" lang="en" class="ssc-en">{{ fm.transcript }}</p></details>{% endif %}
+{% endif %}
