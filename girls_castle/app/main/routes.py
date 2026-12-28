@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response, abort, flash
 from flask_login import current_user, login_required
 
@@ -7,6 +9,17 @@ from ..models import Program, DiscussionTopic, Session
 from ..models.base import utcnow
 
 bp = Blueprint("main", __name__)
+
+
+def _live_version():
+    """The commit this server runs. deploy/deploy.sh writes the REVISION file; without it (local, tests) there is none."""
+    try:
+        return (Path(__file__).resolve().parents[2] / "REVISION").read_text().strip() or None
+    except OSError:
+        return None
+
+
+LIVE_VERSION = _live_version()   # read once, so it is the version of the running code, not of the files on disk
 
 
 @bp.route("/")
@@ -93,7 +106,10 @@ def healthz():
         db.session.rollback()
         current_app.logger.warning("Health check: database unreachable: %s", type(exc).__name__)
         ok = False
-    resp = make_response({"status": "ok" if ok else "db_error"}, 200 if ok else 503)
+    body = {"status": "ok" if ok else "db_error"}
+    if LIVE_VERSION:
+        body["version"] = LIVE_VERSION   # the deploy script and the Deploy workflow check it after each merge
+    resp = make_response(body, 200 if ok else 503)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 

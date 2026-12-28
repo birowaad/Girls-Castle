@@ -1,0 +1,11 @@
+# Puts the newest tested commit of main live. Started by castle-autodeploy.timer; installed by deploy.sh.
+# Logs: journalctl -u castle-autodeploy -n 50
+[Unit]
+Description=Girls' Castle automatic update
+After=network-online.target girls-castle.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/castle-autodeploy
+TimeoutStartSec=30min

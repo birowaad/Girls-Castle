@@ -277,32 +277,22 @@ journalctl -u girls-castle -n 100 --no-pager
 
 ---
 
-## الخطوة 10: التحديث التلقائي من GitHub (مرة واحدة، 5 دقائق)
+## الخطوة 10: التحديث التلقائي من GitHub (مرة واحدة، دقيقة)
 
-بعدها كل PR تدمجينه يصل للموقع وحده خلال دقائق بعد نجاح الاختبارات.
+بعدها كل PR تدمجينه يصل للموقع وحده خلال دقائق بعد نجاح الاختبارات. السيرفر هو الذي يسأل GitHub كل دقيقتين، فلا حاجة إلى أي مفتاح أو كلمة سر في GitHub.
 
 1. في الطرفية:
 
    ```bash
-   mkdir -p /root/.ssh && chmod 700 /root/.ssh
-   ssh-keygen -t ed25519 -f /root/deploy_key -N "" -C github-deploy
-   cat /root/deploy_key.pub >> /root/.ssh/authorized_keys
-   cat /root/deploy_key
+   castle-deploy && castle-deploy
    ```
 
-2. انسخي ما ظهر كاملًا، من سطر `-----BEGIN` إلى سطر `-----END` (مع السطرين).
-3. في GitHub: المستودع > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**، وأضيفي اثنين:
-   - `VPS_HOST` = `IP_السيرفر`
-   - `VPS_SSH_KEY` = المفتاح الذي نسختِه
-4. احذفي النسخة من السيرفر:
+2. يجب أن يظهر في النهاية `Automatic updates are on.` ثم `Site is up on ...`.
 
-   ```bash
-   rm /root/deploy_key
-   ```
+التحديث لا يقطع المكالمات ولا يوقف الموقع. وإن فشلت نسخة جديدة يعود الموقع وحده إلى النسخة السابقة، ويصلك بريد من GitHub.
 
-5. للتجربة: GitHub > **Actions** > **Deploy** > **Run workflow**. يجب أن تنتهي بعلامة خضراء.
-
-للتحديث يدويًا في أي وقت: `castle-deploy`.
+- للتحديث يدويًا في أي وقت: `castle-deploy`.
+- لإيقاف التحديث التلقائي مؤقتًا: `systemctl disable --now castle-autodeploy.timer`، ولإعادته: `systemctl enable --now castle-autodeploy.timer`.
 
 ---
 
