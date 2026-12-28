@@ -18,6 +18,7 @@ from ..courses.routes import can_view_course
 from .engine import bank_for, completion, reply, ai_enabled, resent_reply, talk_seconds
 
 bp = Blueprint("coach", __name__)
+MAX_ANSWER = 2400        # characters in one answer: about three minutes of speaking (also maxlength in coach/page.html)
 
 
 def _get_today():
@@ -115,7 +116,7 @@ def page(slug=None):
 def message(slug=None):
     program = _program(slug)
     data = request.get_json(silent=True) or {}
-    text = (data.get("text") or "").strip()[:1200]
+    text = (data.get("text") or "").strip()[:MAX_ANSWER]
     if not text:
         abort(400)
     today = _get_today()

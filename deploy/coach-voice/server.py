@@ -33,7 +33,7 @@ MODELS = os.environ.get("COACH_VOICE_MODELS", "/srv/girls-castle/voice/models")
 STT_DIR = os.path.join(MODELS, "parakeet")
 TTS_DIR = os.path.join(MODELS, "kokoro")
 THREADS = int(os.environ.get("COACH_VOICE_THREADS", 2))
-MAX_AUDIO_SECONDS = 95             # the page stops recording at 90
+MAX_AUDIO_SECONDS = 185            # the page stops recording at 180
 MAX_AUDIO_BYTES = 6 * 1024 * 1024
 LONG_AUDIO_SECONDS = 31 * 60       # /stt-long
 LONG_AUDIO_BYTES = 10 * 1024 * 1024
@@ -141,8 +141,9 @@ class Recogniser:
                 with self.lane:
                     words.append(self.piece(part))
         else:
-            with self.lane:
-                words = [self.piece(part) for part in pieces(x)]
+            for part in pieces(x):             # piece by piece: a long answer does not hold up the other students
+                with self.lane:
+                    words.append(self.piece(part))
         return " ".join(w for w in words if w), len(x) / 16000
 
 
