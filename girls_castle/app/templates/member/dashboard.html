@@ -27,7 +27,8 @@
 
   <div class="shell-main">
   {% set here = 0 %}{% include "partials/_tower_nav.html" %}
-    {# ---- topic slides (managed by trainers) ---- #}
+    {# ---- topic slides (managed by trainers; nothing shows when there are none) ---- #}
+    {% if featured %}
     <section class="hero-slides damask-soft" aria-roledescription="carousel" aria-label="{{ t('home2.slides') }}" data-slides>
       <div class="hero-track" data-track>
         {% for f in featured %}
@@ -39,19 +40,11 @@
             {% if f.link %}<a class="btn btn-gold-solid" href="{{ f.link }}">{{ tr(f, 'button') or t('home2.explore') }}</a>{% endif %}
           </div>
         </article>
-        {% else %}
-        <article class="hero-slide">
-          <div class="hero-copy">
-            <p class="hero-eyebrow hand">{{ t('home2.default_eyebrow') }}</p>
-            <h2>{{ t('home2.default_title') }}</h2>
-            <p>{{ t('home2.default_text') }}</p>
-            <a class="btn btn-gold-solid" href="{{ url_for('coach.page') }}">{{ t('home2.default_button') }}</a>
-          </div>
-        </article>
         {% endfor %}
       </div>
       {% if featured|length > 1 %}<div class="hero-dots" data-dots>{% for f in featured %}<button type="button" aria-label="{{ loop.index }}" data-dot="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}
     </section>
+    {% endif %}
 
     {# ---- your next event ---- #}
     <section class="panel next-event">
