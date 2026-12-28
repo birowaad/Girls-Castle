@@ -20,7 +20,7 @@ from ..models import ChallengeEntry, CoachMessage
 from ..models.base import utcnow
 from ..services import notify
 from .engine import reply, completion, ai_enabled, resent_reply
-from .routes import bp, _get_today, _voice
+from .routes import MAX_ANSWER, bp, _get_today, _voice
 
 GRACE_SECONDS = 20          # a reply typed in the last seconds still counts (slow networks)
 MAX_COACH_MINUTES = 60      # the goal the admin may set
@@ -201,7 +201,7 @@ def challenge_message(challenge_id):
     if not e or not e.coach_running:
         return jsonify({"error": t("coach.already_sent"), "time_up": True}), 409
     data = request.get_json(silent=True) or {}
-    text = (data.get("text") or "").strip()[:1200]
+    text = (data.get("text") or "").strip()[:MAX_ANSWER]
     if not text:
         abort(400)
     now = utcnow()

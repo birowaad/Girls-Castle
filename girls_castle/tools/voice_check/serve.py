@@ -1,4 +1,4 @@
-"""Local server for the two-browser voice-call checks (call.js, video.js, tools.js and mic.js in this folder). Creates a throwaway SQLite DB with
+"""Local server for the two-browser voice-call checks (call.js, video.js, tools.js, mic.js and coach.js in this folder). Creates a throwaway SQLite DB with
 three members in one open practice room, with one short lesson video, and serves on 127.0.0.1:5055. Never point it at the live database.
 To check the media-server mode, start tools/fake_sfu.py and set SFU_APP_ID, SFU_APP_SECRET (any value) and
 SFU_API_BASE=http://127.0.0.1:5070/v1 before starting this."""
