@@ -9,6 +9,7 @@ from app.models.base import utcnow
 from app.journey import contribution, points, rank_for
 from app.points import balance
 from tests.conftest import login
+from tests.test_placement_speaking import SPOKE
 from tests.test_voice import Fresh
 
 
@@ -48,7 +49,7 @@ def test_early_retake_blocked_without_enough_points(app, data):
     r = c.post("/placement/unlock", follow_redirects=True)
     assert "enough points" in r.get_data(as_text=True)
     assert PointSpend.query.count() == 0
-    assert c.post("/placement/submit", data={"answers": "[]", "tasks": "[]"}).status_code == 429
+    assert c.post("/placement/submit", data={"tasks": SPOKE}).status_code == 429
 
 
 def test_early_retake_with_points(app, data):
@@ -66,9 +67,9 @@ def test_early_retake_with_points(app, data):
     assert rank_for(contribution(user))["points"] == rank_before       # titles use earned points: unchanged
     c.post("/placement/unlock")                                         # paying twice does nothing
     assert PointSpend.query.count() == 1
-    assert c.post("/placement/submit", data={"answers": "[]", "tasks": "[]"}).status_code == 200
+    assert c.post("/placement/submit", data={"tasks": SPOKE}).status_code == 200
     # after this new test she waits (or pays) again
-    assert c.post("/placement/submit", data={"answers": "[]", "tasks": "[]"}).status_code == 429
+    assert c.post("/placement/submit", data={"tasks": SPOKE}).status_code == 429
 
 
 def test_admin_sets_cost_and_point_values(app, data):

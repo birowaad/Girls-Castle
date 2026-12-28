@@ -12,7 +12,7 @@
     <a class="btn btn-sm {{ 'btn-primary' if status == 'all' else 'btn-outline' }}" href="{{ url_for('admin.placements', status='all') }}">{{ t('placement.filter.all') }}</a>
   </div>
 
-  {% for a in rows %}{% set d = details[a.id] %}{% set rec = d.get('speech_recognised') %}{% set w = weights if rec else weights_nt %}{% set rb = a.rubric() %}
+  {% for a in rows %}{% set d = details[a.id] %}{% set rec = d.get('speech_recognised') %}{% set w = weights[a.id] %}{% set v2 = d.get('v') == 2 %}{% set rb = a.rubric() %}
   <article class="panel pl-card" id="p{{ a.id }}" style="margin-bottom:16px">
     <div class="row"><div><strong>{{ a.user.full_name }}</strong> · {{ fdate(a.created_at, True) }}</div>
       <div class="chips">
@@ -21,17 +21,19 @@
       </div></div>
 
     <div class="pl-scores">
-      <div><span>{{ t('placement.part1') }}</span><strong>{{ a.quiz_score }}</strong><small>{{ w.quiz }}%</small></div>
+      {% if not v2 %}<div><span>{{ t('placement.part1') }}</span><strong>{{ a.quiz_score }}</strong><small>{{ w.quiz }}%</small></div>{% endif %}
       <div><span>{{ t('placement.auto_speaking') }}</span><strong>{{ a.speaking_score if rec else '—' }}</strong><small>{{ w.auto_speaking }}%</small></div>
       <div><span>{{ t('placement.trainer_score') }}</span><strong data-pl-trainer>{{ a.trainer_score if a.trainer_score is not none else '—' }}</strong><small>{{ w.trainer }}%</small></div>
       <div class="pl-final"><span>{{ t('placement.final_score') }}</span><strong data-pl-final>{{ a.final_score if a.final_score is not none else '—' }}</strong><small data-pl-level>{% if a.final_score is not none %}{{ t('level.' ~ (a.confirmed_level or 'A1-A2')) }}{% endif %}</small></div>
     </div>
-    {% if not rec %}<p class="muted" style="font-size:.9rem;margin:6px 0 0">{{ t('placement.no_transcript_weights') }}</p>{% endif %}
+    {% if v2 and d.get('state') == 'working' %}<p class="muted" style="font-size:.9rem;margin:6px 0 0">{{ t('placement.working_admin') }}</p>
+    {% elif not rec %}<p class="muted" style="font-size:.9rem;margin:6px 0 0">{{ t('placement.no_transcript_weights2' if v2 else 'placement.no_transcript_weights') }}</p>{% endif %}
+    {% if d.get('criteria') %}<div class="chips" style="margin-top:8px">{% if d.cefr %}<span class="chip chip-gold">{{ t('placement.auto_short') }}: <span dir="ltr">{{ d.cefr }}</span></span>{% endif %}{% for k, v in d.criteria.items() %}<span class="chip">{{ t('placement.crit.' ~ k) }} {{ v }}</span>{% endfor %}</div>{% endif %}
 
     <details {% if a.status != 'confirmed' %}open{% endif %} style="margin-top:12px"><summary><strong>{{ t('placement.listen_first') }}</strong></summary>
       {% for item in d.get('tasks', []) %}
       <div class="pl-task">
-        <div><strong>#{{ loop.index }}</strong>{% if rec %} · {{ t('placement.auto_short') }} {{ item.score }}/100 · {{ item.words }} {{ t('placement.words') }} · {{ item.wpm }} {{ t('placement.wpm') }}{% endif %}</div>
+        <div><strong>#{{ loop.index }}</strong>{% if v2 %} · {{ t('placement.type.' ~ item.type) }}{% if item.match is defined and item.transcript %} · {{ t('placement.match', n=item.match) }}{% elif item.wpm is defined and item.transcript %} · {{ item.words }} {{ t('placement.words') }} · {{ item.wpm }} {{ t('placement.wpm') }}{% endif %}{% elif rec %} · {{ t('placement.auto_short') }} {{ item.score }}/100 · {{ item.words }} {{ t('placement.words') }} · {{ item.wpm }} {{ t('placement.wpm') }}{% endif %}</div>
         {% if item.transcript %}<p dir="ltr" lang="en" class="muted" style="text-align:left;margin:4px 0">“{{ item.transcript }}”</p>{% endif %}
         {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}{% if item.prompt %}<p dir="ltr" lang="en" style="margin:2px 0;font-weight:700;text-align:left">{{ item.prompt }}</p>{% endif %}
         {{ player(url_for('placement.audio', attempt_id=a.id, n=loop.index0), preload='metadata', attrs='data-pl-audio') }}

@@ -2,98 +2,97 @@
 {% from "partials/macros.html" import progress with context %}
 {% block title %}{{ t('placement.result') }}{% endblock %}
 {% block content %}
+{% set level = a.confirmed_level or a.suggested_level %}{% set confirmed = a.status == 'confirmed' %}
 <section class="section"><div class="container" style="max-width:900px">
-  <div class="damask-soft" style="border-radius:26px;padding:36px;text-align:center">
-    <p class="eyebrow" style="color:#f3d7a6">{{ t('placement.final_level') if a.status == 'confirmed' else t('placement.suggested') }}</p>
-    <h1 style="color:#fff">{{ t('level.' ~ (a.confirmed_level or a.suggested_level)) }}</h1>
-    <p class="hand" lang="en" dir="ltr" style="font-size:1.8rem;color:#f3d7a6;margin:0">Better English, Bigger You</p>
-    <p style="color:#fbe4e1">{% if a.status == 'confirmed' %}{{ t('placement.confirmed') }}{% else %}{{ t('placement.pending_review') }}{% endif %}</p>
+  <div class="damask-soft pt-hero"{% if working %} data-pt-wait="{{ url_for('placement.status', attempt_id=a.id) }}" aria-busy="true"{% endif %}>
+    {% if working %}
+    <p class="eyebrow">{{ t('placement.result') }}</p>
+    <h1>{{ t('placement.working') }}</h1>
+    <div class="pt-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p role="status">{{ t('placement.working_text') }}</p>
+    {% elif not a.level_known %}
+    <p class="eyebrow">{{ t('placement.result') }}</p>
+    <h1>{{ t('placement.trainer_sets') }}</h1>
+    <p>{{ t('placement.trainer_sets_text') }}</p>
+    {% else %}
+    <p class="eyebrow">{{ t('placement.final_level') if confirmed else t('placement.suggested') }}</p>
+    {% if cefr %}<p class="pt-cefr" lang="en" dir="ltr">{{ cefr }}</p><h1>{{ t('placement.cefr.' ~ cefr) }}</h1><p>{{ t('placement.can.' ~ cefr) }}</p>
+    {% else %}<h1>{{ t('level.' ~ level) }}</h1>{% endif %}
+    <p class="pt-status">{% if confirmed %}{{ t('placement.confirmed') }}{% else %}{{ t('placement.pending_review') }}{% endif %}</p>
+    {% endif %}
   </div>
+
+  {% if a.trainer_comment %}<div class="flash flash-success" style="margin-top:20px"><strong>{{ t('placement.trainer_note') }}</strong><br><span dir="auto" style="white-space:pre-line">{{ a.trainer_comment }}</span></div>{% endif %}
+
+  {% if weak and not working %}
   <div class="grid-2" style="margin-top:20px">
-    <div class="panel">
-      {% if a.final_score is not none %}
-      <h2>{{ t('placement.final_score') }} · {{ a.final_score }}/100</h2>
-      <p>{{ t('placement.part1') }} ({{ d.get('correct', 0) }}/{{ d.get('n', 8) }}): <strong>{{ a.quiz_score }}%</strong> <small class="muted">· {{ w.quiz }}%</small></p>{{ progress(a.quiz_score, t('placement.part1')) }}
-      {% if d.get('speech_recognised') %}<p style="margin-top:12px">{{ t('placement.auto_speaking') }}: <strong>{{ a.speaking_score }}%</strong> <small class="muted">· {{ w.auto_speaking }}%</small></p>{{ progress(a.speaking_score, t('placement.auto_speaking')) }}{% endif %}
-      <p style="margin-top:12px">{{ t('placement.trainer_score') }}: <strong>{{ a.trainer_score }}%</strong> <small class="muted">· {{ w.trainer }}%</small></p>{{ progress(a.trainer_score, t('placement.trainer_score')) }}
-      <ul class="list" style="margin-top:12px">{% for c in rubric %}{% if a.rubric().get(c) %}<li class="row"><span>{{ t('placement.rubric.' ~ c) }}</span><strong>{{ a.rubric()[c] }}/5 · {{ t('placement.scale.' ~ a.rubric()[c]) }}</strong></li>{% endif %}{% endfor %}</ul>
-      {% if a.trainer_comment %}<div class="flash flash-success" style="margin-top:12px"><strong>{{ t('placement.trainer_note') }}</strong><br><span dir="auto" style="white-space:pre-line">{{ a.trainer_comment }}</span></div>{% endif %}
-      {% else %}
-      <h2>{{ t('placement.breakdown') }} · {{ a.total }}/100</h2>
-      <p>{{ t('placement.part1') }} ({{ d.get('correct', 0) }}/{{ d.get('n', 8) }}): <strong>{{ a.quiz_score }}%</strong></p>{{ progress(a.quiz_score, t('placement.part1')) }}
-      {% if d.get('speech_recognised') %}<p style="margin-top:14px">{{ t('placement.part2') }}: <strong>{{ a.speaking_score }}%</strong></p>{{ progress(a.speaking_score, t('placement.part2')) }}{% endif %}
-      {% if not d.get('speech_recognised') %}<p class="muted" style="margin-top:12px">{{ t('placement.no_sr_result') }}</p>{% endif %}
-      <p class="muted" style="margin-top:12px">{{ t('placement.final_pending') }}</p>
-      {% endif %}
-    </div>
-    <div class="panel">
-      <h2>{{ t('placement.tasks') }}</h2>
-      {% for item in d.get('tasks', []) %}
-      <div style="margin-bottom:12px"><strong dir="ltr" lang="en">{{ item.prompt or tasks[item.task].prompt }}</strong>
-        {% if item.transcript %}<div class="chips" style="margin-top:6px"><span class="chip">{{ item.score }}/100</span><span class="chip">{{ t('placement.words') }}: {{ item.words }}</span><span class="chip">{{ t('placement.wpm') }}: {{ item.wpm }}</span></div>
-        {% else %}<div class="chips" style="margin-top:6px"><span class="chip chip-gold">{{ t('placement.awaiting_trainer') }}</span></div>{% endif %}
-        {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}<audio controls preload="metadata" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%;margin-top:6px"></audio>{% endif %}
-      </div>
-      {% endfor %}
-    </div>
+    <section class="panel">
+      <h2>{{ t('placement.skills') }}</h2>
+      {% for k in criteria %}{% if d.criteria.get(k) is not none %}
+      <div class="pt-skill"><div class="row"><span>{{ t('placement.crit.' ~ k) }}</span><strong>{{ t('placement.zone.' ~ ('high' if d.criteria[k] >= 65 else 'mid' if d.criteria[k] >= 38 else 'low')) }}</strong></div>{{ progress(d.criteria[k], t('placement.crit.' ~ k)) }}</div>
+      {% endif %}{% endfor %}
+      <p class="muted" style="font-size:.9rem;margin:12px 0 0">{{ t('placement.disclaimer') }}</p>
+    </section>
+    <section class="panel">
+      {% if strength %}<h2>{{ t('placement.strength') }}</h2><p class="pt-good"><strong>{{ t('placement.crit.' ~ strength) }}:</strong> {{ t('placement.good.' ~ strength) }}</p>{% endif %}
+      {% if confirmed and a.final_score is not none %}
+      <h2>{{ t('placement.trainer_score') }}</h2>
+      <ul class="list">{% for c in rubric %}{% if a.rubric().get(c) %}<li class="row"><span>{{ t('placement.rubric.' ~ c) }}</span><strong>{{ a.rubric()[c] }}/5 · {{ t('placement.scale.' ~ a.rubric()[c]) }}</strong></li>{% endif %}{% endfor %}</ul>
+      <p class="muted" style="margin:10px 0 0">{{ t('placement.final_score') }}: <strong>{{ a.final_score }}/100</strong></p>
+      {% else %}<p class="muted">{{ t('placement.final_pending') }}</p>{% endif %}
+    </section>
   </div>
-  {# ---------- free 4-week plan, rebuilt after every test ---------- #}
-  <section class="panel" id="plan" style="margin-top:20px" data-plan="{{ a.id }}">
-    <div class="row" style="align-items:flex-start">
-      <div>
-        <p class="eyebrow" style="margin:0">{{ t('plan.free') }}</p>
-        <h2 style="margin:4px 0">{{ t('plan.title') }} · {{ t('level.' ~ plan.level) }}</h2>
-        <p class="muted" style="margin:0">{{ t('plan.daily', n=plan.minutes) }} · {{ t('plan.focus.' ~ plan.focus) }}</p>
-        {% if not plan.confirmed %}<p class="muted" style="margin:6px 0 0;font-size:.9rem">{{ t('plan.may_change') }}</p>{% endif %}
-      </div>
-      <button class="btn btn-outline btn-sm no-print" type="button" onclick="window.print()">{{ t('plan.print') }}</button>
-    </div>
-    <div class="bar" style="margin:14px 0 4px" aria-hidden="true"><span data-plan-bar style="width:0%"></span></div>
-    <p class="muted" style="margin:0 0 10px;font-size:.9rem" data-plan-count></p>
-    {% for wk in plan.weeks %}
-    <details class="plan-week" {% if loop.first %}open{% endif %} style="border-top:1px solid var(--line);padding:10px 0">
-      <summary style="cursor:pointer;font-weight:800;color:var(--d-accent, var(--burgundy))">{{ t('plan.week', n=wk.n) }} · {{ wk[lang] if lang in ('ar','en') else wk.en }}</summary>
-      <ul style="list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:8px">
-        {% for tk in wk.tasks %}
-        <li style="display:flex;gap:10px;align-items:flex-start">
-          <input type="checkbox" id="pt{{ wk.n }}-{{ loop.index }}" data-plan-item="{{ wk.n }}-{{ loop.index }}" style="margin-top:5px;accent-color:var(--burgundy);width:18px;height:18px;flex:none">
-          <label for="pt{{ wk.n }}-{{ loop.index }}" style="flex:1">{{ tk[lang] if lang in ('ar','en') else tk.en }}
-            {% if tk.link %}<a href="{{ tk.link }}" {% if tk.ext %}target="_blank" rel="noopener"{% endif %} style="white-space:nowrap">{{ t('plan.open') }}{% if tk.ext %} ↗{% endif %}</a>{% endif %}</label>
-        </li>
-        {% endfor %}
-      </ul>
-    </details>
+  <section class="panel" style="margin-top:20px">
+    <h2>{{ t('placement.work_on') }}</h2>
+    {% for k in weak %}
+    <div class="pt-weak"><h3>{{ t('placement.crit.' ~ k) }}</h3><p>{{ t('placement.why.' ~ k) }}</p>
+      <ul>{% for n in (1, 2, 3) %}<li>{{ t('placement.how.' ~ k ~ '.' ~ n) }}</li>{% endfor %}</ul></div>
     {% endfor %}
-    <p class="muted" style="margin:12px 0 0;font-size:.9rem">{{ t('plan.end') }}</p>
   </section>
-  <script>
-    // Ticks are kept on this phone only (a light convenience; nothing is sent to the server).
-    (function () {
-      var box = document.querySelector("[data-plan]"); if (!box) return;
-      var key = "gc-plan-" + box.getAttribute("data-plan"), saved = {};
-      try { saved = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) {}
-      var items = box.querySelectorAll("[data-plan-item]");
-      var tpl = {{ t('plan.done_n', n='__N__', total='__T__')|tojson }};
-      function update() {
-        var done = 0; items.forEach(function (i) { if (i.checked) done++; });
-        box.querySelector("[data-plan-bar]").style.width = (items.length ? Math.round(100 * done / items.length) : 0) + "%";
-        box.querySelector("[data-plan-count]").textContent = tpl.replace("__N__", done).replace("__T__", items.length);
-      }
-      items.forEach(function (i) {
-        i.checked = !!saved[i.getAttribute("data-plan-item")];
-        i.addEventListener("change", function () {
-          saved[i.getAttribute("data-plan-item")] = i.checked;
-          try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}
-          update();
-        });
-      });
-      update();
-    })();
-  </script>
-  <p class="muted" style="margin-top:16px">{{ t('placement.disclaimer') }}</p>
-  <div class="row" style="justify-content:flex-start">
-    <a class="btn btn-primary" href="{{ url_for('programs.index', level=a.confirmed_level or a.suggested_level) }}">{{ t('placement.see_programs') }}</a>
+  {% if d.fixes %}
+  <section class="panel" style="margin-top:20px">
+    <h2>{{ t('placement.fixes') }}</h2>
+    {% for f in d.fixes %}
+    <div class="pt-fix"><p dir="ltr" lang="en"><span class="pt-said">{{ f.said }}</span></p><p dir="ltr" lang="en"><strong>{{ f.better }}</strong></p>
+      <p class="muted" dir="auto">{{ f.ar if lang == 'ar' and f.ar else f.en }}</p></div>
+    {% endfor %}
+    <p class="muted" style="font-size:.9rem;margin:0">{{ t('placement.fixes_note') }}</p>
+  </section>
+  {% endif %}
+  {% elif confirmed and a.final_score is not none %}
+  <section class="panel" style="margin-top:20px"><h2>{{ t('placement.trainer_score') }}</h2>
+    <ul class="list">{% for c in rubric %}{% if a.rubric().get(c) %}<li class="row"><span>{{ t('placement.rubric.' ~ c) }}</span><strong>{{ a.rubric()[c] }}/5 · {{ t('placement.scale.' ~ a.rubric()[c]) }}</strong></li>{% endif %}{% endfor %}</ul>
+    <p class="muted" style="margin:10px 0 0">{{ t('placement.final_score') }}: <strong>{{ a.final_score }}/100</strong></p></section>
+  {% endif %}
+
+  <details class="panel" style="margin-top:20px"{% if not weak %} open{% endif %}>
+    <summary><strong>{{ t('placement.my_answers') }}</strong></summary>
+    {% for item in d.get('tasks', []) %}
+    <div class="pt-answer"><p class="muted" style="margin:0">{{ t('placement.type.' ~ item.type) }}</p><strong dir="ltr" lang="en">{{ item.prompt }}</strong>
+      {% if item.transcript %}<p dir="ltr" lang="en" class="pt-words">{{ item.transcript }}</p>{% endif %}
+      {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}<audio controls preload="none" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%;margin-top:6px"></audio>
+      {% elif not item.transcript %}<p class="muted">{{ t('placement.skipped') }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <p class="muted" style="font-size:.9rem">{{ t('placement.heard_note') }}</p>
+  </details>
+  {% if plan %}{% include "placement/_plan.html" %}{% endif %}
+  <div class="row" style="justify-content:flex-start;margin-top:16px">
+    {% if a.level_known %}<a class="btn btn-primary" href="{{ url_for('programs.index', level=level) }}">{{ t('placement.see_programs') }}</a>{% endif %}
     <a class="btn btn-outline" href="{{ url_for('placement.test') }}">{{ t('placement.retake') }}</a>
   </div>
 </div></section>
+{% if working %}<script>
+  // Ask every few seconds whether the answers were heard; give up after about five minutes (she can come back later).
+  (function () {
+    var url = document.querySelector("[data-pt-wait]").getAttribute("data-pt-wait"), n = 0;
+    (function ask() {
+      setTimeout(function () {
+        fetch(url, { credentials: "same-origin" }).then(function (r) { return r.json(); })
+          .then(function (d) { if (d.done) location.reload(); else if (++n < 60) ask(); })
+          .catch(function () { if (++n < 60) ask(); });
+      }, n < 20 ? 3000 : 6000);
+    })();
+  })();
+</script>{% endif %}
 {% endblock %}

@@ -135,7 +135,7 @@ def guidelines():
     return render_template("guidelines.html")
 
 
-LEGAL_UPDATED = "2026-12-28"  # change when the privacy policy or terms change
+LEGAL_UPDATED = "2026-12-29"
 
 
 @bp.route("/privacy")
