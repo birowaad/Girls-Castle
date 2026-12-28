@@ -24,10 +24,9 @@ def dashboard():
     from ..models import Program
     level = current_user.profile.english_level if current_user.profile else "A1-A2"
     # only her own current courses (app/my_courses.py): no list or suggestion of other courses once she has one
-    from ..my_courses import tower1
+    from ..my_courses import tower1, sees_everything
     m1 = tower1(current_user)
     now_ids = {c["e"].id for c in m1["current"] + m1["waiting"]}
-    stats["batches"] = [b for b in stats["batches"] if b["enrollment"].id in now_ids]
     suggestion = None if now_ids else next(
         (p for p in Program.query.filter_by(is_published=True).filter(Program.tower != 2).order_by(Program.sort_order)
          if level in p.level_list() and p.open_batches()), None)
@@ -35,13 +34,7 @@ def dashboard():
     greeting = "member.morning" if hour < 12 else "member.afternoon" if hour < 18 else "member.evening"
     from ..models import PlacementAttempt, EventRSVP, Event
     from ..models.base import utcnow
-    from ..courses.routes import course_progress
-    courses = []
-    paid = {c["program"].id for c in m1["current"]}   # Tower 1: open after payment, while the batch runs
-    for pid in sorted(paid):
-        prog = db.session.get(Program, pid)
-        if prog and prog.modules:
-            courses.append({"program": prog, **course_progress(current_user.id, prog)})
+    courses = _course_cards(current_user, m1["current"])
     placement = (PlacementAttempt.query.filter_by(user_id=current_user.id)
                  .order_by(PlacementAttempt.created_at.desc()).first())
     from datetime import timedelta, date
@@ -61,13 +54,32 @@ def dashboard():
     from ..models import PlatformReview
     my_review = PlatformReview.query.filter_by(user_id=current_user.id).first()
     from ..courses.pulse import course_pulse
-    return render_template("member/dashboard.html", pulse=course_pulse(current_user), s=stats, progress_form=ProgressForm(), confirm=ConfirmForm(),
+    return render_template("member/dashboard.html", pulse=course_pulse(current_user), s=stats, waiting=m1["waiting"],
+                           is_team=sees_everything(current_user), progress_form=ProgressForm(), confirm=ConfirmForm(),
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
                            invite=_invite_card(current_user),
                            d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user),
                            tower_ch=dashboard_card(current_user))
+
+
+def _course_cards(user, seats):
+    """The cards at the top of her home page, one per current course (seats: my_courses.tower1()["current"]):
+    the whole course's percentage and week, and today's tasks. "today" is None for a course without lessons yet."""
+    from ..courses.progress import overall
+    from ..courses.tasks import todays_tasks
+    out = []
+    for c in seats:
+        p = c["program"]
+        card = {"program": p, "batch": c["batch"], "today": None}
+        if p.modules:
+            status = c["progress"]["status"]
+            lessons = [ls for m in p.modules for ls in m.lessons if ls.is_released()]
+            card.update(status=status, today=todays_tasks(lessons, status),
+                        whole=overall(user.id, p, status, batch=c["batch"]))
+        out.append(card)
+    return out
 
 
 def _done_card(user):
