@@ -1,13 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ t('admin.placements') }}<script>
-  // If a recording can't be loaded (e.g. an old file lost in a server restart), say so instead of a silent player.
-  document.querySelectorAll("[data-pl-audio]").forEach(function (au) {
-    au.addEventListener("error", function () {
-      var note = au.parentNode.querySelector("[data-pl-audio-err]"); if (note) note.hidden = false;
-    });
-  });
-</script>
-{% endblock %}
+{% from "partials/_player.html" import player with context %}
+{% block title %}{{ t('admin.placements') }}{% endblock %}
 {% block content %}
 <section class="section"><div class="container">
   {% include "admin/_nav.html" %}
@@ -41,8 +34,9 @@
         <div><strong>#{{ loop.index }}</strong>{% if rec %} · {{ t('placement.auto_short') }} {{ item.score }}/100 · {{ item.words }} {{ t('placement.words') }} · {{ item.wpm }} {{ t('placement.wpm') }}{% endif %}</div>
         {% if item.transcript %}<p dir="ltr" lang="en" class="muted" style="text-align:left;margin:4px 0">“{{ item.transcript }}”</p>{% endif %}
         {% if a.audio_list()|length > loop.index0 and a.audio_list()[loop.index0] %}{% if item.prompt %}<p dir="ltr" lang="en" style="margin:2px 0;font-weight:700;text-align:left">{{ item.prompt }}</p>{% endif %}
-        <audio controls preload="metadata" src="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0) }}" style="width:100%" data-pl-audio></audio>
+        {{ player(url_for('placement.audio', attempt_id=a.id, n=loop.index0), preload='metadata', attrs='data-pl-audio') }}
         <p class="muted" style="margin:4px 0 0;font-size:.85rem"><a href="{{ url_for('placement.audio', attempt_id=a.id, n=loop.index0, dl=1) }}">{{ t('placement.download_audio') }}</a>
+          {% if current_user.is_staff %} · <a class="ap-del" href="{{ url_for('admin.placement_recording_delete', attempt_id=a.id, n=loop.index0, next=request.full_path) }}" aria-label="{{ t('recadm.delete') }}: {{ a.user.full_name }}, {{ t('recadm.test_n', n=loop.index) }}">🗑 {{ t('recadm.delete') }}</a>{% endif %}
           <span data-pl-audio-err hidden> · {{ t('placement.audio_gone') }}</span></p>
         {% else %}<p class="muted">{{ t('placement.no_audio') }}</p>{% endif %}
       </div>{% endfor %}
@@ -78,6 +72,15 @@
   </article>
   {% else %}<p class="muted">{{ t('admin.no_placements') }}</p>{% endfor %}
 </div></section>
+<script src="{{ url_for('static', filename='js/player.js', v=asset_v) }}" defer></script>
+<script>
+  // If a recording can't be loaded (e.g. an old file lost in a server restart), say so instead of a silent player.
+  document.querySelectorAll("[data-pl-audio]").forEach(function (au) {
+    au.addEventListener("error", function () {
+      var note = au.parentNode.querySelector("[data-pl-audio-err]"); if (note) note.hidden = false;
+    });
+  });
+</script>
 <script>
 // Live preview of the trainer score and the final score while the trainer fills the rubric.
 document.querySelectorAll("[data-pl]").forEach(function (f) {

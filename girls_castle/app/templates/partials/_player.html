@@ -1,0 +1,20 @@
+{# A recording's player for the team: play faster (1x to 2x, remembered on this device) and jump 10 seconds.
+   Logic: static/js/player.js (load it once at the end of the page); without it the plain player still works.
+     {% from "partials/_player.html" import player, rec_delete with context %}
+     {{ player(url) }}            in a table cell: {{ player(url, 'ap-cell') }}
+     {{ rec_delete(progress) }}   the delete link of a task recording, by the rules in admin/recording_routes.py;
+                                  back = where to return (this page when left out) #}
+{% macro player(src, cls='', preload='none', attrs='') %}
+<div class="ap {{ cls }}" data-ap><audio controls preload="{{ preload }}" src="{{ src }}" {{ attrs }}></audio>
+  <div class="ap-bar" role="group" aria-label="{{ t('player.speed') }}" dir="ltr" hidden>
+    <button type="button" data-skip="-10" aria-label="{{ t('player.back') }}" title="{{ t('player.back') }}">−10s</button>
+    <button type="button" data-skip="10" aria-label="{{ t('player.forward') }}" title="{{ t('player.forward') }}">+10s</button>
+    {% for r, label in [('1', '1×'), ('1.25', '1.25×'), ('1.5', '1.5×'), ('1.75', '1.75×'), ('2', '2×')] %}<button type="button" data-rate="{{ r }}" aria-pressed="{{ 'true' if r == '1' else 'false' }}">{{ label }}</button>
+    {% endfor %}
+  </div></div>
+{% endmacro %}
+
+{% macro rec_delete(p, back=None) %}
+{% if p.teacher_score is none or current_user.is_staff %}<a class="ap-del" href="{{ url_for('admin.recording_delete', progress_id=p.id, next=back or request.full_path) }}" aria-label="{{ t('recadm.delete') }}: {{ p.user.full_name }}">🗑 {{ t('recadm.delete') }}</a>
+{% else %}<small class="muted">🔒 {{ t('recadm.locked_short') }}</small>{% endif %}
+{% endmacro %}
