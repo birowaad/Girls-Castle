@@ -57,7 +57,8 @@ def _before_end(user_id, program, when):
 
 def early_notifications(user_id):
     """Ids of her certificate notifications sent before her batch ended: they announce a certificate she has not
-    earned yet, so her pages leave them out (services.notifications_of). Nothing is deleted."""
+    earned yet, so her pages leave them out (services.notifications_of) until delete_early_notifications removes
+    them."""
     from urllib.parse import unquote
     from ..models import Certificate, Notification, Program
     out = []
@@ -73,6 +74,19 @@ def early_notifications(user_id):
         if early:
             out.append(n.id)
     return out
+
+
+def delete_early_notifications():
+    """Delete, from every account, the certificate notifications sent before the batch ended (Abeer, 2026-12-28).
+    Those of students who really finished, and of certificates the team issued, stay. New ones are no longer sent, so
+    after the first run there is nothing left to delete. Returns how many were deleted."""
+    from ..models import Notification
+    users = [uid for (uid,) in db.session.query(Notification.user_id).filter(Notification.message_key.in_(
+        ("notif.certificate_ready", "notif.certificate"))).distinct()]
+    ids = [i for uid in users for i in early_notifications(uid)]
+    n = Notification.query.filter(Notification.id.in_(ids)).delete(synchronize_session=False) if ids else 0
+    db.session.commit()
+    return n
 
 
 def announce_certificates(now=None):
