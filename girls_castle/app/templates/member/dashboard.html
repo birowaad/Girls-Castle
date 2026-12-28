@@ -1,9 +1,18 @@
 {% extends "base.html" %}
+{# Her home page, in the order Abeer chose on 2026-12-28: her course first (no scrolling on a phone), what comes next,
+   her weekly line, then four folded groups. A new block goes inside a group, not above the course. #}
 {% from "partials/badges.html" import badge with context %}
-{% from "partials/macros.html" import field, progress, post_button, notif_text with context %}
+{% from "partials/macros.html" import field, progress with context %}
 {% from "partials/icons.html" import icon, avatar with context %}
 {% block title %}{{ t('nav.my_castle') }}{% endblock %}
+{% macro fold(id, ic, title, sub) %}
+<details class="hm-fold" id="{{ id }}">
+  <summary><span class="hm-ic" aria-hidden="true">{{ icon(ic) }}</span><span class="hm-text"><b>{{ title }}</b><small>{{ sub }}</small></span></summary>
+  <div class="hm-body">{{ caller() }}</div>
+</details>
+{% endmacro %}
 {% block content %}
+{% set pr = current_user.profile %}
 <style>
   /* Slides use the same damask banner as the Events page (no illustrations of people). */
   .hero-slides.damask-soft { border-radius: 24px;
@@ -13,67 +22,68 @@
   .hero-copy h2 { color: #fff; }
   .hero-copy p { color: #fbe4e1; }
   .hero-eyebrow { color: #f3d7a6 !important; }
-  .ne-art { background: var(--d-tint, #fde8e4); color: var(--d-accent, var(--burgundy)); display: grid; place-items: center; min-height: 140px; border: 1.5px solid var(--line); }
-  .ne-art svg { width: 54px; height: 54px; }
-  .side-badge { width: 72px; height: 72px; border-radius: 50%; background: rgba(255,245,240,.12); border: 2px solid var(--gold);
-    display: grid; place-items: center; color: #f3d7a6; }
-  .side-badge svg { width: 34px; height: 34px; }
-  @media (max-width: 900px) {
-    .hero-slide { padding: 24px 22px 38px; }
-    .ne-art { min-height: 96px; max-width: none; }
-  }
+  @media (max-width: 900px) { .hero-slide { padding: 24px 22px 38px; } }
 </style>
-<section class="section" style="padding-top:28px"><div class="container shell">
+<section class="section hm-page"><div class="container hm">
+  <div class="hm-hi"><h1>{{ t(greeting, name=current_user.first_name) }}</h1>
+    <span class="tag">{{ t('level.' ~ (pr.english_level if pr else 'A1-A2')) }}</span></div>
 
-  <div class="shell-main">
-  {% set here = 0 %}{% include "partials/_tower_nav.html" %}
-    {# ---- topic slides (managed by trainers); with none, the card shows only the coach button ---- #}
-    <section class="hero-slides damask-soft" aria-roledescription="carousel" aria-label="{{ t('home2.slides') }}" data-slides>
-      <div class="hero-track" data-track>
-        {% for f in featured %}
-        <article class="hero-slide" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ featured|length }}">
-          <div class="hero-copy">
-            {% if tr(f, 'eyebrow') %}<p class="hero-eyebrow hand">{{ tr(f, 'eyebrow') }}</p>{% endif %}
-            <h2>{{ tr(f, 'title') }}</h2>
-            {% if tr(f, 'text') %}<p>{{ tr(f, 'text') }}</p>{% endif %}
-            {% if f.link %}<a class="btn btn-gold-solid" href="{{ f.link }}">{{ tr(f, 'button') or t('home2.explore') }}</a>{% endif %}
-          </div>
-        </article>
-        {% else %}
-        <article class="hero-slide">
-          <div class="hero-copy">
-            <a class="btn btn-gold-solid" href="{{ url_for('coach.page') }}">{{ t('home2.default_button') }}</a>
-          </div>
-        </article>
-        {% endfor %}
-      </div>
-      {% if featured|length > 1 %}<div class="hero-dots" data-dots>{% for f in featured %}<button type="button" aria-label="{{ loop.index }}" data-dot="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}
+  <div class="hm-cols">
+  <div class="hm-col">
+    {% for c in courses %}{% with first = loop.first %}{% include "member/_home_course.html" %}{% endwith %}{% endfor %}
+    {% for w in waiting %}
+    <section class="panel hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('clock') }}</span>
+      <div class="hm-text"><small>{{ t('enroll.pending') }}</small><b dir="auto">{{ tr(w.program, 'name') }} · {{ w.batch.name }}</b><small>{{ t('course.pay_note') }}</small></div>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('programs.detail', slug=w.program.slug) }}">{{ t('hm.details') }}</a></section>
+    {% endfor %}
+    {% if not courses and not waiting and not is_team %}
+    <section class="hm-course">
+      <h2>{{ t('hm.join_title') }}</h2>
+      <p class="hm-sub">{{ t('hm.join_text') }}</p>
+      {% if suggestion %}<p class="hm-suggest"><small>{{ t('member.suggested') }}</small><b dir="auto">{{ tr(suggestion, 'name') }}</b></p>{% endif %}
+      <div class="hm-act"><a class="btn btn-gold-solid" href="{{ url_for('programs.detail', slug=suggestion.slug) if suggestion else url_for('programs.index') }}">{{ t('hm.join_cta') }}</a>
+        {% if not placement %}<a class="hm-alt" href="{{ url_for('placement.test') }}">{{ t('start.level') }}</a>{% endif %}</div>
     </section>
+    {% endif %}
+    {% if pr and not pr.telegram_username and not is_team %}
+    <section class="panel hm-row" role="status"><div class="hm-text"><b>{{ t('tg.handle_needed_title') }}</b><small>{{ t('tg.handle_needed') }}</small></div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.profile') }}#telegram">{{ t('tg.handle_add') }}</a></section>
+    {% endif %}
+  </div>
 
-    {# ---- your next event ---- #}
-    <section class="panel next-event">
-      <h2 style="margin:0">{{ t('home2.next_title') }}</h2>
+  <div class="hm-col">
+    {# what comes next: her next event and her next course session #}
+    <section class="panel hm-next" aria-label="{{ t('hm.next') }}">
       {% if next_event %}{% set ev = next_event %}
-      <p class="muted" style="margin:2px 0 14px">{{ t('home2.next_sub') }}</p>
-      <div class="ne-body">
-        <div class="ne-art"><span>{{ t('home2.going') }}</span>{{ icon('mic' if ev.kind == 'practice' else 'calendar') }}</div>
-        <div class="ne-info">
-          <p class="ne-meta">{{ t('events.kind.' ~ ev.kind) }} · {{ t('level.' ~ ev.level) if ev.level else t('home2.any_level') }}</p>
-          <h3 dir="auto"><a href="{{ url_for('events.detail', event_id=ev.id) }}">{{ ev.title }}</a></h3>
-          <p class="ne-date">{{ fdate(ev_local(ev.starts_at), True) }} · {{ ev.duration_minutes }} {{ t('home2.minutes') }}</p>
-        </div>
-        <div class="ne-actions">
-          <p class="ne-count" data-countdown="{{ ev.starts_at.isoformat() }}Z" data-dur="{{ ev.duration_minutes or 45 }}"
-             data-l='{{ {"in": t("home2.starts_in"), "d": t("home2.d"), "h": t("home2.h"), "m": t("home2.m"), "live": t("home2.live")}|tojson }}'>{{ t('home2.soon') }}</p>
-          {% if ev.room_id %}<a class="btn btn-primary" data-join hidden href="{{ url_for('practice.room', room_id=ev.room_id) }}">{{ t('shell.join_now') }}</a>{% endif %}
-          <a class="btn btn-outline" href="{{ url_for('member.event_ics', event_id=ev.id) }}">{{ t('home2.add_calendar') }}</a>
-          {% if not ev.tower_card_id %}<form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn-ghost ne-cancel" type="submit">{{ t('home2.cancel') }}</button></form>{% endif %}
-        </div>
+      <div class="hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('mic' if ev.kind == 'practice' else 'calendar') }}</span>
+        <div class="hm-text"><small>{{ t('hm.next') }}</small>
+          <b><a href="{{ url_for('events.detail', event_id=ev.id) }}"><bdi>{{ ev.title }}</bdi></a></b>
+          <small>{{ fdate(ev_local(ev.starts_at), True) }}</small>
+          <small class="hm-count" data-countdown="{{ ev.starts_at.isoformat() }}Z" data-dur="{{ ev.duration_minutes or 45 }}"
+             data-l='{{ {"in": t("home2.starts_in"), "d": t("home2.d"), "h": t("home2.h"), "m": t("home2.m"), "live": t("home2.live")}|tojson }}'>{{ t('home2.soon') }}</small>
+          <a class="hm-cal" href="{{ url_for('member.event_ics', event_id=ev.id) }}">{{ t('home2.add_calendar') }}</a></div>
+        {% if ev.room_id %}<a class="btn btn-primary btn-sm" data-join hidden href="{{ url_for('practice.room', room_id=ev.room_id) }}">{{ t('shell.join_now') }}</a>{% endif %}
       </div>
-      {% else %}
-      <p class="muted" style="margin:4px 0 12px">{{ t('home2.no_event') }}</p>
-      <a class="btn btn-primary" href="{{ url_for('events.index') }}">{{ t('home2.browse_events') }}</a>
+      {% endif %}
+      {% if s.upcoming %}{% set ss = s.upcoming[0] %}
+      <div class="hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('cam') }}</span>
+        <div class="hm-text"><small>{{ t('hm.next_session') }}</small><b><bdi>{{ ss.title }}</bdi></b><small>{{ fdate(ss.starts_at, True) }}</small></div>
+        {% if ss.meeting_url %}<a class="btn btn-outline btn-sm" href="{{ ss.meeting_url }}" target="_blank" rel="noopener" aria-label="{{ t('member.join_meet') }}">{{ t('hm.meet') }}</a>{% endif %}
+      </div>
+      {% endif %}
+      {% if not next_event and not s.upcoming %}
+      <div class="hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('calendar') }}</span>
+        <div class="hm-text"><small>{{ t('hm.next') }}</small><b>{{ t('member.no_upcoming') }}</b></div>
+        <a class="btn btn-outline btn-sm" href="{{ url_for('events.index') }}">{{ t('home2.browse_events') }}</a></div>
+      {% endif %}
+      {% set more_events = my_events|rejectattr('id', 'equalto', next_event.id if next_event else 0)|list %}
+      {% set more = more_events|length + (s.upcoming[1:]|length) %}
+      {% if more %}
+      <details class="hm-more" id="sessions"><summary>{{ t('hm.more_dates', n=more) }}</summary>
+        <ul class="list">
+          {% for ev in more_events %}<li><a href="{{ url_for('events.detail', event_id=ev.id) }}" dir="auto">{{ ev.title }}</a><small class="muted">{{ fdate(ev_local(ev.starts_at), True) }}</small></li>{% endfor %}
+          {% for x in s.upcoming[1:] %}<li><span dir="auto">{{ x.title }}</span><small class="muted">{{ fdate(x.starts_at, True) }}</small></li>{% endfor %}
+        </ul></details>
       {% endif %}
     </section>
 
@@ -86,43 +96,56 @@
       <a class="btn btn-primary btn-sm" href="{{ url_for('member.tower_challenge', challenge_id=c.id) }}">{{ t('tch.open') }}</a>
     </section>
     {% endif %}
+    {% if not courses and pulse %}{% include "partials/_course_pulse.html" %}{% endif %}
+    {% if done and (courses or done|selectattr('any')|list) %}{% include "member/_done_card.html" %}{% endif %}
+  </div>
 
-    {% if founding %}
-    <section class="panel founding-card">
-      <div aria-hidden="true">{{ badge('founding_member', founding.state == 'member', 64) }}</div>
-      <div style="flex:1 1 220px">
-        {% if founding.state == 'member' %}
-          <h2 style="margin:0">{{ t('founding.you_are') }}</h2>
-          {% if current_user.founding_until %}<p class="muted" style="margin:4px 0 0">{{ t('founding.until', date=fdate(current_user.founding_until)) }}</p>{% endif %}
+  <div class="panel hm-folds">
+  {% call fold('my-progress', 'medal', t('hm.progress'), t('hm.progress_sub')) %}
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">
+      <div class="panel"><div class="stat">{{ s.attended }}</div><div>{{ t('member.attended') }}</div></div>
+      <div class="panel"><div class="stat">{{ s.attendance_rate }}%</div><div>{{ t('member.attendance_rate') }}</div><small class="muted">{{ t('member.of_sessions', n=s.past_sessions) }}</small></div>
+      <div class="panel"><div class="stat">{{ s.week_done }}/{{ s.week_goal }}</div><div>{{ t('member.weekly_goal') }}</div>{{ progress(s.week_pct, t('member.weekly_goal')) }}</div>
+      <div class="panel"><div class="stat">{{ s.posts + s.comments }}</div><div>{{ t('member.community_activity') }}</div></div>
+    </div>
+    {% include "member/_journey.html" %}
+    <div class="grid-2">
+      <div class="panel">
+        <h2>{{ t('member.achievements') }}</h2>
+        <div class="chips">{% for ma in s.achievements %}<span class="chip chip-gold" title="{{ tr(ma.achievement, 'description') }}">{{ icon('crown') }} {{ tr(ma.achievement, 'name') }}</span>{% else %}<span class="muted">{{ t('member.no_achievements') }}</span>{% endfor %}</div>
+        <h2 style="margin-top:18px">{{ t('member.certificates') }}</h2>
+        <ul class="list">{% for c in s.certificates if not c.revoked %}<li><a href="{{ url_for('main.verify_certificate', code=c.code) }}">{{ icon('cap') }} {{ tr(c.the_program, 'name') if c.the_program else c.code }}{% if c.batch %} · {{ c.batch.name }}{% endif %}</a></li>{% else %}<li class="muted">{{ t('member.no_certificates') }}</li>{% endfor %}</ul>
+        {% if s.batches %}<p style="margin:10px 0 0"><a href="{{ url_for('courses.mine') }}">{{ t('mine.title') }}</a></p>{% endif %}
+      </div>
+      <div class="panel">
+        <h2>{{ t('member.feedback') }}</h2>
+        {% for f in s.feedback %}
+        <div style="margin-bottom:12px"><div class="chips"><span class="chip">{{ t('feedback.fluency') }} {{ f.fluency }}/5</span><span class="chip">{{ t('feedback.vocabulary') }} {{ f.vocabulary }}/5</span><span class="chip">{{ t('feedback.confidence') }} {{ f.confidence }}/5</span></div>
+          {% if f.comment %}<p style="margin:6px 0">{{ f.comment }}</p>{% endif %}<small class="muted">{{ f.author.full_name }} · {{ fdate(f.created_at) }}</small></div>
+        {% else %}<p class="muted">{{ t('member.no_feedback') }}</p>{% endfor %}
+      </div>
+      <div class="panel">
+        <h2>{{ t('placement.title') }}</h2>
+        {% if placement %}
+          <p>{{ t('placement.suggested') }}: <strong>{{ t('level.' ~ (placement.confirmed_level or placement.suggested_level)) }}</strong>
+            <span class="chip">{{ t('placement.status.' ~ placement.status) }}</span></p>
+          <a href="{{ url_for('placement.result', attempt_id=placement.id) }}">{{ t('placement.see_result') }}</a> · <a href="{{ url_for('placement.test') }}">{{ t('placement.retake') }}</a>
         {% else %}
-          <h2 style="margin:0">{{ t('founding.card_title') }}</h2>
-          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months_word=format_period(founding.days)) }}</p>
-          {% if founding.visits %}<p style="margin:4px 0 0;font-weight:700">{{ t('founding.progress', n=founding.visits, need=founding.need) }}</p>{% endif %}
+          <p class="muted">{{ t('placement.dashboard_cta') }}</p>
+          <a class="btn btn-primary" href="{{ url_for('placement.test') }}">{{ icon('mic') }} {{ t('placement.start') }}</a>
         {% endif %}
       </div>
-      <a class="btn {{ 'btn-outline' if founding.state == 'member' else 'btn-primary' }} btn-sm" href="{{ url_for('member.founding') }}">{{ t('founding.open_page') if founding.state == 'member' else t('founding.cta_member') }}</a>
-    </section>
-    {% endif %}
-
-    {% include "partials/_course_pulse.html" %}
-
-    {# ---- invite friends: always here, also after she reached the visits the launch offer asks for ---- #}
-    {% if invite %}{% set link = invite.link %}
-    <section class="panel" id="invite" data-share data-copied="{{ t('founding.copied') }}">
-      <h2 style="margin:0">{{ t('invite.title_more' if current_user.is_founding else 'invite.title') }}</h2>
-      <p class="muted" style="margin:4px 0 14px">{{ t('invite.text') }}</p>
-      {% include "partials/share_link.html" %}
-      {% if invite.visits %}<p style="margin:0;font-weight:700">{{ t('invite.visits', n=invite.visits) }}</p>{% endif %}
-    </section>
-    {% endif %}
-
-    {% set pr = current_user.profile %}
-    {% if pr and not pr.telegram_username and not current_user.is_staff and not current_user.has_role('trainer') %}
-    <div class="alert alert-info" role="status" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <span style="flex:1;min-width:220px"><strong>{{ t('tg.handle_needed_title') }}</strong><br>{{ t('tg.handle_needed') }}</span>
-      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.profile') }}#telegram">{{ t('tg.handle_add') }}</a>
+      <div class="panel">
+        <h2>{{ t('member.log_activity') }}</h2>
+        <form class="form" method="post" action="{{ url_for('member.log_activity') }}" style="max-width:none" novalidate>
+          {{ progress_form.hidden_tag() }}{{ field(progress_form.kind) }}{{ field(progress_form.note) }}
+          <button class="btn btn-outline" type="submit">{{ t('common.save') }}</button>
+        </form>
+        <p class="muted">{{ t('member.activities_n', n=s.activities) }}</p>
+      </div>
     </div>
-    {% endif %}
+  {% endcall %}
+  {% if pr and not is_team or tg_enabled and pr %}{% call fold('my-reminders', 'bell', t('hm.remind'), t('hm.remind_sub')) %}
     {% if tg_enabled and pr %}
     <section class="panel tg-card {{ 'tg-on' if pr.telegram_chat_id else '' }}">
       <div class="tg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.2-8.3c.4-.4-.1-.6-.6-.2L6.1 13 1.2 11.5c-1-.3-1.1-1 .2-1.5L20.5 2.7c.9-.3 1.7.2 1.4 1.6z"/></svg></div>
@@ -147,23 +170,39 @@
     </section>
     {% endif %}
     {% if pr and not current_user.is_staff and not current_user.has_role('trainer') %}
-    <form method="post" action="{{ url_for('telegram.settings') }}" class="muted" style="margin:-4px 0 14px;font-size:.92rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <form method="post" action="{{ url_for('telegram.settings') }}" class="muted" style="font-size:.92rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('member.dashboard') }}">
       <span>📧 {{ t('mailrem.on') if pr.email_reminders else t('mailrem.off') }}</span>
       <button class="btn-ghost" name="action" value="email_toggle" style="text-decoration:underline">{{ t('mailrem.pause') if pr.email_reminders else t('mailrem.resume') }}</button>
     </form>
     {% endif %}
-
-    <div class="greet">
-      <div class="who">
-        {{ avatar(current_user.full_name, 52, current_user) }}
-        <div><p class="eyebrow" style="margin:0">My Castle</p><h1>{{ t(greeting, name=current_user.first_name) }}</h1></div>
+  {% endcall %}
+  {% endif %}
+  {% if founding or invite or can_review %}{% call fold('my-membership', 'gift', t('hm.member'), t('hm.member_sub')) %}
+    {% if founding %}
+    <section class="panel founding-card">
+      <div aria-hidden="true">{{ badge('founding_member', founding.state == 'member', 64) }}</div>
+      <div style="flex:1 1 220px">
+        {% if founding.state == 'member' %}
+          <h2 style="margin:0">{{ t('founding.you_are') }}</h2>
+          {% if current_user.founding_until %}<p class="muted" style="margin:4px 0 0">{{ t('founding.until', date=fdate(current_user.founding_until)) }}</p>{% endif %}
+        {% else %}
+          <h2 style="margin:0">{{ t('founding.card_title') }}</h2>
+          <p class="muted" style="margin:4px 0 0">{{ t('founding.card_text', need=founding.need, months_word=format_period(founding.days)) }}</p>
+          {% if founding.visits %}<p style="margin:4px 0 0;font-weight:700">{{ t('founding.progress', n=founding.visits, need=founding.need) }}</p>{% endif %}
+        {% endif %}
       </div>
-      <span class="tag" style="align-self:center">{{ t('level.' ~ (current_user.profile.english_level if current_user.profile else 'A1-A2')) }}</span>
-    </div>
-
-    {% if done %}{% include "member/_done_card.html" %}{% endif %}
-
+      <a class="btn {{ 'btn-outline' if founding.state == 'member' else 'btn-primary' }} btn-sm" href="{{ url_for('member.founding') }}">{{ t('founding.open_page') if founding.state == 'member' else t('founding.cta_member') }}</a>
+    </section>
+    {% endif %}
+    {% if invite %}{% set link = invite.link %}
+    <section class="panel" id="invite" data-share data-copied="{{ t('founding.copied') }}">
+      <h2 style="margin:0">{{ t('invite.title_more' if current_user.is_founding else 'invite.title') }}</h2>
+      <p class="muted" style="margin:4px 0 14px">{{ t('invite.text') }}</p>
+      {% include "partials/share_link.html" %}
+      {% if invite.visits %}<p style="margin:0;font-weight:700">{{ t('invite.visits', n=invite.visits) }}</p>{% endif %}
+    </section>
+    {% endif %}
     {% if can_review %}
     <div class="panel" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between">
       <div><h2 style="margin:0">{{ t('review.card_title') if not my_review else t('review.card_thanks') }}</h2>
@@ -171,128 +210,39 @@
       <a class="btn {{ 'btn-outline' if my_review else 'btn-primary' }} btn-sm" href="{{ url_for('member.review') }}">{{ t('review.update') if my_review else t('review.cta') }}</a>
     </div>
     {% endif %}
+  {% endcall %}
+  {% endif %}
+  {% call fold('my-castle', 'crown', t('hm.castle'), t('hm.castle_sub')) %}
+    {% set here = 0 %}{% include "partials/_tower_nav.html" %}
+    <section class="hero-slides damask-soft" aria-roledescription="carousel" aria-label="{{ t('home2.slides') }}" data-slides>
+      <div class="hero-track" data-track>
+        {% for f in featured %}
+        <article class="hero-slide" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ featured|length }}">
+          <div class="hero-copy">
+            {% if tr(f, 'eyebrow') %}<p class="hero-eyebrow hand">{{ tr(f, 'eyebrow') }}</p>{% endif %}
+            <h2>{{ tr(f, 'title') }}</h2>
+            {% if tr(f, 'text') %}<p>{{ tr(f, 'text') }}</p>{% endif %}
+            {% if f.link %}<a class="btn btn-gold-solid" href="{{ f.link }}">{{ tr(f, 'button') or t('home2.explore') }}</a>{% endif %}
+          </div>
+        </article>
+        {% else %}
+        <article class="hero-slide">
+          <div class="hero-copy">
+            <a class="btn btn-gold-solid" href="{{ url_for('coach.page') }}">{{ t('home2.default_button') }}</a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      {% if featured|length > 1 %}<div class="hero-dots" data-dots>{% for f in featured %}<button type="button" aria-label="{{ loop.index }}" data-dot="{{ loop.index0 }}"></button>{% endfor %}</div>{% endif %}
+    </section>
+    {% if courses %}{% include "partials/_course_pulse.html" %}{% endif %}
+    {% include "member/_honor_card.html" %}
     <div class="panel" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between">
       <div><h2 style="margin:0">{{ t('sug.card_title') }}</h2><p class="muted" style="margin:4px 0 0">{{ t('sug.card_text') }}</p></div>
       <a class="btn btn-outline btn-sm" href="{{ url_for('member.suggest') }}">{{ t('sug.cta') }}</a>
     </div>
-    {% if acc and acc.kind in ('trial', 'guest') %}
-    <div class="panel card-gold">
-      <h2 style="margin-top:0">{{ t('start.title') }}</h2>
-      <p>{% if acc.kind == 'trial' %}{{ t('membership.trial_left', n=acc.left) }}{% else %}{{ t('membership.trial_over') }}{% endif %}</p>
-      <div class="chips">
-        <a class="chip" href="{{ url_for('placement.test') }}">{{ t('start.level') }}</a>
-        {% if tower_open(3) %}<a class="chip" href="{{ url_for('main.tower', num=3) }}">{{ t('cv.name3') }}</a>{% endif %}
-        <a class="chip" href="{{ url_for('events.index') }}">{{ t('start.thursday') }}</a>
-        <a class="chip chip-gold" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
-      </div>
-    </div>
-    {% endif %}
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">
-      <div class="panel"><div class="stat">{{ s.attended }}</div><div>{{ t('member.attended') }}</div></div>
-      <div class="panel"><div class="stat">{{ s.attendance_rate }}%</div><div>{{ t('member.attendance_rate') }}</div><small class="muted">{{ t('member.of_sessions', n=s.past_sessions) }}</small></div>
-      <div class="panel"><div class="stat">{{ s.week_done }}/{{ s.week_goal }}</div><div>{{ t('member.weekly_goal') }}</div>{{ progress(s.week_pct, t('member.weekly_goal')) }}</div>
-      <div class="panel"><div class="stat">{{ s.posts + s.comments }}</div><div>{{ t('member.community_activity') }}</div></div>
-    </div>
-    {% include "member/_journey.html" %}
-    {% include "member/_honor_card.html" %}
-
-    <div>
-      <div class="row"><h2 style="margin:0">{{ t('member.my_programs') }}</h2>{% if s.batches %}<a href="{{ url_for('courses.mine') }}">{{ t('mine.title') }}</a>{% endif %}</div>
-      <div class="course-cards" style="margin-top:12px">
-        {% for b in s.batches %}
-        <article class="course-card">
-          <span class="tag">{{ t('enroll.' ~ b.enrollment.status) }}</span>
-          <h3>{{ tr(b.batch.program, 'name') }} · {{ b.batch.name }}</h3>
-          <div class="row" style="font-size:.9rem"><span>{{ t('member.progress') }}</span><span>{{ t('member.sessions_done', done=b.done, total=b.total) }}</span></div>
-          {{ progress(b.pct, tr(b.batch.program, 'name')) }}
-          <div class="row"><span class="who">{{ avatar(b.batch.instructor.display_name if b.batch.instructor else '?', 30) }}<small>{{ b.batch.instructor.display_name if b.batch.instructor else '—' }}</small></span>
-            <a class="btn btn-primary btn-sm" href="{{ url_for('courses.course', slug=b.batch.program.slug) if b.enrollment.paid and b.batch.program.modules else url_for('programs.detail', slug=b.batch.program.slug) }}">{{ t('member.continue') }}</a></div>
-        </article>
-        {% else %}<div class="panel"><p class="muted" style="margin:0">{{ t('member.no_programs') }} <a href="{{ url_for('programs.index') }}">{{ t('home.cta_programs') }}</a></p></div>{% endfor %}
-      </div>
-    </div>
-
-    <div class="grid-2">
-      <div class="panel">
-        <h2>{{ t('course.my_courses') }}</h2>
-        {% for c in courses %}
-        <div style="margin-bottom:14px"><div class="row"><strong>{{ tr(c.program, 'name') }}</strong><span>{{ t('course.done_of', done=c.done, total=c.total) }}</span></div>
-          {{ progress(c.pct, tr(c.program, 'name')) }}
-          <a class="btn btn-outline btn-sm" style="margin-top:8px" href="{{ url_for('courses.course', slug=c.program.slug) }}">{{ t('member.continue') }}</a>
-          <a class="btn btn-primary btn-sm" style="margin-top:8px" href="{{ url_for('coach.page', slug=c.program.slug) }}">{{ icon('chat') }} {{ t('coach.open') }}</a></div>
-        {% else %}<p class="muted">{{ t('course.none_yet') }}</p>{% endfor %}
-      </div>
-      <div class="panel">
-        <h2>{{ t('placement.title') }}</h2>
-        {% if placement %}
-          <p>{{ t('placement.suggested') }}: <strong>{{ t('level.' ~ (placement.confirmed_level or placement.suggested_level)) }}</strong>
-            <span class="chip">{{ t('placement.status.' ~ placement.status) }}</span></p>
-          <a href="{{ url_for('placement.result', attempt_id=placement.id) }}">{{ t('placement.see_result') }}</a> · <a href="{{ url_for('placement.test') }}">{{ t('placement.retake') }}</a>
-        {% else %}
-          <p class="muted">{{ t('placement.dashboard_cta') }}</p>
-          <a class="btn btn-primary" href="{{ url_for('placement.test') }}">{{ icon('mic') }} {{ t('placement.start') }}</a>
-        {% endif %}
-        <h2 style="margin-top:18px">{{ t('events.my_events') }}</h2>
-        <ul class="list">{% for ev in my_events %}<li class="row"><a href="{{ url_for('events.detail', event_id=ev.id) }}">{{ ev.title }}</a><span class="chip chip-gold">{{ fdate(ev_local(ev.starts_at), True) }}</span></li>{% else %}<li class="muted">{{ t('events.none_mine') }} <a href="{{ url_for('events.index') }}">{{ t('nav.events') }}</a></li>{% endfor %}</ul>
-      </div>
-    </div>
-
-    <div class="split">
-      <div class="main panel" id="sessions">
-        <h2>{{ t('member.upcoming') }}</h2>
-        {% if s.upcoming %}
-        <div class="table-wrap"><table class="lesson-table">
-          <thead><tr><th>{{ t('admin.session') }}</th><th>{{ t('programs.instructor') }}</th><th>{{ t('admin.starts_at') }}</th><th><span class="sr-only">{{ t('admin.actions') }}</span></th></tr></thead>
-          <tbody>{% for ss in s.upcoming %}
-            <tr><td><strong>{{ ss.title }}</strong><div class="muted" style="font-size:.85rem">{{ tr(ss.batch.program, 'name') }} · {{ ss.batch.name }}</div></td>
-              <td><span class="who">{{ avatar(ss.batch.instructor.display_name if ss.batch.instructor else '?', 30) }}{{ ss.batch.instructor.display_name if ss.batch.instructor else '—' }}</span></td>
-              <td>{{ fdate(ss.starts_at, True) }}</td>
-              <td>{% if ss.meeting_url %}<a class="btn btn-primary btn-sm" href="{{ ss.meeting_url }}" target="_blank" rel="noopener">{{ t('member.join_meet') }}</a>{% endif %}</td></tr>
-          {% endfor %}</tbody></table></div>
-        {% else %}<p class="muted">{{ t('member.no_upcoming') }}</p>{% endif %}
-      </div>
-      <aside class="side panel-dark">
-        {% if suggestion %}
-        <p style="margin:0;color:#f3d7a6">{{ t('member.suggested') }}</p>
-        <span class="tag" style="background:var(--gold);color:var(--burgundy-dark);margin-top:10px;display:inline-block">{% for lv in suggestion.level_list() %}{{ t('level.' ~ lv) }} {% endfor %}</span>
-        <h3 style="margin-top:12px">{{ tr(suggestion, 'name') }}</h3>
-        <p>{{ tr(suggestion, 'summary') }}</p>
-        <a class="btn btn-primary" style="width:100%" href="{{ url_for('programs.detail', slug=suggestion.slug) }}">{{ t('member.more_details') }}</a>
-        {% else %}
-        <div class="side-badge" aria-hidden="true">{{ icon('crown') }}</div>
-        <h3 style="margin-top:14px">{{ t('home.exp.grow') }}</h3><p>{{ t('home.exp.grow.text') }}</p>
-        {% endif %}
-      </aside>
-    </div>
-
-    <div class="grid-2">
-      <div class="panel">
-        <h2>{{ t('member.log_activity') }}</h2>
-        <form class="form" method="post" action="{{ url_for('member.log_activity') }}" style="max-width:none" novalidate>
-          {{ progress_form.hidden_tag() }}{{ field(progress_form.kind) }}{{ field(progress_form.note) }}
-          <button class="btn btn-outline" type="submit">{{ t('common.save') }}</button>
-        </form>
-        <p class="muted">{{ t('member.activities_n', n=s.activities) }}</p>
-      </div>
-      <div class="panel">
-        <h2>{{ t('member.feedback') }}</h2>
-        {% for f in s.feedback %}
-        <div style="margin-bottom:12px"><div class="chips"><span class="chip">{{ t('feedback.fluency') }} {{ f.fluency }}/5</span><span class="chip">{{ t('feedback.vocabulary') }} {{ f.vocabulary }}/5</span><span class="chip">{{ t('feedback.confidence') }} {{ f.confidence }}/5</span></div>
-          {% if f.comment %}<p style="margin:6px 0">{{ f.comment }}</p>{% endif %}<small class="muted">{{ f.author.full_name }} · {{ fdate(f.created_at) }}</small></div>
-        {% else %}<p class="muted">{{ t('member.no_feedback') }}</p>{% endfor %}
-      </div>
-      <div class="panel" id="notifications">
-        <div class="row"><h2 style="margin:0">{{ t('member.notifications') }}</h2>{% if s.unread %}<span class="chip">{{ s.unread }}</span>{% endif %}</div>
-        <ul class="list">{% for n in s.notifications %}<li {% if not n.is_read %}style="font-weight:700"{% endif %}>{% if n.link %}<a href="{{ n.link }}">{{ notif_text(n) }}</a>{% else %}{{ notif_text(n) }}{% endif %}<div class="muted" style="font-weight:400;font-size:.85rem">{{ fdate(n.created_at) }}</div></li>{% else %}<li class="muted">{{ t('member.no_notifications') }}</li>{% endfor %}</ul>
-        {% if s.unread %}{{ post_button(url_for('member.read_notifications'), t('member.mark_read'), 'btn btn-ghost') }}{% endif %}
-      </div>
-      <div class="panel">
-        <h2>{{ t('member.achievements') }}</h2>
-        <div class="chips">{% for ma in s.achievements %}<span class="chip chip-gold" title="{{ tr(ma.achievement, 'description') }}">{{ icon('crown') }} {{ tr(ma.achievement, 'name') }}</span>{% else %}<span class="muted">{{ t('member.no_achievements') }}</span>{% endfor %}</div>
-        <h2 style="margin-top:18px">{{ t('member.certificates') }}</h2>
-        <ul class="list">{% for c in s.certificates if not c.revoked %}<li><a href="{{ url_for('main.verify_certificate', code=c.code) }}">{{ icon('cap') }} {{ tr(c.the_program, 'name') if c.the_program else c.code }}{% if c.batch %} · {{ c.batch.name }}{% endif %}</a></li>{% else %}<li class="muted">{{ t('member.no_certificates') }}</li>{% endfor %}</ul>
-      </div>
-    </div>
+  {% endcall %}
+  </div>
   </div>
 </div></section>
 {% if invite %}<script src="{{ url_for('static', filename='js/share.js', v=asset_v) }}" defer></script>{% endif %}

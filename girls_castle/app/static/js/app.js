@@ -102,7 +102,7 @@ if ("launchQueue" in window && window.top === window) {
   var box = document.querySelector("[data-slides]");
   if (box) {
     var track = box.querySelector("[data-track]"), dots = box.querySelectorAll("[data-dot]"), i = 0, timer = null;
-    var go = function (n) { i = (n + dots.length) % dots.length; track.scrollTo({ left: track.clientWidth * i * (document.dir === "rtl" ? -1 : 1), behavior: "smooth" }); mark(); };
+    var go = function (n) { if (!track.clientWidth) return; i = (n + dots.length) % dots.length; track.scrollTo({ left: track.clientWidth * i * (document.dir === "rtl" ? -1 : 1), behavior: "smooth" }); mark(); };
     var mark = function () { dots.forEach(function (d, k) { d.setAttribute("aria-current", k === i ? "true" : "false"); }); };
     dots.forEach(function (d) { d.addEventListener("click", function () { go(+d.dataset.dot); restart(); }); });
     track.addEventListener("scroll", function () { var n = Math.round(Math.abs(track.scrollLeft) / track.clientWidth); if (n !== i) { i = n; mark(); } }, { passive: true });
