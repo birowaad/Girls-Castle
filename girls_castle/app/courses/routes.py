@@ -102,15 +102,16 @@ def course(slug):
     from .progress import daily, overall
     from .classmates import classmates
     from .circle import my_circles
-    from ..cheers import by_lesson
+    from ..cheers import by_lesson, week_counts
     from .completion import state
     p = course_progress(current_user.id, program)
+    marks = by_lesson(current_user, program)
     released = [ls for m in program.modules for ls in m.lessons if ls.is_released()]
     return render_template("courses/course.html", program=program, p=p, visible=visible_lessons,
                            today=todays_tasks(released, p["status"]), ach=achievement(current_user.id, program, p),
                            daily=daily(program, p["status"]), whole=overall(current_user.id, program, p["status"]),
                            mates=classmates(current_user, program), circles=my_circles(current_user, program),
-                           cheers=by_lesson(current_user, program),
+                           cheers=marks, cheer_week=week_counts(marks),
                            fin=state(current_user.id, program),
                            **_together(program))
 

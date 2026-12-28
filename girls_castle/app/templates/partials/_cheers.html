@@ -26,7 +26,7 @@
 {% macro cheer_panel(cheers) %}{% if cheers %}<div class="panel card-gold" id="cheers" style="margin:14px 0"><h2 style="margin:0;font-size:1.1rem">{{ t('cheer.mine_title') }}</h2>{{ cheer_view(cheers) }}</div>{% endif %}{% endmacro %}
 
 {# beside a task in a list #}
-{% macro cheer_mark(cheers) %}{% if cheers %} <span class="chip chip-gold cheer-mark" title="{{ t('cheer.mine_title') }}">{% for c in cheers %}{{ c.emoji }}{% if c.kind and c.note %}💬{% endif %} {{ c.author.full_name }}{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}{% endmacro %}
+{% macro cheer_mark(cheers) %}{% if cheers %} <span class="cheer-mark" title="{{ t('cheer.mine_title') }}"><span class="sr-only">{{ t('cheer.mine_title') }}</span>{% for c in cheers %}{{ c.emoji }}{% if c.kind and c.note %}💬{% endif %}{% endfor %}</span>{% endif %}{% endmacro %}
 
 {% macro react_bar(post, s) %}
 <form class="cheer" method="post" data-cheer action="{{ url_for('courses.circle_react', post_id=post.id) }}">
