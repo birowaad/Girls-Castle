@@ -91,6 +91,8 @@ def member_stats(user):
     resources = (LearningResource.query
                  .filter((LearningResource.program_id.is_(None)) | (LearningResource.program_id.in_(program_ids or [0])))
                  .order_by(LearningResource.created_at.desc()).limit(6).all())
+    from .courses.completion import issued_early
+    notes = notifications_of(user.id)
     return {
         "attended": attended, "past_sessions": past, "attendance_rate": rate,
         "week_done": this_week, "week_goal": goal, "week_pct": min(round(this_week / goal * 100), 100),
@@ -99,12 +101,20 @@ def member_stats(user):
         "comments": Comment.query.filter_by(author_id=user.id).count(),
         "activities": ProgressRecord.query.filter_by(user_id=user.id).count(),
         "achievements": MemberAchievement.query.filter_by(user_id=user.id).all(),
-        "certificates": Certificate.query.filter_by(user_id=user.id).all(),
+        "certificates": [c for c in Certificate.query.filter_by(user_id=user.id) if not issued_early(c)],
         "feedback": Feedback.query.filter_by(user_id=user.id).order_by(Feedback.created_at.desc()).limit(3).all(),
-        "notifications": Notification.query.filter_by(user_id=user.id).order_by(Notification.created_at.desc()).limit(6).all(),
-        "unread": Notification.query.filter_by(user_id=user.id, is_read=False).count(),
+        "notifications": notes.order_by(Notification.created_at.desc()).limit(6).all(),
+        "unread": notes.filter(Notification.is_read.is_(False)).count(),
         "resources": resources,
     }
+
+
+def notifications_of(user_id):
+    """Her notifications as she sees them: without the ones about a certificate she has not earned yet."""
+    from .courses.completion import early_notifications
+    q = Notification.query.filter(Notification.user_id == user_id)
+    hidden = early_notifications(user_id)
+    return q.filter(Notification.id.notin_(hidden)) if hidden else q
 
 
 def check_achievements(user):

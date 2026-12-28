@@ -614,8 +614,6 @@ def certificate(slug):
         return redirect(url_for("main.verify_certificate", code=existing.code))
     p = state(current_user.id, program)
     if not p["finished"]:
-        if early and not existing.revoked:
-            return redirect(url_for("main.verify_certificate", code=existing.code))
         flash(t("cert.at_end", date=format_date(p["ends_on"])) if p["ends_on"]
               else t("cert.not_yet", done=p["done"], total=p["total"]), "info")
         return redirect(url_for("courses.course", slug=slug))

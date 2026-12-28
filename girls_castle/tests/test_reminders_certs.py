@@ -242,7 +242,22 @@ def test_certificate_claimed_too_early_is_renewed_at_the_end(app, client, data):
     cert = Certificate(user_id=data["member"], program_id=p.id, code="GC-EARLY", name="Mona", lessons_done=2)
     db.session.add(cert); db.session.commit()
     url = f"/courses/{p.slug}/certificate"
-    assert client.get(url).headers["Location"].endswith("/certificate/GC-EARLY")     # nothing is taken from her
+    link = "/certificate/GC-EARLY"
+    for key, to in (("notif.certificate_ready", url), ("notif.certificate", link)):
+        db.session.add(Notification(user_id=data["member"], message_key=key, link=to, params="program=X|program_ar=X"))
+    db.session.commit()
+
+    def shown(path):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        html = r.get_data(as_text=True)
+        return link in html or f'href="{url}"' in html
+    # she sees it nowhere: home page, course page, bell; its link leads back to the course, and is closed to others
+    assert not any(shown(x) for x in ("/my-castle/", f"/courses/{p.slug}", "/courses/mine", f"/my-castle/members/{data['member']}"))
+    assert client.get(link).headers["Location"].endswith(url)
+    assert client.get(url).headers["Location"].endswith(f"/courses/{p.slug}")
+    client.post("/auth/logout")
+    assert client.get(link).status_code == 404 and client.get(link + "/signature/founder.png").status_code == 404
 
     def switch(email):
         client.post("/auth/logout"); login(client, email)
@@ -257,6 +272,7 @@ def test_certificate_claimed_too_early_is_renewed_at_the_end(app, client, data):
     client.post(url, data={"name": "Mona Ahmed"})
     cert = Certificate.query.one()
     assert cert.code == "GC-EARLY" and cert.name == "Mona Ahmed" and not cert.revoked
+    assert shown("/my-castle/") and client.get(link).status_code == 200
     # cancelled after a genuine finish: stays cancelled
     switch("trainer@t.dev")
     client.post("/admin/certificates", data={"action": "revoke", "cert_id": cert.id})
