@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import post_button with context %}
+{% from "partials/macros.html" import post_button, share_room with context %}
 {% from "partials/icons.html" import icon, avatar with context %}
 {% block title %}{{ room.title }}{% endblock %}
 {# A round call button: two pictures (off / on), which one shows follows aria-pressed; scripts change only the label. #}
@@ -20,6 +20,7 @@
         <span class="sr-only">{{ t('practice.time_left') }}</span><b data-timer-text>{% if seconds_left is not none %}{{ '%d:%02d'|format(seconds_left // 60, seconds_left % 60) }}{% endif %}</b></span>{% endif %}
       <span data-part="extend">{% if can_extend and seconds_left is not none %}<span data-extend {% if seconds_left > 600 %}hidden{% endif %}>
         <form class="inline" method="post" action="{{ url_for('practice.extend', room_id=room.id) }}" data-live><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm" type="submit">{{ t('practice.extend', n=5) }}</button></form></span>{% endif %}</span>
+      {% if room.is_open %}{{ share_room(root, 'btn-sm') }}{% endif %}
       {{ post_button(url_for('practice.leave', room_id=room.id), t('practice.leave')) }}
     </div>
   </div>

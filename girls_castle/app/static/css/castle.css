@@ -1218,6 +1218,7 @@ html.a11y .bk-cover { box-shadow: 0 0 0 3px var(--gold); }
 .lr-more { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--peach); color: var(--d-accent, var(--burgundy)); font-weight: 800; }
 .lr-count-line { margin: 0; font-size: .85rem; }
 .lr-btn { margin-top: auto; width: 100%; justify-content: center; }
+.lr-share { width: 100%; justify-content: center; }
 .lr-btn-off { background: var(--d-card, #fff); color: var(--d-soft, #9b8286); border: 1.5px solid var(--line); cursor: not-allowed; box-shadow: none; }
 .lr-card.is-full { background: var(--d-tint, #fdf8f6); }
 .lr-new { background: linear-gradient(160deg, var(--d-tint-2, #fbd9d1), var(--d-gold-tint, #f6e8d3)); border-color: var(--d-line, #f0c6bb); }

@@ -1997,6 +1997,8 @@
   "practice.back_in": "Back to my room",
   "practice.room_full": "Room is full",
   "practice.join_room": "Join the room",
+  "practice.share": "Share room link",
+  "practice.share_text": "Join me in the practice room “{title}” at Girls' Castle:",
   "practice.new_title": "Got a topic in mind?",
   "practice.new_text": "Open your own room and others can join your conversation right away.",
   "practice.seats": "Seats",

@@ -198,12 +198,12 @@ if ("launchQueue" in window && window.top === window) {
     a.addEventListener("click", function (e) {
       e.preventDefault();
       var url = a.href;
-      if (navigator.share) { navigator.share({ title: a.dataset.title, url: url }).catch(function () {}); return; }
+      if (navigator.share) { navigator.share({ title: a.dataset.title, text: a.dataset.text || "", url: url }).catch(function () {}); return; }
       if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(function () {
           var old = a.textContent; a.textContent = a.dataset.copied;
           setTimeout(function () { a.textContent = old; }, 2200);
-        });
+        }, function () { window.prompt("", url); });
       } else { window.prompt("", url); }
     });
   });

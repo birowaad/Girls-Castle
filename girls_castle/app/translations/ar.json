@@ -1997,6 +1997,8 @@
   "practice.back_in": "العودة إلى غرفتي",
   "practice.room_full": "الغرفة ممتلئة",
   "practice.join_room": "انضمي إلى الغرفة",
+  "practice.share": "مشاركة رابط الغرفة",
+  "practice.share_text": "انضمّي إليّ في غرفة التدرّب «{title}» في القلعة:",
   "practice.new_title": "عندكِ موضوع تحبين الحديث عنه؟",
   "practice.new_text": "افتحي غرفتك الخاصة لتنضم إليكِ العضوات فورًا.",
   "practice.seats": "عدد المقاعد",
