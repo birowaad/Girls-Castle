@@ -27,7 +27,7 @@
 
   <div class="shell-main">
   {% set here = 0 %}{% include "partials/_tower_nav.html" %}
-    {# ---- topic slides (managed by trainers) ---- #}
+    {# ---- topic slides (managed by trainers); with none, the card shows only the coach button ---- #}
     <section class="hero-slides damask-soft" aria-roledescription="carousel" aria-label="{{ t('home2.slides') }}" data-slides>
       <div class="hero-track" data-track>
         {% for f in featured %}
@@ -42,9 +42,6 @@
         {% else %}
         <article class="hero-slide">
           <div class="hero-copy">
-            <p class="hero-eyebrow hand">{{ t('home2.default_eyebrow') }}</p>
-            <h2>{{ t('home2.default_title') }}</h2>
-            <p>{{ t('home2.default_text') }}</p>
             <a class="btn btn-gold-solid" href="{{ url_for('coach.page') }}">{{ t('home2.default_button') }}</a>
           </div>
         </article>
