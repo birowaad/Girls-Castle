@@ -244,12 +244,15 @@ def _shell_data():
     nxt = next((e for e in nxt if not locked_for(e, current_user)), None)
     from ..services import notifications_of
     notes = notifications_of(current_user.id)
+    from ..community.hall import unseen
+    hall_new = unseen(current_user)
     return {
         "unread": notes.filter(Notification.is_read.is_(False)).count(),
         "notes": notes.order_by(Notification.created_at.desc()).limit(6).all(),
         "streak": _streak(current_user.id),
         "live": live[0] if live else None,
         "next_public": nxt,
+        "hall_new": hall_new,
         "requests": Friendship.query.filter_by(addressee_id=current_user.id, status="pending").count(),
     }
 

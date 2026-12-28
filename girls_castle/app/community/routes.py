@@ -5,17 +5,10 @@ from ..decorators import member_access_required
 from ..extensions import db, limiter
 from ..forms import PostForm, CommentForm, ReportForm, ConfirmForm
 from ..i18n import translate as t
-from ..models import DiscussionTopic, Post, Comment, Reaction, Report, REACTIONS
+from ..models import CirclePost, DiscussionTopic, Post, Comment, Reaction, Report, REACTIONS
 from ..services import check_achievements
 
 bp = Blueprint("community", __name__)
-
-
-@bp.route("/")
-def index():
-    """The Topics page was removed (Abeer 2026-12-22): the practice rooms take its place. Old links and notifications
-    land there. Announcements and older discussions still open from their own link (community.topic)."""
-    return redirect(url_for("practice.index"))
 
 
 @bp.route("/topic/<int:topic_id>", methods=["GET", "POST"])
@@ -88,14 +81,21 @@ def report():
     if comment_id:
         c = db.session.get(Comment, comment_id)
         target = c.post if c else None
+    hall_id = request.form.get("hall_post_id", type=int)      # a message in the castle community (hall.py)
+    if hall_id:
+        target = db.session.get(CirclePost, hall_id)
+        target = target if target and target.batch_id is None else None
     if not target:
         abort(404)
     if form.validate_on_submit():
-        db.session.add(Report(reporter_id=current_user.id, post_id=post_id, comment_id=comment_id, reason=form.reason.data.strip()))
+        db.session.add(Report(reporter_id=current_user.id, post_id=post_id, comment_id=comment_id, circle_post_id=hall_id,
+                              reason=form.reason.data.strip()))
         db.session.commit()
         from ..telegram import team
         team.alert("moderation", "🛡️ بلاغ جديد من المجتمع على المنصة. راجعيه من لوحة الإدارة ← المجتمع.")
         flash(t("flash.reported"), "success")
+    if hall_id:
+        return redirect(url_for("community.index"))
     return redirect(url_for("community.topic", topic_id=target.topic_id))
 
 

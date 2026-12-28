@@ -82,6 +82,7 @@ def _safe_next(default):
 
 @bp.route("/")
 def index():
+    from ..community.hall import may_announce
     off = member_offset()
     now = utcnow()
     tab = request.args.get("tab") if request.args.get("tab") in ("mine", "featured") else "all"
@@ -148,7 +149,8 @@ def index():
                            level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
                            going=going, saved=saved, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
                            categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
-                           event_minutes=EVENT_MINUTES, batches=batch_choices(), confirm=ConfirmForm(), **helpers(off))
+                           event_minutes=EVENT_MINUTES, batches=batch_choices(), confirm=ConfirmForm(),
+                           can_announce=current_user.is_authenticated and may_announce(current_user), **helpers(off))
 
 
 def _book_for_event(form):
@@ -228,6 +230,9 @@ def new():
         db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))
         first = first or ev
         rooms.append(room)
+    if f.get("announce"):
+        from ..community.hall import announce_new
+        announce_new(first)
     db.session.commit()
     from ..practice.files import attach_from_form
     attach_from_form(rooms)
@@ -264,13 +269,14 @@ def detail(event_id):
     if ev.series_id:
         series_left = Event.query.filter(Event.series_id == ev.series_id, Event.starts_at >= ev.starts_at).count()
     attendees = [r.user for r in ev.rsvps]
+    from ..community.hall import event_link
     from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
     return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, locked=locked_for(ev, current_user),
                            waiting=seat_waiting(current_user), saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
-                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, **helpers(off))
+                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, hall=event_link(ev), **helpers(off))
 
 
 @bp.route("/<int:event_id>/rsvp", methods=["POST"])

@@ -124,6 +124,7 @@ def create_app(config_class=Config):
     from .admin import member_routes  # noqa: F401  (add / edit / delete a member account)
     from .admin import cheer_routes  # noqa: F401  (the trainer reacts to a finished task)
     from .courses import circle  # noqa: F401  (each batch's own small community)
+    from .community import hall  # noqa: F401  (the castle community, for every member)
     from .admin import recording_routes  # noqa: F401  (delete a member's voice recordings)
     from .placement.routes import bp as placement_bp
     from .practice.routes import bp as practice_bp

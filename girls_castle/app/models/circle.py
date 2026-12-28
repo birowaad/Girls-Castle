@@ -33,11 +33,12 @@ class TaskCheer(TimestampMixin, db.Model):
 
 
 class CirclePost(TimestampMixin, db.Model):
-    """A message in a batch's course circle (app/courses/circle.py); parent_id set = a reply to that message."""
+    """A message; parent_id set = a reply to that message. batch_id set: it belongs to that batch's private course circle
+    (app/courses/circle.py). batch_id NULL: it is in the castle community, open to every member (app/community/hall.py)."""
     __tablename__ = "circle_posts"
     id = db.Column(db.Integer, primary_key=True)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_circle_posts_batch", ondelete="CASCADE"),
-                         nullable=False, index=True)
+                         index=True)
     author_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_circle_posts_author", ondelete="CASCADE"),
                           nullable=False, index=True)
     parent_id = db.Column(db.Integer, db.ForeignKey("circle_posts.id", name="fk_circle_posts_parent", ondelete="CASCADE"),
@@ -47,8 +48,15 @@ class CirclePost(TimestampMixin, db.Model):
     is_hidden = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())   # after a report
     # Made by the form, so a message sent again after a cut connection is not posted twice.
     nonce = db.Column(db.String(32), unique=True)
+    # Castle community only: an announced event (event_id goes back to NULL when the event is cancelled), and the course
+    # group the member chose to write in the name of. The tag is a label: it never puts the message in that group.
+    is_event = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id", name="fk_circle_posts_event", ondelete="SET NULL"), index=True)
+    tag_batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_circle_posts_tag", ondelete="SET NULL"), index=True)
 
-    batch = db.relationship("Batch")
+    batch = db.relationship("Batch", foreign_keys=[batch_id])
+    tag_batch = db.relationship("Batch", foreign_keys=[tag_batch_id])
+    event = db.relationship("Event")
     author = db.relationship("User")
     replies = db.relationship("CirclePost", cascade="all, delete-orphan", order_by="CirclePost.id")
     reactions = db.relationship("CircleReaction", cascade="all, delete-orphan")

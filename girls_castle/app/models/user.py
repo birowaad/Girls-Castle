@@ -32,6 +32,7 @@ class User(UserMixin, TimestampMixin, db.Model):
     membership_status = db.Column(db.String(12), default="trial", nullable=False, server_default="trial")  # trial | active | expired
     membership_plan = db.Column(db.String(20))
     membership_until = db.Column(db.DateTime)
+    hall_seen_at = db.Column(db.DateTime)   # last time she opened the castle community, for the number in the menu
     trial_ends_at = db.Column(db.DateTime)
     # Founding member (launch offer): her share link /r/<ref_code> opened by enough different people unlocks
     # full access for a while (app/founding.py offer_days); founding_at stays for good (badge, lifelong discount, line on certificates).
