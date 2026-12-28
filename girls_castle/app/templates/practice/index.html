@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, avatar, photo, page_icon with context %}
+{% from "partials/macros.html" import share_room with context %}
 {% block title %}{{ t('nav.practice') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container">
@@ -35,6 +36,7 @@
       {% elif mine %}<a class="btn btn-primary lr-btn" href="{{ url_for('practice.room', room_id=r.id) }}">{{ t('practice.back_in') }}</a>
       {% elif full %}<span class="btn lr-btn lr-btn-off" aria-disabled="true">{{ t('practice.room_full') }}</span>
       {% else %}<a class="btn btn-primary lr-btn" href="{{ url_for('practice.room', room_id=r.id) }}">{{ t('practice.join_room') }}</a>{% endif %}
+      {% if r.id not in locked %}{{ share_room(r, 'btn-sm lr-share') }}{% endif %}
     </article>
     {% endfor %}
 

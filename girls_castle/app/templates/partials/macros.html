@@ -107,6 +107,10 @@
 {# Member title shown under her name: the gold «Founder» honour (kept for good) next to her rank, e.g. «مؤسِّسة · صوت القلعة». #}
 {% macro member_title(u, cls='') %}{% set is_m = u.profile and u.has_role('member') %}{% if is_m or u.is_founding %}<span class="m-title {{ cls }}">{% if u.is_founding %}<span class="m-founder">{{ t('rank.founder') }}</span>{% if is_m %}<span class="m-sep" aria-hidden="true"> · </span>{% endif %}{% endif %}{% if is_m %}<span class="m-rank m-rank-{{ u.profile.rank or 'newcomer' }}">{{ t('rank.' ~ (u.profile.rank or 'newcomer')) }}</span>{% endif %}</span>{% endif %}{% endmacro %}
 
+{# Send a practice room's link: the phone's own share sheet, or copied where there is none (static/js/app.js).
+   Only for ordinary rooms: a partner call or a batch's live session has no link to pass on. #}
+{% macro share_room(room, cls='') %}{% if not room.kind %}<a class="btn btn-outline {{ cls }}" href="{{ url_for('practice.room', room_id=room.id, _external=True) }}" data-share data-title="{{ room.title }}" data-text="{{ t('practice.share_text', title=room.title) }}" data-copied="{{ t('events.link_copied') }}">{{ t('practice.share') }}</a>{% endif %}{% endmacro %}
+
 {# Accessible progress bar with a visible label. #}
 {% macro meter(pct, label, text=None) %}<div class="gc-meter"><div class="gc-meter-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}" aria-label="{{ label }}"><span style="width:{{ pct }}%"></span></div>{% if text %}<small>{{ text }}</small>{% endif %}</div>{% endmacro %}
 
