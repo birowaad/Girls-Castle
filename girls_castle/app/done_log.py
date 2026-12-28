@@ -1,7 +1,7 @@
 """The record of finished tasks: one line for every task a member finished, with when, how it went and what she sent.
 
 Used by the course's record in the admin area (app/admin/done_log.py: every student of one course) and by the member's
-own dashboard and "What I have done" page (app/member/routes.py: one member, all her courses). Read only: a line is a
+own "What I have done" page (app/member/routes.py: one member, all her courses). Read only: a line is a
 LessonProgress marked "completed" (video, reading, task, weekly-plan task) or a finished ChallengeEntry, so a task that
 is reopened leaves the record by itself.
 """
@@ -129,11 +129,3 @@ def states(user, items):
         else:
             out[i] = ("donelog.st_started", {})
     return out
-
-
-def member_card(user, limit=5):
-    """The dashboard card: {"rows": latest ones, "total", "week", "today"}."""
-    rows = entries([user.id])
-    week, today = since(WEEK_DAYS), since(1)
-    return {"rows": rows[:limit], "total": len(rows), "week": sum(1 for r in rows if r["at"] >= week),
-            "today": sum(1 for r in rows if r["at"] >= today)}

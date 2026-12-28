@@ -2474,10 +2474,6 @@
   "donelog.mine": "What you have done",
   "donelog.mine_intro": "Every task and challenge you finished in your courses, with your marks and your trainer's notes.",
   "donelog.mine_empty": "Nothing here yet. Finish the first task in your course and it will show here right away.",
-  "donelog.n_total": "Total: {n}",
-  "donelog.n_week": "Last 7 days: {n}",
-  "donelog.n_today": "Today: {n}",
-  "donelog.see_all": "See all I have done",
   "donelog.st_nothing": "Nothing arrived",
   "donelog.st_started": "Started, not finished",
   "donelog.st_joined": "Joined, nothing sent",
@@ -3738,5 +3734,11 @@
   "sfu.open_mark": "Open",
   "sfu.by_task": "Tasks",
   "sfu.all_tasks": "All tasks",
-  "sfu.no_students": "No students in this batch."
+  "sfu.no_students": "No students in this batch.",
+  "weekly.title": "Your weekly achievement",
+  "weekly.title_of": "Weekly achievement · {name}",
+  "weekly.last_six": "The last 6 weeks",
+  "weekly.now_pct": "This week: {n}%",
+  "weekly.now_count": "This week: {n}",
+  "weekly.details": "My tasks in detail"
 }

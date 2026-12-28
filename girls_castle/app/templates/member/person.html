@@ -127,8 +127,26 @@
         {% endif %}
       </section>
 
-      {# ---------------- today's achievements, with the tower of each (private: she and the team) ---------------- #}
-      {% if today_list is not none %}<div class="pf-card" style="padding:0;border:0;background:none;box-shadow:none">{% with done=today_list, who=(None if state == 'self' else u.first_name), hide_session_names=true %}{% include "partials/_today_done.html" %}{% endwith %}</div>{% endif %}
+      {# ---------------- her weekly achievement, one point per week (private: she and the team) ---------------- #}
+      {% if weekly %}
+      <section class="pf-card" id="weekly" aria-labelledby="weekly-h">
+        {% with who=(none if state == 'self' else u.first_name), see_all=(state == 'self') %}{% include "partials/_weekly_chart.html" %}{% endwith %}
+        {# the team can still open the list with the tower of each achievement; closed so the page stays calm #}
+        {% if ach_log %}
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
+        <details class="wk-log"><summary>{{ t('t2c.log_title') }}</summary>
+        <div id="achievement-log">
+        <p class="ach-totals">{% for n in [1, 2, 3] %}{% if ach_totals.get(n) %}<span class="ach-tower t{{ n }}">{{ t('t2c.from_tower', n=n) }} · {{ ach_totals[n] }}</span>{% endif %}{% endfor %}</p>
+        <ul class="ach-log">{% for r in ach_log %}
+          <li><span><span class="ach-tower t{{ r.tower or 0 }}">{{ t('t2c.from_tower', n=r.tower) if r.tower else t('t2c.castle') }}</span>
+            {% if r.kind in ('session', 'live', 'club') %}<strong>{{ t('t2c.kind.' ~ r.kind) }}</strong> <small class="muted">· {{ t('t2c.n_min', n=r.minutes) }}</small>
+            {% else %}<strong dir="auto">{{ r.title }}</strong><br><small class="muted">{{ t('t2c.kind.' ~ r.kind) }}{% if r.course %} · <bdi>{{ r.course }}</bdi>{% endif %}{% if r.minutes %} · {{ t('t2c.n_min', n=r.minutes) }}{% endif %}</small>{% endif %}</span>
+            <small class="muted">{{ fdate(r.when) }}</small></li>
+        {% endfor %}</ul>
+        </div></details>
+        {% endif %}
+      </section>
+      {% endif %}
 
       {# ---------------- practice time, goal and title (private: only she and her trainers see it) ---------------- #}
       {% if d.time %}{% include "member/_journey.html" %}{% endif %}
@@ -149,22 +167,6 @@
         <p style="margin:8px 0 2px"><strong>{{ c.a.pct }}%</strong> <span class="chip chip-gold">{{ t('ctask.level.' ~ c.a.level) }}</span> <small class="muted">{{ t('course.done_of', done=c.a.done, total=c.a.total) }}{% if c.a.avg_score is not none %} · {{ t('ctask.avg_score', score=c.a.avg_score, n=c.a.checked) }}{% endif %}</small></p>
         {{ progress(c.a.pct, tr(c.program, 'name')) }}
         {% endfor %}
-      </section>
-      {% endif %}
-      {# ---------------- achievement log: every lesson, task, challenge and session she finished, with its tower ---------------- #}
-      {% if ach_log is not none %}
-      <link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
-      <section class="pf-card" id="achievement-log">
-        <h2>{{ t('t2c.log_title') }}</h2>
-        {% if ach_log %}
-        <p class="ach-totals">{% for n in [1, 2, 3] %}{% if ach_totals.get(n) %}<span class="ach-tower t{{ n }}">{{ t('t2c.from_tower', n=n) }} · {{ ach_totals[n] }}</span>{% endif %}{% endfor %}</p>
-        <ul class="ach-log">{% for r in ach_log %}
-          <li><span><span class="ach-tower t{{ r.tower or 0 }}">{{ t('t2c.from_tower', n=r.tower) if r.tower else t('t2c.castle') }}</span>
-            {% if r.kind in ('session', 'live', 'club') %}<strong>{{ t('t2c.kind.' ~ r.kind) }}</strong> <small class="muted">· {{ t('t2c.n_min', n=r.minutes) }}</small>
-            {% else %}<strong dir="auto">{{ r.title }}</strong><br><small class="muted">{{ t('t2c.kind.' ~ r.kind) }}{% if r.course %} · <bdi>{{ r.course }}</bdi>{% endif %}{% if r.minutes %} · {{ t('t2c.n_min', n=r.minutes) }}{% endif %}</small>{% endif %}</span>
-            <small class="muted">{{ fdate(r.when) }}</small></li>
-        {% endfor %}</ul>
-        {% else %}<p class="muted" style="margin:0">{{ t('t2c.log_empty') }}</p>{% endif %}
       </section>
       {% endif %}
       <section class="pf-card">

@@ -56,6 +56,9 @@ def test_lesson_done_shows_congratulations_and_tower_in_profile(app, data):
     log = t2c.achievement_log(db.session.get(User, data["member"]))
     assert [r["tower"] for r in log[:2]] == [2, 2] and {r["title"] for r in log[:2]} == {"The schwa", "Long vowels"}
     prof = c.get(f"/my-castle/members/{data['member']}?lang=en").get_data(as_text=True)
+    assert 'id="weekly"' in prof and "This week: 2" in prof and "The schwa" not in prof      # a chart, not a list
+    a = Fresh(app.test_client()); login(a, "admin@t.dev")                                    # the team can open the list
+    prof = a.get(f"/my-castle/members/{data['member']}?lang=en").get_data(as_text=True)
     assert 'id="achievement-log"' in prof and "Achievement log" in prof and "Tower 2 · 2" in prof
 
 
