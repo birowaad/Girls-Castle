@@ -2528,11 +2528,11 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 /* ---------- paid courses in general, for every member (app/courses/pulse.py) ---------- */
 .pulse h2 { margin: 0; }
 .pulse-sub { margin: 4px 0 16px; }
-.pulse-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.pulse-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
 .pulse-stats li { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; background: var(--d-gold-tint, #f6e8d3); }
 .pulse-course { margin: 20px 0 10px; font-size: 1.05rem; }
-.pulse-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
-.pulse-name { display: flex; justify-content: space-between; gap: 8px; }
+.pulse-stats .stat { align-self: flex-start; }
+.pulse-stats .bar { margin-top: auto; background: var(--card); }
 .pulse-join { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .pulse-join p { margin: 0; flex: 1 1 260px; }
 .pulse-home { padding: 28px 0; }
