@@ -46,7 +46,8 @@ def test_reminders_sent_once_each(app, data, tg):
     from app.telegram.reminders import run_due_reminders
     u = db.session.get(User, data["member"]); u.profile.telegram_chat_id = "555"; db.session.commit()
     start = utcnow() + timedelta(hours=20)
-    ev = Event(kind="official", title="Grammar Spot", starts_at=start, created_by_id=data["admin"], is_published=True)
+    ev = Event(kind="official", title="Grammar Spot", starts_at=start, created_by_id=data["admin"], is_published=True,
+               access="all")      # in 20 hours it may be a paid-course time (test_paid_sessions.py)
     db.session.add(ev); db.session.flush()
     db.session.add(EventRSVP(event_id=ev.id, user_id=u.id)); db.session.commit()
     with app.test_request_context():
