@@ -12,8 +12,6 @@ from flask import current_app
 BANK = [
     ("Describe your morning routine.", "صفي روتينك الصباحي.",
      ["What is the first thing you do?", "How long does it take you to get ready?", "What would your perfect morning look like?"]),
-    ("Talk about a woman who inspires you.", "تحدّثي عن امرأة تلهمك.",
-     ["How do you know her?", "What did she teach you?", "How are you similar to her?"]),
     ("Describe your favourite place in your city.", "صفي مكانك المفضّل في مدينتك.",
      ["Why do you like it?", "Who do you go there with?", "What can you see and hear there?"]),
     ("Tell me about a skill you want to learn.", "حدّثيني عن مهارة تريدين تعلّمها.",
