@@ -214,6 +214,8 @@
   {% endif %}
   {% call fold('my-castle', 'crown', t('hm.castle'), t('hm.castle_sub')) %}
     {% set here = 0 %}{% include "partials/_tower_nav.html" %}
+    <div class="panel hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('flame') }}</span>
+      <div class="hm-text"><b>{{ t('streak.card') }}</b><small>{{ t('streak.card_text') }}</small><small><a href="{{ url_for('member.streak') }}">{{ t('streak.open') }}</a>{% if current_user.has_full_access or courses %} · <a href="{{ url_for('member.ranking') }}">{{ t('rank2.title') }}</a>{% endif %}</small></div></div>
     <section class="hero-slides damask-soft" aria-roledescription="carousel" aria-label="{{ t('home2.slides') }}" data-slides>
       <div class="hero-track" data-track>
         {% for f in featured %}

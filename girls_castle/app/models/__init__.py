@@ -26,3 +26,4 @@ from .contest import ContestAward, AWARD_STATUSES  # noqa
 from .suggestion import Suggestion, SUGGESTION_CATEGORIES, SUGGESTION_AREAS, SUGGESTION_STATUSES  # noqa
 from .summary import SummaryGuide, SummaryReview  # noqa
 from .circle import TaskCheer, CirclePost, CircleReaction, CircleSeen, CHEER_KINDS  # noqa
+from .streak import MemberDay, MemberStreak, DAY_KINDS  # noqa

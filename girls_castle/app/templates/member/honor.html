@@ -8,6 +8,7 @@
   <header class="honor-head">
     <h1>{{ icon('crown') }} {{ t('honor.title') }}</h1>
     <p class="lead">{{ t('honor.intro') }}</p>
+    <p><a class="btn btn-outline btn-sm" href="{{ url_for('member.ranking') }}">{{ icon('medal') }} {{ t('rank2.title') }}</a></p>
   </header>
 
   {% if is_member %}

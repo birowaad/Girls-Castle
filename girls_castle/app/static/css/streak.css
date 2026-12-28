@@ -1,0 +1,66 @@
+/* Streaks (حماسي), the points ranking and the celebration window. Colours: see css/theme.css for the night. */
+.st-page { max-width: 760px; }
+.st-page > * + * { margin-top: 16px; }
+.st-head h1 { margin: 0; }
+.st-head p { margin: 4px 0 0; }
+.st-flame { width: 48px; height: 57px; flex: none; }
+.st-off .st-flame { filter: grayscale(1); opacity: .5; }
+.st-cards { display: grid; gap: 14px; }
+@media (min-width: 640px) { .st-cards.is-two { grid-template-columns: 1fr 1fr; } }
+.st-card { margin: 0; padding: 18px; }
+.st-top { display: flex; align-items: center; gap: 14px; }
+.st-top b { display: block; font-size: 1.9rem; line-height: 1.2; color: var(--d-accent, var(--burgundy)); }
+.st-card p { margin: 10px 0 0; }
+.st-card .gc-meter { margin-top: 12px; }
+.st-ok { color: var(--d-ok-ink, #1d6b3a); font-weight: 700; }
+.st-week { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
+.st-week th { font-size: .72rem; font-weight: 700; color: var(--muted); padding: 6px 0; border: 0; text-align: center; background: none; white-space: nowrap; }
+.st-week tbody th { font-size: .8rem; }
+.st-week tr > :first-child { width: 3.2rem; }
+.st-week td { padding: 4px 0; background: none; border: 0; text-align: center; }
+.st-week tbody th { text-align: start; vertical-align: middle; }
+.st-week .is-today { color: var(--gold-text); }
+.st-week i { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-style: normal; font-weight: 800; font-size: .85rem; border: 2px solid var(--line); color: var(--muted); }
+.st-week .c-yes { background: #c89858; border-color: #c89858; color: #3b0a10; }
+.st-week .c-fix { border-color: #c89858; color: var(--gold-text); }
+.st-week .c-rest { border-style: dotted; }
+.st-restore { border: 2px solid var(--gold); }
+.st-restore h2, .st-restore p { margin: 0 0 8px; }
+.st-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.st-page details p { margin: 8px 0 0; }
+
+.rk-tabs, .rk-period { display: flex; gap: 8px; overflow-x: auto; }
+.rk-tabs a, .rk-period a { flex: none; max-width: 80vw; padding: 9px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--d-card, #fff); color: var(--ink); font-weight: 700; text-decoration: none; }
+.rk-tabs a[aria-current] { background: var(--burgundy); border-color: var(--burgundy); color: var(--d-on, #fff5f0); }
+.rk-period { margin: 0 0 10px; }
+.rk-period a { padding: 5px 14px; font-size: .9rem; }
+.rk-period a[aria-current] { border-color: var(--gold); color: var(--d-accent, var(--burgundy)); background: var(--d-tint, #fdf3ef); }
+
+.st-pop { border: 0; border-radius: 28px; padding: 26px 22px 24px; width: min(420px, calc(100% - 28px)); max-height: calc(100% - 28px); overflow: hidden auto; text-align: center; color: var(--ink); background: var(--d-card, #fff); box-shadow: 0 0 0 3px var(--gold), 0 30px 80px rgba(40, 0, 4, .4); }
+.st-pop::backdrop { background: rgba(58, 0, 5, .6); }
+.st-pop h2 { margin: 6px 0; color: var(--d-accent, var(--burgundy)); font-size: 1.15rem; }
+.st-pop h2 b { display: block; font-size: 2.6rem; line-height: 1.2; }
+.st-pop p { margin: 8px 0; }
+.st-pop form { margin: 16px 0 0; }
+.st-pop form .btn { min-width: 180px; }
+.st-tap { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 40px; transform: scale(var(--grow, 1)); transition: transform .25s cubic-bezier(.3, 1.8, .5, 1); }
+.st-tap .st-flame { width: 104px; height: 124px; transform-origin: 50% 100%; }
+.st-dots { list-style: none; display: flex; justify-content: center; gap: 7px; margin: 12px 0; padding: 0; }
+.st-dots li { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #c89858; color: #3b0a10; font-weight: 800; }
+.st-bits { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.st-bits i { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.a11y) .st-pop[open] { animation: st-in .35s cubic-bezier(.3, 1.5, .5, 1); }
+  html:not(.a11y) .st-pop .st-flame { animation: st-light .7s cubic-bezier(.3, 1.6, .5, 1) both, st-sway 1.5s ease-in-out .7s 6; }
+  html:not(.a11y) .st-pop h2 b { animation: st-in .5s cubic-bezier(.3, 1.8, .5, 1) .35s both; }
+  html:not(.a11y) .st-dots li { animation: st-in .35s cubic-bezier(.3, 1.8, .5, 1) calc(.6s + var(--i) * .11s) both; }
+  /* sparks: 18 small pieces thrown out of the flame, each in its own direction */
+  html:not(.a11y) .st-bits i { display: block; position: absolute; left: 50%; top: 88px; width: 9px; height: 9px; border-radius: 2px; background: #c89858; opacity: 0; animation: st-fly 1.5s ease-out .45s; --a: calc(var(--i) * 20deg); }
+  .st-bits i:nth-child(3n) { background: #e2632b; border-radius: 50%; }
+  .st-bits i:nth-child(3n + 1) { background: #e89888; }
+  .st-bits i:nth-child(2n) { --far: 190px; }
+}
+@keyframes st-in { from { opacity: 0; transform: scale(.5); } }
+@keyframes st-light { from { opacity: 0; transform: scale(.2, .1); } }
+@keyframes st-sway { 25% { transform: scale(1.03, .97) skewX(2deg); } 75% { transform: scale(.98, 1.04) skewX(-2deg); } }
+@keyframes st-fly { 0% { opacity: 1; transform: rotate(var(--a)) translateY(-20px); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--far, 130px))) rotate(260deg); } }

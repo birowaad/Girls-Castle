@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import member_title with context %}
+{% from "partials/icons.html" import icon, avatar with context %}
+{% block title %}{{ t('rank2.title') }}{% endblock %}
+{% macro visibility(show) %}<form class="inline" method="post" action="{{ url_for('member.honor_visibility') }}">{{ confirm.hidden_tag() }}<input type="hidden" name="next" value="ranking"><input type="hidden" name="show" value="{{ show }}">
+  <button class="btn btn-sm {{ 'btn-primary' if show else 'btn-ghost' }}" type="submit">{{ t('rank2.show' if show else 'rank2.hide') }}</button></form>{% endmacro %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/streak.css', v=asset_v) }}">
+<section class="section" style="padding-top:22px"><div class="container st-page">
+  <header class="st-head"><h1>{{ icon('medal') }} {{ t('rank2.title') }}</h1><p class="muted">{{ t('rank2.intro') }}</p></header>
+  {% if batches %}
+  <nav class="rk-tabs" aria-label="{{ t('rank2.tabs') }}">
+    <a href="{{ url_for('member.ranking') }}" {% if not batch %}aria-current="page"{% endif %}>{{ t('rank2.castle') }}</a>
+    {% for b in batches %}<a href="{{ url_for('member.ranking', batch=b.id) }}" {% if batch and batch.id == b.id %}aria-current="page"{% endif %}><bdi>{{ tr(b.program, 'name') }}</bdi> · <bdi>{{ b.name }}</bdi></a>{% endfor %}
+  </nav>
+  {% endif %}
+
+  {% if is_member %}{% set me = board.me %}
+  <div class="panel honor-me">
+    {% if not listed %}<p>{{ t('rank2.hidden') }}</p>{{ visibility(1) }}
+    {% else %}
+    <p><strong>{{ t('rank2.mine', n=me.points) }}</strong>
+      {% if me.in_top %}{{ t('rank2.place', n=me.place) }}{% elif not me.points %}{{ t('rank2.start') }}{% elif me.to_top %}{{ t('rank2.to_top', n=me.to_top) }}{% endif %}</p>
+    {{ visibility(0) }}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <section class="panel" aria-labelledby="rk-h">
+    {% if not batch %}
+    <nav class="rk-period" aria-label="{{ t('rank2.tabs') }}">
+      <a href="{{ url_for('member.ranking') }}" {% if period == 'month' %}aria-current="page"{% endif %}>{{ t('rank2.month') }}</a>
+      <a href="{{ url_for('member.ranking', period='all') }}" {% if period == 'all' %}aria-current="page"{% endif %}>{{ t('rank2.all') }}</a>
+    </nav>
+    {% endif %}
+    <h2 id="rk-h">{{ t('rank2.top_course', name=tr(batch.program, 'name')) if batch else t('rank2.top_month', month=fmonth(today)) if period == 'month' else t('rank2.top_all') }}</h2>
+    {% if batch %}<p class="muted">{{ t('rank2.course_help') }}</p>{% endif %}
+    {% if board.rows %}
+    <ol class="honor-board">
+      {% for r in board.rows %}
+      <li class="{{ 'honor-top' if r.place <= 3 }}{{ ' honor-mine' if r.user.id == current_user.id }}">
+        <span class="honor-place"><span aria-hidden="true">{{ ['🥇','🥈','🥉'][r.place - 1] if r.place <= 3 else r.place }}</span><span class="sr-only">{{ t('honor.place', n=r.place) }}</span></span>
+        <a class="who" href="{{ url_for('member.person', user_id=r.user.id) }}">{{ avatar(r.user.full_name, 40, r.user) }}<span><strong dir="auto">{{ r.user.first_name }}</strong><br>{{ member_title(r.user) }}</span></a>
+        <span class="honor-min">{{ t('rank2.points', n=r.points) }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p>{{ t('rank2.empty') }}</p>{% endif %}
+  </section>
+  <div class="st-links"><a class="btn btn-outline" href="{{ url_for('member.streak') }}">{{ icon('flame') }} {{ t('streak.open') }}</a>
+    <a class="btn btn-outline" href="{{ url_for('member.honor') }}">{{ icon('crown') }} {{ t('rank2.honor') }}</a></div>
+</div></section>
+{% endblock %}

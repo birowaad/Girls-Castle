@@ -233,7 +233,7 @@ def _shell_data():
     from datetime import timedelta
     from ..models import Notification, Event, Friendship
     from ..models.base import utcnow
-    from ..coach.routes import _streak
+    from ..streak import for_shell
     now = utcnow()
     recent = (Event.query.filter(Event.is_published.is_(True), Event.starts_at <= now + timedelta(minutes=10),
                                  Event.starts_at >= now - timedelta(hours=4)).order_by(Event.starts_at).all())
@@ -249,7 +249,7 @@ def _shell_data():
     return {
         "unread": notes.filter(Notification.is_read.is_(False)).count(),
         "notes": notes.order_by(Notification.created_at.desc()).limit(6).all(),
-        "streak": _streak(current_user.id),
+        "streak": for_shell(current_user),
         "live": live[0] if live else None,
         "next_public": nxt,
         "hall_new": hall_new,

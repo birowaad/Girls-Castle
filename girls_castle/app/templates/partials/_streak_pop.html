@@ -1,0 +1,13 @@
+{# One celebration of a streak milestone. Needs pop (app/streak.py _celebration). Inline drawing and CSS only, no
+   pictures; without JavaScript it simply does not open. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/streak.css', v=asset_v) }}">
+<dialog class="st-pop" id="streak-pop" aria-labelledby="st-pop-h" data-url="{{ url_for('member.streak_seen') }}" data-kind="{{ pop.kind }}">
+  <div class="st-bits" aria-hidden="true">{% for i in range(18) %}<i style="--i:{{ i }}"></i>{% endfor %}</div>
+  <button class="st-tap" type="button" data-flame aria-label="{{ t('streak.pop_flame') }}">{% include "partials/_flame.html" %}</button>
+  <h2 id="st-pop-h"><b data-count="{{ pop.days }}">{{ days_word(pop.days) }}</b> <span>{{ t('streak.pop_' ~ pop.kind) }}</span></h2>
+  <ol class="st-dots" aria-hidden="true">{% for i in range(7) %}<li style="--i:{{ i }}">✓</li>{% endfor %}</ol>
+  <p>{{ t('streak.pop_' ~ (pop.days if pop.days <= 30 else 'big'), name=current_user.first_name) }}</p>
+  {% if pop.next %}<p class="muted">{{ t('streak.pop_next', n=days_word(pop.left)) }}</p>{% endif %}
+  <form method="dialog"><button class="btn btn-gold-solid" autofocus>{{ t('streak.pop_go') }}</button></form>
+</dialog>
+<script src="{{ url_for('static', filename='js/streak.js', v=asset_v) }}" defer></script>

@@ -3,7 +3,8 @@
 - Earned points are computed in journey.points() from what she did; the values for a lesson, a task and a
   challenge come from here so the admin can change them (Admin > Members > Castle points).
 - Her balance = earned - spent. Her title (rank) is based on what she earned, so spending never lowers it.
-- Today the only thing points buy is a placement-test retake before the 30 days are up (placement/routes.py).
+- Points buy a placement-test retake before the 30 days are up (placement/routes.py) and a missed day of her streak
+  (app/streak.py).
 """
 from flask import g, has_app_context
 from sqlalchemy import func
@@ -17,6 +18,7 @@ SETTINGS = {
     "points_task": (3, 0, 50),                  # a course task: she sent in her work
     "points_task_late": (1, 0, 50),             # a course task sent after its due date (weekly plan)
     "points_challenge": (3, 0, 50),             # a weekly / monthly learning-center challenge finished
+    "streak_restore_points": (10, 0, 1000),     # winning back one missed day of her streak
 }
 
 

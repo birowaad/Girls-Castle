@@ -2,7 +2,7 @@
 
 Castle points are *earned* from what she does (journey.points: sessions, practice minutes, lessons, tasks,
 challenges...). They are computed, never stored, so her title never depends on what she spends. What she spends
-(for now: a placement-test retake before the month is up) is written here, one row per spend, and her
+(a placement-test retake before the month is up, a missed day of her streak) is written here, one row per spend, and her
 *balance* = earned - spent (app/points.py).
 """
 from ..extensions import db
@@ -17,7 +17,7 @@ class SiteSetting(db.Model):
     updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
 
-POINT_SPEND_REASONS = ["placement_retake"]
+POINT_SPEND_REASONS = ["placement_retake", "streak_restore"]
 
 
 class PointSpend(db.Model):
