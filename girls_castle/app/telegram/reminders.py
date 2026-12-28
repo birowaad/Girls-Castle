@@ -147,6 +147,13 @@ def start_background_loop(app, every=60):
                             app.logger.warning("Challenge schedule error: %s", str(exc)[:300])
                     run_due_reminders()
                     announce_released_lessons()
+                    if rounds % 60 == 2:  # about hourly: batches that ended, certificates ready
+                        try:
+                            from ..courses.completion import announce_certificates
+                            announce_certificates()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Certificate notice error: %s", str(exc)[:300])
                     from ..courses import summary_score      # first marks for new summaries, in a thread of their own
                     summary_score.kick(app)
                     if rounds % 10 == 1:  # every ~10 minutes: absence follow-up (ladder only in the evening)
