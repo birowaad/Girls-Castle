@@ -121,10 +121,11 @@ def test_today_achievements_with_towers(app, data):
     # yesterday's work is not today's
     LessonProgress.query.update({LessonProgress.completed_at: utcnow() - timedelta(days=2)}); db.session.commit()
     assert not any(d["kind"] == "task" for d in today_done(user))
-    # her profile and the admin's member page show the list; another member does not see it
+    # the admin's member page shows the list; her profile shows only the weekly chart, and another member neither
     html = m.get(f"/my-castle/members/{data['member']}").get_data(as_text=True)
-    assert "إنجازات اليوم" in html and "تحدي الكورس" in html
+    assert 'id="weekly"' in html and "إنجازات اليوم" not in html and "تحدي الكورس" not in html
     a = Fresh(app.test_client()); login(a, "admin@t.dev"); a.get("/lang/ar")
     assert "تحدي الكورس" in a.get(f"/admin/members/{data['member']}").get_data(as_text=True)
     o = Fresh(app.test_client()); login(o, "member2@t.dev")
-    assert "today-h" not in o.get(f"/my-castle/members/{data['member']}").get_data(as_text=True)
+    html = o.get(f"/my-castle/members/{data['member']}").get_data(as_text=True)
+    assert "weekly-h" not in html and "achievement-log" not in html

@@ -71,11 +71,11 @@ def dashboard():
 
 
 def _done_card(user):
-    """Dashboard: what she has done. The team sees it only if they finished something themselves."""
-    from ..done_log import member_card
+    """Dashboard: her weekly achievement. The team sees it only if they finished something themselves."""
+    from ..done_log import entries
     from ..my_courses import sees_everything
-    card = member_card(user)
-    return card if card["total"] or not sees_everything(user) else None
+    from ..weekly import charts
+    return None if sees_everything(user) and not entries([user.id]) else charts(user)
 
 
 @bp.route("/done")
@@ -373,13 +373,12 @@ def person(user_id):
         update_rank(user)
     db.session.commit()
     from ..tower2 import profile_achievements
-    from ..honor import opted_in
-    from ..achievement import today_done
     from ..tower2_courses import achievement_log, tower_totals
-    log = achievement_log(user, limit=12) if (private or opted_in(user)) else None
+    from ..weekly import charts
+    log = achievement_log(user, limit=12) if private and state != "self" else None      # her own list is /my-castle/done
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
                            together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private,
-                           ach=profile_achievements(user, private), today_list=today_done(user) if private else None,
+                           ach=profile_achievements(user, private), weekly=charts(user) if private else None,
                            ach_log=log, ach_totals=tower_totals(log) if log else {})
 
 

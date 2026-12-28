@@ -2474,10 +2474,6 @@
   "donelog.mine": "ما أنجزتِه",
   "donelog.mine_intro": "كل مهمة وتحدٍّ أكملتِه في كورساتك، مع درجاتك وملاحظات مدرّبتك.",
   "donelog.mine_empty": "لم تُنجزي مهام بعد. أكملي أول مهمة في كورسك وستظهر هنا مباشرة.",
-  "donelog.n_total": "المجموع: {n}",
-  "donelog.n_week": "آخر 7 أيام: {n}",
-  "donelog.n_today": "اليوم: {n}",
-  "donelog.see_all": "عرض كل إنجازاتي",
   "donelog.st_nothing": "لم يصل منها شيء",
   "donelog.st_started": "بدأتها ولم تُكملها",
   "donelog.st_joined": "انضمت ولم تُرسل",
@@ -3738,5 +3734,11 @@
   "sfu.open_mark": "فتح",
   "sfu.by_task": "المهام",
   "sfu.all_tasks": "كل المهام",
-  "sfu.no_students": "لا طالبات في هذه الدفعة."
+  "sfu.no_students": "لا طالبات في هذه الدفعة.",
+  "weekly.title": "إنجازكِ الأسبوعي",
+  "weekly.title_of": "الإنجاز الأسبوعي · {name}",
+  "weekly.last_six": "آخر 6 أسابيع",
+  "weekly.now_pct": "هذا الأسبوع: {n}%",
+  "weekly.now_count": "هذا الأسبوع: {n}",
+  "weekly.details": "سجل مهامي بالتفصيل"
 }

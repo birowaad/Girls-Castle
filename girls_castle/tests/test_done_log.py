@@ -97,10 +97,9 @@ def test_member_sees_only_her_own_record(app, client, data):
     db.session.commit()
     login(client, "member@t.dev")
     card = client.get("/my-castle/").get_data(as_text=True).split('id="my-done"')[1].split("</section>")[0]
-    assert "Weekly talk" in card and "Shadow it" in card and "88/100" in card
+    assert 'class="wk-plot"' in card and "Weekly talk" not in card and 'href="/my-castle/done"' in card
     page = client.get("/my-castle/done").get_data(as_text=True)
     assert "Lovely rhythm" in page and "First video" in page and "Mona Member" not in page
     client.post("/auth/logout")
     login(client, "member2@t.dev")
-    card = client.get("/my-castle/").get_data(as_text=True).split('id="my-done"')[1].split("</section>")[0]
-    assert "Weekly talk" not in card
+    assert "Weekly talk" not in client.get("/my-castle/done").get_data(as_text=True)

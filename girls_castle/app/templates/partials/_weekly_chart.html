@@ -1,0 +1,22 @@
+{# Her weekly achievement as a small line, one point per week (app/weekly.py). Private: she and the team only.
+   Needs: weekly (charts()); optional who (her first name, when the team looks), optional see_all (link to her own record).
+   The line is one light SVG; the dots and words are HTML so they stay sharp and readable on a phone. #}
+<h2 id="weekly-h" style="margin:0">✦ {{ t('weekly.title_of', name=who) if who else t('weekly.title') }}</h2>
+{% for c in weekly %}
+<div class="wk">
+  <p class="wk-head"><strong>{{ tr(c.program, 'name') if c.program else t('weekly.last_six') }}</strong>
+    {% if c.now and c.now.value is not none and c.any %}<span class="chip chip-gold">{{ t('weekly.now_pct', n=c.now.value) if c.kind == 'course' else t('weekly.now_count', n=c.now.value) }}</span>{% endif %}</p>
+  {% if c.any %}
+  <div class="wk-plot" style="--n:{{ c.points|length }}">
+    <svg viewBox="0 0 {{ c.points|length * 100 }} 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      {% for line in c.lines %}<polyline points="{{ line }}"/>{% endfor %}</svg>
+    <ol>{% for p in c.points %}
+      <li class="wk-{{ p.state }}{% if p.value is none %} wk-none{% elif p.below %} wk-below{% endif %}" {% if p.state == 'current' %}aria-current="step"{% endif %} {% if p.total and p.value is not none %}title="{{ t('course.done_of', done=p.done, total=p.total) }}"{% endif %}>
+        <span class="wk-col"><i style="bottom:{{ p.y if p.value is not none else 0 }}%"></i>
+          <b style="bottom:{{ p.y if p.value is not none else 0 }}%">{% if p.value is not none %}{{ p.value }}{{ '%' if c.kind == 'course' }}{% elif p.state == 'ahead' %}<span class="sr-only">{{ t('cprog.ahead') }}</span>{% else %}–<span class="sr-only">{{ t('cprog.no_tasks') }}</span>{% endif %}</b></span>
+        <small>{{ t('cprog.week', n=p.n) if c.kind == 'course' else fdate(p.start)|replace(' ' ~ p.start.year, '')|replace(',', '') }}</small></li>{% endfor %}</ol>
+  </div>
+  {% else %}<p class="muted" style="margin:10px 0 0">{{ t('donelog.mine_empty') if not who else t('t2c.log_empty') }}</p>{% endif %}
+</div>
+{% endfor %}
+{% if see_all %}<p style="margin:12px 0 0"><a class="wk-more" href="{{ url_for('member.done') }}">{{ t('weekly.details') }}</a></p>{% endif %}
