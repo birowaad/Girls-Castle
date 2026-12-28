@@ -2642,3 +2642,6 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .hall-announce { margin: 0 0 10px; }
 .hall-announce > summary { cursor: pointer; padding: 6px 0; font-weight: 700; }
 .hall-compose select { width: 100%; }
+.hall-banner { flex-wrap: nowrap; }
+.hall-banner > div:first-child { min-width: 0; }
+@media (max-width: 600px) { .hall-banner .banner-icon { align-self: flex-start; } }
