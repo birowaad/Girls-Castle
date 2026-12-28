@@ -1,40 +1,8 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import avatar, icon with context %}
-{% from "partials/_cheers.html" import react_bar, cheer_js with context %}
+{% from "partials/icons.html" import icon with context %}
+{% from "partials/_cheers.html" import cheer_js with context %}
+{% from "partials/_circle.html" import write, message with context %}
 {% block title %}{{ t('circle.title') }} · {{ tr(program, 'name') }}{% endblock %}
-{% macro write(parent=none) %}
-<form class="form circle-write" method="post" data-circle action="{{ url_for('courses.circle', batch_id=batch.id) }}" data-sending="{{ t('circle.sending') }}" data-failed="{{ t('circle.failed') }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="nonce" value="{{ circle_nonce() }}">
-  {% if parent %}<input type="hidden" name="parent" value="{{ parent.id }}">{% endif %}
-  {% set fid = 'c' ~ (parent.id if parent else '0') %}
-  <div class="field"><label for="{{ fid }}">{{ t('circle.your_reply') if parent else t('circle.write_trainer' if i_lead else 'circle.write') }}</label>
-    <textarea id="{{ fid }}" name="body" rows="{{ 2 if parent else 3 }}" required maxlength="{{ body_max }}" dir="auto" data-emoji="{{ t('emoji.open') }}"></textarea></div>
-  <div class="row" style="justify-content:flex-start;gap:10px"><button class="btn btn-primary btn-sm" type="submit">{{ t('circle.reply') if parent else t('circle.send') }}</button><small class="cheer-say" role="status"></small></div>
-</form>
-{% endmacro %}
-{% macro head(p) %}
-<div class="circle-who">{{ avatar(p.author.full_name, 34, p.author) }}
-  <span><strong>{{ p.author.full_name }}</strong>{% if p.author_id in team %} <span class="chip chip-gold">{{ t('circle.trainer') if p.author_id in trainers else t('circle.team') }}</span>{% endif %}<br>
-    <small class="muted">{{ fdate(p.created_at + local_offset, True) }}</small></span></div>
-<p class="circle-body" dir="auto">{{ p.body|urlize(60, true, target='_blank') }}</p>
-{{ react_bar(p, shown(p, trainers)) }}
-{% endmacro %}
-{% macro act(p, action, label) %}<form class="inline" method="post" action="{{ url_for('courses.circle_manage', post_id=p.id, action=action) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn-ghost" type="submit">{{ label }}</button></form>{% endmacro %}
-{% macro tools(p) %}{% set own = p.author_id == current_user.id %}
-<details class="circle-more"><summary aria-label="{{ t('circle.more') }}" title="{{ t('circle.more') }}">⋯</summary><div>
-  {% if i_lead and not p.parent_id %}{{ act(p, 'unpin' if p.is_pinned else 'pin', t('circle.unpin') if p.is_pinned else t('circle.pin')) }}{% endif %}
-  {% if own or i_lead %}{{ act(p, 'delete', t('common.delete')) }}{% endif %}
-  {% if not own %}<form method="post" action="{{ url_for('courses.circle_report', post_id=p.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label for="r{{ p.id }}">{{ t('community.report_reason') }}</label><input type="text" id="r{{ p.id }}" name="reason" required maxlength="300"> <button class="btn btn-outline btn-sm" type="submit">{{ t('community.send_report') }}</button></form>{% endif %}
-</div></details>{% endmacro %}
-{% macro message(p) %}
-<article class="panel circle-post{{ ' is-lead' if p.author_id in team }}" id="m{{ p.id }}">
-  {% if p.is_pinned %}<p class="circle-pin">📌 {{ t('circle.pinned') }}</p>{% endif %}
-  {{ tools(p) }}{{ head(p) }}
-  {% for r in p.replies if not r.is_hidden %}<div class="circle-reply{{ ' is-lead' if r.author_id in team }}" id="m{{ r.id }}">{{ tools(r) }}{{ head(r) }}</div>{% endfor %}
-  <details class="circle-answer"><summary>↩ {{ t('circle.reply') }}</summary>{{ write(p) }}</details>
-</article>
-{% endmacro %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:820px">
   <a href="{{ url_for('courses.course', slug=program.slug) }}">← {{ tr(program, 'name') }}</a>

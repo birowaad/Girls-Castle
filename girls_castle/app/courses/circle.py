@@ -6,6 +6,9 @@ What it does: messages about the course, one level of replies, one reaction per 
 can pin a message and remove any; everyone can remove her own and report one.
 Made for slow connections: text only, 15 messages a page, no polling, and a message sent again after a cut connection
 is not posted twice (CirclePost.nonce).
+
+The castle community for all members (app/community/hall.py) keeps its messages in the same table with no batch, and
+shares the reactions, pin, delete and saving code here: `batch` is None there, and only the admins are its team.
 """
 import re
 import uuid
@@ -16,7 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload, selectinload
 
 from ..cheers import tell_once
-from ..decorators import member_access_required
+from ..decorators import community_access_required, member_access_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t
@@ -33,6 +36,8 @@ def is_team(user, batch):
     """The trainers of this course, and the admins."""
     if user.is_staff:
         return True
+    if batch is None:
+        return False
     return user.has_role("trainer") and any(
         b.instructor and b.instructor.user_id == user.id for b in batch.program.batches)
 
@@ -83,7 +88,8 @@ def _open(batch_id):
 def _post(post_id):
     """A message she may see; 404 / 403 otherwise."""
     post = db.get_or_404(CirclePost, post_id)
-    _open(post.batch_id)
+    if post.batch_id is not None:
+        _open(post.batch_id)
     if post.is_hidden or (post.parent_id and db.session.get(CirclePost, post.parent_id).is_hidden):
         abort(404)
     return post
@@ -107,7 +113,11 @@ def _url(post):
                                         CirclePost.is_hidden.is_(False), CirclePost.is_pinned.is_(False),
                                         CirclePost.id > top.id).count()
         page = newer // PER_PAGE + 1
-    return url_for("courses.circle", batch_id=top.batch_id, page=page if page > 1 else None, _anchor=f"m{post.id}")
+    return _home(top.batch_id, page=page if page > 1 else None, _anchor=f"m{post.id}")
+
+
+def _home(batch_id, **args):
+    return url_for("courses.circle", batch_id=batch_id, **args) if batch_id else url_for("community.index", **args)
 
 
 def _tell(post):
@@ -174,41 +184,70 @@ def _shown(post, trainers):
 
 def _write(batch):
     _confirm()
-    body = (request.form.get("body") or "").replace("\r\n", "\n").strip()
-    parent = None
-    if request.form.get("parent"):
-        parent = _post(request.form.get("parent", type=int) or 0)
-        if parent.batch_id != batch.id or parent.parent_id:
-            abort(400)
-    if not body or len(body) > BODY_MAX:
-        error = t("circle.empty_body") if not body else t("circle.too_long", n=BODY_MAX)
-        if _wants_json():
-            return jsonify({"ok": False, "error": error}), 400
-        flash(error, "error")
-        return redirect(url_for("courses.circle", batch_id=batch.id))
+    parent = parent_from_form(batch.id)
+    body = body_from_form()
+    error = body_error(body)
+    if error:
+        return refuse(error, _home(batch.id))
+    return done(store(_tell, batch_id=batch.id, parent_id=parent.id if parent else None, body=body))
+
+
+def parent_from_form(batch_id):
+    """The message she replies to (in the same place, and not itself a reply), or None."""
+    if not request.form.get("parent"):
+        return None
+    parent = _post(request.form.get("parent", type=int) or 0)
+    if parent.batch_id != batch_id or parent.parent_id:
+        abort(400)
+    return parent
+
+
+def body_from_form():
+    return (request.form.get("body") or "").replace("\r\n", "\n").strip()
+
+
+def body_error(body, may_be_empty=False):
+    if not body and not may_be_empty:
+        return t("circle.empty_body")
+    return t("circle.too_long", n=BODY_MAX) if len(body) > BODY_MAX else None
+
+
+def refuse(error, url):
+    if _wants_json():
+        return jsonify({"ok": False, "error": error}), 400
+    flash(error, "error")
+    return redirect(url)
+
+
+def done(post):
+    if _wants_json():
+        return jsonify({"ok": True, "url": _url(post)})
+    return redirect(_url(post))
+
+
+def store(tell, **fields):
+    """Save the message once, however many times the form arrives. tell(post) sends the notifications."""
     nonce = request.form.get("nonce", "")
     nonce = nonce if re.fullmatch(r"[0-9a-f]{32}", nonce) else None
     post = CirclePost.query.filter_by(nonce=nonce, author_id=current_user.id).first() if nonce else None
     if post is None:
-        post = CirclePost(batch=batch, author_id=current_user.id, parent_id=parent.id if parent else None, body=body, nonce=nonce)
+        post = CirclePost(author_id=current_user.id, nonce=nonce, **fields)
         db.session.add(post)
         try:
             db.session.flush()
             db.session.refresh(post)
-            _tell(post)
+            tell(post)
             db.session.commit()
         except IntegrityError:         # the first try of the same message arrived at the same moment
             db.session.rollback()
             post = CirclePost.query.filter_by(nonce=nonce, author_id=current_user.id).first()
             if post is None:
                 raise
-    if _wants_json():
-        return jsonify({"ok": True, "url": _url(post)})
-    return redirect(_url(post))
+    return post
 
 
 @bp.route("/circle/message/<int:post_id>/react", methods=["POST"])
-@member_access_required
+@community_access_required
 @limiter.limit("60 per minute", key_func=lambda: f"circle:{current_user.get_id()}")
 def circle_react(post_id):
     _confirm()
@@ -240,7 +279,7 @@ def circle_react(post_id):
 
 
 @bp.route("/circle/message/<int:post_id>/<any(pin, unpin, delete):action>", methods=["POST"])
-@member_access_required
+@community_access_required
 def circle_manage(post_id, action):
     _confirm()
     post = _post(post_id)
@@ -257,7 +296,7 @@ def circle_manage(post_id, action):
             abort(403)
         post.is_pinned = action == "pin"
     db.session.commit()
-    return redirect(url_for("courses.circle", batch_id=batch_id))
+    return redirect(_home(batch_id))
 
 
 @bp.route("/circle/message/<int:post_id>/report", methods=["POST"])

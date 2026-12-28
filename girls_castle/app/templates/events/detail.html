@@ -92,6 +92,7 @@
         {% if not locked %}{{ save_button(ev, saved, request.path, True) }}{% endif %}
       {% else %}{% if locked %}{% include "partials/paid_note.html" %}{% endif %}<a class="btn {{ 'btn-ghost' if locked else 'btn-primary' }}" href="{{ url_for('auth.login', next=request.path) }}">{{ t('paidev.login') if locked else t('events.login_to_attend') }}</a>{% endif %}
         <a class="btn btn-outline" href="{{ share_url }}" data-share data-title="{{ ev.title }}" data-copied="{{ t('events.link_copied') }}">{{ t('events.share') }}</a>
+        {% if hall %}<a class="btn btn-outline" href="{{ hall.url }}">{{ t('hall.see_announcement' if hall.done else 'hall.announce_this') }}</a>{% endif %}
         {% if current_user.is_authenticated and current_user.is_staff %}{{ post_button(url_for('events.feature', event_id=ev.id), t('events.unfeature') if ev.is_featured else t('events.make_featured'), 'btn btn-ghost') }}{% endif %}
         {% if is_owner %}
           {% if not ended %}<a class="btn btn-outline" href="{{ url_for('events.edit', event_id=ev.id) }}">{{ t('events.edit') }}</a>{% endif %}

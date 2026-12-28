@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from flask import url_for
 
 from ..extensions import db
-from ..models import Event, EventTemplate, ReminderLog, User
+from ..models import CirclePost, Event, EventTemplate, ReminderLog, User
 from ..models.base import utcnow
 from ..services import notify
 from ..telegram.reminders import WINDOWS
@@ -71,6 +71,7 @@ def cancel(ev, by_id=None, tell=True):
         day = to_local(ev.slot_at or ev.starts_at, DEFAULT_OFFSET).date().isoformat()
         tpl.skip_dates = ",".join(sorted(d for d in tpl.skipped() | {day} if d >= today)) or None
     ReminderLog.query.filter_by(event_id=ev.id).delete()   # they point at the event and would block deleting it
+    CirclePost.query.filter_by(event_id=ev.id).update({"event_id": None})   # its announcement says it was cancelled
     db.session.delete(ev)
     return keys
 

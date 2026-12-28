@@ -2629,3 +2629,16 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .circle-more > summary { list-style: none; cursor: pointer; display: inline-block; min-width: 36px; padding: 4px 8px; text-align: center; font-weight: 700; }
 .circle-more > summary::-webkit-details-marker { display: none; }
 .circle-more > div { padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); text-align: start; }
+
+/* ---- the castle community (community/index.html) ---- */
+.hall-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+.hall-filter a { display: inline-flex; align-items: center; min-height: 38px; padding: 4px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); text-decoration: none; }
+.hall-filter a[aria-current] { border-color: var(--gold); background: var(--d-gold-tint, #fbeecb); font-weight: 700; }
+.hall-tag { margin: 8px 0 0; }
+.hall-event { margin: 10px 0; padding: 14px 16px; border: 1px solid var(--gold); border-radius: 14px; background: var(--d-tint, #fdf3ef); }
+.hall-event h2 { margin: 2px 0 4px; font-size: 1.15rem; overflow-wrap: anywhere; }
+.hall-event p { margin: 0 0 8px; }
+.hall-event .hall-event-top { margin: 0; color: var(--gold-text); font-weight: 700; font-size: .9rem; }
+.hall-announce { margin: 0 0 10px; }
+.hall-announce > summary { cursor: pointer; padding: 6px 0; font-weight: 700; }
+.hall-compose select { width: 100%; }

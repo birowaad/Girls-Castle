@@ -261,7 +261,7 @@ def _completed_lessons(user_id, task, late=False):
 
 def contribution(user):
     """The numbers that badges and titles are based on."""
-    from .models import Attendance, Event, EventRSVP, Post, Comment, ProgressRecord, ChallengeEntry
+    from .models import Attendance, CirclePost, Event, EventRSVP, Post, Comment, ProgressRecord, ChallengeEntry
     from .services import PRESENT
     now = utcnow()
     sessions = Attendance.query.filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT)).count()
@@ -280,6 +280,10 @@ def contribution(user):
         joined -= course_rooms - {ev.id for ev, _, _ in attended_sessions(user.id)}
     posts = Post.query.filter_by(author_id=user.id).count()
     comments = Comment.query.filter_by(author_id=user.id).count()
+    hall = CirclePost.query.filter(CirclePost.author_id == user.id, CirclePost.batch_id.is_(None),
+                                   CirclePost.is_hidden.is_(False))          # the castle community
+    posts += hall.filter(CirclePost.parent_id.is_(None)).count()
+    comments += hall.filter(CirclePost.parent_id.isnot(None)).count()
     minutes = int(sum(m for _, m in _timed_items(user.id, now)))
     from .study import total_minutes as study_total
     days = max(0, (now - (user.created_at or now)).days)

@@ -20,7 +20,7 @@ def role_required(*roles):
     return decorator
 
 
-def member_access_required(view):
+def member_access_required(view, allowed=lambda user: user.has_full_access):
     """Members, staff and accounts in their 7-day trial. Expired trials go to the membership page."""
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -28,10 +28,16 @@ def member_access_required(view):
         from .i18n import translate
         if not current_user.is_authenticated:
             return login_manager.unauthorized()
-        if not current_user.has_full_access:
+        if not allowed(current_user):
             if request.is_json or request.method == "POST" and request.headers.get("X-CSRFToken"):
                 return jsonify({"error": translate("membership.locked")}), 403
             flash(translate("membership.locked"), "info")
             return redirect(url_for("main.membership"))
         return view(*args, **kwargs)
     return wrapped
+
+
+def community_access_required(view):
+    """The castle community: everyone above, and any student with a confirmed seat in a paid course."""
+    from .founding import in_paid_course
+    return member_access_required(view, lambda user: user.has_full_access or in_paid_course(user))
