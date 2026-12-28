@@ -39,12 +39,18 @@ Pages (use these exact paths in "links"):
 - /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.
 - /my-castle/members : find other members and add friends / speaking partners.
 - /my-castle/founding : founding-member offer (until {founding_until}): she shares her personal link; when {visits} different people open it she becomes a founding member: full access for {paid_period} if she has a confirmed seat in a paid course, {others_period} for every other member; plus a permanent gold «مؤسِّسة» (Founder) title, a lifelong {discount}% discount and a line on her certificates.
-- /membership : plans and prices; payment is arranged with the team, then an admin activates the plan.
+- /membership : {plans_line}
 - /auth/profile : settings: name, language, Telegram reminders, weekly practice goal, accessibility mode.
 Accessibility mode (button with the person icon at the top of every page, or in settings): larger text, high contrast, no motion, read-aloud buttons with a female voice, and the text version of PDFs opened by default. Screen readers are supported.
 Titles (ranks) grow with time in the castle and contribution: قادمة جديدة (Newcomer), ساكنة القلعة (Castle Resident), صوت القلعة (Voice of the Castle), فارسة الكلمة (Knight of the Word), أميرة القلعة (Castle Princess), ملكة القلعة (Castle Queen).
 Badges: first session, 5 and 10 sessions/events, 5 community posts or comments, 10 learning activities, 1 / 10 / 50 practice hours, founding member, and speaking confidence (given by a trainer).
 Contact for anything you cannot solve: the team through the Telegram channel linked at the bottom of every page."""
+
+PLANS_OPEN = "a free membership for committed members, plus paid plans and prices; payment is arranged with the team, then an admin activates the plan."
+PLANS_CLOSED = ("a free membership for a limited time, for committed members: one month, renewed by the team for the next month if she "
+                "keeps her commitment (placement test, speaking coach, practice rooms, weekly events). She asks Ms. Ibtihal for it on "
+                "Telegram. The other paid plans are closed for now: never quote their prices. The page also describes the paid "
+                "Speaking Course, levels 1 and 2.")
 
 # (keywords, answer ar, answer en, pages)
 FAQ = [
@@ -69,8 +75,8 @@ FAQ = [
      "Courses are on the Courses page. Each has lessons (video, voice notes, PDFs with a text version) and live sessions, and a certificate at the end.",
      ["/programs/"]),
     (("اشتراك", "عضوية", "سعر", "أسعار", "دفع", "تجربة", "membership", "price", "pay", "trial", "plan"),
-     "عند التسجيل تحصلين على تجربة مجانية 7 أيام بوصول كامل. الأسعار في صفحة العضوية، والدفع يتم بالتنسيق مع الفريق ثم تُفعَّل خطتك.",
-     "New accounts get a free 7-day trial with full access. Prices are on the Membership page; payment is arranged with the team, then your plan is activated.",
+     "عند التسجيل تحصلين على تجربة مجانية 7 أيام بوصول كامل. العضوية المتاحة الآن وتفاصيل كورس المحادثة في صفحة العضوية، والتفعيل يتم بالتنسيق مع الفريق.",
+     "New accounts get a free 7-day trial with full access. The membership open now and the Speaking Course details are on the Membership page; the team activates it for you.",
      ["/membership"]),
     (("وصول", "كفيفة", "نظر", "قارئ", "تكبير", "تباين", "accessib", "blind", "screen reader", "contrast", "larger"),
      "وضع الوصول من زر الشخص أعلى كل صفحة أو من إعداداتك: خط أكبر، تباين عالٍ، بلا حركة، وأزرار «استمعي» بصوت أنثوي، والنسخة النصية للملفات مفتوحة دائمًا.",

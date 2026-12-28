@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+import pytest
+
 from app.extensions import db
 from app.models import User, Event, EventRSVP, PracticeRoom, Book, CourseModule, Lesson, Enrollment, Program
 from app.models.base import utcnow
@@ -92,7 +94,7 @@ def test_trainer_manages_short_reads(app, client, data):
 
 def test_membership_page_public(app, client, data):
     html = client.get("/membership").get_data(as_text=True)
-    assert "$10" in html and "$15" in html and "t.me/Ibtihaaalll" in html
+    assert "t.me/Ibtihaaalll" in html
     assert client.get("/start").status_code == 200
 
 
@@ -105,3 +107,46 @@ def test_how_it_works_page(app, client, data):
         assert 'id="step7"' in html and "/membership" in html
     login(client, "member@t.dev")
     assert client.get("/how-it-works").status_code == 200
+
+
+@pytest.mark.parametrize("lang,free,live,ask", [
+    ("ar", "اشتراك العضوات الملتزمات", "لايفان", "اطلبي اشتراككِ المجاني"),
+    ("en", "Committed members", "Two live sessions", "Ask for your free membership")])
+def test_free_membership_and_course_cards_only(app, client, data, lang, free, live, ask):
+    app.config["FOUNDING_UNTIL"] = (utcnow() + timedelta(days=10)).strftime("%Y-%m-%d")
+    db.session.get(Program, data["program"]).batches[0].capacity = 9
+    user = db.session.get(User, data["member"])
+    user.preferred_language = lang
+    _expire(data["member"])
+    client.get(f"/lang/{lang}")
+    html = client.get("/membership").get_data(as_text=True)
+    assert free in html and html.count(live) == 2
+    assert html.index('id="free"') < html.index('id="course-1"') < html.index('id="course-2"')
+    assert 'id="founding"' not in html and "$5" not in html and "$10" not in html and "$15" not in html
+    assert "/programs/speaking-course" in html                     # level 2 (B1-B2) has a seat to book
+    assert "free.f." not in html and "pcourse." not in html        # every text is translated
+    assert "$5" not in client.get("/how-it-works").get_data(as_text=True)
+    login(client, "member@t.dev")
+    assert ask in client.get("/membership").get_data(as_text=True)
+
+
+def test_admin_reopens_and_closes_the_other_plans(app, client, data):
+    login(client, "member@t.dev")
+    client.post("/admin/contact/plans", data={"open": "1"})
+    assert "$10" not in client.get("/membership").get_data(as_text=True)
+    client.post("/auth/logout"); login(client, "admin@t.dev")
+    client.post("/admin/contact/plans", data={"open": "1"})
+    html = client.get("/membership").get_data(as_text=True)
+    assert "$5" in html and "$10" in html and "$15" in html and 'id="free"' in html
+    assert "$5" in client.get("/how-it-works").get_data(as_text=True)
+    client.post("/admin/contact/plans", data={"open": "0"})
+    assert "$10" not in client.get("/membership").get_data(as_text=True)
+
+
+def test_admin_gives_and_renews_the_free_month(app, client, data):
+    _expire(data["member"])
+    login(client, "admin@t.dev")
+    for _ in range(2):
+        client.post(f"/admin/members/{data['member']}/membership", data={"action": "activate", "plan": "free", "months": 1})
+    u = db.session.get(User, data["member"])
+    assert u.membership_plan == "free" and u.access()[0] == "member" and 58 <= u.access()[1] <= 60

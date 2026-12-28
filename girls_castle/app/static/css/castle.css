@@ -630,7 +630,10 @@ body { background: var(--ivory); }  /* paper.svg was never added to the repo: th
 .founding-perks { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .founding-perks li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--d-card, #fff); }
 .founding-perks .ico { flex: 0 0 auto; color: var(--gold-text); }
-.plan-founding { box-shadow: 0 0 0 3px var(--burgundy); background: linear-gradient(180deg, var(--d-card, #fff) 0%, var(--d-tint, #fbeee9) 100%); }
+.plan-founding, .plan-free { box-shadow: 0 0 0 3px var(--burgundy); background: linear-gradient(180deg, var(--d-card, #fff) 0%, var(--d-tint, #fbeee9) 100%); }
+.plan-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.plan-cards h2 { font-size: 1.45rem; line-height: 1.4; }
+.plan-cards .btn { text-align: center; justify-content: center; }
 .price-was { text-decoration: line-through; color: var(--muted); font-size: 1rem; margin-inline-end: 6px; }
 .seat-price { margin: 6px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .seat-price-now { font-size: 1.25rem; }
