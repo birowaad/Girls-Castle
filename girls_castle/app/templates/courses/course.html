@@ -48,6 +48,13 @@
     </div>
     {% endif %}
   </div>
+  {% for c in circles %}
+  <div class="panel card-gold circle-link">
+    <div><h2>{{ icon('chat') }} {{ t('circle.title') }}{% if circles|length > 1 %} · <bdi>{{ c.batch.name }}</bdi>{% endif %}{% if c.new %} <span class="chip chip-wait">{{ t('circle.new_n', n=c.new) }}</span>{% endif %}</h2>
+      {% if loop.first %}<p class="muted">{{ t('circle.card') }}</p>{% endif %}</div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('courses.circle', batch_id=c.batch.id) }}">{{ t('circle.open') }}</a>
+  </div>
+  {% endfor %}
   <div class="panel" id="course-progress" style="margin-top:18px">
     <h2 style="margin-top:0">{{ icon('cap') }} {{ t('cprog.title') }}</h2>
     <p style="font-size:1.6rem;margin:0"><strong>{{ whole.pct }}%</strong> <span class="chip chip-gold">{{ t('ctask.level.' ~ whole.level) }}</span></p>

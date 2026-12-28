@@ -59,7 +59,9 @@ def daily_board(program, day, batch_id=None, now=None):
     rows.sort(key=lambda r: (-r["done"], (r["user"].full_name or "").lower()))
     per_lesson = {ls.id: sum(1 for u in students if (g := grid.get((u.id, ls.id))) and g.status == "completed")
                   for ls in lessons}
-    return {"day": day, "lessons": lessons, "rows": rows, "grid": grid, "per_lesson": per_lesson,
+    from ..cheers import by_target
+    done_ids = [g.id for g in grid.values() if g.status == "completed"]
+    return {"day": day, "lessons": lessons, "rows": rows, "cheers": by_target(done_ids)[0], "grid": grid, "per_lesson": per_lesson,
             "finished_all": sum(1 for r in rows if r["all"]), "students": len(students),
             "quiet": _quiet(program, students, now), "pass": {ls.id: pass_mark(ls) for ls in lessons}}
 

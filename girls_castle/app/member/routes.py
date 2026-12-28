@@ -83,6 +83,7 @@ def _done_card(user):
 def done():
     """Everything she has finished in all her courses, newest first, with her marks and her trainer's notes."""
     from ..courses.classmates import can_share
+    from ..cheers import attach
     from ..done_log import entries
     per = 50
     rows = entries([current_user.id])
@@ -92,7 +93,7 @@ def done():
         counts[name] = counts.get(name, 0) + 1
     pages = max(1, -(-len(rows) // per))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
-    return render_template("member/done.html", rows=rows[(page - 1) * per:page * per], page=page, pages=pages,
+    return render_template("member/done.html", rows=attach(rows[(page - 1) * per:page * per]), page=page, pages=pages,
                            by_course=sorted(counts.items(), key=lambda x: -x[1]),
                            can_share=can_share(current_user))
 
@@ -375,10 +376,13 @@ def person(user_id):
     from ..tower2 import profile_achievements
     from ..tower2_courses import achievement_log, tower_totals
     from ..weekly import charts
+    from ..cheers import latest, recent_tasks, teaches
     log = achievement_log(user, limit=12) if private and state != "self" else None      # her own list is /my-castle/done
     return render_template("member/person.html", u=user, state=state, mutual=mutual, friends_n=len(hers),
                            together=together, confirm=ConfirmForm(), d=_profile_data(user, private), private=private,
                            ach=profile_achievements(user, private), weekly=charts(user) if private else None,
+                           cheers=latest(user) if state == "self" else [],
+                           team_tasks=recent_tasks(user) if teaches(user) else None,
                            ach_log=log, ach_totals=tower_totals(log) if log else {})
 
 

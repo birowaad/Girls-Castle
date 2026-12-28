@@ -19,7 +19,7 @@ from ..decorators import role_required
 from ..extensions import db
 from ..forms import AdminMemberForm, ConfirmForm
 from ..i18n import translate as t
-from ..models import (User, Role, MemberProfile, Enrollment, Certificate, LessonProgress, Post, Comment, Attendance,
+from ..models import (User, Role, MemberProfile, Enrollment, Certificate, LessonProgress, Post, Comment, CirclePost, Attendance,
                       ChallengeEntry, Event, EventTemplate, Feedback, Notification, PlacementAttempt,
                       SUPER_ADMIN, ADMIN, TRAINER, MEMBER, PAID_ENROLLMENT)
 from ..models.base import utcnow
@@ -71,7 +71,8 @@ def account_usage(user):
         "pending": seats.filter(Enrollment.status.notin_(PAID_ENROLLMENT)).count(),
         "certificates": Certificate.query.filter_by(user_id=uid).count(),
         "lessons": LessonProgress.query.filter_by(user_id=uid).count(),
-        "posts": Post.query.filter_by(author_id=uid).count() + Comment.query.filter_by(author_id=uid).count(),
+        "posts": Post.query.filter_by(author_id=uid).count() + Comment.query.filter_by(author_id=uid).count()
+        + CirclePost.query.filter_by(author_id=uid).count(),
         "attendance": Attendance.query.filter_by(user_id=uid).count(),
         "entries": ChallengeEntry.query.filter_by(user_id=uid).count(),
         "hosted": Event.query.filter_by(created_by_id=uid).count() + EventTemplate.query.filter_by(host_id=uid).count(),

@@ -31,6 +31,7 @@ PAGES = {
     "learning.index": ("rose", "sway"),
     "courses.course": ("rose", "sway"),
     "courses.lesson": ("rose", "still"),
+    "courses.circle": ("rose", "still"),
     "courses.media_page": ("rose", "still"),
     "placement.test": ("blossom", "still"),
     # reading

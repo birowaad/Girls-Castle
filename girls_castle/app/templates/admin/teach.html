@@ -16,6 +16,7 @@
         <a class="btn btn-outline btn-sm" href="{{ url_for('admin.daily_tasks', program_id=p.id) }}">{{ icon('star') }} {{ t('daily.title') }}</a>
         <a class="btn btn-outline btn-sm" href="{{ url_for('admin.done_tasks', program_id=p.id) }}">✓ {{ t('donelog.title') }}</a>
         <a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_report', program_id=p.id) }}">{{ t('course.report') }}</a>
+        {% if not p.is_free %}{% for b in p.batches|sort(attribute='start_date', reverse=true) if b.status in ('upcoming', 'open', 'running') %}<a class="btn btn-outline btn-sm" href="{{ url_for('courses.circle', batch_id=b.id) }}">💬 {{ t('circle.title') }} · {{ b.name }}</a>{% endfor %}{% endif %}
       </div>
     </article>
     {% else %}<p class="muted">{{ t('teach.no_programs') }}</p>{% endfor %}
