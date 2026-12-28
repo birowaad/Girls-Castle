@@ -2550,3 +2550,6 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .ssc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 12px; }
 .ssc-stats dt { color: var(--muted); font-size: .9rem; }
 .ssc-stats dd { margin: 0; font-size: 1.6rem; font-weight: 700; }
+.sfu-week > summary { cursor: pointer; }
+.sfu-counts { display: inline-flex; margin-inline-start: 8px; }
+.sfu-week .table { min-width: 560px; }

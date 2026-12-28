@@ -1,0 +1,5 @@
+{# One tab per course, then the settings (admins). Needs: tabs, and program on a course's own page. #}
+<nav class="ev-tabs" aria-label="{{ t('sfu.courses') }}">
+  {% for x in tabs %}<a href="{{ url_for('admin.summaries', program_id=x.program.id) }}" {% if program and program.id == x.program.id %}aria-current="page"{% endif %}>{{ tr(x.program, 'name') }}{% if x.waiting %} <span class="chip chip-wait" title="{{ t('sfu.st_mark') }}">{{ x.waiting }}</span>{% endif %}</a>{% endfor %}
+  {% if current_user.is_staff %}<a href="{{ url_for('admin.summary_score') }}" {% if request.endpoint == 'admin.summary_score' %}aria-current="page"{% endif %}>⚙ {{ t('sfu.settings') }}</a>{% endif %}
+</nav>

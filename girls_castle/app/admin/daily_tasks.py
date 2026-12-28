@@ -113,10 +113,19 @@ def to_grade(program):
             .order_by(LessonProgress.completed_at).all())
 
 
-def _graded(program, limit=20):
+def by_task(pending):
+    """[(lesson, [progress])] in course order, so a week's recordings are marked together."""
+    groups = {}
+    for g in pending:
+        groups.setdefault(g.lesson, []).append(g)
+    return sorted(groups.items(), key=lambda x: (x[0].week_no or 0, x[0].module.position, x[0].position, x[0].id))
+
+
+def _graded(program, limit=20, lesson_id=None):
     return (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
             .join(CourseModule, CourseModule.id == Lesson.module_id)
             .filter(CourseModule.program_id == program.id, LessonProgress.teacher_score.isnot(None))
+            .filter(*([Lesson.id == lesson_id] if lesson_id else []))
             .order_by(LessonProgress.graded_at.desc()).limit(limit).all())
 
 
@@ -133,6 +142,9 @@ def grading(program_id):
     program = db.get_or_404(Program, program_id)
     if not _can_manage_program(program):
         abort(403)
+    only = db.session.get(Lesson, request.args.get("lesson", type=int) or 0)       # one task of the course, or all
+    only = only if only and only.module.program_id == program.id else None
+    here = url_for("admin.grading", program_id=program.id, lesson=only.id if only else None)
     if request.method == "POST":
         _confirm()
         prog = (LessonProgress.query.filter_by(id=request.form.get("progress_id", type=int))
@@ -141,11 +153,11 @@ def grading(program_id):
             abort(404)
         if prog.lesson.records and prog.status != "completed":   # she deleted it while this page was open
             flash(t("grade.withdrawn", name=prog.user.first_name), "info")
-            return redirect(url_for("admin.grading", program_id=program.id))
+            return redirect(here)
         score = request.form.get("score", type=int)
         if score is None or not 0 <= score <= 100:
             flash(t("grade.bad_score"), "error")
-            return redirect(url_for("admin.grading", program_id=program.id) + f"#p{prog.id}")
+            return redirect(here + f"#p{prog.id}")
         first = prog.teacher_score is None
         prog.teacher_score = score
         prog.teacher_feedback = (request.form.get("feedback") or "").strip()[:2000] or None
@@ -155,9 +167,12 @@ def grading(program_id):
                    title=prog.lesson.title_en, title_ar=prog.lesson.title_ar)
         db.session.commit()
         flash(t("grade.saved", name=prog.user.first_name, score=score), "success")
-        return redirect(url_for("admin.grading", program_id=program.id))
+        return redirect(here)
     from ..courses import summary_score
-    pending, graded = to_grade(program), _graded(program)
-    return render_template("admin/grading.html", program=program, pending=pending, graded=graded,
+    everything = to_grade(program)
+    pending = [g for g in everything if only is None or g.lesson_id == only.id]
+    graded = _graded(program, 100 if only else 20, only.id if only else None)
+    return render_template("admin/grading.html", program=program, pending=pending, graded=graded, only=only, n_all=len(everything),
+                           tasks=by_task(everything), groups=by_task(pending),
                            first_marks=summary_score.for_trainer(pending + graded),
                            edit_id=request.args.get("edit", type=int))

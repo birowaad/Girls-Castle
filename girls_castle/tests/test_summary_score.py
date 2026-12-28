@@ -234,3 +234,41 @@ def test_her_words_are_deleted_with_the_old_recording(app, data, world):
     assert purge_old(b.end_date + timedelta(days=31)) == 1
     r = _review()
     assert r.transcript is None and r.result is None and r.score == 50
+
+
+# ------------------------------------------------ follow-up page: course > batch > week > state
+def test_follow_up_is_a_tab_per_course(app, data, world):
+    tr, url = _as(app, "trainer@t.dev"), f"/admin/programs/{world['program']}/summaries"
+    assert tr.get("/admin/summaries").headers["Location"].endswith(url)
+    html = tr.get(url).get_data(as_text=True)
+    assert "Speaking Course" in html and "Debate Club" not in html        # only courses with summaries, and hers
+    assert "<td>Sara Member</td>" in html and "Mona Member" not in html
+    _approve(app, world); _send(app, world); ss.run()
+    prog = LessonProgress.query.filter_by(lesson_id=world["lesson"]).one()
+    link = f"/admin/programs/{world['program']}/grading?lesson={world['lesson']}"
+    html = tr.get(url + "?show=mark").get_data(as_text=True)
+    assert f"{link}#p{prog.id}" in html and "<td>50</td>" in html
+    assert "<td>Sara Member</td>" not in tr.get(url + "?show=missing").get_data(as_text=True)
+    r = tr.post(link, data={"progress_id": prog.id, "score": 70})
+    assert r.headers["Location"].endswith(link)                       # back to the same week's list
+    assert "<strong>70</strong>" in tr.get(url + "?show=marked").get_data(as_text=True)
+    assert "Sara Member" in tr.get(link).get_data(as_text=True)
+    assert tr.get(url + "?batch=999&show=x").status_code == 200
+    assert _as(app, "trainer2@t.dev").get(url).status_code == 403
+    assert _as(app, "trainer2@t.dev").get("/admin/summaries").status_code == 200       # no summaries: a note
+    assert _as(app, "member@t.dev").get(url).status_code in (302, 403)
+    a = _as(app, "admin@t.dev").get("/admin/summary-score").get_data(as_text=True)
+    assert url in a and "+20" in a
+
+
+def test_marking_page_groups_by_task(app, data, world):
+    _send(app, world)
+    other = Lesson.query.filter_by(slot="challenge").first()
+    other.review_mode, other.publish_at = "teacher", utcnow() - timedelta(hours=1)
+    db.session.add(LessonProgress(user_id=data["member"], lesson_id=other.id, status="completed", submission="My answer",
+                                  completed_at=utcnow()))
+    db.session.commit()
+    tr, url = _as(app, "trainer@t.dev"), f"/admin/programs/{world['program']}/grading"
+    assert "My answer" in tr.get(url).get_data(as_text=True)
+    assert "My answer" not in tr.get(f"{url}?lesson={world['lesson']}").get_data(as_text=True)
+    assert "My answer" in tr.get(f"{url}?lesson=99999").get_data(as_text=True)          # unknown task: everything
