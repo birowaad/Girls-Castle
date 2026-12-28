@@ -242,9 +242,11 @@ def _shell_data():
     nxt = (Event.query.filter(Event.is_published.is_(True), Event.is_public.is_(True), Event.starts_at > now)
            .order_by(Event.starts_at).limit(10).all())
     nxt = next((e for e in nxt if not locked_for(e, current_user)), None)
+    from ..services import notifications_of
+    notes = notifications_of(current_user.id)
     return {
-        "unread": Notification.query.filter_by(user_id=current_user.id, is_read=False).count(),
-        "notes": Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).limit(6).all(),
+        "unread": notes.filter(Notification.is_read.is_(False)).count(),
+        "notes": notes.order_by(Notification.created_at.desc()).limit(6).all(),
         "streak": _streak(current_user.id),
         "live": live[0] if live else None,
         "next_public": nxt,
@@ -364,13 +366,19 @@ def verify_certificate(code):
     import segno
     from ..models import Certificate
     cert = Certificate.query.filter_by(code=code.upper()[:32]).first_or_404()
+    from ..courses.completion import issued_early
+    early = issued_early(cert)
+    if early and current_user.is_authenticated and current_user.id == cert.user_id:
+        return redirect(url_for("courses.certificate", slug=cert.the_program.slug))
+    if early and not (current_user.is_authenticated and (current_user.is_staff or current_user.has_role("trainer"))):
+        abort(404)      # claimed before the course ended: not a valid certificate until she renews it at the end
     url = url_for("main.verify_certificate", code=cert.code, _external=True)
     qr = segno.make(url, error="m").svg_inline(scale=3, dark="#3a0005", light=None, border=0)
     mine = current_user.is_authenticated and current_user.id == cert.user_id
     from ..services import certificate_signers
     founder, trainer = certificate_signers(cert)
     return render_template("certificate.html", cert=cert, program=cert.the_program, qr=qr, url=url, mine=mine,
-                           founder=founder, trainer=trainer)
+                           founder=founder, trainer=trainer, void=early or cert.revoked)
 
 
 @bp.route("/certificate/<code>/signature/<slot>.png")
@@ -380,7 +388,8 @@ def certificate_signature(code, slot):
     from ..models import Certificate, Instructor
     from ..services import certificate_signers
     cert = Certificate.query.filter_by(code=code.upper()[:32]).first_or_404()
-    if cert.revoked or slot not in ("founder", "trainer"):
+    from ..courses.completion import issued_early
+    if cert.revoked or slot not in ("founder", "trainer") or issued_early(cert):
         abort(404)
     founder, trainer = certificate_signers(cert)
     who = founder if slot == "founder" else trainer

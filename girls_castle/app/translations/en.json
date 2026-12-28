@@ -1216,7 +1216,7 @@
   "cert.get": "Get your certificate",
   "cert.at_end": "Your certificate unlocks at the end of the course ({date}), once every lesson and task is done.",
   "cert.early": "Issued before the course ended",
-  "cert.early_help": "Certificates issued before the course ended: {n}. If you cancel one now, the student can claim it again when she really finishes the course.",
+  "cert.early_help": "Certificates issued before the course ended: {n}. Students do not see them and their links open only for the team. The student can claim hers again when she really finishes the course.",
   "cert.after_all": "Your certificate unlocks after {n} more lessons.",
   "cert.admin_title": "Certificates",
   "cert.admin_help": "Members earn a certificate automatically once their batch has ended and every lesson and task of the course is done. You can also issue one manually or cancel one.",

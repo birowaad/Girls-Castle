@@ -35,18 +35,44 @@ def state(user_id, program, now=None):
 
 
 def issued_early(cert):
-    """The member claimed this certificate herself before her batch ended (possible before this rule existed).
+    """The member claimed this certificate herself before her batch ended (possible before this rule existed). It is
+    kept but shown only to the team, until she renews it at the real end of the course.
     Certificates the team issued are never early: that is the team's decision."""
+    if cert.issued_by_id or cert.batch_id:
+        return False
+    return _before_end(cert.user_id, cert.the_program, cert.created_at)
+
+
+def _before_end(user_id, program, when):
     from ..models import Batch, Enrollment, PAID_ENROLLMENT
     from .week_plan import plan_batch
-    program = cert.the_program
-    if cert.issued_by_id or cert.batch_id or program is None or program.is_free:
+    if program is None or program.is_free:
         return False
     # every batch she took: a certificate from a batch that had ended stays good when she joins the course again
     batches = (Batch.query.join(Enrollment, Enrollment.batch_id == Batch.id)
-               .filter(Batch.program_id == program.id, Enrollment.user_id == cert.user_id,
+               .filter(Batch.program_id == program.id, Enrollment.user_id == user_id,
                        Enrollment.status.in_(PAID_ENROLLMENT)).all()) or [b for b in [plan_batch(program)] if b]
-    return bool(batches) and not any(_over(b, cert.created_at) for b in batches)
+    return bool(batches) and not any(_over(b, when) for b in batches)
+
+
+def early_notifications(user_id):
+    """Ids of her certificate notifications sent before her batch ended: they announce a certificate she has not
+    earned yet, so her pages leave them out (services.notifications_of). Nothing is deleted."""
+    from urllib.parse import unquote
+    from ..models import Certificate, Notification, Program
+    out = []
+    for n in Notification.query.filter(Notification.user_id == user_id, Notification.message_key.in_(
+            ("notif.certificate_ready", "notif.certificate"))):
+        link = unquote(n.link or "")
+        if n.message_key == "notif.certificate":
+            cert = Certificate.query.filter_by(code=link.rsplit("/", 1)[-1]).first()
+            early = cert is not None and issued_early(cert)
+        else:
+            slug = link.partition("/courses/")[2].rpartition("/certificate")[0]
+            early = _before_end(user_id, Program.query.filter_by(slug=slug).first(), n.created_at)
+        if early:
+            out.append(n.id)
+    return out
 
 
 def announce_certificates(now=None):
