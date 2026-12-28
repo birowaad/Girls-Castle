@@ -169,9 +169,15 @@ def profile_achievements(user, private):
     from .honor import opted_in
     out = {"t2": achievement(user) if (private or opted_in(user)) else None, "courses": []}
     if private:
+        from .courses.progress import overall
+        from .courses.routes import course_progress
         from .courses.tasks import achievement as course_achievement
         for e in user.enrollments:
             p = e.batch.program
             if e.paid and p.modules and all(c["program"].id != p.id for c in out["courses"]):
-                out["courses"].append({"program": p, "a": course_achievement(user.id, p)})
+                cp = course_progress(user.id, p)
+                a = course_achievement(user.id, p, cp)
+                # the number and label of the whole course, as on her course page (not of the lessons open so far)
+                whole = overall(user.id, p, cp["status"])
+                out["courses"].append({"program": p, "a": {**a, "pct": whole["pct"], "level": whole["level"]}})
     return out

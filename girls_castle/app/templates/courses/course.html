@@ -13,8 +13,8 @@
     <p style="color:#fbe4e1;margin:0 0 10px">{% if whole.current %}{{ t('cprog.week_of', n=whole.current, total=whole.weeks|length) }} · {% endif %}{{ t('cprog.of_course', pct=whole.pct) }}</p>
     {{ progress(whole.pct, t('cprog.title')) }}
     <a class="btn btn-primary" style="margin-top:14px" href="{{ url_for('coach.page', slug=program.slug) }}">{{ icon('chat') }} {{ t('coach.open') }}</a>
-    {% if p.total and p.done >= p.total %}<a class="btn btn-gold-solid" style="margin-top:14px" href="{{ url_for('courses.certificate', slug=program.slug) }}">{{ icon('cap') }} {{ t('cert.get') }}</a>
-    {% else %}<p style="color:#f3d7a6;margin:12px 0 0;font-size:.92rem">{{ icon('cap') }} {{ t('cert.after_all', n=p.total - p.done) }}</p>{% endif %}
+    {% if fin.finished %}<a class="btn btn-gold-solid" style="margin-top:14px" href="{{ url_for('courses.certificate', slug=program.slug) }}">{{ icon('cap') }} {{ t('cert.get') }}</a>
+    {% else %}<p style="color:#f3d7a6;margin:12px 0 0;font-size:.92rem">{{ icon('cap') }} {% if fin.ends_on %}{{ t('cert.at_end', date=fdate(fin.ends_on)) }}{% else %}{{ t('cert.after_all', n=fin.left) }}{% endif %}</p>{% endif %}
     {% if program.is_free and not (current_user.is_staff or current_user.has_role('trainer')) %}
     <form method="post" action="{{ url_for('courses.leave', slug=program.slug) }}" style="margin-top:10px">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

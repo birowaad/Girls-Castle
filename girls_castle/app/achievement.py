@@ -11,7 +11,7 @@ page, the teacher's dashboard and the Tower 2 achievement profile can call the s
 What counts as a course task: every released lesson of the course (video, reading or task) and every published
 challenge of the course (Challenge.program_id) that has started. Nothing here writes to the database.
 
-Levels (only once every task is done), from how many of the course's challenges she finished on time (by their
+Levels (only once the course is finished: every task done and, in a paid course, her batch ended), from how many of the course's challenges she finished on time (by their
 end date): gold >= 90 %, silver >= 60 %, otherwise bronze. A course with no challenges is gold when complete.
 To rename a level, change "ach.level.<code>" in translations; to move the thresholds, edit LEVELS.
 """
@@ -30,7 +30,7 @@ def course_progress(user, program_id, today=None):
         "done": n, "total": n, "percent": 0..100,
         "on_time": n,              # course challenges finished by their end date + dated lessons sent by their due date
         "coach_minutes": n,        # her real minutes with the coach inside this course's challenges
-        "complete": bool,          # every task of the course is done (and there is at least one)
+        "complete": bool,          # the course is finished (courses/completion.py) and its challenges are done
         "level": "gold" | "silver" | "bronze" | None,   # only when complete
         "finished_at": datetime | None,                 # when the last task was done (when complete)
     }"""
@@ -66,7 +66,11 @@ def course_progress(user, program_id, today=None):
     out["done"] = out["lessons"]["done"] + out["tasks"]["done"] + out["challenges"]["done"]
     out["total"] = out["lessons"]["total"] + out["tasks"]["total"] + out["challenges"]["total"]
     out["percent"] = int(round(100 * out["done"] / out["total"])) if out["total"] else 0
-    out["complete"] = bool(out["total"]) and out["done"] >= out["total"]
+    from .courses.completion import state
+    from .extensions import db
+    from .models import Program
+    out["complete"] = (bool(out["total"]) and out["done"] >= out["total"]
+                       and (not lessons or state(user.id, db.session.get(Program, program_id))["finished"]))
     timed = len(challenges) + len(dated)
     out["level"] = level_for(out["on_time"] / timed if timed else 1.0) if out["complete"] else None
     stamps = [t for t in done_lessons.values() if t] + [e.done_at for e in finished.values() if e.done_at]

@@ -933,7 +933,8 @@ def certificates():
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.certificates"))
     rows = Certificate.query.order_by(Certificate.created_at.desc()).limit(300).all()
-    return render_template("admin/certificates.html", rows=rows, programs=Program.query.order_by(Program.sort_order).all(),
+    from ..courses.completion import issued_early
+    return render_template("admin/certificates.html", rows=rows, early={c.id for c in rows if issued_early(c)}, programs=Program.query.order_by(Program.sort_order).all(),
                            confirm=ConfirmForm())
 
 
