@@ -13,7 +13,7 @@
       {% for n in towers %}
       <label style="display:flex;gap:10px;align-items:center;margin:8px 0">
         <input type="checkbox" name="open" value="{{ n }}" {% if n in open %}checked{% endif %}>
-        <strong>{{ t('tw.tower_n', n=n) }}</strong> · {{ t('cv.name' ~ n) }}
+        <strong>{{ t('tw.tower_n', n=n) if n < 3 else t('tw.moat') }}</strong> · {{ t('cv.name' ~ n) }}
         <span class="chip">{{ t('otw.open') if n in open else t('tw.closed') }}</span>
       </label>
       {% endfor %}

@@ -17,7 +17,7 @@
       <g fill="#e89888"><path d="M74 104l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M40 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
     </svg>
     <h1 id="done-h" tabindex="-1">{{ t('wd.hello', name=current_user.first_name) }}</h1>
-    <p class="done-sub"><span class="chip chip-tower">{{ t('tw.tower_n', n=tower) }}</span> {{ t('wd.done_' ~ kind) }} «<bdi>{{ tr(item, 'title') }}</bdi>»</p>
+    <p class="done-sub"><span class="chip chip-tower">{{ tower_label(tower) }}</span> {{ t('wd.done_' ~ kind) }} «<bdi>{{ tr(item, 'title') }}</bdi>»</p>
 
     <div class="done-added" role="status">
       {% if minutes %}<b>+{{ hm(minutes) }}</b><span>{{ t('done.added') }}</span>
@@ -36,7 +36,7 @@
     <details class="done-today" style="text-align:start;margin:6px 0 12px" open>
       <summary><strong>{{ t('wd.today_list') }}</strong></summary>
       <ul class="today-list" style="margin-top:8px">{% for d in done[:6] %}
-        <li><span class="chip chip-tower">{{ t('tw.tower_n', n=d.tower) if d.tower else t('today.castle') }}</span>
+        <li><span class="chip chip-tower">{{ tower_label(d.tower) if d.tower else t('today.castle') }}</span>
           <span class="today-t" dir="auto">{% if d.title is string %}{{ d.title }}{% elif d.title %}{{ tr(d.title, 'title') }}{% else %}{{ t('coach.daily') }}{% endif %}</span>
           {% if d.awaiting %}<span class="chip chip-wait">{{ t('today.awaiting') }}</span>{% endif %}</li>
       {% endfor %}</ul>
