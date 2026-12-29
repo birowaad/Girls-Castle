@@ -3,7 +3,7 @@
 Abeer, 2026-12-29: the test must be available both ways, on its own and inside the platform, and lead to the course
 that fits. It is the same test: bank.py, analyse.py and scoring.py serve both.
 
-- /level?ref=telegram counts where visitors come from (a word in the link, nothing about the visitor).
+- /level?ref=telegram counts where visitors come from (a word in the link, nothing about the visitor; app/leads.py keeps it).
 - Her answers are kept under a secret token, without a name, address or anything else about her. Only the browser that
   took the test sees the feedback; anyone else who gets the result link sees the level and an invitation.
 - When she signs up or signs in, claim() moves the test to her account, where a trainer hears it as usual.
@@ -12,7 +12,6 @@ that fits. It is the same test: bank.py, analyse.py and scoring.py serve both.
   women) and GUEST_TESTS_PER_DAY for everybody, which protects the free AI allowance the coach also uses.
 """
 import json
-import re
 from datetime import timedelta
 
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
@@ -80,9 +79,6 @@ def test():
     from .routes import _for_page
     if current_user.is_authenticated:
         return redirect(url_for("placement.test"))
-    source = re.sub(r"[^a-z0-9_-]", "", (request.args.get("ref") or request.args.get("utm_source") or "").lower())[:20]
-    if source:
-        session["src"] = source       # the same word the sign-up will use (?ref= links)
     last = _find(session.get(TOKEN))
     prev = json.loads(last.details) if last else {}
     tasks = [_for_page(x) for x in draw_tasks(avoid=[x.get("tid") for x in prev.get("tasks", [])])]

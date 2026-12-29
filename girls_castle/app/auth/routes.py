@@ -11,7 +11,7 @@ from ..i18n import translate as t, get_locale
 from ..models import User, Role, MemberProfile, Program, MEMBER, UserAvatar, SUPER_ADMIN, ADMIN, TRAINER
 from ..models.base import utcnow
 from ..services import send_mail, notify
-from .. import free_month, human_check
+from .. import free_month, human_check, leads
 from ..contact import trainer_contact_url
 
 REQ_TG = DataRequired(message="v.telegram_required")
@@ -63,7 +63,8 @@ def _team_signup_alert(user, google=False):
     pr = user.profile
     team.alert("marketing", f"🌸 عضوة جديدة سجّلت: {user.first_name}"
                             f"{' · ' + pr.country if pr and pr.country else ''}"
-                            f"{' · عبر Google' if google else ''}\nالعدد الكلي الآن: {User.query.count()}")
+                            f"{' · عبر Google' if google else ''}"
+                            f"{' · المصدر: ' + leads.source_name(pr.signup_source, 'ar') if pr and pr.signup_source else ''}\nالعدد الكلي الآن: {User.query.count()}")
 
 
 @bp.route("/register", methods=["GET", "POST"])
@@ -77,6 +78,8 @@ def register():
         session["after_signup"] = _safe_next(request.args.get("next"))   # e.g. a live session she chose on the homepage
     if request.method == "GET" and request.args.get("program"):
         form.program_interest.data = request.args.get("program", type=int)
+        if request.args.get("next_batch"):      # "tell me about the next batch", pressed as a visitor
+            session["want_course"] = form.program_interest.data
     if request.method == "GET":
         form.preferred_language.data = get_locale()   # the language she is reading the page in
     if request.method == "GET" and request.cookies.get("gc_a11y") == "1":
@@ -105,6 +108,7 @@ def register():
             a11y_mode=bool(form.a11y_mode.data))
             db.session.add(user)
             db.session.flush()
+            leads.on_signup(user.profile)
             free_month.start(user)
             db.session.commit()
             _team_signup_alert(user)
@@ -252,6 +256,7 @@ def google_complete():
     form.program_interest.choices = _program_choices()
     if request.method == "GET":
         form.full_name.data = form.full_name.data or pending.get("name")
+        form.program_interest.data = session.get("want_course") or 0
         form.preferred_language.data = get_locale()
         form.a11y_mode.data = request.cookies.get("gc_a11y") == "1"
         prefill_from_test(form)
@@ -273,6 +278,7 @@ def google_complete():
             a11y_mode=bool(form.a11y_mode.data))
         db.session.add(user)
         db.session.flush()
+        leads.on_signup(user.profile)
         free_month.start(user)
         session.pop("g_pending", None)
         _finish_login(user)

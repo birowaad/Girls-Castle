@@ -79,6 +79,7 @@ class Config:
     ABSENCE_NUDGES = os.environ.get("ABSENCE_NUDGES", "1") == "1"
     # Telegram messages for daily course tasks, cheers and the help offer (see app/telegram/task_nudges.py)
     STREAK_NUDGES = os.environ.get("STREAK_NUDGES", "1") == "1"    # streak and friends' messages on Telegram
+    SIGNUP_NUDGES = os.environ.get("SIGNUP_NUDGES", "1") == "1"    # days 1, 3, 7 and 21 after sign-up
     TASK_NUDGES = os.environ.get("TASK_NUDGES", "1") == "1"
     VOICE_PROVIDER = os.environ.get("VOICE_PROVIDER", "builtin")
     VOICE_MAX_PEERS = int(os.environ.get("VOICE_MAX_PEERS", 8))  # direct (peer-to-peer) mode

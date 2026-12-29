@@ -36,7 +36,30 @@ def detail(slug):
     program = Program.query.filter_by(slug=slug, is_published=True).first_or_404()
     if program.is_free:   # a free Tower 2 course has no seats: straight to the course
         return redirect(url_for("courses.course", slug=slug))
-    return render_template("programs/detail.html", program=program, mine=_my_enrollments(), form=ConfirmForm())
+    mine = _my_enrollments()
+    no_seat = not any(b.id in mine and mine[b.id].status in ("pending", "active") for b in program.batches)
+    offer_next = no_seat and all(b.is_full() for b in program.open_batches())    # nothing to book: keep her interest
+    return render_template("programs/detail.html", program=program, mine=mine, form=ConfirmForm(), offer_next=offer_next)
+
+
+@bp.route("/<slug>/next-batch", methods=["POST"])
+@login_required
+def next_batch(slug):
+    """«Tell me about the next batch»: saves her interest for the team (app/leads.py), or takes it back."""
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    program = Program.query.filter_by(slug=slug, is_published=True).first_or_404()
+    if program.is_free or current_user.profile is None:
+        abort(404)
+    if request.form.get("off"):
+        current_user.profile.course_interest_at = None
+        db.session.commit()
+        flash(t("lead.removed"), "info")
+    else:
+        from ..leads import ask_next_course
+        ask_next_course(current_user, program)
+        flash(t("lead.thanks"), "success")
+    return redirect(url_for("programs.detail", slug=slug, _anchor="next-batch"))
 
 
 @bp.route("/batch/<int:batch_id>/enroll", methods=["POST"])
