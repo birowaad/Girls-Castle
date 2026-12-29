@@ -3621,7 +3621,7 @@
   "lvl.kept_old": "Your account already has a test and it is not time to retake it yet, so the new one was not saved.",
   "lvl.from_test": "Your test result will be saved in this account.",
   "lvl.admin_title": "Public test link (no account)",
-  "lvl.admin_help": "Send this link to anyone. To see where visitors come from, add a word at the end, such as ?s=telegram or ?s=facebook. A test appears here only after its owner creates an account.",
+  "lvl.admin_help": "Send this link to anyone. To see where visitors come from, add a word at the end, such as ?ref=telegram or ?ref=facebook. A test appears here only after its owner creates an account.",
   "lvl.admin_count": "Last {days} days: {n} tests without an account, {saved} of them saved to accounts.",
   "lvl.admin_direct": "No word",
   "lvl.admin_saved": "saved: {n}",

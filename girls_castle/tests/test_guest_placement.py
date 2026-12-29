@@ -31,8 +31,8 @@ def _signup(client, url="/auth/register", **more):
 
 
 def test_both_doors_open_the_same_test(app, client, data):
-    r = client.get("/placement/?s=telegram")
-    assert r.status_code == 302 and r.location.endswith("/level?s=telegram")          # a visitor: the public page
+    r = client.get("/placement/?ref=telegram")
+    assert r.status_code == 302 and r.location.endswith("/level?ref=telegram")          # a visitor: the public page
     page = client.get("/level").get_data(as_text=True)
     assert 'dir="rtl"' in page and 'data-submit="/level/submit"' in page and "audio/placement/" in page
     assert 'property="og:image"' in page and page.count('data-step="speak"') == 1 and "}'>" in page
@@ -47,7 +47,7 @@ def test_a_visitor_gets_her_level_and_the_course_that_fits(app, client, data):
     p = db.session.get(Program, data["program"])
     p.tower = 1
     db.session.commit()
-    client.get("/level?s=Face<book>&lang=en")
+    client.get("/level?ref=Face<book>&lang=en")
     r = _send(client)
     row = GuestPlacement.query.one()
     assert r.json["ok"] and row.source == "facebook" and row.level_known and row.total > 0
@@ -172,7 +172,7 @@ def test_limits(app, client, data):
 
 
 def test_the_team_sees_the_link_and_the_numbers(app, client, data):
-    client.get("/level?s=telegram")
+    client.get("/level?ref=telegram")
     _send(client)
     boss = app.test_client()
     login(boss, "admin@t.dev")

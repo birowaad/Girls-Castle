@@ -71,7 +71,7 @@ class GuestPlacement(db.Model):
     __tablename__ = "guest_placements"
     id = db.Column(db.Integer, primary_key=True)
     token = db.Column(db.String(32), unique=True, nullable=False, default=lambda: secrets.token_urlsafe(18))
-    source = db.Column(db.String(20))                  # /level?s=telegram
+    source = db.Column(db.String(20))                  # /level?ref=telegram
     speaking_score = db.Column(db.Integer, nullable=False, default=0)
     total = db.Column(db.Integer, nullable=False, default=0)
     suggested_level = db.Column(db.String(8), nullable=False, default="A1-A2")

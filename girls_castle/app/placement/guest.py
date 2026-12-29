@@ -3,7 +3,7 @@
 Abeer, 2026-12-29: the test must be available both ways, on its own and inside the platform, and lead to the course
 that fits. It is the same test: bank.py, analyse.py and scoring.py serve both.
 
-- /level?s=telegram counts where visitors come from (a word in the link, nothing about the visitor).
+- /level?ref=telegram counts where visitors come from (a word in the link, nothing about the visitor).
 - Her answers are kept under a secret token, without a name, address or anything else about her. Only the browser that
   took the test sees the feedback; anyone else who gets the result link sees the level and an invitation.
 - When she signs up or signs in, claim() moves the test to her account, where a trainer hears it as usual.
@@ -80,9 +80,9 @@ def test():
     from .routes import _for_page
     if current_user.is_authenticated:
         return redirect(url_for("placement.test"))
-    source = re.sub(r"[^a-z0-9_-]", "", request.args.get("s", "").lower())[:20]
+    source = re.sub(r"[^a-z0-9_-]", "", (request.args.get("ref") or request.args.get("utm_source") or "").lower())[:20]
     if source:
-        session["guest_source"] = source
+        session["src"] = source       # the same word the sign-up will use (?ref= links)
     last = _find(session.get(TOKEN))
     prev = json.loads(last.details) if last else {}
     tasks = [_for_page(x) for x in draw_tasks(avoid=[x.get("tid") for x in prev.get("tasks", [])])]
@@ -105,7 +105,7 @@ def submit():
     audio = [x if x and len(x[1]) <= MAX_AUDIO else None for x in audio]
     if not any(audio) and not any(x["transcript"] for x in items):
         return jsonify({"error": "empty"}), 422
-    row = GuestPlacement(source=session.get("guest_source"),
+    row = GuestPlacement(source=(session.get("src") or "")[:20] or None,
                          details=json.dumps({"v": 2, "state": "working", "since": utcnow().isoformat(),
                                              "speech_recognised": False, "tasks": items}))
     db.session.add(row)

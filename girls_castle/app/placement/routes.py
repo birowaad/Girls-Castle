@@ -108,7 +108,7 @@ def _for_page(task):
 def test():
     from ..coach.voice import healthy
     if not current_user.is_authenticated:       # the same test on its own page, no account needed
-        return redirect(url_for("level.test", **{k: request.args[k] for k in ("s", "lang") if k in request.args}))
+        return redirect(url_for("level.test", **{k: request.args[k] for k in ("ref", "utm_source", "lang") if k in request.args}))
     last = _last_attempt(current_user.id)
     early = early_retake(current_user, last) if last and not current_user.has_role("super_admin", "admin", "trainer") else None
     wait_until = _next_allowed(last, early)

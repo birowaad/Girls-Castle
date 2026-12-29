@@ -50,8 +50,8 @@
   <section class="panel" style="margin-top:20px">
     <h2>{{ t('lvl.share_title') }}</h2>
     <div class="row" style="justify-content:flex-start">
-      <a class="btn btn-whatsapp" href="https://wa.me/?text={{ (t('lvl.share_text') ~ '\n' ~ url_for('level.test', s='friend', _external=True))|urlencode }}" target="_blank" rel="noopener">{{ t('founding.whatsapp') }}</a>
-      <a class="btn btn-outline" href="https://t.me/share/url?url={{ url_for('level.test', s='friend', _external=True)|urlencode }}&text={{ t('lvl.share_text')|urlencode }}" target="_blank" rel="noopener">{{ t('lvl.telegram') }}</a></div>
+      <a class="btn btn-whatsapp" href="https://wa.me/?text={{ (t('lvl.share_text') ~ '\n' ~ url_for('level.test', ref='friend', _external=True))|urlencode }}" target="_blank" rel="noopener">{{ t('founding.whatsapp') }}</a>
+      <a class="btn btn-outline" href="https://t.me/share/url?url={{ url_for('level.test', ref='friend', _external=True)|urlencode }}&text={{ t('lvl.share_text')|urlencode }}" target="_blank" rel="noopener">{{ t('lvl.telegram') }}</a></div>
   </section>
   <form method="post" action="{{ url_for('level.delete', token=row.token) }}" style="margin-top:16px">{{ confirm.hidden_tag() }}
     <button class="btn btn-ghost btn-sm" type="submit">{{ t('lvl.delete') }}</button></form>
