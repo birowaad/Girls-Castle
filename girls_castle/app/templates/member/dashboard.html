@@ -43,10 +43,10 @@
       <p class="hm-sub">{{ t('hm.join_text') }}</p>
       {% if suggestion %}<p class="hm-suggest"><small>{{ t('member.suggested') }}</small><b dir="auto">{{ tr(suggestion, 'name') }}</b></p>{% endif %}
       <div class="hm-act"><a class="btn btn-gold-solid" href="{{ url_for('programs.detail', slug=suggestion.slug) if suggestion else url_for('programs.index') }}">{{ t('hm.join_cta') }}</a></div>
+      {% include "partials/_level_card.html" %}
     </section>
     {% endif %}
-    {# until she takes the test; afterwards the level next to her name opens her result #}
-    {% if not lv.taken and not is_team %}{% include "partials/_level_card.html" %}{% endif %}
+    {% if waiting and not courses %}{% include "partials/_level_card.html" %}{% endif %}
     {% if pr and not pr.telegram_username and not is_team %}
     <section class="panel hm-row" role="status"><div class="hm-text"><b>{{ t('tg.handle_needed_title') }}</b><small>{{ t('tg.handle_needed') }}</small></div>
       <a class="btn btn-primary btn-sm" href="{{ url_for('auth.profile') }}#telegram">{{ t('tg.handle_add') }}</a></section>

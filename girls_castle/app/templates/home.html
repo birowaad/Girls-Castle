@@ -30,7 +30,6 @@
       <a class="btn cv-btn-gold" href="#towers">{{ t('cv.cta_towers') }}</a>
     </div>
     {% if not current_user.is_authenticated %}<p class="cv-guest"><a class="btn cv-btn-ghost" href="{{ url_for('main.guest_tour') }}">{{ t('gt.enter') }}</a><small>{{ t('gt.enter_note') }}</small></p>{% endif %}
-    {% include "partials/_level_card.html" %}
   </div>
 
   <div class="cv-castle keep-day" dir="ltr"><div class="cv-stage">
@@ -174,7 +173,7 @@
     <p class="cv-closing">{{ t('home.brand_statement') }}</p>
     <div class="cv-actions">
       {% if current_user.is_authenticated %}
-      <a class="btn btn-primary" href="{{ url_for('placement.result', attempt_id=lv.attempt_id) if lv.taken else url_for('placement.test') }}">{{ t('placement.see_result') if lv.taken else t('cv.st2') }}</a>
+      <a class="btn btn-primary" href="{{ url_for('placement.test') }}">{{ t('cv.st2') }}</a>
       {% else %}
       <a class="btn cv-btn-gold" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>
       {% endif %}
