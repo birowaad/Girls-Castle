@@ -686,6 +686,8 @@
   "placement.part1": "Questions",
   "placement.part2": "Speaking",
   "placement.pending_review": "An automatic result from what you said in the test.",
+  "placement.tg_title": "Your plan on Telegram",
+  "placement.tg_text": "Connect the bot once, and your level and four-week plan come to you in a private message.",
   "placement.privacy": "Only the microphone is used; the camera is never turned on. Only you and the trainers can hear the recordings. To suggest your level, the text of what you said, without your name or your voice, is sent to an AI model.",
   "placement.record": "Start recording",
   "placement.result": "Placement result",

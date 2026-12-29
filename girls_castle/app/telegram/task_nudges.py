@@ -47,7 +47,7 @@ AWAY_DAYS = 7
 KEEP_DAYS = 60
 MAX_LISTED = 6
 PARTNER = "partner"                  # "your partner is waiting" (courses/partner_away.py): outside the daily limit
-OUTSIDE = (PARTNER, "streak", "friend", "signup")   # kinds with their own limits: streak_nudges.py keeps under this one
+OUTSIDE = (PARTNER, "streak", "friend", "signup", "level", "goal")   # kinds with their own limits: streak_nudges.py keeps under this one
 TASK = "task"                        # TaskNudge.kind of a task already announced (not a message itself)
 REASONS = ("tasks", "time")          # what she can ask for from the help offer
 

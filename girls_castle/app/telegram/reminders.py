@@ -153,6 +153,12 @@ def start_background_loop(app, every=60):
                             app.logger.warning("Challenge schedule error: %s", str(exc)[:300])
                     run_due_reminders()
                     announce_released_lessons()
+                    try:  # the messages around the level test: her level and plan a minute after it
+                        from .level_plan import run_level_plans
+                        run_level_plans()
+                    except Exception as exc:
+                        db.session.rollback()
+                        app.logger.warning("Level plan messages error: %s", str(exc)[:300])
                     if rounds % 60 == 2:  # about hourly: batches that ended, certificates ready
                         try:
                             from ..courses.completion import announce_certificates, delete_early_notifications
