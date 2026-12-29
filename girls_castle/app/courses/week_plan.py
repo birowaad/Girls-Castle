@@ -40,7 +40,7 @@ DEFAULT = {
     "shadow_days": [6, 1],                 # Sunday, Tuesday
     "challenge_days": [5, 6, 0, 1, 2, 3],  # Saturday to Thursday
     "ladder": "1-2:2, 3-4:3, 5-6:4, 7+:5",
-    "partner_days": [5, 6, 0, 1, 2, 3],    # the daily partner call (new partners every day, app/courses/partners.py)
+    "partner_days": [5, 6, 0, 1, 2, 3],    # the daily partner call (same partner all week, app/courses/partners.py)
     "partner_minutes": 10,                 # done once she has talked this long in the pair's room
     "live_days": [2],                      # live sessions with the trainer (Wednesday)
     "live_at": "20:00",                    # Riyadh
