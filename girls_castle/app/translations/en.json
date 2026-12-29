@@ -4106,5 +4106,10 @@
   "fm.state_missed": "Not completed",
   "fm.over": "Month ended",
   "fm.renew_by_hand": "Add a month",
-  "fm.none": "No members with a free month yet."
+  "fm.none": "No members with a free month yet.",
+  "lvc.title": "Find your speaking level",
+  "lvc.text": "A free test, just talking, about 5 minutes.",
+  "lvc.yours": "Your speaking level",
+  "lvc.waiting": "We have your test",
+  "lvc.waiting_text": "Your level appears once your answers have been heard."
 }
