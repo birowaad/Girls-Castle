@@ -486,7 +486,7 @@ class LessonProgress(TimestampMixin, db.Model):
 
 class PartnerPair(TimestampMixin, db.Model):
     """Who calls whom for one day's partner call (app/courses/partners.py): two students (three when the batch has an
-    odd number), new partners every day, and their private room. The trainer can swap students between pairs."""
+    odd number), the same all week, and their private room. The trainer can swap students between pairs."""
     __tablename__ = "partner_pairs"
     id = db.Column(db.Integer, primary_key=True)
     lesson_id = db.Column(db.Integer, db.ForeignKey("lessons.id", name="fk_partner_pairs_lesson", ondelete="CASCADE"),

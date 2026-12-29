@@ -28,9 +28,9 @@
     <input type="hidden" name="action" value="leave_out">
     <h3 id="pp-out" style="margin-top:0">{{ t('pp.out_title') }}</h3>
     <p class="muted" style="margin:0 0 10px">{{ t('pp.out_help') }}</p>
-    <div class="checks">{% for e, out, _auto in seats %}
+    <div class="checks">{% for e, out, auto in seats %}
       <input type="hidden" name="seat" value="{{ e.id }}">
-      <label><input type="checkbox" name="out" value="{{ e.id }}" {% if out %}checked{% endif %}> {{ e.user.full_name }}</label>{% endfor %}</div>
+      <label><input type="checkbox" name="out" value="{{ e.id }}" {% if out %}checked{% endif %} {% if auto %}disabled{% endif %}> {{ e.user.full_name }}</label>{% endfor %}</div>
     <button class="btn btn-primary btn-sm" type="submit" style="margin-top:12px">{{ t('pp.out_save') }}</button>
   </form>
   {% endif %}
@@ -48,6 +48,7 @@
   <form class="form panel" method="post" style="max-width:none;margin-top:16px">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="lesson" value="{{ ls.id }}">
     <h3 style="margin-top:0">{{ t('pp.swap_title') }}</h3>
+    <p class="muted" style="margin:0 0 10px">{{ t('pp.swap_help') }}</p>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
       <div class="field" style="margin:0"><label for="pp-a">{{ t('pp.swap_a') }}</label><select id="pp-a" name="a">{% for u in everyone %}<option value="{{ u.id }}">{{ u.full_name }}</option>{% endfor %}</select></div>
       <div class="field" style="margin:0"><label for="pp-b">{{ t('pp.swap_b') }}</label><select id="pp-b" name="b">{% for u in everyone %}<option value="{{ u.id }}" {% if loop.index == 2 %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</select></div>
