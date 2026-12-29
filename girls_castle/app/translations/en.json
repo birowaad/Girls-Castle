@@ -4108,5 +4108,8 @@
   "fm.renew_by_hand": "Add a month",
   "fm.none": "No members with a free month yet.",
   "lvc.title": "Find your level",
-  "lvc.text": "Free speaking test, 5 minutes"
+  "lvc.text": "Free speaking test, 5 minutes",
+  "lvc.again": "Retake your level test",
+  "lvc.again_text": "Speaking test, 5 minutes",
+  "lvc.from": "Available from {date}"
 }

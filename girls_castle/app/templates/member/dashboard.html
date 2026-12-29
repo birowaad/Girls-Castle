@@ -46,7 +46,7 @@
       {% include "partials/_level_card.html" %}
     </section>
     {% endif %}
-    {% if waiting and not courses %}{% include "partials/_level_card.html" %}{% endif %}
+    {% if not courses and (waiting or is_team) %}{% include "partials/_level_card.html" %}{% endif %}
     {% if pr and not pr.telegram_username and not is_team %}
     <section class="panel hm-row" role="status"><div class="hm-text"><b>{{ t('tg.handle_needed_title') }}</b><small>{{ t('tg.handle_needed') }}</small></div>
       <a class="btn btn-primary btn-sm" href="{{ url_for('auth.profile') }}#telegram">{{ t('tg.handle_add') }}</a></section>
