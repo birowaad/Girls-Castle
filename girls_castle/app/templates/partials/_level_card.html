@@ -1,9 +1,8 @@
-{# The speaking placement test, one line at the foot of the course card (Abeer 2026-12-29), only until she takes it:
-   afterwards the level next to her name opens her result. lv: app/placement/level.py. The whole line is the link. #}
-{% if not lv.taken and not is_team %}
+{# The speaking placement test, one line at the foot of the course card, always there (Abeer 2026-12-29): an invitation,
+   and once she has taken it "take it again", with the date while she has to wait (the test page explains the early ways).
+   lv: app/placement/level.py. The whole line is the link. #}
 <a class="lvc" href="{{ url_for('placement.test') }}">
   <span class="lvc-ic" aria-hidden="true">{{ icon('mic') }}</span>
-  <span class="lvc-text"><b>{{ t('lvc.title') }}</b><small>{{ t('lvc.text') }}</small></span>
-  <span class="lvc-go">{{ t('placement.start') }}</span>
+  <span class="lvc-text"><b>{{ t('lvc.again' if lv.taken else 'lvc.title') }}</b><small>{{ t('lvc.from', date=fdate(lv.wait_until)) if lv.wait_until else t('lvc.again_text' if lv.taken else 'lvc.text') }}</small></span>
+  <span class="lvc-go">{{ t('hm.details') if lv.wait_until else t('placement.start') }}</span>
 </a>
-{% endif %}

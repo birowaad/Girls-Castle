@@ -1,8 +1,10 @@
 """The speaking placement test inside the course card of the member's home page (Abeer, 2026-12-29)."""
 import json
+from datetime import timedelta
 
 from app.extensions import db
 from app.models import Enrollment, PlacementAttempt, User
+from app.models.base import utcnow
 from tests.conftest import login
 
 LINE = 'class="lvc" href="/placement/"'
@@ -55,7 +57,6 @@ def test_after_the_test_her_level_opens_the_result(client, data):
     login(client, "member@t.dev")
     a = _attempt(data)
     page = _main(client)
-    assert 'class="lvc"' not in page
     assert f'class="tag hm-level" href="/placement/result/{a.id}"' in page and "Beginner" in page[:page.index("hm-cols")]
 
 
@@ -67,6 +68,18 @@ def test_confirmed_level_follows_her_account(client, data):
     assert "Advanced" in page[:page.index("hm-cols")]
 
 
-def test_team_home_has_no_invitation(client, data):
+def test_after_the_test_she_is_invited_to_retake_it(client, data):
+    _seat(data)
+    login(client, "member@t.dev")
+    a = _attempt(data)
+    card = _card(_main(client))                          # the 30 days are not over: the date, not a start button
+    assert LINE in card and "Retake your level test" in card and "Available from" in card and "Start the test" not in card
+    a.created_at = utcnow() - timedelta(days=31); db.session.commit()
+    card = _card(_main(client))
+    assert "Retake your level test" in card and "Start the test" in card and "Available from" not in card
+
+
+def test_the_team_sees_it_too(client, data):
     login(client, "trainer@t.dev")
-    assert 'class="lvc"' not in _main(client)
+    page = _main(client)
+    assert page.count('class="lvc"') == 1 and "Find your level" in page
