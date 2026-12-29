@@ -34,8 +34,7 @@ def home():
     from .live_now import castle_now
     from ..courses.pulse import course_pulse     # visitors only: members have it on their own page
     pulse = None if current_user.is_authenticated else course_pulse(None)
-    from ..placement.level import level_card
-    return render_template("home.html", lv=level_card(current_user), pulse=pulse, voices=voices, rating=rating, now_info=castle_now(current_user))
+    return render_template("home.html", pulse=pulse, voices=voices, rating=rating, now_info=castle_now(current_user))
 
 
 @bp.route("/castle-now")
