@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from app.events.exclusive import locked_for, paid_only, room_paid_only, save_slots, slots
+from app.events.exclusive import DEFAULT_SLOTS, locked_for, paid_only, room_paid_only, save_slots, slots
 from app.events.generate import generate
 from app.extensions import db
 from app.models import Challenge, Enrollment, Event, EventRSVP, EventTemplate, Notification, PracticeRoom, Program, User
@@ -13,6 +13,12 @@ from tests.conftest import login
 
 SATURDAY = datetime(2027, 1, 2, 17, 30)      # 7:30 pm in Sudan (UTC+2)
 TUESDAY = datetime(2027, 1, 5, 16, 0)        # 6:00 pm in Sudan
+
+
+@pytest.fixture(autouse=True)
+def weekly_paid_times(no_weekly_paid_times, monkeypatch):
+    """The real weekly times, which conftest.py turns off for every other test."""
+    monkeypatch.setattr("app.events.exclusive.DEFAULT_SLOTS", DEFAULT_SLOTS)
 
 
 def _event(data, starts=SATURDAY, host="admin", **kw):
