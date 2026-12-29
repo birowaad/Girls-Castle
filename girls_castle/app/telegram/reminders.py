@@ -133,6 +133,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Recording clean-up error: %s", str(exc)[:300])
+                        try:  # speaking tests taken without an account, 7 days on
+                            from ..placement.guest import purge_old as purge_guest_tests
+                            purge_guest_tests()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Guest tests clean-up error: %s", str(exc)[:300])
                         try:  # files attached to ordinary rooms, 30 days on
                             from ..practice.files import purge_old as purge_room_files
                             purge_room_files()

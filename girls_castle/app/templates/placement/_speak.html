@@ -1,0 +1,26 @@
+{# The steps of the speaking test, for members and for guests (js/placement.js). #}
+  <div data-step="speak" hidden>
+    <div class="row"><strong data-t-count></strong><span class="chip" data-t-type></span></div>
+    <div class="bar" style="margin:10px 0 18px" aria-hidden="true"><span data-t-bar style="width:0%"></span></div>
+    <div class="panel pt-task">
+      <img data-t-img hidden alt="" class="pt-img">
+      <p dir="ltr" lang="en" data-t-prompt class="pt-prompt" tabindex="-1"></p>
+      <div class="pt-listen"><button class="btn btn-outline" type="button" data-play>▶ <span></span></button></div>
+      <p data-t-hint class="pt-hint"></p>
+      <p data-t-start class="muted pt-start"></p>
+      <div class="pt-rec">
+        <button class="btn btn-primary" type="button" data-rec>{{ icon('mic') }} <span>{{ t('placement.record') }}</span></button>
+        <strong data-timer>0:00</strong><small class="muted" data-t-max></small>
+      </div>
+      <div class="pt-meter" data-meter hidden aria-hidden="true"><span></span></div>
+      <div dir="ltr" lang="en" data-transcript class="pt-words" hidden></div>
+      <audio controls data-playback hidden style="width:100%"></audio>
+      <p data-mode role="status" aria-live="polite" class="pt-note"></p>
+      <div class="row pt-nav"><button class="btn btn-ghost btn-sm" type="button" data-skip>{{ t('placement.skip') }}</button>
+        <button class="btn btn-primary" type="button" data-next hidden></button></div>
+    </div>
+  </div>
+
+  <div data-step="done" hidden>
+    <div class="panel" style="text-align:center"><p data-done-msg role="status">{{ t('placement.sending') }}</p></div>
+  </div>

@@ -105,9 +105,10 @@ def _for_page(task):
 
 
 @bp.route("/")
-@login_required
 def test():
     from ..coach.voice import healthy
+    if not current_user.is_authenticated:       # the same test on its own page, no account needed
+        return redirect(url_for("level.test", **{k: request.args[k] for k in ("s", "lang") if k in request.args}))
     last = _last_attempt(current_user.id)
     early = early_retake(current_user, last) if last and not current_user.has_role("super_admin", "admin", "trainer") else None
     wait_until = _next_allowed(last, early)
@@ -148,12 +149,9 @@ def unlock():
     return redirect(url_for("placement.test"))
 
 
-@bp.route("/submit", methods=["POST"])
-@login_required
-@limiter.limit("5 per hour")
-def submit():
-    if _next_allowed(_last_attempt(current_user.id)):
-        return jsonify({"error": "wait"}), 429   # checked on the server, not only by the hidden button
+def read_answers():
+    """(steps, recordings) of a sent test, the same for members and guests. A recording is (mime, bytes) or None, and
+    stands at the place of its step."""
     try:
         sent = json.loads(request.form.get("tasks", "[]"))
     except ValueError:
@@ -172,6 +170,16 @@ def submit():
         items.append({"task": i, "tid": task["id"], "type": task["type"], "prompt": task["prompt"],
                       "transcript": str(x.get("transcript") or "").strip()[:4000], "seconds": seconds})
         audio.append(_read_audio(request.files.get(f"audio_{i}")))  # keep positions aligned with tasks
+    return items, audio
+
+
+@bp.route("/submit", methods=["POST"])
+@login_required
+@limiter.limit("5 per hour")
+def submit():
+    if _next_allowed(_last_attempt(current_user.id)):
+        return jsonify({"error": "wait"}), 429   # checked on the server, not only by the hidden button
+    items, audio = read_answers()
     if not any(audio) and not any(x["transcript"] for x in items):
         return jsonify({"error": "empty"}), 422          # nothing was recorded: her monthly test is not used up
     # The level stays open until the answers were heard (analyse.py), or until the trainer sets it.
@@ -231,6 +239,7 @@ def _attempt_for_viewer(attempt_id):
 def result(attempt_id):
     a = _attempt_for_viewer(attempt_id)
     analyse.resume(a)
+    from .advice import course_for
     from .plan import build_plan
     from .scoring import CRITERIA, RUBRIC, TASKS, cefr_for, feedback, level_for, weights_for
     d = json.loads(a.details or "{}")
@@ -244,6 +253,7 @@ def result(attempt_id):
     return render_template("placement/result.html" if v2 else "placement/result_old.html", a=a, d=d, tasks=TASKS, rubric=RUBRIC,
                            criteria=CRITERIA, strength=strength, weak=weak, cefr=cefr, by_id=TASK_BY_ID,
                            working=d.get("state") == "working" and a.status != "confirmed",
+                           course=course_for(cefr, level) if a.level_known and a.user_id == current_user.id else None,
                            w=weights_for(d), plan=build_plan(a) if a.level_known else None)
 
 

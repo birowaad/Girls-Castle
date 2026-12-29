@@ -538,7 +538,8 @@ def placements():
     for r in rows:
         resume(r)               # a hearing that a server restart stopped
     details = {r.id: json.loads(r.details or "{}") for r in rows}
-    return render_template("admin/placements.html", rows=rows, details=details,
+    from ..placement.guest import numbers
+    return render_template("admin/placements.html", rows=rows, details=details, guests=numbers(),
                            overrides={r.id: r.confirmed_level for r in rows if r.status == "confirmed"
                                       and (r.final_score is None or r.confirmed_level != level_for(r.final_score))},
                            rubric=RUBRIC, weights={i: weights_for(d) for i, d in details.items()}, status=status,

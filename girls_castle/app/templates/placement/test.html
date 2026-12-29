@@ -5,12 +5,7 @@
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:900px" id="placement"
   data-tasks='{{ tasks|tojson }}' data-lang="{{ lang }}" data-submit="{{ url_for('placement.submit') }}" data-hears="{{ 1 if server_hears else 0 }}"
-  data-i18n='{{ {"record": t("placement.record"), "stop": t("placement.stop"), "again": t("placement.again"), "next": t("placement.next"),
-      "finish": t("placement.finish"), "sending": t("placement.sending"), "no_mic": t("placement.no_mic"), "no_sr": t("placement.no_sr"), "no_recorder": t("placement.no_recorder"),
-      "error": t("error.500"), "retry": t("placement.retry"), "retrying": t("placement.retrying"), "listen": t("placement.listen"), "listen_again": t("placement.listen_again"),
-      "no_tts": t("placement.no_tts"), "count": t("placement.count"), "placeholder": t("placement.transcript_here"), "quiet": t("placement.quiet"), "saved": t("placement.saved"),
-      "short": t("placement.short"), "empty": t("placement.empty"), "upto": t("placement.upto"), "start_with": t("placement.start_with"), "listen_then": t("placement.listen_then"),
-      "t_question": t("placement.type.question"), "t_picture": t("placement.type.picture"), "t_repeat": t("placement.type.repeat"), "t_talk": t("placement.type.talk")}|tojson }}'>
+  {% include "placement/_words.html" %}>
 
   <div data-step="intro">
     <p class="eyebrow">Discover Your Level</p>
@@ -53,41 +48,12 @@
       {% endif %}
     </div>
     {% endif %}
-    <ol class="pt-steps">
-      {% for k in ['question', 'picture', 'repeat', 'talk'] %}
-      <li class="card"><span class="pt-n" aria-hidden="true">{{ loop.index }}</span><div><h2>{{ t('placement.type.' ~ k) }}</h2><p class="muted">{{ t('placement.about.' ~ k) }}</p></div></li>
-      {% endfor %}
-    </ol>
-    <ul class="pt-calm">{% for n in (1, 2, 3) %}<li>{{ t('placement.calm' ~ n) }}</li>{% endfor %}</ul>
+    {% include "placement/_steps.html" %}
     <p class="card" style="display:flex;gap:10px;align-items:center">{{ icon('shield') }} <span>{{ t('placement.privacy') }}{% if server_hears %} <small dir="ltr">Speech recognition: <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener" target="_blank">Parakeet by NVIDIA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>).</small>{% endif %}</span></p>
     <button class="btn btn-primary" type="button" data-start{% if wait_until %} disabled aria-disabled="true"{% endif %}>{% if last and not wait_until %}{{ t('placement.retake') }}{% else %}{{ t('placement.start') }}{% endif %}</button>
   </div>
 
-  <div data-step="speak" hidden>
-    <div class="row"><strong data-t-count></strong><span class="chip" data-t-type></span></div>
-    <div class="bar" style="margin:10px 0 18px" aria-hidden="true"><span data-t-bar style="width:0%"></span></div>
-    <div class="panel pt-task">
-      <img data-t-img hidden alt="" class="pt-img">
-      <p dir="ltr" lang="en" data-t-prompt class="pt-prompt" tabindex="-1"></p>
-      <div class="pt-listen"><button class="btn btn-outline" type="button" data-play>▶ <span></span></button></div>
-      <p data-t-hint class="pt-hint"></p>
-      <p data-t-start class="muted pt-start"></p>
-      <div class="pt-rec">
-        <button class="btn btn-primary" type="button" data-rec>{{ icon('mic') }} <span>{{ t('placement.record') }}</span></button>
-        <strong data-timer>0:00</strong><small class="muted" data-t-max></small>
-      </div>
-      <div class="pt-meter" data-meter hidden aria-hidden="true"><span></span></div>
-      <div dir="ltr" lang="en" data-transcript class="pt-words" hidden></div>
-      <audio controls data-playback hidden style="width:100%"></audio>
-      <p data-mode role="status" aria-live="polite" class="pt-note"></p>
-      <div class="row pt-nav"><button class="btn btn-ghost btn-sm" type="button" data-skip>{{ t('placement.skip') }}</button>
-        <button class="btn btn-primary" type="button" data-next hidden></button></div>
-    </div>
-  </div>
-
-  <div data-step="done" hidden>
-    <div class="panel" style="text-align:center"><p data-done-msg role="status">{{ t('placement.sending') }}</p></div>
-  </div>
+  {% include "placement/_speak.html" %}
 </div></section>
 <script src="{{ url_for('static', filename='js/placement.js', v=asset_v) }}" defer></script>
 {% endblock %}
