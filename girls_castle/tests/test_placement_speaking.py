@@ -129,14 +129,16 @@ def test_our_own_service_hears_her_and_beats_the_browser_text(app, client, data)
     assert not d["speech_recognised"]                      # three words are not enough for a level
 
 
-def test_no_text_means_the_trainer_sets_the_level(app, client, data):
+def test_no_text_means_no_level_and_a_retake_at_once(app, client, data):
     import io
     login(client, "member@t.dev")
     r = _send(client, [("question", "", 20)], audio_0=(io.BytesIO(b"sound"), "task0.webm"))
     a = PlacementAttempt.query.one()
     assert not a.level_known
     page = client.get(r.json["redirect"] + "?lang=en").get_data(as_text=True)
-    assert "a trainer will set your level" in page and 'id="plan"' not in page
+    assert "could not estimate your level" in page and "trainer will" not in page and 'id="plan"' not in page
+    test = client.get("/placement/").get_data(as_text=True)              # nobody reviews it by hand: no 30 days to wait
+    assert "Take the test again now" in test and 'data-start disabled' not in test
     assert client.get("/my-castle/").status_code == 200
     client.post("/auth/logout"); login(client, "trainer@t.dev")
     client.post(f"/admin/placements/{a.id}/confirm", data={"fluency": 3, "pronunciation": 3, "grammar": 3, "vocabulary": 3, "level": "auto"})

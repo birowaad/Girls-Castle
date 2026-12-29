@@ -6,7 +6,7 @@ that fits. It is the same test: bank.py, analyse.py and scoring.py serve both.
 - /level?ref=telegram counts where visitors come from (a word in the link, nothing about the visitor; app/leads.py keeps it).
 - Her answers are kept under a secret token, without a name, address or anything else about her. Only the browser that
   took the test sees the feedback; anyone else who gets the result link sees the level and an invitation.
-- When she signs up or signs in, claim() moves the test to her account, where a trainer hears it as usual.
+- When she signs up or signs in, claim() moves the test to her account with its result.
 - Everything else is deleted after GUEST_KEEP_DAYS, or at once when she asks. Only the count stays.
 - Limits: a few tests a day per browser, a wide limit per address (one mobile network shares an address among many
   women) and GUEST_TESTS_PER_DAY for everybody, which protects the free AI allowance the coach also uses.

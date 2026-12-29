@@ -5,7 +5,7 @@
 2. The text of the open answers, without her name, goes to the open model on Cloudflare (as for the weekly summaries,
    app/courses/summary_score.py): it reads vocabulary, grammar and linking on the CEFR scale and suggests up to three
    better ways to say something she said. If it does not answer, the measured parts are enough for a first result.
-3. No text at all: the result says that the trainer will set the level.
+3. No text at all: the result says so and offers the test again (routes.no_level).
 
 It runs in a thread (about half a minute) while the result page waits. If the server restarts in the middle, whoever
 opens the result or the trainers' list next starts it again (resume)."""
@@ -158,7 +158,7 @@ def kick(attempt_id, guest=False):
                         run(attempt_id, guest=True)
                 else:
                     run(attempt_id)
-            except Exception as exc:  # noqa: BLE001  (the page keeps its "the trainer will listen" state)
+            except Exception as exc:  # noqa: BLE001  (the page keeps its "listening" state until resume() tries again)
                 db.session.rollback()
                 app.logger.warning("Placement analysis error: %s: %s", type(exc).__name__, str(exc)[:300])
     if app.testing:
