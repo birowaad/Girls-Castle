@@ -39,6 +39,9 @@ def get_locale():
 
 def translate(key, lang=None, **params):
     lang = lang or get_locale()
+    if f"{key}@month" in _DICTS.get("en", {}):     # texts that promise the free week, while new accounts get a month
+        from .free_month import is_open
+        key = f"{key}@month" if is_open() else key
     text = _DICTS.get(lang, {}).get(key) or _DICTS.get("en", {}).get(key) or key
     if params:
         try:

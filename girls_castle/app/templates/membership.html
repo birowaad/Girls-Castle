@@ -29,7 +29,7 @@
       <p style="margin:0"><span class="stat">{{ t('founding.free') }}</span> <span class="muted">/ {{ t('plan.period.monthly') }}</span></p>
       <p style="margin:0" class="muted">{{ t('free.for') }}</p>
       <ul style="margin:0;padding-inline-start:20px">{% for f in free_features %}<li>{{ t('free.f.' ~ f) }}</li>{% endfor %}</ul>
-      <p style="margin:0"><strong>{{ t('free.renew') }}</strong></p>
+      <p style="margin:0"><strong>{{ t('free.renew', events=free_rule.events, rooms=free_rule.rooms) }}</strong></p>
       {% if acc and acc.kind in ('member', 'staff') %}<p style="margin:0"><span class="chip chip-gold">{{ t('free.active') if acc.left is none else t('free.active_left', n=acc.left) }}</span></p>
       {% elif acc %}<a class="btn btn-primary" href="{{ trainer_contact }}" target="_blank" rel="noopener">{{ t('free.ask') }}</a>
       {% else %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('free.join') }}</a>{% endif %}

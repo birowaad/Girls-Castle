@@ -22,7 +22,7 @@ from ..i18n import translate as t
 from ..models import (User, Role, MemberProfile, Enrollment, Certificate, LessonProgress, Post, Comment, CirclePost, Attendance,
                       ChallengeEntry, Event, EventTemplate, Feedback, Notification, PlacementAttempt,
                       SUPER_ADMIN, ADMIN, TRAINER, MEMBER, PAID_ENROLLMENT)
-from ..models.base import utcnow
+from .. import free_month
 from ..services import notify
 from .routes import bp, STAFF, _confirm, _member_page
 
@@ -139,18 +139,16 @@ def member_new():
         if User.query.filter_by(email=email).first():
             form.email.errors.append("flash.email_taken")
         else:
-            from datetime import timedelta
             user = User(email=email, full_name=form.full_name.data.strip(),
                         role=Role.query.filter_by(name=form.role.data).first(),
-                        preferred_language=form.preferred_language.data,
-                        trial_ends_at=utcnow() + timedelta(days=User.TRIAL_DAYS))
+                        preferred_language=form.preferred_language.data)
             user.set_password(form.password.data or secrets.token_urlsafe(24))
             user.profile = MemberProfile(country=form.country.data, english_level=form.english_level.data,
                                          telegram_username=form.telegram_username.data or None,
                                          accepted_guidelines=True)
             db.session.add(user)
             db.session.flush()
-            notify(user.id, "notif.trial_started", "/membership")
+            free_month.start(user)
             db.session.commit()
             _audit("created", user)
             if form.password.data:

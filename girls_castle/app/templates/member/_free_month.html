@@ -1,0 +1,25 @@
+{# Her free month: what she has done of this month's part, and whether the next month is hers (app/free_month.py) #}
+<section class="panel" id="free-month" aria-labelledby="fm-h">
+  <h2 id="fm-h" style="margin:0">{{ t('fm.title') }}</h2>
+  {% if free_month.state == 'ahead' %}
+  <p style="margin:6px 0 0">{{ t('fm.secured', date=fdate(free_month.end)) }}</p>
+  {% else %}
+  <p class="muted" style="margin:6px 0 12px">{{ t('fm.until', date=fdate(free_month.end)) }}</p>
+  {% set shown = [free_month.events, free_month.need_events]|min %}
+  <p style="margin:0 0 4px"><b>{{ t('fm.events') }}</b> <bdi>{{ shown }}/{{ free_month.need_events }}</bdi></p>
+  <div class="bar" aria-hidden="true"><span style="width:{{ (100 * shown / free_month.need_events)|round|int }}%"></span></div>
+  <p style="margin:14px 0 4px"><b>{{ t('fm.rooms') }}</b></p>
+  <ul style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center">
+    {% for w in free_month.weeks %}
+    <li class="fm-week" {% if w.state == 'now' %}aria-current="true"{% endif %} style="border:1px solid var(--line);border-radius:12px;padding:8px 2px{% if w.state == 'now' %};box-shadow:0 0 0 2px var(--gold){% endif %}">
+      <small class="muted" style="display:block">{{ t('fm.week', n=w.n) }}</small>
+      <b><bdi>{{ [w.done, free_month.need_rooms]|min }}/{{ free_month.need_rooms }}</bdi></b>
+      <small style="display:block">{{ t('fm.week_' ~ w.state) }}</small></li>
+    {% endfor %}
+  </ul>
+  <p style="margin:12px 0 0">{% if free_month.state == 'done' %}{{ t('fm.done') }}{% elif free_month.state == 'missed' %}{{ t('fm.missed') }} <a href="{{ trainer_contact }}" target="_blank" rel="noopener">{{ t('fm.ask') }}</a>{% else %}{{ t('fm.rule', events=free_words.events, rooms=free_words.rooms) }}{% endif %}</p>
+  <p class="muted" style="margin:6px 0 12px"><small>{{ t('fm.counts') }}</small></p>
+  <a class="btn btn-primary btn-sm" href="{{ url_for('events.index') }}">{{ t('fm.to_events') }}</a>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('practice.index') }}">{{ t('fm.to_rooms') }}</a>
+  {% endif %}
+</section>

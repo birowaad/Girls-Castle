@@ -260,6 +260,7 @@ def _shell_data():
 @bp.route("/membership")
 def membership():
     from ..founding import is_open, window_end, discounted, offer_days
+    from ..free_month import rule_words, settings as free_settings
     from ..plans import FREE_FEATURES, COURSE_FEATURES, course_cards, paid_plans_open
     from datetime import timedelta
     user = current_user if current_user.is_authenticated else None
@@ -273,7 +274,7 @@ def membership():
             share_link = url_for("main.referral", code=ensure_code(user), _external=True)
     return render_template("membership.html", plans=plans if plans_open else [], features=PLAN_FEATURES,
                            plans_open=plans_open, founding_open=is_open() and plans_open,
-                           free_features=FREE_FEATURES, course_features=COURSE_FEATURES, courses=course_cards(),
+                           free_rule=rule_words(free_settings()), free_features=FREE_FEATURES, course_features=COURSE_FEATURES, courses=course_cards(),
                            course_founding=current_app.config["FOUNDING_DAYS"],
                            share_link=share_link,
                            founding_last=(end - timedelta(days=1)) if end else None,

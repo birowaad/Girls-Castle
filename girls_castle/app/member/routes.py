@@ -17,6 +17,8 @@ def dashboard():
     from ..journey import refresh, practice_time, badge_progress, next_badge, rank_for, shows_rank
     contrib = refresh(current_user)
     db.session.commit()
+    from .. import free_month
+    free_month.renew(current_user)          # at once when she has just finished her part
     stats = member_stats(current_user)
     journey = {"time": practice_time(current_user), "next_badge": next_badge(badge_progress(current_user, contrib)),
                "rank": rank_for(contrib) if shows_rank(current_user) else None}
@@ -61,7 +63,8 @@ def dashboard():
                            can_review=_can_review(current_user), my_review=my_review, founding=_founding_card(current_user),
                            invite=_invite_card(current_user),
                            d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user),
-                           tower_ch=dashboard_card(current_user))
+                           tower_ch=dashboard_card(current_user), free_month=free_month.progress(current_user),
+                           free_words=free_month.rule_words(free_month.settings()))
 
 
 def _course_cards(user, seats):
