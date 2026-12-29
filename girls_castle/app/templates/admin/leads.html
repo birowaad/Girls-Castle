@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('lead.admin_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <h1>{{ icon('heart') }} {{ t('lead.admin_title') }}</h1>
+  <h2>{{ t('lead.wants_title') }} <span class="chip chip-gold">{{ rows|length }}</span></h2>
+  <p class="muted">{{ t('lead.wants_help') }}</p>
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('auth.telegram') }}</th><th>{{ t('auth.program_interest') }}</th><th>{{ t('auth.level') }}</th><th>{{ t('lead.source') }}</th><th>{{ t('lead.when') }}</th></tr></thead>
+    <tbody>
+    {% for u in rows %}{% set p = u.profile %}
+      <tr>
+        <td><a href="{{ url_for('admin.member_detail', user_id=u.id) }}" dir="auto">{{ u.full_name }}</a></td>
+        <td>{% if p.telegram_username %}{% if p.telegram_username.startswith('+') %}<bdi dir="ltr">{{ p.telegram_username }}</bdi>{% else %}<a href="https://t.me/{{ p.telegram_username }}" target="_blank" rel="noopener"><bdi dir="ltr">@{{ p.telegram_username }}</bdi></a>{% endif %}{% else %}—{% endif %}</td>
+        <td>{{ tr(p.program_interest, 'name') if p.program_interest else '—' }}</td>
+        <td>{{ t('level.' ~ p.english_level) }}</td>
+        <td>{{ source_name(p.signup_source) }}</td>
+        <td>{% if p.course_interest_at %}<span class="chip chip-gold">{{ t('lead.asked') }}</span> {{ fdate(p.course_interest_at) }}{% else %}<span class="chip">{{ t('lead.at_signup') }}</span> {{ fdate(u.created_at) }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<p class="muted">{{ t('lead.none') }}</p>{% endif %}
+
+  <h2 style="margin-top:28px">{{ t('lead.sources_title') }}</h2>
+  <div class="table-wrap" style="max-width:560px"><table>
+    <thead><tr><th>{{ t('lead.source') }}</th><th>{{ t('lead.week') }}</th><th>{{ t('lead.all') }}</th></tr></thead>
+    <tbody>{% for src, n in total %}<tr><td>{{ source_name(src) if src else t('lead.unknown') }}</td><td>{{ week.get(src, 0) }}</td><td>{{ n }}</td></tr>{% endfor %}</tbody></table></div>
+
+  <h2 style="margin-top:28px">{{ t('lead.links_title') }}</h2>
+  <p class="muted">{{ t('lead.links_help') }}</p>
+  <div class="panel" style="max-width:640px">
+    {% for src, link in links %}<div class="field"><label for="l-{{ src }}">{{ source_name(src) }}</label>
+      <input id="l-{{ src }}" type="text" dir="ltr" readonly value="{{ link }}" onfocus="this.select()"></div>{% endfor %}
+  </div>
+</div></section>
+{% endblock %}

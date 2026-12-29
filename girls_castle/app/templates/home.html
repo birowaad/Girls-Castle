@@ -21,6 +21,7 @@
     <h1 id="cv-title" class="cv-title">{{ t('cv.title') }}</h1>
     {% if lang == 'ar' %}<p class="cv-title-en" lang="en" dir="ltr">Four towers. One castle. A journey beyond English.</p>{% endif %}
     <p class="cv-lead">{{ t('cv.lead') }}</p>
+    {% if free_until %}<p class="cv-free" id="free-line">{{ t('cv.free_line', day=free_until.day, month=t('cv.month' ~ free_until.month)) }}</p>{% endif %}
     <div class="cv-actions">
       {% if current_user.is_authenticated %}
       <a class="btn cv-btn-gold" href="{{ url_for('member.dashboard') }}">{{ t('cv.cta_dashboard') }}</a>

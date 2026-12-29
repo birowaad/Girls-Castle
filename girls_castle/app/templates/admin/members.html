@@ -16,7 +16,7 @@
     <tbody>
     {% for u in users %}
       <tr>
-        <td><a href="{{ url_for('admin.member_detail', user_id=u.id) }}">{{ u.full_name }}</a></td>
+        <td><a href="{{ url_for('admin.member_detail', user_id=u.id) }}">{{ u.full_name }}</a>{% if u.profile and (u.profile.program_interest or u.profile.signup_source) %}<br><small class="muted">{{ [tr(u.profile.program_interest, 'name') if u.profile.program_interest, source_name(u.profile.signup_source) if u.profile.signup_source]|select|join(' · ') }}</small>{% endif %}</td>
         <td dir="ltr">{{ u.email }}</td>
         <td>
           {% if current_user.has_role('super_admin') and u.id != current_user.id %}

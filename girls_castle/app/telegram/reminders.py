@@ -185,6 +185,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Task reminders error: %s", str(exc)[:300])
+                        try:  # a new member's first three weeks
+                            from .signup_nudges import run_signup_nudges
+                            run_signup_nudges()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Sign-up messages error: %s", str(exc)[:300])
                         try:  # last: these give way to every other message of the day
                             from .streak_nudges import run_streak_nudges
                             run_streak_nudges()

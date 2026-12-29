@@ -21,7 +21,9 @@
       <div class="card" style="margin-bottom:20px">
         <p dir="ltr" style="text-align:start">{{ user.email }}</p>
         {% if user.profile and user.profile.telegram_username %}<p>{{ t('auth.telegram') }}: <span dir="ltr">{{ user.profile.telegram_username if user.profile.telegram_username.startswith('+') else '@' ~ user.profile.telegram_username }}</span></p>{% endif %}
-        {% if user.profile %}<p>{{ t('auth.country') }}: {{ t('country.' ~ user.profile.country) }} · {{ t('auth.level') }}: {{ t('level.' ~ user.profile.english_level) }}</p>{% endif %}
+        {% if user.profile %}<p>{{ t('auth.country') }}: {{ t('country.' ~ user.profile.country) }} · {{ t('auth.level') }}: {{ t('level.' ~ user.profile.english_level) }}</p>
+        <p>{{ t('auth.program_interest') }}: {{ tr(user.profile.program_interest, 'name') if user.profile.program_interest else '—' }}{% if user.profile.course_interest_at %} <span class="chip chip-gold">{{ t('lead.asked') }} · {{ fdate(user.profile.course_interest_at) }}</span>{% endif %}</p>
+        <p>{{ t('lead.source') }}: {{ source_name(user.profile.signup_source) }}</p>{% endif %}
         <h2>{{ t('member.my_programs') }}</h2>
         <ul class="list">{% for e in user.enrollments %}<li>{{ tr(e.batch.program, 'name') }} · {{ e.batch.name }} <span class="chip">{{ t('enroll.' ~ e.status) }}</span></li>{% else %}<li class="muted">—</li>{% endfor %}</ul>
       </div>
