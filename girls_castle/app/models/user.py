@@ -101,6 +101,9 @@ class MemberProfile(TimestampMixin, db.Model):
     english_level = db.Column(db.String(8), default="A1-A2")
     learning_goals = db.Column(db.Text)
     program_interest_id = db.Column(db.Integer, db.ForeignKey("programs.id"))
+    # app/leads.py: where she came from (telegram, facebook, friend...), and when she asked to hear about the next batch
+    signup_source = db.Column(db.String(24))
+    course_interest_at = db.Column(db.DateTime)
     telegram_username = db.Column(db.String(64))
     bio = db.Column(db.Text)
     occupation = db.Column(db.String(80))   # e.g. "university student", "nurse"

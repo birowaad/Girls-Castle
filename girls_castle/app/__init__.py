@@ -54,12 +54,16 @@ def create_app(config_class=Config):
         from flask_login import current_user
         if request.endpoint in (None, "static") or request.path.startswith(("/static", "/healthz", "/telegram/webhook")):
             return
-        if current_user.is_authenticated:
-            from .telegram.absence import touch
-            from .events.timing import parse_offset
-            touch(current_user._get_current_object(), parse_offset(request.cookies.get("tzo")))
-            from .streak import remember_day
-            remember_day(current_user._get_current_object())
+        if not current_user.is_authenticated:
+            if request.method == "GET":
+                from .leads import remember_source
+                remember_source()
+            return
+        from .telegram.absence import touch
+        from .events.timing import parse_offset
+        touch(current_user._get_current_object(), parse_offset(request.cookies.get("tzo")))
+        from .streak import remember_day
+        remember_day(current_user._get_current_object())
 
     @login_manager.unauthorized_handler
     def unauthorized():
@@ -71,6 +75,9 @@ def create_app(config_class=Config):
     app.jinja_env.globals["decor_for"] = decor_for
     from .points import setting as point_value
     app.jinja_env.globals["point_value"] = point_value
+    from .leads import source_name, waits_for_next
+    app.jinja_env.globals["source_name"] = source_name          # where a member came from, in words
+    app.jinja_env.globals["waits_for_next"] = waits_for_next    # she asked to hear about the next batch
     from .streak import days_word
     app.jinja_env.globals["days_word"] = days_word  # "7 أيام" / "21 يومًا"
     from .admin.nav import admin_menu
@@ -79,9 +86,10 @@ def create_app(config_class=Config):
     app.jinja_env.globals["ev_local"] = ev_local  # an event's UTC time in the member's own time zone
     from .courses.week_plan import due_text
     app.jinja_env.globals["due_text"] = due_text  # a task's deadline: Sudan time, then her own
-    from .towers import tower_for, bar_towers, shows_tower_bar, tower_open, tower_link_on
+    from .towers import tower_for, bar_towers, shows_tower_bar, tower_label, tower_open, tower_link_on
     from . import cheers
     cheers.register(app)     # the trainer's reactions and her "message the student" link
+    app.jinja_env.globals["tower_label"] = tower_label
     app.jinja_env.globals["tower_open"] = tower_open          # is a tower open yet (admin setting, app/towers.py)
     app.jinja_env.globals["tower_link_on"] = tower_link_on    # does its card link for this visitor (team: always)
     app.jinja_env.globals["tower_for"] = tower_for            # which tower a page belongs to (0 = none)
@@ -127,6 +135,7 @@ def create_app(config_class=Config):
     from .admin import week_plan  # noqa: F401  (a course's weekly plan: template + one form per week)
     from .admin import tower_challenge_routes  # noqa: F401  (monthly tower challenges between students)
     from .admin import member_routes  # noqa: F401  (add / edit / delete a member account)
+    from .admin import lead_routes  # noqa: F401  (who wants the next course, where members come from)
     from .admin import cheer_routes  # noqa: F401  (the trainer reacts to a finished task)
     from .courses import circle  # noqa: F401  (each batch's own small community)
     from .community import hall  # noqa: F401  (the castle community, for every member)

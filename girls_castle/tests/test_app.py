@@ -191,11 +191,12 @@ def test_hsts_header(app, client):
     assert r.headers.get("Strict-Transport-Security") == "max-age=31536000"
 
 
-def test_homepage_four_towers(app, client):
-    """The homepage is the four-tower castle entrance."""
+def test_homepage_towers_and_moat(app, client):
+    """The homepage is the castle entrance: two towers, and the moat with its two cards, Community and Growth."""
     html = client.get("/").get_data(as_text=True)
-    assert "Four Towers" in html or "أبراج القلعة" in html
-    assert "Speaking Courses" in html or "دورات المحادثة" in html
+    assert "two towers and the moat" in html or "برجا القلعة والخندق" in html
+    assert "Tower 03" not in html and "Tower 04" not in html and "Four towers" not in html
+    assert "Paid Courses" in html or "الكورسات المدفوعة" in html
     assert "Way to Speak" in html or "طريق التكلّم" in html
     assert "Community" in html or "المجتمع" in html
     assert "Growth" in html or "النمو" in html
@@ -330,7 +331,7 @@ def test_book_club_backend_preserved(app, client, data):
 def test_tower_01_navigation_entries(app, client):
     """Tower 01 homepage shows all five approved sections: Courses, Events, Training Room, Members, Speaking Coach."""
     html = client.get("/").get_data(as_text=True)
-    assert "Speaking Courses" in html or "دورات المحادثة" in html
+    assert "Paid Courses" in html or "الكورسات المدفوعة" in html
     assert "Way to Speak" in html or "طريق التكلّم" in html
     assert "Community" in html or "المجتمع" in html
     assert "Growth" in html or "النمو" in html
