@@ -51,11 +51,12 @@ def test_members_pages_stay_closed_and_show_the_door(app, data):
     r = c.get("/practice/")
     assert r.status_code == 302 and "/auth/login" in r.headers["Location"]      # not touring: sign-in as before
     c.get("/guest")
-    for path in ("/practice/", "/community/", "/coach/", "/my-castle/", "/my-castle/members", "/placement/", "/courses/speaking-course"):
+    for path in ("/practice/", "/community/", "/coach/", "/my-castle/", "/my-castle/members", "/courses/speaking-course"):
         r = c.get(path)
         assert r.status_code == 302 and "/guest/door?next=" in r.headers["Location"], path
         door = c.get(r.headers["Location"])
         assert door.status_code == 200 and f"/auth/register?next={path}" in door.text, path
+    assert 'href="/level"' in c.get("/guest").text and c.get("/placement/").headers["Location"].endswith("/level")   # open to visitors
     assert "/auth/login" in c.post("/events/1/rsvp").headers["Location"]
     assert "evil.example" not in c.get("/guest/door?next=https://evil.example/").text
     assert "evil.example" not in c.get("/guest/door?next=//evil.example/").text

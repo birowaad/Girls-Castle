@@ -1,0 +1,13 @@
+{% if working %}<script>
+  // Ask every few seconds whether the answers were heard; give up after about five minutes (she can come back later).
+  (function () {
+    var url = document.querySelector("[data-pt-wait]").getAttribute("data-pt-wait"), n = 0;
+    (function ask() {
+      setTimeout(function () {
+        fetch(url, { credentials: "same-origin" }).then(function (r) { return r.json(); })
+          .then(function (d) { if (d.done) location.reload(); else if (++n < 60) ask(); })
+          .catch(function () { if (++n < 60) ask(); });
+      }, n < 20 ? 3000 : 6000);
+    })();
+  })();
+</script>{% endif %}

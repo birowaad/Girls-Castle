@@ -35,8 +35,10 @@ def home():
     rating = {"avg": round(sum(r.rating for r in rated) / len(rated), 1), "n": len(rated)} if len(rated) >= 3 else None
     from .live_now import castle_now
     from ..courses.pulse import course_pulse     # visitors only: members have it on their own page
+    from ..free_month import is_open as month_open, settings as month_settings
+    free_until = month_settings()["until"] if not current_user.is_authenticated and month_open() else None
     pulse = None if current_user.is_authenticated else course_pulse(None)
-    return render_template("home.html", pulse=pulse, voices=voices, rating=rating, now_info=castle_now(current_user))
+    return render_template("home.html", pulse=pulse, voices=voices, rating=rating, free_until=free_until, now_info=castle_now(current_user))
 
 
 @bp.route("/castle-now")
@@ -293,6 +295,9 @@ def referral(code):
     code = (code or "").lower()[:12]
     owner = User.query.filter_by(ref_code=code).first() if code.isalnum() else None
     if owner:
+        if not current_user.is_authenticated:
+            from ..leads import came_from_friend
+            came_from_friend()
         record_visit(owner, request.remote_addr, request.headers.get("User-Agent", ""), visitor=current_user)
     return redirect(url_for("main.home"))
 

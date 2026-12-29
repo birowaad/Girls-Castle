@@ -69,7 +69,8 @@
       <div class="gt-result" data-result hidden>
         <h3 tabindex="-1" data-score="{{ t('gt.try.score') }}"></h3>
         <p>{{ t('gt.try.after') }}</p>
-        <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('gt.join') }}</a>
+        <div class="gt-actions"><a class="btn btn-primary" href="{{ url_for('level.test') }}">{{ icon('mic') }} {{ t('gt.level_cta') }}</a>
+          <a class="btn btn-outline" href="{{ url_for('auth.register') }}">{{ t('gt.join') }}</a></div>
       </div>
     </div>
   </section>
@@ -150,7 +151,7 @@
   <div class="table-wrap"><table class="gt-table">
     <thead><tr><th scope="col"><span class="sr-only">{{ t('a11y.feature') }}</span></th><th scope="col">{{ t('gt.cmp.guest') }}</th><th scope="col">{{ t('gt.cmp.free') }}</th><th scope="col">{{ t('gt.cmp.member') }}</th></tr></thead>
     <tbody>
-      {% for row, guest, free in [('look', 'yes', 'yes'), ('level', 'no', 'yes'), ('progress', 'no', 'yes'), ('live', 'no', 'week'), ('coach', 'no', 'week'), ('sisters', 'no', 'week')] %}
+      {% for row, guest, free in [('look', 'yes', 'yes'), ('level', 'yes', 'yes'), ('progress', 'no', 'yes'), ('live', 'no', 'week'), ('coach', 'no', 'week'), ('sisters', 'no', 'week')] %}
       <tr><th scope="row">{{ t('gt.cmp.' ~ row) }}</th>{% for v in [guest, free, 'yes'] %}<td>{% if v == 'week' %}{{ t('gt.cmp.week') }}{% else %}<span aria-hidden="true">{{ '✓' if v == 'yes' else '—' }}</span><span class="sr-only">{{ t('gt.cmp.' ~ v) }}</span>{% endif %}</td>{% endfor %}</tr>
       {% endfor %}
     </tbody></table></div>

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import post_button with context %}
 {% from "partials/_seat_price.html" import seat_price with context %}
+{% from "partials/_next_course.html" import next_course with context %}
 {% block title %}{{ tr(program, 'name') }}{% endblock %}
 {% block content %}
 {% set contact = program.contact_link() %}
@@ -36,15 +37,22 @@
         {% if e.status in ('pending', 'active') %}{{ post_button(url_for('programs.withdraw', batch_id=b.id), t('programs.withdraw'), 'btn btn-ghost') }}{% endif %}
       {% elif b.status in ('open', 'upcoming') %}
         {{ seat_price(b, b.discount_percent) }}
-        {% if current_user.is_authenticated %}
-          {% if b.is_full() %}<button class="btn btn-outline" disabled>{{ t('programs.full') }}</button>
-          {% else %}{{ post_button(url_for('programs.enroll', batch_id=b.id), t('programs.enroll'), 'btn btn-primary') }}
-            {% for d in my_discounts(current_user) if d.usable_for(b) %}{% if loop.first %}<p class="muted" style="margin:6px 0 0">🎁 {{ t('contest.will_apply', pct=d.percent, code=d.code) }}</p>{% endif %}{% endfor %}{% endif %}
+        {% if b.is_full() %}<button class="btn btn-outline" disabled>{{ t('programs.full') }}</button>
+        {% elif current_user.is_authenticated %}
+          {{ post_button(url_for('programs.enroll', batch_id=b.id), t('programs.enroll'), 'btn btn-primary') }}
+            {% for d in my_discounts(current_user) if d.usable_for(b) %}{% if loop.first %}<p class="muted" style="margin:6px 0 0">🎁 {{ t('contest.will_apply', pct=d.percent, code=d.code) }}</p>{% endif %}{% endfor %}
         {% else %}<a class="btn btn-primary" href="{{ url_for('auth.register', program=program.id) }}">{{ t('programs.join_to_enroll') }}</a>{% endif %}
         {% if contact %}<a class="btn btn-ghost" href="{{ contact }}" target="_blank" rel="noopener">{{ t('programs.contact_trainer') }}</a>{% endif %}
       {% endif %}
     </article>
     {% else %}<p class="muted">{{ t('programs.no_batches') }}</p>{% endfor %}
+    {% if offer_next %}
+    <article class="card card-gold" id="next-batch">
+      <h3 style="margin:0">{{ t('lead.box_title') }}</h3>
+      <p class="muted" style="margin:6px 0 12px">{{ t('lead.box_text') }}</p>
+      {{ next_course(program) }}
+    </article>
+    {% endif %}
   </div>
   <aside class="side card card-gold" style="align-self:flex-start">
     <h2>{{ t('programs.how') }}</h2>

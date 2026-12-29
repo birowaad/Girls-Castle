@@ -1,0 +1,13 @@
+{# "Tell me about the next batch" (app/leads.py): next_course(program). Visitors sign up first; the choice is kept. #}
+{% macro next_course(program) %}
+{% if not current_user.is_authenticated %}
+<a class="btn btn-primary" href="{{ url_for('auth.register', program=program.id, next_batch=1) }}">{{ t('lead.want') }}</a>
+{% elif waits_for_next(current_user, program) %}
+<p style="margin:0"><span class="chip chip-gold">✓ {{ t('lead.saved') }}</span></p>
+<form method="post" action="{{ url_for('programs.next_batch', slug=program.slug) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="off" value="1">
+  <button class="btn-ghost" type="submit" style="text-decoration:underline">{{ t('lead.cancel') }}</button></form>
+{% else %}
+<form method="post" action="{{ url_for('programs.next_batch', slug=program.slug) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-primary" type="submit">{{ t('lead.want') }}</button></form>
+{% endif %}
+{% endmacro %}

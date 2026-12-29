@@ -179,7 +179,22 @@
   }
   $("[data-next]").addEventListener("click", next);
   $("[data-skip]").addEventListener("click", next);
-  $("[data-start]").addEventListener("click", function () { show("speak"); render(); });
+  function begin() { show("speak"); render(); }
+  // On the public page (no account) links often open inside Facebook or Telegram, where the microphone or the cookies may
+  // be blocked: find out before the first question, not after the last one, and offer her own browser.
+  function check() {
+    var btn = $("[data-start]"), help = $("[data-mic-help]");
+    function no(txt) { $("[data-mic-msg]").textContent = txt; help.hidden = false; btn.disabled = false; help.scrollIntoView({ block: "nearest" }); }
+    document.cookie = "gc_try=1; path=/; max-age=60; samesite=lax";
+    if (document.cookie.indexOf("gc_try=1") < 0) { no(L.no_cookies); return; }
+    if (!window.MediaRecorder || !navigator.mediaDevices) { no(L.no_recorder); return; }
+    btn.disabled = true;
+    navigator.mediaDevices.getUserMedia({ audio: true, video: false }).then(function (s) {
+      s.getTracks().forEach(function (x) { x.stop(); });
+      help.hidden = true; btn.disabled = false; begin();
+    }, function () { no(L.no_mic); });
+  }
+  if ($("[data-start]")) $("[data-start]").addEventListener("click", root.dataset.guest ? check : begin);
   window.addEventListener("beforeunload", function (e) { if (blobs.some(Boolean) && !sent) { e.preventDefault(); e.returnValue = ""; } });
 
   // ---------- send ----------
@@ -196,14 +211,18 @@
     var msg = $("[data-done-msg]"); msg.textContent = L.sending;
     fetch(root.dataset.submit, { method: "POST", body: fd, headers: { "X-CSRFToken": csrf }, credentials: "same-origin" })
       .then(function (r) {
-        if (r.status >= 400 && r.status < 500) { var e = new Error(r.status); e.final = true; throw e; }
+        if (r.status >= 400 && r.status < 500) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            var e = new Error(r.status); e.final = true; e.say = d.message; throw e;
+          });
+        }
         if (!r.ok) throw new Error(r.status);
         return r.json();
       })
       .then(function (d) { sent = true; window.location = d.redirect; })
       .catch(function (e) {
         if (e.final || attempt >= 6) {
-          msg.textContent = L.error;
+          msg.textContent = e.say || L.error;
           var b = document.createElement("button"); b.className = "btn btn-primary"; b.type = "button"; b.textContent = L.retry;
           b.addEventListener("click", function () { b.remove(); send(fd, 0); });
           msg.appendChild(document.createElement("br")); msg.appendChild(b);

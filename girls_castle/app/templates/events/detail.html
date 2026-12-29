@@ -24,7 +24,7 @@
     <div>
       <p class="ev-hero-meta"><span class="ev-hero-ico">{{ type_icon(ev.event_type) }}</span>{{ t('events.type.' ~ ev.event_type) }} · {{ t('level.' ~ ev.level) if ev.level else t('events.any_level') }}{% if ev.category %} · {{ t('cat.' ~ ev.category) }}{% endif %}</p>
       <h1 dir="auto">{{ ev.title }}</h1>
-      <p class="ev-hero-chips">{% if ev.is_featured or ev.kind == 'official' %}<span class="chip chip-gold">{{ t('events.featured') }}</span> {% endif %}{% set excl = paid_only(ev) %}{% if excl %}<span class="chip chip-gold">{{ icon('crown') }} {{ t('paidev.badge') }}</span> {% elif ev.is_public %}<span class="chip chip-gold">{{ t('events.public') }}</span> {% endif %}{% if ev.series_id %}<span class="chip">{{ t('events.recurring') }}</span>{% endif %}</p>
+      <p class="ev-hero-chips">{% if ev.is_featured or ev.kind == 'official' %}<span class="chip chip-gold">{{ t('events.featured') }}</span> {% endif %}{% set excl = badge(ev) %}{% if excl %}<span class="chip chip-gold">{{ icon('crown') }} {{ excl }}</span> {% elif ev.is_public %}<span class="chip chip-gold">{{ t('events.public') }}</span> {% endif %}{% if ev.series_id %}<span class="chip">{{ t('events.recurring') }}</span>{% endif %}</p>
     </div>
     {{ banner_photo(type_photo(ev)) }}
   </div>
@@ -73,7 +73,7 @@
       {% elif current_user.is_authenticated %}
         {% if locked %}{% include "partials/paid_note.html" %}
           {% if going %}<form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel"><button class="ev-cancel" type="submit">{{ t('events.cancel_booking') }}</button></form>{% endif %}
-        {% elif not excl and not ev.is_public and not current_user.has_full_access and not is_invited %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
+        {% elif needs_membership %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
         {% elif going %}
           {% if ev.room %}{% if room_open %}<a class="btn btn-primary" href="{{ url_for('practice.room', room_id=ev.room.id) }}">{{ icon('mic') }} {{ t('events.enter_room') }}</a>{% else %}<p class="muted ev-small">{{ t('events.room_opens') }}</p>{% endif %}{% endif %}
           <button class="btn btn-outline" type="button" data-open="add-calendar" hidden>{{ icon('calendar') }} {{ t('events.add_calendar') }}</button>

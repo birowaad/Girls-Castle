@@ -116,8 +116,15 @@ def webhook():
     else:
         pr = MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()
         if pr:   # a linked member writing back (often answering an absence message): pass it to the course team
-            from .absence import note_reply
-            bot.send(chat_id, note_reply(pr, text))
+            from ..leads import NEXT_COURSE, ask_next_course
+            if len(text) < 80 and (NEXT_COURSE.search(text) or "next course" in text.lower()):
+                from .absence import lang_of
+                from .signup_nudges import TEXT
+                ask_next_course(pr.user)
+                bot.send(chat_id, TEXT[lang_of(pr.user)]["asked"])
+            else:
+                from .absence import note_reply
+                bot.send(chat_id, note_reply(pr, text))
         else:
             bot.send(chat_id, REPLIES["unknown"])
     return jsonify(ok=True)

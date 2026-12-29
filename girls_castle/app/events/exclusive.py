@@ -14,6 +14,9 @@ A teacher's session (the team, or a teacher whose account is an ordinary member'
 starts a little before or after the listed time (NEAR_MINUTES), and so is a practice room she opens on the spot, without
 an event, that runs at that time (room_paid_only). Every check is on the room itself, so a shared link opens nothing.
 
+On top of it, whose events a paid-course student may book, and the hosts who are for named batches only: own_trainer.py.
+lock_reason joins all the rules.
+
 The list does not touch Book Club and free-course sessions, nor a session opened by a member who is not in a paid course
 herself (a chat between ordinary members that happens to be at that hour).
 """
@@ -24,6 +27,7 @@ from flask import g, has_app_context
 from ..extensions import db
 from ..founding import in_paid_course
 from .audience import invited
+from .own_trainer import in_batches, not_her_trainer, only_batch_ids, only_batches
 from .timing import SUDAN_OFFSET, to_local
 
 ACCESS = ("paid", "all")             # Event.access / EventTemplate.access; None = follow the weekly list
@@ -100,16 +104,47 @@ def paid_only(ev):
     return any(m < NEAR_MINUTES or m > WEEK - NEAR_MINUTES for m in after) and is_teacher(ev.creator)
 
 
-def locked_for(ev, user):
-    """She may not book or enter it: it is exclusive, and she is not a paid-course student (a visitor never is).
-    A tower challenge's session is only for the members the team added to its level, and the team."""
+def batch_only(ev):
+    """Its host's events are only for named batches (own_trainer.host_batches), whatever the event's own choice says."""
+    return not ev.tower_card_id and bool(only_batch_ids(ev.created_by_id))
+
+
+def reserved(ev):
+    """Closed to ordinary members and visitors: a paid-course session, or a host who is for named batches only."""
+    return batch_only(ev) or paid_only(ev)
+
+
+def _host_lock(host, user, paid):
+    """Why this host's session is closed to `user` ("batch", "paid", "trainer"), or None. `paid`: a paid-course session."""
+    if user.is_authenticated and (host.id == user.id or is_teacher(user)):
+        return None
+    batches = only_batch_ids(host.id)
+    if batches:
+        return None if in_batches(user, batches) else "batch"
+    if paid and not (user.is_authenticated and in_paid_course(user)):
+        return "paid"
+    return "trainer" if user.is_authenticated and not_her_trainer(host, user) else None
+
+
+def lock_reason(ev, user):
+    """Why she may not book or enter this event, or None when none of these rules stops her:
+    "tower"   a tower challenge's session, and the team did not add her to its level;
+    "batch"   its host's events are only for named batches, and she is in none of them;
+    "paid"    a paid-course session, and she is not a paid-course student (a visitor never is);
+    "trainer" she is in a paid course and the host is a trainer, but not hers (own_trainer.py)."""
     if ev.tower_card_id:
-        return not (on_team(user) or invited(ev, user))
-    if not paid_only(ev):
-        return False
-    if not user.is_authenticated:
-        return True
-    return not (ev.created_by_id == user.id or is_teacher(user) or in_paid_course(user) or invited(ev, user))
+        return None if on_team(user) or invited(ev, user) else "tower"
+    paid = paid_only(ev)
+    why = _host_lock(ev.creator, user, paid)
+    if why in ("paid", "trainer") and invited(ev, user):
+        return None                    # the team linked this event to her batch
+    if why == "trainer" and (ev.access == "all" or (ev.is_public and not paid)):
+        return None                    # opened to everyone on purpose
+    return why
+
+
+def locked_for(ev, user):
+    return lock_reason(ev, user) is not None
 
 
 def room_event(room):
@@ -135,21 +170,44 @@ def room_paid_only(room, ev=None):
     return Challenge.query.filter_by(room_id=root.id).first() is None
 
 
-def room_locked_for(room, user, ev=None):
+def room_lock_reason(room, user, ev=None):
     root = room.parent or room
     ev = ev or room_event(root)
     if ev:
-        return locked_for(ev, user)
-    return room_paid_only(root) and not (root.host_id == user.id or is_teacher(user) or in_paid_course(user))
+        return lock_reason(ev, user)
+    return _host_lock(root.host, user, True) if room_paid_only(root) else None
+
+
+def room_locked_for(room, user, ev=None):
+    return room_lock_reason(room, user, ev) is not None
 
 
 def can_attend(ev, user):
     """The whole rule for booking and entering an event."""
-    if not user.is_authenticated:
+    if not user.is_authenticated or locked_for(ev, user):
         return False
-    if ev.tower_card_id or paid_only(ev):
-        return not locked_for(ev, user)
+    if ev.tower_card_id or reserved(ev):      # the seat in the course opens it, not the membership
+        return True
     return ev.is_public or user.has_full_access or invited(ev, user)
+
+
+def batch_names(host_id):
+    from ..i18n import get_locale
+    lang = get_locale()
+    return (" / " if lang == "en" else " أو ").join(f"{b.program.t('name', lang)} · {b.name}" for b in only_batches(host_id))
+
+
+def badge(ev):
+    """The short label of an event that is not for everyone, or None."""
+    from ..i18n import translate as t
+    if batch_only(ev):
+        return t("paidev.badge_batch", batch=batch_names(ev.created_by_id))
+    return t("paidev.badge") if paid_only(ev) else None
+
+
+def note_for(why, host):
+    """What the note (partials/paid_note.html) needs to explain the lock."""
+    return {"why": why, "host": host.full_name, "batch": batch_names(host.id) if why == "batch" else ""}
 
 
 def seat_waiting(user):

@@ -1,7 +1,12 @@
-{# What a member who is not a paid-course student sees in place of the session (app/events/exclusive.py). Needs `waiting`. #}
+{# What a member who may not enter sees in place of the session, by reason (app/events/exclusive.py). Needs `lock` and `waiting`. #}
 {% from "partials/icons.html" import icon with context %}
 <div class="ev-paid" id="paid-only">
   <span class="ev-paid-ico">{{ icon('crown') }}</span>
+  {% if lock.why in ('trainer', 'batch') %}
+  <h3>{{ t('paidev.' ~ lock.why ~ '_title') }}</h3>
+  <p>{{ t('paidev.' ~ lock.why ~ '_text', host=lock.host, batch=lock.batch) }}</p>
+  <a class="btn btn-primary" href="{{ url_for('events.index') }}">{{ t('paidev.other_events') }}</a>
+  {% else %}
   <h3>{{ t('paidev.note_title') }}</h3>
   <p>{{ t('paidev.note_text') }}</p>
   {% if waiting %}<p class="ev-paid-wait">{{ t('paidev.note_waiting') }}</p>
@@ -9,4 +14,5 @@
   <a class="btn btn-primary" href="{{ url_for('programs.index') }}">{{ t('paidev.see_courses') }}</a>{% endif %}
   {% if trainer_contact %}<a class="btn btn-outline" href="{{ trainer_contact }}" target="_blank" rel="noopener">{{ t('paidev.ask') }}</a>{% endif %}
   {% if not waiting %}<a class="ev-paid-more" href="{{ url_for('events.index') }}">{{ t('paidev.others') }}</a>{% endif %}
+  {% endif %}
 </div>

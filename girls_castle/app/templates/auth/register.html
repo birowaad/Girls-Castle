@@ -50,7 +50,7 @@
       {{ field(form.telegram_username, help=t('tg.handle_help')) }}
       {{ field(form.preferred_language) }}
       {{ field(form.english_level) }}
-      <p class="muted" style="margin-top:-8px">{{ t('auth.level_help') }} {{ t('auth.placement_after') }}</p>
+      <p class="muted" style="margin-top:-8px">{{ t('auth.level_help') }} {% if form.from_test %}<strong>{{ t('lvl.from_test') }}</strong>{% else %}{{ t('auth.placement_after') }}{% endif %}</p>
       {{ field(form.goals) }}
       {{ field(form.program_interest) }}
       {{ field(form.adult) }}

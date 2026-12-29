@@ -6,6 +6,13 @@
   {% include "admin/_nav.html" %}
   <h1>{{ t('admin.placements') }}</h1>
   <p class="muted">{{ t('placement.review_help') }}</p>
+  <details class="panel" style="margin:8px 0 14px"{% if guests.tests %} open{% endif %}>
+    <summary><strong>{{ t('lvl.admin_title') }}</strong></summary>
+    <p style="margin:8px 0">{{ t('lvl.admin_help') }}</p>
+    <p style="margin:0 0 8px"><a href="{{ url_for('level.test', _external=True) }}" dir="ltr">{{ url_for('level.test', _external=True) }}</a></p>
+    <p style="margin:0">{{ t('lvl.admin_count', days=guests.days, n=guests.tests, saved=guests.saved) }}</p>
+    {% if guests.sources %}<div class="chips" style="margin-top:8px">{% for s, n, c in guests.sources %}<span class="chip">{% if s %}<bdi dir="ltr">{{ s }}</bdi>{% else %}{{ t('lvl.admin_direct') }}{% endif %}: {{ n }} · {{ t('lvl.admin_saved', n=c) }}</span>{% endfor %}</div>{% endif %}
+  </details>
   <div class="chips" style="margin:8px 0 18px">
     <a class="btn btn-sm {{ 'btn-primary' if status == 'submitted' else 'btn-outline' }}" href="{{ url_for('admin.placements', status='submitted') }}">{{ t('placement.filter.submitted') }} ({{ pending }})</a>
     <a class="btn btn-sm {{ 'btn-primary' if status == 'confirmed' else 'btn-outline' }}" href="{{ url_for('admin.placements', status='confirmed') }}">{{ t('placement.filter.confirmed') }}</a>

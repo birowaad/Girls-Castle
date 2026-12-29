@@ -29,6 +29,7 @@ Pages (use these exact paths in "links"):
 - /start : first steps for a new member.
 - /guest : guest tour for a visitor who only wants to look around: no account needed; a sample of what members see, a small exercise, and what an account adds.
 - /auth/register : create an account (it starts with a free period with full access). /auth/login : sign in (email or Google).
+- /level : the same speaking test on a public page that opens without an account; the result suggests the course that fits, and is saved when she signs up (kept 7 days). This is the link to send to a friend.
 - /placement/ : speaking-only placement test, about 5 minutes with the microphone (a question, a picture to describe, four sentences to repeat, a story or opinion; an automatic CEFR estimate with feedback first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
 - /events/ : scheduled practice discussions and official events, including the Thursday English Club (open to guests). Press "I'll join" (RSVP) on an event; the voice room opens 15 minutes before the start. Reminders can come by Telegram.
 - /community/ : the castle community, one place for all members to talk, with replies and reactions. Students of a paid course and members with an active membership can also announce their own events there; writing in the name of a course group is optional.

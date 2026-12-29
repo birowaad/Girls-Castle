@@ -2149,6 +2149,8 @@ html[dir="rtl"] .tower-level:not(:last-child)::after { transform: translateX(-50
 .cv-hero .cv-eyebrow { color: #f3d7a6; }
 .cv-title-en { margin: 6px 0 0; font-family: var(--serif); color: #e2c07f; font-size: clamp(.85rem, 1.6vw, 1.05rem); letter-spacing: .08em; text-transform: uppercase; }
 .cv-lead { margin: 14px auto 0; max-width: 620px; color: #fbe4e1; font-size: 1.08rem; }
+.cv-free { margin: 16px auto 0; color: #f3d7a6; font-weight: 800; font-size: 1.12rem; }
+.cv-free + .cv-actions { margin-top: 12px; }
 .cv-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; justify-content: center; align-items: center; margin-top: 20px; }
 .cv-btn-gold { background: linear-gradient(180deg, #e2c07f, var(--gold)); color: #3b0a10; border: 1px solid #b48542; font-weight: 800; box-shadow: 0 6px 18px rgba(198,154,82,.35); }
 .cv-btn-gold:hover { color: var(--d-ink, #3b0a10); filter: brightness(1.05); }
@@ -2764,6 +2766,9 @@ html[dir="rtl"] .hm-tasks li a:not(.is-done)::after, html[dir="rtl"] .hm-late::a
 .pt-fix p[lang="en"] { text-align: start; }
 .pt-said { color: var(--muted); }
 .pt-answer { border-top: 1px solid var(--line); padding: 12px 0; margin-top: 10px; }
+
+.pt-cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.pt-on-dark.btn { background: transparent; color: #fff; border-color: #f3d7a6; }
 
 /* ---- the speaking placement test on the member's home page (partials/_level_card.html) ---- */
 .lvc { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; border: 1.5px solid var(--gold); background: var(--d-gold-tint, #fdf3df); color: var(--ink); text-decoration: none; text-align: start; box-shadow: var(--shadow); }

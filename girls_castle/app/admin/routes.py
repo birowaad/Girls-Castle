@@ -9,6 +9,7 @@ from ..extensions import db, limiter
 from ..forms import (ProgramForm, BatchForm, SessionForm, ResourceForm, TopicForm, FeedbackForm,
                      RoleForm, InstructorForm, ConfirmForm)
 from ..i18n import translate as t, get_locale
+from ..leads import source_name
 from ..models import (User, Role, Program, Batch, Enrollment, Instructor, Session, Attendance, LearningResource,
                       DiscussionTopic, Post, Comment, Report, Feedback, Certificate,
                       ATTENDANCE_STATUSES, SUPER_ADMIN, ADMIN, TRAINER, TaskHelpRequest)
@@ -501,11 +502,16 @@ def export(kind):
     out = io.StringIO()
     w = csv.writer(out)
     if kind == "members":
-        w.writerow(["id", "name", "email", "role", "country", "level", "active", "joined"])
+        w.writerow(["id", "name", "email", "role", "country", "level", "active", "joined",
+                    "program_interest", "next_course_request", "source", "telegram"])
         for u in User.query.order_by(User.id):
             p = u.profile
             w.writerow([u.id, u.full_name, u.email, u.role.name, p.country if p else "", p.english_level if p else "",
-                        u.is_active_account, u.created_at.date()])
+                        u.is_active_account, u.created_at.date(),
+                        p.program_interest.t("name", get_locale()) if p and p.program_interest else "",
+                        p.course_interest_at.date() if p and p.course_interest_at else "",
+                        source_name(p.signup_source) if p and p.signup_source else "",
+                        p.telegram_username or "" if p else ""])
     elif kind == "attendance":
         w.writerow(["session_id", "session", "batch", "program", "member", "status", "date"])
         for a in Attendance.query.join(Session).order_by(Session.starts_at):
@@ -538,7 +544,8 @@ def placements():
     for r in rows:
         resume(r)               # a hearing that a server restart stopped
     details = {r.id: json.loads(r.details or "{}") for r in rows}
-    return render_template("admin/placements.html", rows=rows, details=details,
+    from ..placement.guest import numbers
+    return render_template("admin/placements.html", rows=rows, details=details, guests=numbers(),
                            overrides={r.id: r.confirmed_level for r in rows if r.status == "confirmed"
                                       and (r.final_score is None or r.confirmed_level != level_for(r.final_score))},
                            rubric=RUBRIC, weights={i: weights_for(d) for i, d in details.items()}, status=status,
