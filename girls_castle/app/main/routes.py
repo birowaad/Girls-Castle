@@ -67,9 +67,7 @@ def tower(num):
         # Short and clear (Abeer 2026-12-20): no profile card here; the five chambers, then straight to her own course
         from ..my_courses import tower1
         mine = tower1(current_user if signed_in else None)
-        from ..clinic import can_ask
-        return render_template("tower/tower_01.html", clinic=signed_in and can_ask(current_user),
-                               seats=mine["current"] + mine["waiting"])
+        return render_template("tower/tower_01.html", seats=mine["current"] + mine["waiting"])
     tp = tower_profile(current_user if signed_in else None, num)
     if num == 3 and signed_in:
         # members enter the women's community: book discussions (Arabic or English)

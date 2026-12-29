@@ -18,6 +18,7 @@
     <span class="chip">{{ t('clinic.planned_n', n=view.planned|length) }}</span>
   </div>
 
+  {% if not batches %}<div class="alert alert-info">{{ t('clinic.no_batches') }}</div>{% else %}
   <form method="post" class="panel form" id="schedule">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% for skill in skills %}
@@ -27,7 +28,7 @@
         <input type="checkbox" name="req" value="{{ r.id }}" id="req{{ r.id }}" aria-label="{{ r.user.full_name }}">
         <label for="req{{ r.id }}" style="font-weight:400">
           <strong>{{ r.user.full_name }}</strong>
-          {% if r.batch %}<span class="muted"> · {{ tr(r.batch.program, 'name') }} · {{ r.batch.name }}</span>{% else %}<span class="chip chip-gold">{{ t('clinic.from_month') }}</span>{% endif %}
+          {% if r.batch %}<span class="muted"> · {{ tr(r.batch.program, 'name') }} · {{ r.batch.name }}</span>{% endif %}
           <span class="muted"> · {{ t('fu.days', n=r.age_days(now)) if r.age_days(now) else t('fu.today') }}</span>
           <span dir="auto" style="display:block;margin-top:4px">{{ r.body }}</span>
         </label>
@@ -40,7 +41,6 @@
     {% endfor %}
 
     <h2 style="margin-top:22px">{{ t('clinic.schedule_title') }}</h2>
-    {% if not batches %}<div class="alert alert-info">{{ t('clinic.no_batches') }}</div>{% else %}
     <p class="muted">{{ t('clinic.schedule_hint') }}</p>
     <div class="clin-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
       <div><label for="c-batch">{{ t('fu.batch') }}</label>
@@ -53,7 +53,6 @@
       <div><label for="c-url">{{ t('admin.meet_link') }}</label><input id="c-url" name="meeting_url" type="url" placeholder="{{ t('clinic.url_ph') }}"></div>
     </div>
     <button class="btn btn-primary" name="action" value="schedule" style="margin-top:12px">{{ t('clinic.schedule_btn') }}</button>
-    {% endif %}
   </form>
   {% for skill in skills %}{% for r in view.groups[skill] %}
     <form method="post" id="ans{{ r.id }}">
@@ -71,6 +70,7 @@
         <td><a href="{{ url_for('admin.attendance', session_id=s.id) }}">{{ t('admin.attendance') }}</a></td></tr>
     {% endfor %}</tbody></table></div>
   </div>
+  {% endif %}
   {% endif %}
   <p class="muted" style="margin-top:12px">{{ t('clinic.rhythm') }}</p>
 </div></section>

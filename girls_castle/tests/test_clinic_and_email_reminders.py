@@ -149,67 +149,6 @@ def test_student_flags_problem_and_trainer_books_clinic(app, client, data, monke
     assert clinic.close_finished() == 1 and db.session.get(SkillRequest, req.id).status == "done"
 
 
-def _free_month(data, days_left=20):
-    u = db.session.get(User, data["member"])
-    u.membership_status, u.membership_plan = "active", "free"
-    u.membership_until = utcnow() + timedelta(days=days_left)
-    db.session.commit()
-
-
-def test_free_month_member_uses_the_clinic(app, client, data, monkeypatch):
-    monkeypatch.setattr(team, "alert", lambda key, text: True)
-    batch = db.session.get(Batch, data["batch"])
-    batch.meeting_url = "https://meet.example/course-room"
-    db.session.add(Session(batch_id=batch.id, title="Course only clinic", kind="clinic_grammar",
-                           meeting_url=batch.meeting_url, starts_at=utcnow() + timedelta(days=1)))
-    _free_month(data)
-    login(client, "member@t.dev")
-    assert "/my-castle/clinic" in client.get("/tower/1/").get_data(as_text=True)
-    assert "/my-castle/clinic" in client.get("/my-castle/").get_data(as_text=True)
-    client.post("/my-castle/clinic", data={"skill": "grammar", "body": "When do I use present perfect?"})
-    req = SkillRequest.query.one()
-    assert req.status == "open" and req.batch_id is None
-    assert "Course only clinic" not in client.get("/my-castle/clinic").get_data(as_text=True)
-
-    client.post("/auth/logout")
-    login(client, "trainer2@t.dev")                                  # no batch of her own is needed to answer
-    assert "When do I use present perfect?" in client.get("/admin/clinic").get_data(as_text=True)
-    client.post("/auth/logout")
-    login(client, "trainer@t.dev")
-    form = {"action": "schedule", "batch": batch.id, "skill": "grammar", "title": "Guests welcome", "minutes": 25,
-            "starts_at": (utcnow() + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"), "req": [req.id]}
-    for url in ("", "https://meet.example/course-room"):             # never the course's permanent link
-        client.post("/admin/clinic", data={**form, "meeting_url": url})
-        assert Session.query.filter_by(title="Guests welcome").count() == 0
-    client.post("/admin/clinic", data={**form, "meeting_url": "https://meet.example/clinic-1"})
-    sess = Session.query.filter_by(title="Guests welcome").one()
-    req = db.session.get(SkillRequest, req.id)
-    assert req.status == "planned" and req.session_id == sess.id
-
-    client.post("/auth/logout")
-    login(client, "member@t.dev")
-    page = client.get("/my-castle/clinic").get_data(as_text=True)
-    assert "https://meet.example/clinic-1" in page
-    assert "Course only clinic" not in page and "course-room" not in page
-
-
-def test_any_trainer_answers_a_free_month_member(app, client, data):
-    _free_month(data)
-    req = SkillRequest(user_id=data["member"], skill="grammar", body="Present perfect vs past")
-    db.session.add(req)
-    db.session.commit()
-    login(client, "trainer2@t.dev")
-    client.post("/admin/clinic", data={"action": "answer", "req_id": req.id, f"note_{req.id}": "For experience."})
-    assert db.session.get(SkillRequest, req.id).status == "done"
-
-
-def test_clinic_closes_when_the_free_month_ends(app, client, data):
-    _free_month(data, days_left=-1)
-    login(client, "member@t.dev")
-    assert client.post("/my-castle/clinic", data={"skill": "grammar", "body": "x" * 20}).status_code == 403
-    assert "/my-castle/clinic" not in client.get("/tower/1/").get_data(as_text=True)
-
-
 def test_other_trainer_cannot_see_or_answer(app, client, data):
     _paid(data)
     req = SkillRequest(user_id=data["member"], batch_id=data["batch"], skill="grammar", body="Present perfect vs past")

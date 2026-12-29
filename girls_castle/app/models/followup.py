@@ -63,8 +63,7 @@ SKILL_REQUEST_STATUSES = ("open", "planned", "done")
 
 class SkillRequest(db.Model):
     """Tower 1 clinic: a course student flags a grammar or pronunciation problem; a specialist trainer answers it
-    in a short clinic session of her batch (status "planned", session_id set) or with a written note ("done").
-    Without a batch it comes from a member in her free month (app/clinic.py)."""
+    in a short clinic session of her batch (status "planned", session_id set) or with a written note ("done")."""
     __tablename__ = "skill_requests"
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_skill_requests_user", ondelete="CASCADE"),
