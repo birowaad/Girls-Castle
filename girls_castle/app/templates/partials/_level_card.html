@@ -1,0 +1,16 @@
+{# The speaking placement test, in one clear line (Abeer 2026-12-29: visible on the home page). The whole card is the link.
+   lv: app/placement/level.py; before the test it invites her, afterwards it shows her level and opens the result. #}
+{% if lv.taken %}
+<a class="lvc" href="{{ url_for('placement.result', attempt_id=lv.attempt_id) }}">
+  <span class="lvc-ic" aria-hidden="true">{{ icon('mic') }}</span>
+  <span class="lvc-text">{% if lv.level %}<small>{{ t('lvc.yours') }}</small><b>{{ t('level.' ~ lv.level) }}</b>{% else %}<b>{{ t('lvc.waiting') }}</b><small>{{ t('lvc.waiting_text') }}</small>{% endif %}</span>
+  <span class="lvc-go">{{ t('placement.see_result') }}</span>
+</a>
+{% else %}
+{# a visitor signs up first, then lands on the test #}
+<a class="lvc" href="{{ url_for('placement.test') if current_user.is_authenticated else url_for('auth.register', next=url_for('placement.test')) }}">
+  <span class="lvc-ic" aria-hidden="true">{{ icon('mic') }}</span>
+  <span class="lvc-text"><b>{{ t('lvc.title') }}</b><small>{{ t('lvc.text') }}</small></span>
+  <span class="lvc-go">{{ t('placement.start') }}</span>
+</a>
+{% endif %}

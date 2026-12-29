@@ -26,7 +26,8 @@
 </style>
 <section class="section hm-page"><div class="container hm">
   <div class="hm-hi"><h1>{{ t(greeting, name=current_user.first_name) }}</h1>
-    <span class="tag">{{ t('level.' ~ (pr.english_level if pr else 'A1-A2')) }}</span></div>
+    {% set level = lv.level or (pr.english_level if pr else 'A1-A2') %}
+    {% if lv.taken %}<a class="tag hm-level" href="{{ url_for('placement.result', attempt_id=lv.attempt_id) }}" title="{{ t('placement.see_result') }}">{{ t('level.' ~ level) }}</a>{% else %}<span class="tag">{{ t('level.' ~ level) }}</span>{% endif %}</div>
 
   <div class="hm-cols">
   <div class="hm-col">
@@ -41,10 +42,11 @@
       <h2>{{ t('hm.join_title') }}</h2>
       <p class="hm-sub">{{ t('hm.join_text') }}</p>
       {% if suggestion %}<p class="hm-suggest"><small>{{ t('member.suggested') }}</small><b dir="auto">{{ tr(suggestion, 'name') }}</b></p>{% endif %}
-      <div class="hm-act"><a class="btn btn-gold-solid" href="{{ url_for('programs.detail', slug=suggestion.slug) if suggestion else url_for('programs.index') }}">{{ t('hm.join_cta') }}</a>
-        {% if not placement %}<a class="hm-alt" href="{{ url_for('placement.test') }}">{{ t('start.level') }}</a>{% endif %}</div>
+      <div class="hm-act"><a class="btn btn-gold-solid" href="{{ url_for('programs.detail', slug=suggestion.slug) if suggestion else url_for('programs.index') }}">{{ t('hm.join_cta') }}</a></div>
     </section>
     {% endif %}
+    {# until she takes the test; afterwards the level next to her name opens her result #}
+    {% if not lv.taken and not is_team %}{% include "partials/_level_card.html" %}{% endif %}
     {% if pr and not pr.telegram_username and not is_team %}
     <section class="panel hm-row" role="status"><div class="hm-text"><b>{{ t('tg.handle_needed_title') }}</b><small>{{ t('tg.handle_needed') }}</small></div>
       <a class="btn btn-primary btn-sm" href="{{ url_for('auth.profile') }}#telegram">{{ t('tg.handle_add') }}</a></section>
