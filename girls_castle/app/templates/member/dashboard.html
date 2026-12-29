@@ -52,6 +52,7 @@
   </div>
 
   <div class="hm-col">
+    {% if free_month %}{% include "member/_free_month.html" %}{% endif %}
     {# what comes next: her next event and her next course session #}
     <section class="panel hm-next" aria-label="{{ t('hm.next') }}">
       {% if next_event %}{% set ev = next_event %}

@@ -1023,6 +1023,7 @@ def team_group():
 from . import challenge_routes  # noqa: E402,F401  (registers the learning-center challenge pages)
 from . import clinic_routes  # noqa: E402,F401  (Tower 1 grammar / pronunciation clinic)
 from . import points_routes  # noqa: E402,F401  (castle points settings)
+from . import free_month_routes  # noqa: E402,F401  (the free month and its renewal)
 from . import contact_routes  # noqa: E402,F401  (subscription contact link)
 from . import tower_open_routes  # noqa: E402,F401  (which towers are open)
 from . import summary_routes  # noqa: E402,F401  (the first mark for weekly summaries)

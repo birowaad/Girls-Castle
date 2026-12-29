@@ -39,6 +39,7 @@ GROUPS = [
         ("admin.members", "admin.members", True, ("admin.member_detail", "admin.member_new", "admin.member_edit",
                                                  "admin.member_delete", "admin.recording_delete",
                                                  "admin.placement_recording_delete")),
+        ("admin.free_month", "fm.admin_title", True, ()),
         ("admin.placements", "admin.placements", False, ()),
         ("admin.points", "pts.admin_title", True, ()),
         ("admin.contact", "contact.admin_title", True, ()),

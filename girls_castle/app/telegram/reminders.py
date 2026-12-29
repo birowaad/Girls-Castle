@@ -166,6 +166,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Partner/live sweep error: %s", str(exc)[:300])
+                        try:  # committed members' next free month
+                            from ..free_month import run_renewals
+                            run_renewals()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Free month renewal error: %s", str(exc)[:300])
                         try:
                             from .absence import run_absence_nudges, welcome_back
                             run_absence_nudges()
