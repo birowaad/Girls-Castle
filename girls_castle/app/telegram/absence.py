@@ -297,7 +297,10 @@ def run_absence_nudges(now=None, force=False):
     targets = [(u, bs, False) for u, bs in course.items()]
     if current_app.config.get("ABSENCE_ALL_MEMBERS", True):
         targets += [(u, None, True) for u in away_members(today, {u.id for u in course})]
+    from .signup_nudges import covers
     for user, batches, is_general in targets:
+        if is_general and covers(user, today):      # her first two weeks have their own messages
+            continue
         anchor = anchor_for(user, batches) if not is_general else local_day(last_activity(user))
         days = (today - anchor).days if anchor else None
         step = due_step(days, GENERAL_STEPS if is_general else STEPS)

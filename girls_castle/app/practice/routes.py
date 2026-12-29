@@ -32,13 +32,15 @@ def _room_allowed(room):
         from ..courses.partners import room_allows
         return room_allows(root, current_user)
     from ..events.audience import invited
-    from ..events.exclusive import locked_for, room_locked_for, room_paid_only
+    from ..events.exclusive import locked_for, reserved, room_locked_for, room_paid_only
     from ..models import Event, EventRSVP
     ev = Event.query.filter_by(room_id=root.id).first()
     if ev and ev.tower_card_id:       # a tower challenge's session: the seat opens it, not the membership
         return not locked_for(ev, current_user)
-    if room_paid_only(root, ev):      # only for paid-course students: the membership neither opens it nor is needed
-        return not room_locked_for(root, current_user, ev)
+    if room_locked_for(root, current_user, ev):
+        return False
+    if room_paid_only(root, ev) or (ev and reserved(ev)):      # the seat in the course is enough, no membership needed
+        return True
     if current_user.has_full_access:
         return True
     if ev and invited(ev, current_user):
@@ -149,10 +151,11 @@ def index():
                                                                      VoicePeer.room_id.in_([r.id for r in shown] or [0]))}
     # live rooms first (someone is in), the ones ending soonest first
     shown.sort(key=lambda r: (not r.present(now), r.ends_at or ((r.created_at or now) + timedelta(days=1))))
-    from ..events.exclusive import room_locked_for, room_paid_only
-    paid = {r.id for r in shown if room_paid_only(r, events.get(r.id))}
-    locked = {r.id for r in shown if r.id in paid and room_locked_for(r, current_user, events.get(r.id))}
-    return render_template("practice/index.html", rooms=shown, paid=paid, locked=locked, events=events, talking=talking, now=now,
+    from ..events.exclusive import badge, room_locked_for, room_paid_only
+    badges = {r.id: badge(events[r.id]) if r.id in events else t("paidev.badge") if room_paid_only(r) else None for r in shown}
+    badges = {k: v for k, v in badges.items() if v}
+    locked = {r.id for r in shown if room_locked_for(r, current_user, events.get(r.id))}
+    return render_template("practice/index.html", rooms=shown, badges=badges, locked=locked, events=events, talking=talking, now=now,
                            levels=LEVELS, minutes=ROOM_MINUTES, default_minutes=ROOM_DEFAULT_MINUTES, seats=ROOM_SEATS,
                            confirm=ConfirmForm())
 
@@ -193,12 +196,14 @@ def room(room_id):
         flash(t("practice.private_" + private), "info")
         return redirect(url_for("member.dashboard"))
     if not _room_allowed(room):
-        from ..events.exclusive import room_event, room_locked_for, seat_waiting
-        if room_locked_for(room, current_user):
+        from ..events.exclusive import note_for, room_event, room_lock_reason, seat_waiting
+        why = room_lock_reason(room, current_user)
+        if why:
             ev = room_event(room)
             if ev:
                 return redirect(url_for("events.detail", event_id=ev.id) + "#paid-only")   # the note there says why
-            return render_template("practice/paid_only.html", waiting=seat_waiting(current_user))
+            return render_template("practice/paid_only.html", lock=note_for(why, (room.parent or room).host),
+                                   waiting=seat_waiting(current_user))
         flash(t("membership.locked"), "info")
         return redirect(url_for("main.membership"))
     if not room.is_open and not _can_manage(room):

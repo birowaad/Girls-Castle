@@ -36,6 +36,8 @@ PAGES = {
     "courses.circle": ("rose", "still"),
     "courses.media_page": ("rose", "still"),
     "placement.test": ("blossom", "still"),
+    "level.test": ("blossom", "still"),
+    "level.result": ("blossom", "sway"),
     # reading
     "bookclub.book": ("rose", "still"),
     "bookclub.read": ("rose", "still"),

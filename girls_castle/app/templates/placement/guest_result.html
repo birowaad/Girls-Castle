@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import progress with context %}
+{# The result of a test taken without an account. mine: this browser took the test; anyone else sees only the level. #}
+{% block title %}{{ t('placement.result') }}{% endblock %}
+{% block share_tags %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+{% set signup = url_for('auth.register', test=row.token, program=course.card.program.id if course and course.card and course.card.program else none) %}
+<section class="section"><div class="container" style="max-width:900px">
+  <div class="damask-soft pt-hero"{% if working %} data-pt-wait="{{ url_for('level.status', token=row.token) }}" aria-busy="true"{% endif %}>
+    <p class="eyebrow">{{ t('placement.result') }}</p>
+    {% if working %}
+    <h1>{{ t('placement.working') }}</h1>
+    <div class="pt-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <p role="status">{{ t('lvl.working_text') }}</p>
+    {% elif not cefr %}
+    <h1>{{ t('lvl.unknown') }}</h1>
+    <p>{{ t('lvl.unknown_text') }}</p>
+    {% else %}
+    <p class="pt-cefr" lang="en" dir="ltr">{{ cefr }}</p><h1>{{ t('placement.cefr.' ~ cefr) }}</h1>
+    {% if mine %}<p>{{ t('placement.can.' ~ cefr) }}</p>{% endif %}
+    {% endif %}
+    {% if not working and mine %}<div class="pt-cta"><a class="btn cv-btn-gold" href="{{ signup }}">{{ t('lvl.save') }}</a>
+      {% if cefr %}<a class="btn btn-outline pt-on-dark" href="#course">{{ t('lvl.to_course') }}</a>{% else %}<a class="btn btn-outline pt-on-dark" href="{{ url_for('level.test') }}">{{ t('placement.retake') }}</a>{% endif %}</div>{% endif %}
+  </div>
+
+  {% if not mine and not working %}
+  <section class="panel" style="margin-top:20px;text-align:center">
+    <h2>{{ t('lvl.friend_title') }}</h2><p>{{ t('lvl.friend_text') }}</p>
+    <div class="row" style="justify-content:center"><a class="btn btn-primary" href="{{ url_for('level.test') }}">{{ t('placement.start') }}</a>
+      <a class="btn btn-outline" href="{{ signup }}">{{ t('lvl.its_mine') }}</a></div>
+  </section>
+  {% elif mine and weak and not working %}
+  <section class="panel" style="margin-top:20px">
+    <h2>{{ t('placement.skills') }}</h2>
+    {% include "placement/_skills.html" %}
+    {% if strength %}<h2 style="margin-top:18px">{{ t('placement.strength') }}</h2><p class="pt-good"><strong>{{ t('placement.crit.' ~ strength) }}:</strong> {{ t('placement.good.' ~ strength) }}</p>{% endif %}
+  </section>
+  {% include "placement/_work_on.html" %}
+  {% endif %}
+
+  {% if mine and not working %}
+  {% if course %}{% include "placement/_course.html" %}{% endif %}
+  <section class="panel" id="save" style="margin-top:20px">
+    <h2>{{ t('lvl.save_title') }}</h2>
+    <ul class="pt-calm">{% for n in (1, 2, 3, 4) %}<li>{{ t('lvl.save' ~ n) }}</li>{% endfor %}</ul>
+    <div class="row" style="justify-content:flex-start"><a class="btn btn-primary" href="{{ signup }}">{{ t('lvl.save') }}</a>
+      <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">{{ t('auth.have_account') }} {{ t('nav.login') }}</a></div>
+    <p class="muted" style="font-size:.9rem;margin:10px 0 0">{{ t('lvl.kept_until', date=fdate(until)) }}</p>
+  </section>
+  <section class="panel" style="margin-top:20px">
+    <h2>{{ t('lvl.share_title') }}</h2>
+    <div class="row" style="justify-content:flex-start">
+      <a class="btn btn-whatsapp" href="https://wa.me/?text={{ (t('lvl.share_text') ~ '\n' ~ url_for('level.test', ref='friend', _external=True))|urlencode }}" target="_blank" rel="noopener">{{ t('founding.whatsapp') }}</a>
+      <a class="btn btn-outline" href="https://t.me/share/url?url={{ url_for('level.test', ref='friend', _external=True)|urlencode }}&text={{ t('lvl.share_text')|urlencode }}" target="_blank" rel="noopener">{{ t('lvl.telegram') }}</a></div>
+  </section>
+  <form method="post" action="{{ url_for('level.delete', token=row.token) }}" style="margin-top:16px">{{ confirm.hidden_tag() }}
+    <button class="btn btn-ghost btn-sm" type="submit">{{ t('lvl.delete') }}</button></form>
+  {% endif %}
+</div></section>
+{% include "placement/_wait.html" %}
+{% endblock %}

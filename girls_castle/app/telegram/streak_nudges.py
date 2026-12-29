@@ -34,7 +34,7 @@ RISK_FROM, RISK_PER_WEEK = 3, 3
 RISK_HOURS = (20, 23)            # Riyadh: the platform's day ends at midnight there
 LOST_HOURS = (10, 17)
 NOTE_FOR = timedelta(hours=36)   # a friend's note older than this is only shown in the castle
-KINDS = ("streak", "friend")
+KINDS = ("streak", "friend", "signup")   # signup_nudges.py shares the limits and the switch
 
 TEXT = {
     "ar": {
@@ -53,7 +53,7 @@ TEXT = {
         "cheer": "{icon} من {name}: {text}", "dare": "🎯 تحدي صغير من {name}: {text}",
         "btn": "ادخلي القلعة 🏰", "btn_lost": "رجعي شعلتك 🔥", "btn_friend": "شوفي تحديكم 🤝",
         "hint": "لإيقاف رسائل الحماس والصديقات: /streak_off",
-        "off": "وقفنا رسائل الحماس والصديقات. باقي التذكيرات شغالة زي ما هي.\nلترجيعها: /streak_on",
+        "off": "وقفنا رسائل الحماس والصديقات ومتابعة البداية. باقي التذكيرات شغالة زي ما هي.\nلترجيعها: /streak_on",
         "on": "رجعنا ليكي رسائل الحماس 🔥\nلإيقافها: /streak_off",
     },
     "en": {
@@ -72,7 +72,7 @@ TEXT = {
         "cheer": "{icon} From {name}: {text}", "dare": "🎯 A small challenge from {name}: {text}",
         "btn": "Open the Castle 🏰", "btn_lost": "Win it back 🔥", "btn_friend": "See your challenge 🤝",
         "hint": "To stop streak and friend messages: /streak_off",
-        "off": "Streak and friend messages are off. Other reminders stay on.\nTo turn them back on: /streak_on",
+        "off": "Streak, friend and getting-started messages are off. Other reminders stay on.\nTo turn them back on: /streak_on",
         "on": "Streak messages are back on 🔥\nTo stop them: /streak_off",
     },
 }

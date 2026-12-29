@@ -54,12 +54,16 @@ def create_app(config_class=Config):
         from flask_login import current_user
         if request.endpoint in (None, "static") or request.path.startswith(("/static", "/healthz", "/telegram/webhook")):
             return
-        if current_user.is_authenticated:
-            from .telegram.absence import touch
-            from .events.timing import parse_offset
-            touch(current_user._get_current_object(), parse_offset(request.cookies.get("tzo")))
-            from .streak import remember_day
-            remember_day(current_user._get_current_object())
+        if not current_user.is_authenticated:
+            if request.method == "GET":
+                from .leads import remember_source
+                remember_source()
+            return
+        from .telegram.absence import touch
+        from .events.timing import parse_offset
+        touch(current_user._get_current_object(), parse_offset(request.cookies.get("tzo")))
+        from .streak import remember_day
+        remember_day(current_user._get_current_object())
 
     @login_manager.unauthorized_handler
     def unauthorized():
@@ -71,6 +75,9 @@ def create_app(config_class=Config):
     app.jinja_env.globals["decor_for"] = decor_for
     from .points import setting as point_value
     app.jinja_env.globals["point_value"] = point_value
+    from .leads import source_name, waits_for_next
+    app.jinja_env.globals["source_name"] = source_name          # where a member came from, in words
+    app.jinja_env.globals["waits_for_next"] = waits_for_next    # she asked to hear about the next batch
     from .streak import days_word
     app.jinja_env.globals["days_word"] = days_word  # "7 أيام" / "21 يومًا"
     from .admin.nav import admin_menu
@@ -127,11 +134,13 @@ def create_app(config_class=Config):
     from .admin import week_plan  # noqa: F401  (a course's weekly plan: template + one form per week)
     from .admin import tower_challenge_routes  # noqa: F401  (monthly tower challenges between students)
     from .admin import member_routes  # noqa: F401  (add / edit / delete a member account)
+    from .admin import lead_routes  # noqa: F401  (who wants the next course, where members come from)
     from .admin import cheer_routes  # noqa: F401  (the trainer reacts to a finished task)
     from .courses import circle  # noqa: F401  (each batch's own small community)
     from .community import hall  # noqa: F401  (the castle community, for every member)
     from .admin import recording_routes  # noqa: F401  (delete a member's voice recordings)
     from .placement.routes import bp as placement_bp
+    from .placement.guest import bp as level_bp
     from .practice.routes import bp as practice_bp
     from .events.routes import bp as events_bp
     from .bookclub.routes import bp as bookclub_bp
@@ -145,6 +154,7 @@ def create_app(config_class=Config):
     app.register_blueprint(learning_bp, url_prefix="/learning")
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(placement_bp, url_prefix="/placement")
+    app.register_blueprint(level_bp)            # /level: the same test without an account
     app.register_blueprint(practice_bp, url_prefix="/practice")
     app.register_blueprint(events_bp, url_prefix="/events")
     app.register_blueprint(bookclub_bp, url_prefix="/book-club")

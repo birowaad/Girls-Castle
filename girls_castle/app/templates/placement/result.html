@@ -28,10 +28,7 @@
   <div class="grid-2" style="margin-top:20px">
     <section class="panel">
       <h2>{{ t('placement.skills') }}</h2>
-      {% for k in criteria %}{% if d.criteria.get(k) is not none %}
-      <div class="pt-skill"><div class="row"><span>{{ t('placement.crit.' ~ k) }}</span><strong>{{ t('placement.zone.' ~ ('high' if d.criteria[k] >= 65 else 'mid' if d.criteria[k] >= 38 else 'low')) }}</strong></div>{{ progress(d.criteria[k], t('placement.crit.' ~ k)) }}</div>
-      {% endif %}{% endfor %}
-      <p class="muted" style="font-size:.9rem;margin:12px 0 0">{{ t('placement.disclaimer') }}</p>
+      {% include "placement/_skills.html" %}
     </section>
     <section class="panel">
       {% if strength %}<h2>{{ t('placement.strength') }}</h2><p class="pt-good"><strong>{{ t('placement.crit.' ~ strength) }}:</strong> {{ t('placement.good.' ~ strength) }}</p>{% endif %}
@@ -42,23 +39,7 @@
       {% else %}<p class="muted">{{ t('placement.final_pending') }}</p>{% endif %}
     </section>
   </div>
-  <section class="panel" style="margin-top:20px">
-    <h2>{{ t('placement.work_on') }}</h2>
-    {% for k in weak %}
-    <div class="pt-weak"><h3>{{ t('placement.crit.' ~ k) }}</h3><p>{{ t('placement.why.' ~ k) }}</p>
-      <ul>{% for n in (1, 2, 3) %}<li>{{ t('placement.how.' ~ k ~ '.' ~ n) }}</li>{% endfor %}</ul></div>
-    {% endfor %}
-  </section>
-  {% if d.fixes %}
-  <section class="panel" style="margin-top:20px">
-    <h2>{{ t('placement.fixes') }}</h2>
-    {% for f in d.fixes %}
-    <div class="pt-fix"><p dir="ltr" lang="en"><span class="pt-said">{{ f.said }}</span></p><p dir="ltr" lang="en"><strong>{{ f.better }}</strong></p>
-      <p class="muted" dir="auto">{{ f.ar if lang == 'ar' and f.ar else f.en }}</p></div>
-    {% endfor %}
-    <p class="muted" style="font-size:.9rem;margin:0">{{ t('placement.fixes_note') }}</p>
-  </section>
-  {% endif %}
+  {% include "placement/_work_on.html" %}
   {% elif confirmed and a.final_score is not none %}
   <section class="panel" style="margin-top:20px"><h2>{{ t('placement.trainer_score') }}</h2>
     <ul class="list">{% for c in rubric %}{% if a.rubric().get(c) %}<li class="row"><span>{{ t('placement.rubric.' ~ c) }}</span><strong>{{ a.rubric()[c] }}/5 · {{ t('placement.scale.' ~ a.rubric()[c]) }}</strong></li>{% endif %}{% endfor %}</ul>
@@ -76,23 +57,12 @@
     {% endfor %}
     <p class="muted" style="font-size:.9rem">{{ t('placement.heard_note') }}</p>
   </details>
+  {% if course %}{% include "placement/_course.html" %}{% endif %}
   {% if plan %}{% include "placement/_plan.html" %}{% endif %}
   <div class="row" style="justify-content:flex-start;margin-top:16px">
     {% if a.level_known %}<a class="btn btn-primary" href="{{ url_for('programs.index', level=level) }}">{{ t('placement.see_programs') }}</a>{% endif %}
     <a class="btn btn-outline" href="{{ url_for('placement.test') }}">{{ t('placement.retake') }}</a>
   </div>
 </div></section>
-{% if working %}<script>
-  // Ask every few seconds whether the answers were heard; give up after about five minutes (she can come back later).
-  (function () {
-    var url = document.querySelector("[data-pt-wait]").getAttribute("data-pt-wait"), n = 0;
-    (function ask() {
-      setTimeout(function () {
-        fetch(url, { credentials: "same-origin" }).then(function (r) { return r.json(); })
-          .then(function (d) { if (d.done) location.reload(); else if (++n < 60) ask(); })
-          .catch(function () { if (++n < 60) ask(); });
-      }, n < 20 ? 3000 : 6000);
-    })();
-  })();
-</script>{% endif %}
+{% include "placement/_wait.html" %}
 {% endblock %}

@@ -11,13 +11,14 @@ from ..decorators import member_access_required, role_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t, get_locale
-from ..models import (Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom, RoomMember, Session, TOPIC_CATEGORIES, LEVELS, EVENT_TYPES, EVENT_MINUTES,
+from ..models import (Batch, Program, Event, EventRSVP, SavedEvent, EventTemplate, PracticeRoom, RoomMember, Session, TOPIC_CATEGORIES, LEVELS, EVENT_TYPES, EVENT_MINUTES,
                       SUPER_ADMIN, ADMIN)
 from ..models.base import utcnow
 from ..services import notify
 from .audience import batch_choices, batch_from_form, invited, seats_for
-from .exclusive import (MAX_SLOTS, access_from_form, can_attend, is_teacher, locked_for, paid_only, save_slots, seat_waiting,
-                        slots)
+from .exclusive import (MAX_SLOTS, access_from_form, badge, batch_names, batch_only, can_attend, is_teacher, lock_reason,
+                        locked_for, note_for, paid_only, save_slots, seat_waiting, slots)
+from .own_trainer import MAX_ROWS, host_batches, host_choices, save_host_batches, unlinked_batches
 from .edit import apply_template, cancel, move, template_values, update_details
 from .timing import (SUDAN_OFFSET, clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
                      TIMES_OF_DAY)
@@ -56,7 +57,7 @@ def fday(d):
 def helpers(off):
     return dict(off=off, tz_label=offset_label(off), local=lambda dt: to_local(dt, off), ftime=ftime, fday=fday,
                 type_photo=lambda ev: TYPE_PHOTO.get(ev.event_type, "photo-speak"),
-                paid_only=paid_only, can_set_access=is_teacher(current_user))
+                badge=badge, can_set_access=is_teacher(current_user))
 
 
 @bp.before_request
@@ -237,7 +238,9 @@ def new():
     from ..practice.files import attach_from_form
     attach_from_form(rooms)
     flash(t("events.created"), "success")
-    if paid_only(first):
+    if batch_only(first):
+        flash(t("paidev.locked_batch", batch=batch_names(first.created_by_id)), "info")
+    elif paid_only(first):
         flash(t("paidev.made"), "info")
     return redirect(url_for("events.detail", event_id=first.id))
 
@@ -272,7 +275,10 @@ def detail(event_id):
     from ..community.hall import event_link
     from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
-    return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, locked=locked_for(ev, current_user),
+    why = lock_reason(ev, current_user)
+    return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, locked=bool(why),
+                           lock=note_for(why, ev.creator) if why else None,
+                           needs_membership=not why and current_user.is_authenticated and not can_attend(ev, current_user),
                            waiting=seat_waiting(current_user), saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
@@ -287,8 +293,10 @@ def rsvp(event_id):
         abort(400)
     action = request.form.get("action")  # join | cancel; empty keeps the old toggle behaviour
     existing = EventRSVP.query.filter_by(event_id=ev.id, user_id=current_user.id).first()
-    if not existing and locked_for(ev, current_user):
-        flash(t("paidev.locked"), "info")
+    why = None if existing else lock_reason(ev, current_user)
+    if why:
+        flash(t({"batch": "paidev.locked_batch", "trainer": "paidev.locked_trainer"}.get(why, "paidev.locked"),
+                batch=batch_names(ev.created_by_id)), "info")
         return redirect(url_for("events.detail", event_id=ev.id) + "#paid-only")
     if not existing and not can_attend(ev, current_user):
         flash(t("membership.locked_event"), "info")
@@ -508,6 +516,11 @@ def exclusive():
         if not ConfirmForm().validate_on_submit():
             abort(400)
         f = request.form
+        if f.get("form") == "hosts":
+            save_host_batches([(f.get(f"host{i}", type=int), f.get(f"batch{i}", type=int)) for i in range(MAX_ROWS)])
+            db.session.commit()
+            flash(t("flash.saved"), "success")
+            return redirect(url_for("events.exclusive") + "#hosts")
         save_slots([(f.get(f"day{i}"), f.get(f"time{i}") or "", f.get(f"on{i}")) for i in range(MAX_SLOTS)])
         db.session.commit()
         flash(t("flash.saved"), "success")
@@ -518,4 +531,7 @@ def exclusive():
                 if e.ends_at >= now and paid_only(e)]
     rows = slots()
     return render_template("events/exclusive.html", slots=rows, blank=range(len(rows), min(len(rows) + 1, MAX_SLOTS)),
+                           hosts=host_batches(), host_blank=range(len(host_batches()), min(len(host_batches()) + 1, MAX_ROWS)),
+                           host_choices=host_choices(), all_batches=Batch.query.join(Program).filter(Program.tower != 2)
+                           .order_by(Batch.start_date.desc()).all(), unlinked=unlinked_batches(),
                            upcoming=upcoming, confirm=ConfirmForm(), **helpers(SUDAN_OFFSET))
