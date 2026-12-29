@@ -2660,6 +2660,65 @@ button.v-hand-badge:hover { filter: brightness(1.08); }
 .hall-announce > summary { cursor: pointer; padding: 6px 0; font-weight: 700; }
 .hall-compose select { width: 100%; }
 
+/* ---- pictures, voice notes, polls, mentions and the week's highlights (static/js/circle.js) ---- */
+.circle-kit { margin: 0 0 10px; }
+.circle-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.circle-write .circle-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin: 0; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--d-tint, #fdf3ef); color: var(--ink); font: inherit; font-size: .92rem; font-weight: 500; line-height: 1.2; cursor: pointer; list-style: none; }
+.circle-tool[hidden], .circle-got[hidden], .circle-back[hidden] { display: none !important; }
+.circle-tool .ico, .circle-tool > b { color: var(--gold-text); }
+.circle-tool > b { font-size: 1.15rem; }
+.circle-tool:hover, .circle-tool:focus-within, .circle-newpoll[open] > .circle-tool { border-color: var(--gold); background: var(--d-gold-tint, #fbeecb); }
+.circle-tool:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+.circle-tool::-webkit-details-marker { display: none; }
+.circle-newpoll[open] { flex-basis: 100%; }
+.circle-newpoll fieldset { display: grid; gap: 8px; margin: 10px 0 0; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 14px; }
+.circle-newpoll legend { padding: 0 6px; font-size: .92rem; }
+.circle-newpoll input { width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--coral); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; }
+/* reactions: the heart and the ones already used; "+" opens the rest */
+.cheer.is-folded [data-kind]:not([data-kind="heart"], [aria-pressed="true"]):has(b:empty) { display: none; }
+.cheer-plus { color: var(--gold-text) !important; font-weight: 700 !important; }
+.circle-reply .cheer { display: inline-flex; margin-inline-end: 8px; }
+.circle-reply .cheer-btns button { min-width: 36px; height: 34px; font-size: .95rem; }
+.circle-got { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.circle-got img { max-width: 120px; max-height: 120px; border-radius: 14px; border: 1px solid var(--line); }
+.circle-got audio { max-width: 100%; height: 40px; }
+.circle-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ruby); animation: circle-blink 1.2s infinite; }
+@keyframes circle-blink { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .circle-dot { animation: none; } }
+.circle-names { display: grid; margin: 4px 0 0; border: 1px solid var(--gold); border-radius: 14px; background: var(--card); overflow: hidden; }
+.circle-names button { min-height: 42px; padding: 6px 14px; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.circle-names button:hover, .circle-names button:focus { background: var(--d-gold-tint, #fbeecb); outline: none; }
+.circle-at { color: var(--d-gold-ink, #8a5a1e); font-weight: 700; }
+.circle-at.is-me { padding: 1px 6px; border-radius: 8px; background: var(--d-gold-tint, #fbeecb); }
+.circle-photo { display: block; width: fit-content; max-width: 100%; margin: 8px 0; }
+.circle-photo img { display: block; width: auto; max-width: 100%; height: auto; max-height: 460px; border: 1px solid var(--line); border-radius: 16px; background: var(--d-tint, #fdf3ef); }
+.circle-voice { display: flex; align-items: center; gap: 10px; max-width: 420px; margin: 8px 0; }
+.circle-voice audio { width: 100%; height: 40px; }
+.circle-voice.is-on { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--d-tint, #fdf3ef); direction: ltr; }
+.circle-voice.is-on audio { display: none; }
+.circle-play { flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--burgundy); color: var(--d-keep, #f3d7a6); cursor: pointer; }
+.circle-play svg { display: block; margin: auto; }
+.circle-wave { flex: 1; min-width: 60px; accent-color: var(--gold); }
+.circle-speed { flex: none; min-width: 42px; min-height: 32px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; }
+.circle-poll { margin: 10px 0; }
+.circle-poll > div { display: grid; gap: 8px; margin-bottom: 6px; }
+.circle-poll button { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; text-align: start; overflow: hidden; overflow-wrap: anywhere; cursor: pointer; }
+.circle-poll button:hover, .circle-poll [aria-pressed="true"] { border-color: var(--gold); }
+.circle-poll [aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--gold); font-weight: 700; }
+.circle-poll i { position: absolute; inset-block: 0; inset-inline-start: 0; background: var(--d-gold-tint, #fbeecb); }
+.circle-poll span, .circle-poll button b { position: relative; }
+.circle-old > summary { margin-top: 10px; cursor: pointer; color: var(--gold-text); font-weight: 700; }
+.circle-back { font-size: .92rem; }
+.circle-top { margin-top: 18px; }
+.circle-top h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1.1rem; }
+.circle-top h2 .ico { color: var(--gold-text); }
+.circle-top ul { display: flex; gap: 10px; margin: 0; padding: 2px 0 8px; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; }
+.circle-top li { flex: 1 0 190px; max-width: 260px; scroll-snap-align: start; }
+.circle-top a { display: grid; justify-items: center; align-content: start; gap: 4px; height: 100%; padding: 14px 12px; border: 1px solid var(--gold); border-radius: 18px; background: var(--card); color: var(--ink); text-align: center; text-decoration: none; }
+.circle-ring { display: grid; place-items: center; padding: 3px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--burgundy)); }
+.circle-ring .avatar { border: 2px solid var(--card); }
+.circle-top-text { font-size: .92rem; overflow-wrap: anywhere; }
+
 /* ---- the member's home page: her course first, then what comes next, then folded groups ---- */
 .hm-page { padding: 14px 0 28px; }
 .hm, .hm-col { display: grid; gap: 14px; align-content: start; }

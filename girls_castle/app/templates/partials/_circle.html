@@ -1,14 +1,33 @@
 {# Messages of the course circle (courses/circle.html) and of the castle community (community/index.html). Import
-   "with context". Needs: circle_nonce, body_max, i_lead, team, trainers, shown, and batch (none in the community). #}
-{% from "partials/icons.html" import avatar with context %}
+   "with context". Needs: circle.view(), i_lead, team, trainers, shown, and batch (none in the community).
+   A page that uses it ends with circle_js(). #}
+{% from "partials/icons.html" import avatar, icon with context %}
 {% from "partials/_cheers.html" import react_bar with context %}
+{# The row under the text box: picture, voice note, poll, mention (static/js/circle.js, courses/circle_extras.py). #}
+{% macro kit(poll=false) %}
+<div class="circle-kit">
+  <div class="circle-tools">
+    <label class="circle-tool">{{ icon('photo') }}<span>{{ t('circle.photo') }}</span><input class="sr-only" type="file" name="photo" accept="image/*"></label>
+    <button class="circle-tool" type="button" data-voice hidden>{{ icon('mic') }}<span>{{ t('circle.voice') }}</span></button>
+    {% if can_name %}<button class="circle-tool" type="button" data-at hidden><b aria-hidden="true">@</b><span>{{ t('circle.mention') }}</span></button>{% endif %}
+    {% if poll %}<details class="circle-newpoll"><summary class="circle-tool">{{ icon('poll') }}<span>{{ t('circle.poll') }}</span></summary>
+      <fieldset><legend>{{ t('circle.poll_help') }}</legend>{% for n in range(1, poll_max + 1) %}
+        <input type="text" name="option" maxlength="{{ option_max }}" dir="auto" placeholder="{{ t('circle.poll_option', n=n) }}" aria-label="{{ t('circle.poll_option', n=n) }}">{% endfor %}</fieldset></details>{% endif %}
+  </div>
+  <div class="circle-got" data-photo-box hidden><img alt="{{ t('circle.photo_yours') }}"><button class="btn-ghost" type="button" data-drop="photo">✕ {{ t('circle.take_off') }}</button>
+    <small class="muted">{{ t('circle.photo_rule') }}</small></div>
+  <div class="circle-got" data-live hidden><span class="circle-dot" aria-hidden="true"></span><b data-clock>0:00</b><button class="btn btn-ruby btn-sm" type="button" data-stop>{{ t('circle.voice_stop') }}</button></div>
+  <div class="circle-got" data-voice-box hidden><audio controls></audio><button class="btn-ghost" type="button" data-drop="voice">✕ {{ t('circle.take_off') }}</button></div>
+</div>
+{% endmacro %}
 {% macro write(parent=none) %}
-<form class="form circle-write" method="post" data-circle action="{{ url_for('courses.circle', batch_id=batch.id) if batch else url_for('community.index') }}" data-sending="{{ t('circle.sending') }}" data-failed="{{ t('circle.failed') }}">
+<form class="form circle-write" method="post" enctype="multipart/form-data" data-circle action="{{ url_for('courses.circle', batch_id=batch.id) if batch else url_for('community.index') }}" data-sending="{{ t('circle.sending') }}" data-failed="{{ t('circle.failed') }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="nonce" value="{{ circle_nonce() }}">
   {% if parent %}<input type="hidden" name="parent" value="{{ parent.id }}">{% endif %}
   {% set fid = 'c' ~ (parent.id if parent else '0') %}
   <div class="field"><label for="{{ fid }}">{{ t('circle.your_reply') if parent else t('circle.write_trainer' if i_lead else 'circle.write') }}</label>
-    <textarea id="{{ fid }}" name="body" rows="{{ 2 if parent else 3 }}" required maxlength="{{ body_max }}" dir="auto" data-emoji="{{ t('emoji.open') }}"></textarea></div>
+    <textarea id="{{ fid }}" name="body" rows="{{ 2 if parent else 3 }}" maxlength="{{ body_max }}" dir="auto" data-emoji="{{ t('emoji.open') }}"></textarea></div>
+  {{ kit(poll=not parent) }}
   <div class="row" style="justify-content:flex-start;gap:10px"><button class="btn btn-primary btn-sm" type="submit">{{ t('circle.reply') if parent else t('circle.send') }}</button><small class="cheer-say" role="status"></small></div>
 </form>
 {% endmacro %}
@@ -17,7 +36,10 @@
   <span>{% if batch %}<strong>{{ p.author.full_name }}</strong>{% else %}<strong><a href="{{ url_for('member.person', user_id=p.author_id) }}">{{ p.author.full_name }}</a></strong>{% endif %}{% if p.author_id in team %} <span class="chip chip-gold">{{ t('circle.trainer') if p.author_id in trainers else t('circle.team') }}</span>{% endif %}<br>
     <small class="muted">{{ fdate(p.created_at + local_offset, True) }}</small></span></div>
 {% if p.tag_batch %}<p class="hall-tag"><span class="chip">{{ t('hall.from_group') }} <bdi>{{ tr(p.tag_batch.program, 'name') }}</bdi> · <bdi>{{ p.tag_batch.name }}</bdi></span></p>{% endif %}
-{% if p.body %}<p class="circle-body" dir="auto">{{ p.body|urlize(60, true, target='_blank') }}</p>{% endif %}
+{% if p.body %}<p class="circle-body" dir="auto">{{ rich(p) }}</p>{% endif %}
+{% if p.image_key %}<a class="circle-photo" href="{{ url_for('courses.circle_file', post_id=p.id, what='photo') }}" target="_blank" rel="noopener"><img src="{{ url_for('courses.circle_file', post_id=p.id, what='photo') }}" width="{{ p.image_w }}" height="{{ p.image_h }}" loading="lazy" decoding="async" alt="{{ t('circle.photo_by', name=p.author.full_name) }}"></a>{% endif %}
+{% if p.audio_key %}<div class="circle-voice" data-voice-note data-seconds="{{ p.audio_seconds }}" data-play="{{ t('circle.voice_play') }}" data-pause="{{ t('circle.voice_pause') }}" data-speed="{{ t('circle.voice_speed') }}"><audio controls preload="none" src="{{ url_for('courses.circle_file', post_id=p.id, what='voice') }}" aria-label="{{ t('circle.voice_by', name=p.author.full_name) }}"></audio></div>{% endif %}
+{% set poll = poll_of(p) if not p.parent_id %}{% if poll %}{% include "partials/_circle_poll.html" %}{% endif %}
 {% if p.is_event %}{{ event_box(p) }}{% endif %}
 {{ react_bar(p, shown(p, trainers)) }}
 {% endmacro %}
@@ -41,11 +63,21 @@
   {% else %}<p class="muted" style="margin:0">📅 {{ t('hall.event_gone') }}</p>{% endif %}
 </div>
 {% endmacro %}
-{% macro message(p) %}
+{% macro reply(p, r) %}<div class="circle-reply{{ ' is-lead' if r.author_id in team }}" id="m{{ r.id }}">{{ tools(r) }}{{ head(r) }}{% if r.author_id != current_user.id %}<button class="circle-back btn-ghost" type="button" data-answer="{{ p.id }}" data-name="{{ r.author.full_name }}" hidden>↩ {{ t('circle.reply') }}</button>{% endif %}</div>{% endmacro %}
+{% macro message(p) %}{% set replies = p.replies|rejectattr('is_hidden')|list %}{% set old = replies[:-2] if replies|length > 3 else [] %}
 <article class="panel circle-post{{ ' is-lead' if p.author_id in team }}" id="m{{ p.id }}">
   {% if p.is_pinned %}<p class="circle-pin">📌 {{ t('circle.pinned') }}</p>{% endif %}
   {{ tools(p) }}{{ head(p) }}
-  {% for r in p.replies if not r.is_hidden %}<div class="circle-reply{{ ' is-lead' if r.author_id in team }}" id="m{{ r.id }}">{{ tools(r) }}{{ head(r) }}</div>{% endfor %}
-  <details class="circle-answer"><summary>↩ {{ t('circle.reply') }}</summary>{{ write(p) }}</details>
+  {% if old %}<details class="circle-old"><summary>{{ t('circle.older_replies', n=old|length) }}</summary>{% for r in old %}{{ reply(p, r) }}{% endfor %}</details>{% endif %}
+  {% for r in replies[old|length:] %}{{ reply(p, r) }}{% endfor %}
+  <details class="circle-answer" id="a{{ p.id }}"><summary>↩ {{ t('circle.reply') }}{% if replies %} <span class="muted">· {{ t('circle.replies_n', n=replies|length) }}</span>{% endif %}</summary>{{ write(p) }}</details>
 </article>
 {% endmacro %}
+{# what the others answered and reacted to most in the last 7 days #}
+{% macro highlights() %}{% if top %}
+<section class="circle-top" aria-labelledby="circle-top-h"><h2 id="circle-top-h">{{ icon('crown') }} {{ t('circle.top') }}</h2>
+  <ul>{% for p, hearts, answers in top %}<li><a href="{{ url_of(p) }}"><span class="circle-ring">{{ avatar(p.author.full_name, 46, p.author) }}</span><strong>{{ p.author.full_name }}</strong>
+    <span class="circle-top-text" dir="auto">{{ p.body|truncate(70) if p.body else t('circle.photo') if p.image_key else t('circle.voice') if p.audio_key else t('hall.event') }}</span>
+    <small class="muted">❤️ {{ hearts }} · 💬 {{ answers }}</small></a></li>{% endfor %}</ul></section>{% endif %}{% endmacro %}
+{% macro circle_js() %}{% if can_name %}<script type="application/json" id="circle-names">{{ can_name|tojson }}</script>{% endif %}
+<script src="{{ url_for('static', filename='js/circle.js', v=asset_v) }}" data-max="{{ voice_max }}" data-photo-bad="{{ t('circle.photo_bad') }}" data-no-mic="{{ t('circle.no_mic') }}" data-more="{{ t('cheer.react') }}" data-names="{{ t('circle.mention') }}" defer></script>{% endmacro %}
