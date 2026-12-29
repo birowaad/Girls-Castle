@@ -1,0 +1,24 @@
+{# The course that fits her level (app/placement/advice.py): on the public result and on a member's own result. #}
+{% from "partials/_seat_price.html" import seat_price with context %}
+{% set c = course.card %}
+<section class="panel card-gold" id="course" style="margin-top:20px">
+  <p class="eyebrow" style="margin:0">{{ t('lvl.course_eyebrow') }}</p>
+  {% if c %}
+  <h2 style="margin:4px 0">{{ t('pcourse.name' ~ c.n) }}</h2>
+  <p style="margin:0 0 8px">{{ t('pcourse.lead' ~ c.n) }}</p>
+  {% if weak %}<p style="margin:0 0 8px"><strong>{{ t('lvl.why') }}</strong> {{ t('lvl.why.' ~ weak[0]) }}</p>{% endif %}
+  {% if c.batch %}
+  <p style="margin:0 0 4px"><strong>{{ t('programs.next_batch_seats', batch=c.batch.name, n=c.batch.seats_left(), cap=c.batch.capacity) }}</strong> · {{ t('lvl.starts', date=fdate(c.batch.start_date)) }}</p>
+  {{ seat_price(c.batch, c.batch.discount_percent) }}
+  <a class="btn btn-primary" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('lvl.see_course') }}</a>
+  {% else %}
+  <p class="muted" style="margin:0 0 10px">{{ t('pcourse.closed') }}</p>
+  <a class="btn btn-primary" href="{{ trainer_contact }}" target="_blank" rel="noopener">{{ t('pcourse.ask') }}</a>
+  {% if c.program %}<a class="btn btn-outline" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('programs.details') }}</a>{% endif %}
+  {% endif %}
+  {% else %}
+  <h2 style="margin:4px 0">{{ t('lvl.top_title') }}</h2>
+  <p style="margin:0 0 10px">{{ t('lvl.top_text') }}</p>
+  <a class="btn btn-primary" href="{{ url_for('events.index') }}">{{ t('lvl.top_cta') }}</a>
+  {% endif %}
+</section>

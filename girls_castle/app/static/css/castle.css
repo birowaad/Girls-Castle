@@ -2760,6 +2760,9 @@ html[dir="rtl"] .hm-tasks li a:not(.is-done)::after, html[dir="rtl"] .hm-late::a
 .pt-said { color: var(--muted); }
 .pt-answer { border-top: 1px solid var(--line); padding: 12px 0; margin-top: 10px; }
 
+.pt-cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.pt-on-dark.btn { background: transparent; color: #fff; border-color: #f3d7a6; }
+
 /* ---- the speaking placement test on the member's home page (partials/_level_card.html) ---- */
 .lvc { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; border: 1.5px solid var(--gold); background: var(--d-gold-tint, #fdf3df); color: var(--ink); text-decoration: none; text-align: start; box-shadow: var(--shadow); }
 .lvc-ic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--burgundy); color: #f3d7a6; }

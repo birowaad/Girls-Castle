@@ -59,9 +59,9 @@
 
 {# "Open in the browser": shown by itself inside in-app browsers (Telegram, WhatsApp, Facebook, Instagram), where Google
    refuses sign-in and cookies can be blocked. always=True shows it everywhere (the "cookies are blocked" page). #}
-{% macro open_in_browser(always=False) %}
+{% macro open_in_browser(always=False, hint=None) %}
 <div class="card" data-open-browser{% if not always %} hidden{% endif %} style="margin-bottom:16px">
-  <p style="margin-top:0">{{ t('webview.hint') }}</p>
+  <p style="margin-top:0">{{ hint or t('webview.hint') }}</p>
   <div class="row">
     <a class="btn btn-primary btn-sm" href="#" data-open-now hidden>{{ t('webview.open') }}</a>
     <button class="btn btn-outline btn-sm" type="button" data-copy-link data-done="{{ t('webview.copied') }}">{{ t('webview.copy') }}</button>

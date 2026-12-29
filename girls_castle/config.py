@@ -146,6 +146,7 @@ class Config:
     # Token: GitHub -> Settings -> Developer settings -> Fine-grained token, this repository only, "Issues: Read and write".
     SUGGESTIONS_GITHUB_TOKEN = os.environ.get("SUGGESTIONS_GITHUB_TOKEN")
     SUGGESTIONS_GITHUB_REPO = os.environ.get("SUGGESTIONS_GITHUB_REPO", "birowaad/Girls-Castle")
+    GUEST_TESTS_PER_DAY = int(os.environ.get("GUEST_TESTS_PER_DAY", 150))   # speaking tests without an account (/level)
     SUGGESTIONS_PER_DAY = int(os.environ.get("SUGGESTIONS_PER_DAY", 3))   # per member, against spam
     MAIL_SERVER = os.environ.get("MAIL_SERVER")
     MAIL_PORT = int(os.environ.get("MAIL_PORT", 587))

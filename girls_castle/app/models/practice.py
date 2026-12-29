@@ -64,6 +64,40 @@ class PlacementAudio(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
 
+class GuestPlacement(db.Model):
+    """The same test taken without an account, from the public link (/level, app/placement/guest.py). Only the secret token
+    opens it. The recordings and the text live for GUEST_KEEP_DAYS; if she signs up in time they move to her account
+    as an ordinary PlacementAttempt. What stays here is a bare count: when, from which link, which level."""
+    __tablename__ = "guest_placements"
+    id = db.Column(db.Integer, primary_key=True)
+    token = db.Column(db.String(32), unique=True, nullable=False, default=lambda: secrets.token_urlsafe(18))
+    source = db.Column(db.String(20))                  # /level?ref=telegram
+    speaking_score = db.Column(db.Integer, nullable=False, default=0)
+    total = db.Column(db.Integer, nullable=False, default=0)
+    suggested_level = db.Column(db.String(8), nullable=False, default="A1-A2")
+    details = db.Column(db.Text)                       # as PlacementAttempt.details; NULL = moved or deleted
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False, index=True)
+    claimed_at = db.Column(db.DateTime)                # she saved it to an account
+    status = "submitted"                               # no trainer sees it before she has an account
+
+    @property
+    def level_known(self):
+        import json
+        return bool(json.loads(self.details or "{}").get("speech_recognised"))
+
+
+class GuestPlacementAudio(db.Model):
+    """The recordings of a GuestPlacement, until they are moved to her account or deleted."""
+    __tablename__ = "guest_placement_audio"
+    __table_args__ = (db.UniqueConstraint("guest_id", "n", name="uq_guest_placement_audio"),)
+    id = db.Column(db.Integer, primary_key=True)
+    guest_id = db.Column(db.Integer, db.ForeignKey("guest_placements.id", name="fk_guest_placement_audio", ondelete="CASCADE"),
+                         nullable=False, index=True)
+    n = db.Column(db.Integer, nullable=False)
+    mime = db.Column(db.String(40), nullable=False)
+    data = db.Column(db.LargeBinary, nullable=False)
+
+
 ROOM_MINUTES = [15, 20, 25, 30, 45]   # lengths a member can pick for a live room
 ROOM_DEFAULT_MINUTES = 20
 ROOM_SEATS = [2, 3, 4, 5, 6, 8, 10, 12]

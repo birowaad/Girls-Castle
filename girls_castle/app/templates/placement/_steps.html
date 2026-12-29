@@ -1,0 +1,7 @@
+{# What the test asks for, and calm words. #}
+    <ol class="pt-steps">
+      {% for k in ['question', 'picture', 'repeat', 'talk'] %}
+      <li class="card"><span class="pt-n" aria-hidden="true">{{ loop.index }}</span><div><h2>{{ t('placement.type.' ~ k) }}</h2><p class="muted">{{ t('placement.about.' ~ k) }}</p></div></li>
+      {% endfor %}
+    </ol>
+    <ul class="pt-calm">{% for n in (1, 2, 3) %}<li>{{ t('placement.calm' ~ n) }}</li>{% endfor %}</ul>

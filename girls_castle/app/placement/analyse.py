@@ -96,16 +96,24 @@ def hear(data):
     return None
 
 
-def run(attempt_id):
+def _tables(guest):
+    """(the test's table, {task number: recording} of one test)."""
+    from ..models import GuestPlacement, GuestPlacementAudio, PlacementAttempt, PlacementAudio
+    if guest:
+        return GuestPlacement, lambda i: {r.n: r.data for r in GuestPlacementAudio.query.filter_by(guest_id=i)}
+    return PlacementAttempt, lambda i: {r.n: r.data for r in PlacementAudio.query.filter_by(attempt_id=i)}
+
+
+def run(attempt_id, guest=False):
     from ..coach.voice import healthy
-    from ..models import PlacementAttempt, PlacementAudio
-    a = db.session.get(PlacementAttempt, attempt_id)
+    table, recordings = _tables(guest)
+    a = db.session.get(table, attempt_id)
     if a is None:
         return
     d = json.loads(a.details or "{}")
     if d.get("state") != "working":
         return
-    sounds = {r.n: r.data for r in PlacementAudio.query.filter_by(attempt_id=a.id)}
+    sounds = recordings(a.id)
     db.session.remove()                 # no database connection is held while the slow work runs
     up, items = healthy(), []
     for i in d["tasks"]:
@@ -120,8 +128,8 @@ def run(attempt_id):
     result = None if ai and not ai["english"] else score_test(items, ai)
     d.update(state="done", speech_recognised=bool(result), criteria=(result or {}).get("criteria", {}),
              cefr=(result or {}).get("cefr"), fixes=ai["fixes"] if ai and result else [], ai=bool(ai))
-    a = db.session.get(PlacementAttempt, attempt_id, populate_existing=True)
-    if a is None:
+    a = db.session.get(table, attempt_id, populate_existing=True)
+    if a is None or a.details is None:  # deleted, or a guest's test that moved to her new account meanwhile
         return
     if a.status == "confirmed":         # the trainer was faster: her decision and its numbers stay as they are
         old = json.loads(a.details or "{}")
@@ -134,13 +142,22 @@ def run(attempt_id):
     db.session.commit()
 
 
-def kick(attempt_id):
+# Guests' tests are heard one at a time in each server process, so a busy day on the public link never takes the voice
+# service away from the members.
+_guest_turn = threading.Semaphore(1)
+
+
+def kick(attempt_id, guest=False):
     app = current_app._get_current_object()
 
     def work():
         with app.app_context():
             try:
-                run(attempt_id)
+                if guest:
+                    with _guest_turn:
+                        run(attempt_id, guest=True)
+                else:
+                    run(attempt_id)
             except Exception as exc:  # noqa: BLE001  (the page keeps its "the trainer will listen" state)
                 db.session.rollback()
                 app.logger.warning("Placement analysis error: %s: %s", type(exc).__name__, str(exc)[:300])
@@ -152,7 +169,8 @@ def kick(attempt_id):
 
 def resume(a):
     """Start a dead run again (after a restart). Two workers never both do it: the row must still be as we read it."""
-    from ..models import PlacementAttempt
+    from ..models import GuestPlacement
+    table = type(a)
     try:
         d = json.loads(a.details or "{}")
         if d.get("state") != "working" or utcnow() - datetime.fromisoformat(d["since"]) < STALE:
@@ -165,7 +183,7 @@ def resume(a):
     again = d["runs"] <= MAX_RUNS
     if not again:
         d.update(state="done", speech_recognised=False)
-    got = PlacementAttempt.query.filter_by(id=a.id, details=before).update({"details": json.dumps(d)}, synchronize_session=False)
+    got = table.query.filter_by(id=a.id, details=before).update({"details": json.dumps(d)}, synchronize_session=False)
     db.session.commit()
     if got and again:
-        kick(a.id)
+        kick(a.id, guest=table is GuestPlacement)

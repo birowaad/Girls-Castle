@@ -1,0 +1,18 @@
+{# What to work on now, and better ways to say what she said. #}
+  <section class="panel" style="margin-top:20px">
+    <h2>{{ t('placement.work_on') }}</h2>
+    {% for k in weak %}
+    <div class="pt-weak"><h3>{{ t('placement.crit.' ~ k) }}</h3><p>{{ t('placement.why.' ~ k) }}</p>
+      <ul>{% for n in (1, 2, 3) %}<li>{{ t('placement.how.' ~ k ~ '.' ~ n) }}</li>{% endfor %}</ul></div>
+    {% endfor %}
+  </section>
+  {% if d.fixes %}
+  <section class="panel" style="margin-top:20px">
+    <h2>{{ t('placement.fixes') }}</h2>
+    {% for f in d.fixes %}
+    <div class="pt-fix"><p dir="ltr" lang="en"><span class="pt-said">{{ f.said }}</span></p><p dir="ltr" lang="en"><strong>{{ f.better }}</strong></p>
+      <p class="muted" dir="auto">{{ f.ar if lang == 'ar' and f.ar else f.en }}</p></div>
+    {% endfor %}
+    <p class="muted" style="font-size:.9rem;margin:0">{{ t('placement.fixes_note') }}</p>
+  </section>
+  {% endif %}

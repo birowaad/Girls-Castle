@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% from "partials/macros.html" import open_in_browser with context %}
+{# The speaking test on its own page, without an account (app/placement/guest.py). #}
+{% block title %}{{ t('lvl.title') }}{% endblock %}
+{% block description %}{{ t('lvl.share_text') }}{% endblock %}
+{% block share_tags %}
+<link rel="canonical" href="{{ url_for('level.test', _external=True) }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ url_for('level.test', _external=True) }}">
+<meta property="og:title" content="{{ t('lvl.title') }}">
+<meta property="og:description" content="{{ t('lvl.share_text') }}">
+<meta property="og:image" content="{{ url_for('static', filename='images/level-share.jpg', _external=True) }}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:900px" id="placement" data-guest="1"
+  data-tasks='{{ tasks|tojson }}' data-lang="{{ lang }}" data-submit="{{ url_for('level.submit') }}" data-hears="{{ 1 if server_hears else 0 }}"
+  {% include "placement/_words.html" %}>
+
+  <div data-step="intro">
+    <p class="eyebrow">Discover Your Level</p>
+    <h1>{{ t('lvl.title') }}</h1>
+    <p class="lead">{{ t('lvl.intro') }}</p>
+    <div class="chips" style="margin-bottom:16px">{% for n in (1, 2, 3) %}<span class="chip">{{ t('lvl.chip' ~ n) }}</span>{% endfor %}</div>
+    {% if last %}<div class="card card-gold" style="margin-bottom:16px"><p style="margin:0">{{ t('lvl.last') }} <a href="{{ url_for('level.result', token=last.token) }}">{{ t('placement.see_result') }}</a></p></div>{% endif %}
+    {% if used_up or full %}
+    <div class="flash flash-info">{{ t('lvl.used_up' if used_up else 'lvl.full') }} <a href="{{ url_for('auth.register') }}">{{ t('lvl.signup_link') }}</a></div>
+    {% else %}
+    <div data-mic-help hidden>
+      <p class="flash flash-error" role="alert" data-mic-msg></p>
+      {{ open_in_browser(always=True, hint=t('lvl.open_hint')) }}
+    </div>
+    <button class="btn cv-btn-gold" type="button" data-start>{{ icon('mic') }} {{ t('placement.start') }}</button>
+    {% endif %}
+    <p class="muted" style="margin:10px 0 0">{{ t('auth.have_account') }} <a href="{{ url_for('auth.login', next=url_for('placement.test')) }}">{{ t('nav.login') }}</a></p>
+    {% include "placement/_steps.html" %}
+    <p class="card" style="display:flex;gap:10px;align-items:center">{{ icon('shield') }} <span>{{ t('lvl.privacy', days=keep_days) }} <a href="{{ url_for('main.privacy') }}">{{ t('lvl.privacy_link') }}</a>{% if server_hears %} <small dir="ltr">Speech recognition: <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener" target="_blank">Parakeet by NVIDIA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>).</small>{% endif %}</span></p>
+  </div>
+
+  {% include "placement/_speak.html" %}
+</div></section>
+<script src="{{ url_for('static', filename='js/placement.js', v=asset_v) }}" defer></script>
+{% endblock %}
