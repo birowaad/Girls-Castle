@@ -22,6 +22,14 @@
     {% endif %}
   </div>
 
+  {% if tg_ask and (working or a.level_known) %}
+  <section class="panel" id="telegram-plan" style="margin-top:20px">
+    <h2 style="margin:0 0 4px">{{ t('placement.tg_title') }}</h2>
+    <p style="margin:0 0 10px">{{ t('placement.tg_text') }}</p>
+    <a class="btn btn-primary" href="{{ url_for('telegram.link') }}" target="_blank" rel="noopener">{{ t('tg.connect') }}</a>
+  </section>
+  {% endif %}
+
   {% if a.trainer_comment %}<div class="flash flash-success" style="margin-top:20px"><strong>{{ t('placement.trainer_note') }}</strong><br><span dir="auto" style="white-space:pre-line">{{ a.trainer_comment }}</span></div>{% endif %}
 
   {% if weak and not working %}

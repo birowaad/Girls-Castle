@@ -24,7 +24,8 @@ class AbsenceNudge(db.Model):
 class TaskNudge(db.Model):
     """A daily-task message on Telegram (kind new | evening | done | help), a task already announced (kind "task"),
     "your partner is waiting" for the partner call (kind "partner"), or a message about her streak or from a friend
-    (kinds "streak" and "friend", app/telegram/streak_nudges.py), or a new member's day 1 / 3 / 7 / 21 message (kind "signup", key = the day).
+    (kinds "streak" and "friend", app/telegram/streak_nudges.py), or a new member's day 1 / 3 / 7 / 21 message (kind "signup", key = the day),
+    or the messages around the level test and her answer to them (kinds "level" and "goal", app/telegram/level_plan.py).
     `key` is what must not repeat (a day, or lesson:opening day); the unique key also stops a second worker."""
     __tablename__ = "task_nudges"
     __table_args__ = (db.UniqueConstraint("user_id", "kind", "key", name="uq_task_nudge"),)

@@ -117,11 +117,14 @@ def webhook():
         pr = MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()
         if pr:   # a linked member writing back (often answering an absence message): pass it to the course team
             from ..leads import NEXT_COURSE, ask_next_course
+            from .level_plan import reply as level_reply
             if len(text) < 80 and (NEXT_COURSE.search(text) or "next course" in text.lower()):
                 from .absence import lang_of
                 from .signup_nudges import TEXT
                 ask_next_course(pr.user)
                 bot.send(chat_id, TEXT[lang_of(pr.user)]["asked"])
+            elif said := level_reply(pr, text):       # her level, or what she wants English for
+                bot.send(chat_id, said)
             else:
                 from .absence import note_reply
                 bot.send(chat_id, note_reply(pr, text))
@@ -131,15 +134,22 @@ def webhook():
 
 
 def _button(query):
-    """A member pressed a button under a bot message (the help offer, app/telegram/task_nudges.py)."""
+    """A member pressed a button under a bot message: the help offer (app/telegram/task_nudges.py), or what she wants
+    English for (app/telegram/level_plan.py)."""
     chat = (query.get("message") or {}).get("chat") or {}
     data = query.get("data") or ""
     bot.answered(query.get("id"))
-    if chat.get("type") != "private" or not data.startswith("help:"):
+    if chat.get("type") != "private" or not data.startswith(("help:", "goal:")):
         return
     pr = MemberProfile.query.filter_by(telegram_chat_id=str(chat.get("id"))).first()
     if pr is None:
         bot.send(str(chat.get("id")), REPLIES["unknown"])
+        return
+    if data.startswith("goal:"):
+        from .level_plan import answer
+        said = answer(pr, data.removeprefix("goal:"))
+        if said:
+            bot.send(pr.telegram_chat_id, said)
         return
     from .task_nudges import answer_help
     bot.send(pr.telegram_chat_id, answer_help(pr, data.removeprefix("help:")))
