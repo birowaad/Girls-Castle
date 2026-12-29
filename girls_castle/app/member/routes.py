@@ -75,12 +75,13 @@ def plan():
     from .. import free_month
     from ..models import PlacementAttempt
     from ..placement.plan import help_links, plan_for
+    from ..placement.routes import no_level
     last = (PlacementAttempt.query.filter_by(user_id=current_user.id)
             .order_by(PlacementAttempt.created_at.desc()).first())
     mine = plan_for(current_user, last)
     month = free_month.progress(current_user)
     week = max([w["n"] for w in month["weeks"] if w["state"] != "ahead"], default=1) if month else 1   # the week she is in
-    return render_template("member/plan.html", plan=mine, waiting=last is not None and not last.level_known,
+    return render_template("member/plan.html", plan=mine, waiting=last is not None and not last.level_known and not no_level(last),
                            this_week=week, in_month=month is not None, links=help_links(mine["level"]),
                            words=free_month.rule_words(free_month.settings()))
 

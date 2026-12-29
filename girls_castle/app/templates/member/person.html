@@ -199,6 +199,7 @@
             <p class="muted" style="font-size:.85rem;margin:8px 0 0">{{ t('profile.trainer_scored') }}</p>
           </div>
         </div>
+        {% elif last and last.level_known %}<p style="margin-top:12px"><strong>{{ t('level.' ~ last.suggested_level) }}</strong> · <span class="muted">{{ t('placement.pending_review') }}</span></p>
         {% elif last %}<p class="muted" style="margin-top:12px">{{ t('profile.awaiting_trainer') }}</p>
         {% else %}<p class="muted" style="margin-top:12px">{{ t('profile.no_test') }}</p>{% endif %}
       </section>

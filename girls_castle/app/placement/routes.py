@@ -69,6 +69,12 @@ def paid_retake(user_id, last):
                                    PointSpend.created_at >= last.created_at).first() is not None
 
 
+def no_level(last):
+    """The answers were heard but no level could be estimated. Nobody reviews tests by hand (Abeer, 2026-12-29: the
+    result is automatic only), so she is offered the test again instead of waiting."""
+    return not last.level_known and json.loads(last.details or "{}").get("state") != "working"
+
+
 def _next_allowed(last, early=None):
     """When she may take the test again (None = now). The first test is free. Staff can always test, e.g. to try
     it out. A retake is free once the 30 days are over; before that she may retake by paying castle points
@@ -76,6 +82,8 @@ def _next_allowed(last, early=None):
     from datetime import timedelta
     from ..models.base import utcnow
     if last is None or current_user.has_role("super_admin", "admin", "trainer"):
+        return None
+    if no_level(last):          # the test gave her nothing: she may try again at once
         return None
     days = int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))
     when = last.created_at + timedelta(days=days)
@@ -182,7 +190,7 @@ def submit():
     items, audio = read_answers()
     if not any(audio) and not any(x["transcript"] for x in items):
         return jsonify({"error": "empty"}), 422          # nothing was recorded: her monthly test is not used up
-    # The level stays open until the answers were heard (analyse.py), or until the trainer sets it.
+    # The level stays open until the answers were heard (analyse.py), or until the team sets it.
     level = (current_user.profile.english_level if current_user.profile else None) or "A1-A2"
     attempt = PlacementAttempt(user_id=current_user.id, quiz_score=0, speaking_score=0, total=0, suggested_level=level,
                                details=json.dumps({"v": 2, "state": "working", "since": utcnow().isoformat(),

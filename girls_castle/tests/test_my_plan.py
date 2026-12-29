@@ -43,13 +43,19 @@ def test_the_plan_opens_at_her_week_and_follows_her_test(app, client, data):
     assert _open_weeks(page) == [2]
 
 
-def test_a_test_still_being_heard_keeps_the_account_level(app, client, data):
-    db.session.add(PlacementAttempt(user_id=data["member"], quiz_score=0, speaking_score=0, total=0, suggested_level="B1-B2",
-                                    details=json.dumps({"v": 2, "state": "done", "speech_recognised": False, "tasks": []})))
+def test_a_test_without_a_level_keeps_the_account_level(app, client, data):
+    a = PlacementAttempt(user_id=data["member"], quiz_score=0, speaking_score=0, total=0, suggested_level="B1-B2",
+                         details=json.dumps({"v": 2, "state": "working", "since": utcnow().isoformat(), "speech_recognised": False,
+                                             "tasks": []}))
+    db.session.add(a)
     db.session.commit()
     login(client, "member@t.dev")
-    page = client.get("/my-castle/plan").get_data(as_text=True)
+    page = client.get("/my-castle/plan").get_data(as_text=True)                      # still being heard
     assert 'data-plan="level-B1-B2"' in page and "will change when your test result is ready" in page
+    a.details = json.dumps({"v": 2, "state": "done", "speech_recognised": False, "tasks": []})
+    db.session.commit()
+    page = client.get("/my-castle/plan").get_data(as_text=True)                      # no level came out: the test again
+    assert "will change when your test result is ready" not in page and 'href="/placement/"' in page
 
 
 def test_the_plan_needs_an_account(app, client, data):

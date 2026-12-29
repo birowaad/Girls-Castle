@@ -4,8 +4,8 @@ from ..models import PlacementAttempt
 
 def level_card(user):
     """{taken, attempt_id, level, wait_until}. wait_until: when she may take it again (None = now; the test page has the
-    details and the early ways). level is None while her answers are being heard or wait for the trainer. Once a
-    trainer has confirmed it, her account's level is the one shown: the team may have changed it since."""
+    details and the early ways). level is None while her answers are being heard or gave no level. Once the
+    team has confirmed it, her account's level is the one shown: the team may have changed it since."""
     last = PlacementAttempt.query.filter_by(user_id=user.id).order_by(PlacementAttempt.created_at.desc()).first()
     if last is None:
         return {"taken": False, "attempt_id": None, "level": None, "wait_until": None}

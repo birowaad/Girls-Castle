@@ -39,11 +39,13 @@
       <p class="early-ok" style="margin:6px 0 0">{{ t('pts.retake_ready') }}</p>
       {% elif early_now %}
       <p class="early-ok" style="margin:6px 0 0">{{ t('placement.early.ok', voice=hm(early.voice)) }}</p>
+      {% elif not last.level_known %}
+      <p style="margin:6px 0 0">{{ t('placement.trainer_sets_text') }}</p>
       {% else %}
       <p style="margin:6px 0 0">{% if lang == 'ar' %}
-        مرّ وقت كافٍ على اختباركِ الأخير. إن شعرتِ أنكِ تحسّنتِ، أعيدي الاختبار؛ ستراجعه المدرّبة، وإذا ارتفع مستواكِ يُحدَّث في حسابكِ.
+        مرّ وقت كافٍ على اختباركِ الأخير. إن شعرتِ أنكِ تحسّنتِ، أعيدي الاختبار لتري مستواكِ الجديد وخطة جديدة.
       {% else %}
-        Enough time has passed since your last test. If you feel you have improved, take it again: a trainer reviews it, and your level is updated if it has gone up.
+        Enough time has passed since your last test. If you feel you have improved, take it again to see your new level and get a new plan.
       {% endif %}</p>
       {% endif %}
     </div>
