@@ -107,7 +107,7 @@
 <footer class="app-foot">
   <span class="signature" lang="en" dir="ltr"><svg width="26" height="18" viewBox="0 0 46 30" aria-hidden="true"><path d="M4 26 L8 6 L17 16 L23 3 L29 16 L38 6 L42 26 Z" fill="none" stroke="#C89858" stroke-width="2.6" stroke-linejoin="round"/></svg><span class="hand">Miss.Ibtihal</span></span>
   <span class="app-legal">{{ t('legal.tm') }} · © {{ year }} · {{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</span>
-  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <span class="only-browser"><a href="{{ url_for('main.install_app') }}">{{ t('app.nav') }}</a> · </span><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
+  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.guide') }}">{{ t('guide.nav') }}</a> · <span class="only-browser"><a href="{{ url_for('main.install_app') }}">{{ t('app.nav') }}</a> · </span><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
 </footer>
 </div>
 {% include "partials/app_tabs.html" %}
@@ -126,6 +126,7 @@
       <ul class="list" style="color:inherit">
         <li><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a></li>
         <li><a href="{{ url_for('main.home') }}#towers">{{ t('tower.title') }}</a></li>
+        <li><a href="{{ url_for('main.guide') }}">{{ t('guide.nav') }}</a></li>
         <li class="only-browser"><a href="{{ url_for('main.install_app') }}">{{ t('app.nav') }}</a></li>
         <li><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></li>
         <li><a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a></li>

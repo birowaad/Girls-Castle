@@ -2843,3 +2843,14 @@ html[dir="rtl"] .hm-tasks li a:not(.is-done)::after, html[dir="rtl"] .hm-late::a
 .hm-course .lvc-text small { color: #f3d7a6; }
 .hm-course .lvc-go { background: transparent; border: 1.5px solid #e2c07f; color: #fff5f0; }
 @media (max-width: 420px) { .lvc { gap: 10px; padding: 12px; } .lvc-go { padding: 8px 12px; font-size: .86rem; } }
+
+/* the members' guide on its public page (/guide) */
+.gd { max-width: 760px; }
+.gd-act { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 18px 0; }
+.gd-steps { margin: 0 0 14px; padding-inline-start: 1.4em; line-height: 1.8; }
+.gd-steps li + li { margin-top: 8px; }
+.gd h2#pages { margin-top: 28px; }
+.gd-pages { list-style: none; margin: 16px 0; padding: 0; display: grid; gap: 16px; }
+.gd-pages img { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); background: var(--d-tint, #fff9f3); }
+.cv-guide { margin: 14px auto 0; }
+.cv-guide a { color: #f3d7a6; font-weight: 700; text-underline-offset: 4px; }

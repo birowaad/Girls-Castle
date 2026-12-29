@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import open_in_browser with context %}
+{# The members' guide on a public page (/guide): one link for announcements, no account needed.
+   The guide itself is Abeer's PDF in static/guide/. Its pages are shown as pictures because the browsers inside Facebook,
+   Telegram and WhatsApp often cannot open a PDF; they load one by one on scrolling (about 55 KB each).
+   A new edition: replace the PDF, the page pictures and share.jpg, and the titles in GUIDE_PAGES (main/routes.py). #}
+{% block title %}{{ t('guide.title') }}{% endblock %}
+{% block description %}{{ t('guide.share_text') }}{% endblock %}
+{% block share_tags %}
+<link rel="canonical" href="{{ url_for('main.guide', _external=True) }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ url_for('main.guide', _external=True) }}">
+<meta property="og:title" content="{{ t('guide.title') }}">
+<meta property="og:description" content="{{ t('guide.share_text') }}">
+<meta property="og:image" content="{{ url_for('static', filename='guide/share.jpg', _external=True) }}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container gd">
+  <h1>{{ t('guide.title') }}</h1>
+  <p class="lead">{{ t('guide.intro') }}</p>
+  <p class="gd-act">
+    {% if not current_user.is_authenticated %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a>{% endif %}
+    <a class="btn btn-outline" href="{{ url_for('main.guide_pdf') }}">{{ t('guide.download', mb=pdf_mb) }}</a>
+  </p>
+  {% if not current_user.is_authenticated %}
+  {{ open_in_browser() }}
+  <section class="panel" aria-labelledby="gd-join">
+    <h2 id="gd-join" style="margin-top:0">{{ t('guide.join_title') }}</h2>
+    <ol class="gd-steps">{% for i in [1, 2, 3, 4] %}<li>{{ t('guide.join' ~ i) }}</li>{% endfor %}</ol>
+    <p class="muted" style="margin-bottom:0">{{ t('guide.join_have') }} <a href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a></p>
+  </section>
+  {% endif %}
+  <h2 id="pages">{{ t('guide.pages_title') }}</h2>
+  {% if lang != 'ar' %}<p class="muted">{{ t('guide.arabic_only') }}</p>{% endif %}
+  <ol class="gd-pages" lang="ar" dir="rtl">
+    {% for title in pages %}
+    <li id="p{{ loop.index0 }}"><img class="keep-day" src="{{ url_for('static', filename='guide/page-%02d.webp' % loop.index, v=asset_v) }}" width="1000" height="1417"
+      alt="{{ title }}" decoding="async"{% if loop.index > 1 %} loading="lazy"{% endif %}></li>
+    {% endfor %}
+  </ol>
+  <p class="muted">{{ t('guide.reader_note') }}</p>
+  {% if not current_user.is_authenticated %}<p class="gd-act"><a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('cv.cta_join') }}</a></p>{% endif %}
+</div></section>
+{% endblock %}

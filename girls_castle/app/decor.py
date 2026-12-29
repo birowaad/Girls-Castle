@@ -54,6 +54,7 @@ PAGES = {
     "main.how_it_works": ("rose", "sway"),
     "main.start": ("blossom", "sway"),
     "main.install_app": ("blossom", "sway"),
+    "main.guide": ("blossom", "still"),
     "main.referral": ("blossom", "sway"),
     "member.founding": ("rose", "sway"),
     "member.dashboard": ("blossom", "sway"),
