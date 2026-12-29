@@ -20,4 +20,5 @@
   </div>
   {% endif %}
   <a class="btn btn-gold-solid" href="{{ url }}">{{ t('hm.open_course') }}</a>
+  {% if first %}{% include "partials/_level_card.html" %}{% endif %}
 </section>
