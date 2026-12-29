@@ -20,7 +20,7 @@
       <p class="lr-meta">
         {% if here %}<span class="lr-live"><span class="live-dot" aria-hidden="true"></span>{{ t('practice.live') }}</span>{% else %}<span class="lr-wait">{{ t('practice.waiting') }}</span>{% endif %}
         <span>{{ t('level.' ~ r.level) if r.level else t('practice.any_level') }}</span>
-        {% if r.id in paid %}<span class="ev-badge ev-badge-gold">{{ icon('crown') }} {{ t('paidev.badge') }}</span>{% endif %}
+        {% if r.id in badges %}<span class="ev-badge ev-badge-gold">{{ icon('crown') }} {{ badges[r.id] }}</span>{% endif %}
         {% if full %}<span class="lr-full">{{ t('practice.full_tag') }}</span>{% endif %}
         {% if left is not none and left <= 3600 %}<span class="lr-time">{{ t('practice.min_left', n=((left + 59) // 60)) }}</span>{% endif %}
       </p>

@@ -8,6 +8,12 @@
     <label class="check"><input type="checkbox" name="on{{ i }}" value="1" {% if on %}checked{% endif %}><span>{{ t('paidev.on') }}</span></label>
   </div>
 {% endmacro %}
+{% macro host_row(i, host, batch) %}
+  <div class="ex-row">
+    <div class="field"><label for="host{{ i }}">{{ t('paidev.host') }}</label><select id="host{{ i }}" name="host{{ i }}"><option value="">{{ t('paidev.host_none') }}</option>{% for u in host_choices %}<option value="{{ u.id }}" {% if u.id == host %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="batch{{ i }}">{{ t('paidev.host_batch') }}</label><select id="batch{{ i }}" name="batch{{ i }}"><option value="">-</option>{% for b in all_batches %}<option value="{{ b.id }}" {% if b.id == batch %}selected{% endif %}>{{ tr(b.program, 'name') }} · {{ b.name }}</option>{% endfor %}</select></div>
+  </div>
+{% endmacro %}
 {% block content %}
 <section class="section"><div class="container" style="max-width:880px">
   {% include "admin/_nav.html" %}
@@ -19,6 +25,15 @@
     {% for day, time, on in slots %}{{ row(loop.index0, day, time, on) }}{% endfor %}
     {% for i in blank %}<h3 style="margin:8px 0 0">{{ t('paidev.add') }}</h3>{{ row(i, 5, '', True) }}{% endfor %}
     <p class="muted" style="margin:0"><small>{{ t('paidev.slots_help') }}</small></p>
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+  <form method="post" class="panel form" id="hosts" style="max-width:none;margin-top:18px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="hosts">
+    <h2 style="margin-top:0">{{ t('paidev.hosts') }}</h2>
+    <p class="muted" style="margin:0">{{ t('paidev.hosts_help') }}</p>
+    {% for host, batch in hosts %}{{ host_row(loop.index0, host, batch) }}{% endfor %}
+    {% for i in host_blank %}<h3 style="margin:8px 0 0">{{ t('paidev.host_add') }}</h3>{{ host_row(i, None, None) }}{% endfor %}
+    {% if unlinked %}<p class="flash flash-info">{{ t('paidev.unlinked') }} {% for b in unlinked %}<bdi>{{ tr(b.program, 'name') }} · {{ b.name }}</bdi>{{ t('events.list_sep') if not loop.last }}{% endfor %}</p>{% endif %}
     <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
   </form>
   <h2 style="margin-top:26px">{{ t('paidev.upcoming') }}</h2>
