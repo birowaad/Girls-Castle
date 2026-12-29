@@ -7,7 +7,7 @@ const PRECACHE = ["/static/offline.html", "/static/css/fonts.css", "/static/css/
   "/static/css/castle.css?v={{ v }}", "/static/css/theme.css?v={{ v }}", "/static/js/app.js?v={{ v }}", "/static/icons/icon-192.png",
   "/static/fonts/tajawal-arabic-400-normal.woff2", "/static/fonts/tajawal-arabic-700-normal.woff2",
   "/static/fonts/tajawal-latin-400-normal.woff2"];
-const SAVE_PAGES = [/^\/$/, /^\/how-it-works$/, /^\/book-club\/$/, /^\/book-club\/\d+$/, /^\/start$/, /^\/membership$/];
+const SAVE_PAGES = [/^\/$/, /^\/how-it-works$/, /^\/book-club\/$/, /^\/book-club\/\d+$/, /^\/start$/, /^\/guide$/, /^\/membership$/];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

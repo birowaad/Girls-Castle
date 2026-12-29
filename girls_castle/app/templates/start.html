@@ -6,6 +6,7 @@
   <p class="eyebrow">Start here</p>
   <h1>{{ t('start.title') }}</h1>
   <p class="lead">{{ t('start.intro') }}</p>
+  <p><a class="btn btn-outline" href="{{ url_for('main.guide') }}">{{ t('guide.home_link') }}</a></p>
   <ol class="list" style="margin-top:18px">
     {% for key, ic, link in [('join','user','auth.register'), ('level','mic','placement.test'), ('stories','book','bookclub.index'), ('thursday','calendar','events.index'), ('rooms','mic','practice.index'), ('member','crown','main.membership')] %}
     <li class="event" style="margin-bottom:10px">

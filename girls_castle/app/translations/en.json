@@ -4292,5 +4292,20 @@
   "cv.month9": "September",
   "cv.month10": "October",
   "cv.month11": "November",
-  "cv.month12": "December"
+  "cv.month12": "December",
+  "guide.title": "Your guide to the Castle",
+  "guide.nav": "Members' guide",
+  "guide.home_link": "New here? How to sign up and use the Castle",
+  "guide.intro": "How to sign up, and how to use the Castle from your first day.",
+  "guide.share_text": "How to sign up and use Girls' Castle from day one: level test, Telegram, practice rooms and events. A women-only space to learn English.",
+  "guide.download": "Download the guide, PDF ({mb} MB)",
+  "guide.join_title": "How to sign up",
+  "guide.join1": "Press “Enter the castle free” on this page.",
+  "guide.join2": "Sign up with Google, or write your name, email and a password.",
+  "guide.join3": "Choose your country, write your Telegram username (required), confirm that you are a woman aged 18 or over, and accept the rules.",
+  "guide.join4": "Once your account is ready, start from the guide's “first day” page.",
+  "guide.join_have": "Already have an account?",
+  "guide.pages_title": "The guide's pages",
+  "guide.arabic_only": "The guide is in Arabic.",
+  "guide.reader_note": "Using a screen reader? The PDF has the guide's full text."
 }
