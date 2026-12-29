@@ -5,6 +5,7 @@ from app.extensions import db
 from app.models import PlacementAttempt, Achievement, MemberAchievement, VoiceSession
 from app.models.base import utcnow
 from tests.conftest import login
+from tests.test_placement_speaking import SPOKE
 from tests.test_voice import Fresh
 
 
@@ -31,7 +32,7 @@ def test_member_waits_30_days_without_badges_and_practice(app, data):
     _attempt(data["member"], 10)
     page = c.get("/placement/?lang=en").get_data(as_text=True)
     assert "A shortcut for committed members" in page and 'data-start disabled' in page
-    assert c.post("/placement/submit", data={"answers": "[]", "tasks": "[]"}).status_code == 429
+    assert c.post("/placement/submit", data={"tasks": SPOKE}).status_code == 429
 
 
 def test_badges_alone_are_not_enough(app, data):
@@ -40,7 +41,7 @@ def test_badges_alone_are_not_enough(app, data):
     _badges(data["member"], "consistency_champion", "active_participant")
     _voice(data["member"], 120)
     _voice(data["member"], 600, days_ago=20)          # before her last test: does not count
-    assert c.post("/placement/submit", data={"answers": "[]", "tasks": "[]"}).status_code == 429
+    assert c.post("/placement/submit", data={"tasks": SPOKE}).status_code == 429
 
 
 def test_committed_member_can_retake_early(app, data):
@@ -50,7 +51,7 @@ def test_committed_member_can_retake_early(app, data):
     _voice(data["member"], 320)
     page = c.get("/placement/?lang=en").get_data(as_text=True)
     assert "you can retake the test now" in page and 'data-start disabled' not in page
-    assert c.post("/placement/submit", data={"answers": "[]", "tasks": "[]"}).status_code == 200
+    assert c.post("/placement/submit", data={"tasks": SPOKE}).status_code == 200
     assert PlacementAttempt.query.filter_by(user_id=data["member"]).count() == 2
 
 
@@ -59,4 +60,4 @@ def test_early_retake_still_needs_a_week(app, data):
     _attempt(data["member"], 3)
     _badges(data["member"], "consistency_champion", "active_participant")
     _voice(data["member"], 400, days_ago=1)
-    assert c.post("/placement/submit", data={"answers": "[]", "tasks": "[]"}).status_code == 429
+    assert c.post("/placement/submit", data={"tasks": SPOKE}).status_code == 429

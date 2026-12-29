@@ -1,69 +1,115 @@
-"""Placement test content and server-side scoring.
+"""Scoring the speaking test, on the CEFR scale (A1-C1).
 
-The speaking score is a rough automatic estimate from the transcript (length, pace, word variety,
-linking words). It does not measure pronunciation or grammar; a trainer confirms the final level.
+The CEFR table for spoken language looks at range, accuracy, fluency, interaction and coherence; IELTS marks fluency and
+coherence, vocabulary, grammar and pronunciation. This test gives an automatic estimate of five of these:
+
+  fluency      how much she says in the time (words a minute, thinking time included)
+  vocabulary   how many different words she uses, and the AI's reading of their range
+  coherence    how ideas are joined and developed, and the AI's reading
+  grammar      the AI's reading only: without it this part is left for the trainer
+  repeat       how much of each sentence she could hear and say back (listening and clear speech)
+
+Interaction cannot be seen in a recording, and pronunciation is only judged by the trainer, who confirms the level.
+
+Kind on purpose: the best two of the three open answers count, a skipped question takes nothing away from them, small
+slips in repeating are ignored, and GRACE points are added, so a member near a border gets the higher level.
 """
 import re
+from difflib import SequenceMatcher
 
-QUESTIONS = [
-    {"lv": "A1", "w": 1, "q": "She ___ a teacher.", "o": ["is", "are", "am"], "a": 0,
-     "ex_en": "Singular 'she' takes 'is'.", "ex_ar": "مع المفرد She نستخدم is."},
-    {"lv": "A2", "w": 1, "q": "Yesterday I ___ to the market.", "o": ["go", "went", "gone"], "a": 1,
-     "ex_en": "'Yesterday' needs the past simple: went.", "ex_ar": "Yesterday تدل على الماضي البسيط: went."},
-    {"lv": "A2", "w": 1, "q": "How ___ sisters do you have?", "o": ["much", "many", "long"], "a": 1,
-     "ex_en": "'Sisters' are countable: How many.", "ex_ar": "sisters معدودة: How many."},
-    {"lv": "B1", "w": 2, "q": "If it rains, we ___ at home.", "o": ["stay", "will stay", "stayed"], "a": 1,
-     "ex_en": "First conditional: If + present, will + verb.", "ex_ar": "الشرط الأول: If + مضارع، ثم will + الفعل."},
-    {"lv": "B1", "w": 2, "q": "I've lived here ___ 2019.", "o": ["for", "since", "from"], "a": 1,
-     "ex_en": "'Since' with a point in time; 'for' with a period.", "ex_ar": "since مع نقطة زمنية، وfor مع مدة."},
-    {"lv": "B2", "w": 3, "q": "I wish I ___ more free time.", "o": ["have", "had", "will have"], "a": 1,
-     "ex_en": "After 'I wish' (present) use the past: had.", "ex_ar": "بعد I wish للحاضر نستخدم الماضي: had."},
-    {"lv": "B2", "w": 3, "q": "Despite ___ tired, she finished the talk.", "o": ["be", "being", "was"], "a": 1,
-     "ex_en": "'Despite' is followed by a noun or -ing form.", "ex_ar": "بعد Despite يأتي اسم أو فعل بـ ing."},
-    {"lv": "C1", "w": 4, "q": "Hardly ___ the meeting started when the power went out.", "o": ["had", "has", "did"], "a": 0,
-     "ex_en": "Negative adverb first → inversion: Hardly had … when.", "ex_ar": "Hardly في أول الجملة تقلب الترتيب: Hardly had … when."},
-]
+# The prompts of tests taken before the test had its own bank (only their result pages need them).
+TASKS = [{"prompt": "Introduce yourself."}, {"prompt": "Describe the best day of your life."},
+         {"prompt": "Social media: does it bring people closer or push them apart?"}]
 
-TASKS = [
-    {"lv": "A2", "target": 35, "prompt": "Introduce yourself.",
-     "ar": "عرّفي بنفسك: اسمك، من أين أنتِ، وماذا تحبين أن تفعلي.", "en": "Your name, where you are from, and what you enjoy."},
-    {"lv": "B1", "target": 55, "prompt": "Describe the best day of your life.",
-     "ar": "صفي أجمل يوم في حياتك: ماذا حدث؟ ولماذا لا تنسينه؟", "en": "What happened, and why do you remember it?"},
-    {"lv": "B2", "target": 75, "prompt": "Social media: does it bring people closer or push them apart?",
-     "ar": "وسائل التواصل: هل تقرّب الناس أم تبعدهم؟ عبّري عن رأيك بالأسباب.", "en": "Give your opinion with reasons and an opposing view."},
-]
+CRITERIA = ("fluency", "vocabulary", "grammar", "coherence", "repeat")
+SHARE = {"fluency": 25, "vocabulary": 20, "grammar": 20, "coherence": 15, "repeat": 20}
+GRACE = 4
+MIN_WORDS = 5              # fewer words than this in the whole test: nothing to judge, the trainer listens
+MIN_AI_WORDS = 15
+B2_TOP = 79                # counting words cannot show C1: that needs a reader (the AI) or the trainer
+CEFR = (("C1", 80), ("B2", 58), ("B1", 40), ("A2", 20), ("A1", 0))
+BAND_SCORE = {1: 12, 2: 32, 3: 50, 4: 70, 5: 90}      # the AI's 1-5 (A1-C1) as points inside that level
 
-LINKERS = {"because", "however", "although", "so", "but", "then", "first", "after", "also", "example", "when",
-           "while", "therefore", "instead", "especially", "since", "opinion", "finally", "moreover"}
+LINKERS = {"and", "because", "however", "although", "though", "so", "but", "then", "first", "second", "after", "before", "also",
+           "example", "when", "while", "therefore", "instead", "especially", "since", "opinion", "finally", "moreover",
+           "if", "or", "until", "sometimes", "usually", "actually", "which", "who", "that's"}
 
 
-def score_quiz(answers):
-    """answers: list of chosen option indexes (or None). Returns weighted % and correct count."""
-    total = sum(q["w"] for q in QUESTIONS)
-    got, correct = 0, 0
-    for i, q in enumerate(QUESTIONS):
-        if i < len(answers) and answers[i] == q["a"]:
-            got += q["w"]
-            correct += 1
-    return round(got / total * 100), correct
+def words_of(text):
+    return re.findall(r"[a-z]+(?:'[a-z]+)?", (text or "").lower().replace("’", "'"))
 
 
-def score_speaking(transcript, seconds, target):
-    words = re.findall(r"[A-Za-z']+", transcript or "")
-    n = len(words)
-    seconds = max(int(seconds or 0), 1)
-    wpm = round(n / seconds * 60)
-    uniq = len({w.lower() for w in words}) / n if n else 0
-    links = sum(1 for w in words if w.lower() in LINKERS)
-    p_len, p_flu = min(n / target, 1), min(wpm / 110, 1)
-    p_var, p_link = min(uniq / 0.7, 1), min(links / 4, 1)
-    score = round(p_len * 35 + p_flu * 25 + p_var * 20 + p_link * 20) if n >= 3 else 0
-    return {"score": score, "words": n, "wpm": wpm, "variety": round(uniq * 100), "links": links,
-            "tips": [k for k, ok in (("tip.length", p_len >= .8), ("tip.fluency", p_flu >= .7),
-                                     ("tip.links", p_link >= .5), ("tip.variety", p_var >= .75)) if not ok]}
+def _curve(x, points):
+    """Straight lines between (x, score) points; flat after the last one."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * max(0, x - x0) / (x1 - x0)
+    return points[-1][1]
+
+
+def measure(text, seconds):
+    """What can be counted in one open answer. A few quick words are not fluent speech: at least 15 seconds count."""
+    w = words_of(text)
+    return {"words": len(w), "wpm": round(len(w) / max(int(seconds or 0), 15) * 60)}
+
+
+# Contractions and their long forms are the same sentence; so are the recogniser's figures and spellings.
+_SAME = (("n't", " not"), ("'m", " am"), ("'re", " are"), ("'ve", " have"), ("'ll", " will"), ("'s", " is"))
+
+
+def match(said, sentence):
+    """0-100: how much of the sentence she said back, in order. 85% is already the whole sentence: the rest is as
+    likely to be the recogniser's mistake as hers."""
+    def norm(x):
+        x = (x or "").lower().replace("’", "'")
+        for a, b in _SAME:
+            x = x.replace(a, b)
+        return re.findall(r"[a-z]+", x)
+    want, have = norm(sentence), norm(said)
+    if not want or not have:
+        return 0
+    hit = sum(b.size for b in SequenceMatcher(None, want, have, autojunk=False).get_matching_blocks()) / len(want)
+    return 100 if hit >= .85 else round(hit * 100)
+
+
+def score_test(items, ai=None):
+    """items: [{"type", "lv", "transcript", "seconds", "prompt"}]; ai: {"vocabulary", "grammar", "coherence": 1-5} or
+    None. Returns {"criteria": {name: 0-100}, "total", "cefr"} or None when there is too little speech to judge."""
+    talks = [i for i in items if i["type"] != "repeat" and words_of(i["transcript"])]
+    said = [i for i in items if i["type"] == "repeat" and words_of(i["transcript"])]
+    if sum(len(words_of(i["transcript"])) for i in talks + said) < MIN_WORDS:
+        return None
+    out = {}
+    if talks:
+        best = sorted(talks, key=lambda i: len(words_of(i["transcript"])), reverse=True)[:2]
+        n = [measure(i["transcript"], i["seconds"]) for i in best]
+        tokens = [w for i in best for w in words_of(i["transcript"])]
+        out["fluency"] = _curve(sum(m["wpm"] for m in n) / len(n), ((0, 0), (15, 12), (35, 25), (60, 42), (90, 60), (120, 78), (150, 92)))
+        out["vocabulary"] = _curve(len(set(tokens)), ((0, 0), (8, 12), (20, 25), (40, 38), (70, 52), (100, 70), (130, 90)))
+        joined = _curve(len(LINKERS & set(tokens)), ((0, 8), (1, 18), (2, 28), (4, 40), (7, 54), (10, 72), (13, 90)))
+        length = _curve(len(tokens) / len(best), ((0, 0), (10, 18), (25, 34), (45, 50), (70, 68), (100, 90)))
+        out["coherence"] = (joined + length) / 2
+        for k in ("vocabulary", "coherence"):
+            if ai and ai.get(k):
+                out[k] = (out[k] + BAND_SCORE[ai[k]]) / 2
+        if ai and ai.get("grammar"):
+            out["grammar"] = BAND_SCORE[ai["grammar"]]
+    if said:
+        # One sentence of each level: all four said back is the top of the scale.
+        out["repeat"] = 23 * sum(match(i["transcript"], i["prompt"]) / 100 for i in said)
+    share = sum(SHARE[k] for k in out)
+    total = min(100, round(sum(SHARE[k] * v for k, v in out.items()) / share) + GRACE)
+    if not ai:
+        total = min(total, B2_TOP)
+    return {"criteria": {k: round(out[k]) for k in CRITERIA if k in out}, "total": total, "cefr": cefr_for(total)}
+
+
+def cefr_for(total):
+    return next(lv for lv, least in CEFR if total >= least)
 
 
 def level_for(total):
+    """The platform's three course levels."""
     if total >= 72:
         return "B2-C1"
     if total >= 40:
@@ -71,12 +117,25 @@ def level_for(total):
     return "A1-A2"
 
 
+def feedback(criteria):
+    """(strength, [one or two things to work on]) from {criterion: 0-100}. The second one is named only when it is
+    nearly as weak as the first, so she is never handed a list of faults."""
+    order = sorted(criteria, key=lambda k: criteria[k])
+    if len(order) < 2:
+        return None, order
+    weak = order[:1] + [k for k in order[1:-1][:1] if criteria[k] - criteria[order[0]] <= 12]
+    return order[-1], weak
+
+
 # ---- trainer assessment ------------------------------------------------------------------------
 RUBRIC = ("fluency", "pronunciation", "grammar", "vocabulary")  # each scored 1-5 by the trainer
-# Weight of each part in the final score. The trainer's judgement counts most, because only a person
-# can judge pronunciation and grammar. Without a transcript the automatic speaking part is skipped.
-WEIGHTS = {"quiz": 30, "auto_speaking": 20, "trainer": 50}
-WEIGHTS_NO_TRANSCRIPT = {"quiz": 40, "auto_speaking": 0, "trainer": 60}
+# Weight of each part in the final score. The trainer's judgement counts most, because only a person can judge
+# pronunciation. Without a transcript there is no automatic part.
+WEIGHTS = {"quiz": 0, "auto_speaking": 40, "trainer": 60}
+WEIGHTS_NO_TRANSCRIPT = {"quiz": 0, "auto_speaking": 0, "trainer": 100}
+# Tests taken while the test still had written questions keep the weights they were taken with.
+OLD_WEIGHTS = {"quiz": 30, "auto_speaking": 20, "trainer": 50}
+OLD_WEIGHTS_NO_TRANSCRIPT = {"quiz": 40, "auto_speaking": 0, "trainer": 60}
 
 
 def trainer_score(rubric):
@@ -85,10 +144,13 @@ def trainer_score(rubric):
     return round(sum(vals) / (5 * len(RUBRIC)) * 100)
 
 
-def weights_for(recognised):
-    return WEIGHTS if recognised else WEIGHTS_NO_TRANSCRIPT
+def weights_for(details):
+    """details: the attempt's saved JSON. Speaking-only tests carry "v": 2."""
+    recognised = bool(details.get("speech_recognised"))
+    if details.get("v") == 2:
+        return WEIGHTS if recognised else WEIGHTS_NO_TRANSCRIPT
+    return OLD_WEIGHTS if recognised else OLD_WEIGHTS_NO_TRANSCRIPT
 
 
-def final_score(quiz, auto_speaking, trainer, recognised):
-    w = weights_for(recognised)
+def final_score(quiz, auto_speaking, trainer, w):
     return round((quiz * w["quiz"] + auto_speaking * w["auto_speaking"] + trainer * w["trainer"]) / 100)

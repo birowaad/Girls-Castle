@@ -1,7 +1,7 @@
 import json
 from datetime import timedelta
 
-from flask import Blueprint, render_template, request, jsonify, abort, url_for, current_app, send_from_directory, session, flash, redirect
+from flask import Blueprint, render_template, request, jsonify, abort, url_for, current_app, send_from_directory, flash, redirect
 from flask_login import login_required, current_user
 
 from ..extensions import db, limiter
@@ -11,8 +11,8 @@ from ..models import PlacementAttempt, User, Role
 from ..models.base import utcnow
 from ..services import notify
 from ..uploads import save_upload
-from .scoring import TASKS, score_speaking, level_for
-from .bank import BANK, FORM, TASK_BANK, TASK_BY_ID, draw_form, draw_tasks, client_questions, score_served
+from . import analyse
+from .bank import MAX_TASKS, TASK_BY_ID, audio_name, draw_tasks
 
 bp = Blueprint("placement", __name__)
 
@@ -95,24 +95,31 @@ def retake_offer(user, last, wait_until):
     return {"cost": cost, "balance": have, "enough": have >= cost, "missing": max(0, cost - have)}
 
 
+def _for_page(task):
+    """One step as the page needs it."""
+    out = {k: task.get(k) for k in ("id", "type", "max", "prompt", "ar", "en", "start", "alt_ar", "alt_en")}
+    out["audio"] = url_for("static", filename=f"audio/placement/{audio_name(task)}.mp3")
+    if task.get("img"):
+        out["img"] = url_for("static", filename=f"images/placement/{task['img']}.webp")
+    return out
+
+
 @bp.route("/")
 @login_required
 def test():
+    from ..coach.voice import healthy
     last = _last_attempt(current_user.id)
     early = early_retake(current_user, last) if last and not current_user.has_role("super_admin", "admin", "trainer") else None
     wait_until = _next_allowed(last, early)
     # she is testing early only because of her practice (the 30 days are not over yet)
     early_now = bool(early and early["ok"] and last.created_at + timedelta(days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))) > utcnow())
     current_level = current_user.profile.english_level if current_user.profile else None
-    # A fresh mix of questions and speaking tasks every time; she avoids the ones from her last test.
+    # A fresh set every time; she avoids what she had in her last test.
     prev = json.loads(last.details or "{}") if last else {}
-    served = draw_form(avoid=prev.get("qids", []))
-    task_ids = draw_tasks(avoid=[t.get("tid") for t in prev.get("tasks", [])])
-    session["pl_form"] = {"q": served, "t": task_ids}   # the server remembers what it served (signed cookie)
-    tasks = [TASK_BY_ID[i] for i in task_ids]
+    tasks = [_for_page(x) for x in draw_tasks(avoid=[x.get("tid") for x in prev.get("tasks", [])])]
     paid_now = bool(last and paid_retake(current_user.id, last) and not wait_until and not current_user.has_role("super_admin", "admin", "trainer")
                     and last.created_at + timedelta(days=int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))) > utcnow())
-    return render_template("placement/test.html", questions=client_questions(served), tasks=tasks, last=last,
+    return render_template("placement/test.html", tasks=tasks, server_hears=healthy(), last=last,
                            wait_until=wait_until, current_level=current_level, early=early, early_now=early_now and not paid_now,
                            offer=retake_offer(current_user, last, wait_until), paid_now=paid_now, confirm=ConfirmForm(),
                            early_badges=_early_badge_names(),
@@ -148,32 +155,30 @@ def submit():
     if _next_allowed(_last_attempt(current_user.id)):
         return jsonify({"error": "wait"}), 429   # checked on the server, not only by the hidden button
     try:
-        answers = json.loads(request.form.get("answers", "[]"))
-        spoken = json.loads(request.form.get("tasks", "[]"))
+        sent = json.loads(request.form.get("tasks", "[]"))
     except ValueError:
         abort(400)
-    form = session.get("pl_form") or {}
-    served = form.get("q") or _default_form()
-    task_list = [TASK_BY_ID[i] for i in form.get("t", []) if i in TASK_BY_ID] or [TASK_BANK[lv][0] for lv in ("A2", "B1", "B2")]
-    answers = [a if isinstance(a, int) else None for a in answers][: len(served)]
-    quiz_pct, correct, n_questions = score_served(served, answers)
-    details, scores, audio = [], [], []
-    for i, task in enumerate(task_list):
-        item = spoken[i] if i < len(spoken) and isinstance(spoken[i], dict) else {}
-        transcript = str(item.get("transcript", ""))[:4000]
-        seconds = min(int(item.get("seconds") or 0), 180)
-        result = score_speaking(transcript, seconds, task["target"])
-        details.append({"task": i, "tid": task["id"], "prompt": task["prompt"], "transcript": transcript, "seconds": seconds, **result})
-        if transcript.strip():
-            scores.append(result["score"])
+    if not isinstance(sent, list):
+        abort(400)
+    items, audio = [], []
+    for i, x in enumerate(sent[:MAX_TASKS]):
+        task = TASK_BY_ID.get(str(x.get("id"))) if isinstance(x, dict) else None
+        if task is None or any(task["id"] == y["tid"] for y in items):
+            abort(400)
+        try:
+            seconds = max(0, min(int(x.get("seconds") or 0), task["max"] + 5))
+        except (TypeError, ValueError):
+            abort(400)
+        items.append({"task": i, "tid": task["id"], "type": task["type"], "prompt": task["prompt"],
+                      "transcript": str(x.get("transcript") or "").strip()[:4000], "seconds": seconds})
         audio.append(_read_audio(request.files.get(f"audio_{i}")))  # keep positions aligned with tasks
-    speaking_pct = round(sum(scores) / len(task_list)) if scores else 0
-    # Without any transcript (browser without speech recognition) the level comes from the quiz,
-    # and the recordings wait for a trainer.
-    total = round(quiz_pct * 0.5 + speaking_pct * 0.5) if scores else quiz_pct
-    attempt = PlacementAttempt(user_id=current_user.id, quiz_score=quiz_pct, speaking_score=speaking_pct, total=total,
-                               suggested_level=level_for(total), details=json.dumps({"correct": correct, "n": n_questions, "qids": [q[0] for q in served], "tasks": details,
-                                                                                      "speech_recognised": bool(scores)}),
+    if not any(audio) and not any(x["transcript"] for x in items):
+        return jsonify({"error": "empty"}), 422          # nothing was recorded: her monthly test is not used up
+    # The level stays open until the answers were heard (analyse.py), or until the trainer sets it.
+    level = (current_user.profile.english_level if current_user.profile else None) or "A1-A2"
+    attempt = PlacementAttempt(user_id=current_user.id, quiz_score=0, speaking_score=0, total=0, suggested_level=level,
+                               details=json.dumps({"v": 2, "state": "working", "since": utcnow().isoformat(),
+                                                   "speech_recognised": False, "tasks": items}),
                                audio_files="")
     db.session.add(attempt)
     db.session.flush()
@@ -187,11 +192,12 @@ def submit():
         else:
             markers.append("")
     attempt.audio_files = ",".join(markers)
-    session.pop("pl_form", None)
     for staff in User.query.join(Role).filter(Role.name.in_(("super_admin", "admin", "trainer"))):
         notify(staff.id, "notif.placement", url_for("admin.placements"), name=current_user.full_name, name_ar=current_user.full_name)
     db.session.commit()
-    return jsonify({"ok": True, "redirect": url_for("placement.result", attempt_id=attempt.id)})
+    attempt_id = attempt.id
+    analyse.kick(attempt_id)
+    return jsonify({"ok": True, "redirect": url_for("placement.result", attempt_id=attempt_id)})
 
 
 AUDIO_TYPES = {"webm": "audio/webm", "ogg": "audio/ogg", "mp4": "audio/mp4", "m4a": "audio/mp4", "mp3": "audio/mpeg",
@@ -213,15 +219,6 @@ def _read_audio(f):
     return mime, data
 
 
-def _default_form():
-    """Used only if the served set was lost (e.g. cookies cleared): the first items of each level, unshuffled."""
-    served = []
-    for lv, n in FORM:
-        for q in [q for q in BANK if q["lv"] == lv][:n]:
-            served.append([q["id"], list(range(len(q["o"])))])
-    return served
-
-
 def _attempt_for_viewer(attempt_id):
     a = db.get_or_404(PlacementAttempt, attempt_id)
     if a.user_id != current_user.id and not current_user.has_role("super_admin", "admin", "trainer"):
@@ -233,11 +230,31 @@ def _attempt_for_viewer(attempt_id):
 @login_required
 def result(attempt_id):
     a = _attempt_for_viewer(attempt_id)
-    from .scoring import RUBRIC, weights_for
-    d = json.loads(a.details or "{}")
+    analyse.resume(a)
     from .plan import build_plan
-    return render_template("placement/result.html", a=a, d=d, tasks=TASKS, rubric=RUBRIC,
-                           w=weights_for(bool(d.get("speech_recognised"))), plan=build_plan(a))
+    from .scoring import CRITERIA, RUBRIC, TASKS, cefr_for, feedback, level_for, weights_for
+    d = json.loads(a.details or "{}")
+    v2 = d.get("v") == 2
+    strength, weak = feedback(d["criteria"]) if d.get("criteria") else (None, [])
+    # The exact CEFR level is shown while it agrees with the course level (the trainer may have chosen another).
+    score = a.final_score if a.final_score is not None else a.total
+    level = a.confirmed_level or a.suggested_level
+    judged = a.final_score is not None or d.get("speech_recognised")
+    cefr = cefr_for(score) if v2 and judged and level_for(score) == level else None
+    return render_template("placement/result.html" if v2 else "placement/result_old.html", a=a, d=d, tasks=TASKS, rubric=RUBRIC,
+                           criteria=CRITERIA, strength=strength, weak=weak, cefr=cefr, by_id=TASK_BY_ID,
+                           working=d.get("state") == "working" and a.status != "confirmed",
+                           w=weights_for(d), plan=build_plan(a) if a.level_known else None)
+
+
+@bp.route("/status/<int:attempt_id>")
+@login_required
+def status(attempt_id):
+    """Asked by the result page while the answers are being heard."""
+    a = _attempt_for_viewer(attempt_id)
+    analyse.resume(a)
+    db.session.refresh(a)
+    return jsonify({"done": a.status == "confirmed" or json.loads(a.details or "{}").get("state") != "working"})
 
 
 @bp.route("/audio/<int:attempt_id>/<int:n>")

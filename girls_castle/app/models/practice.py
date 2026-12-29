@@ -11,7 +11,7 @@ class PlacementAttempt(TimestampMixin, db.Model):
     __tablename__ = "placement_attempts"
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
-    quiz_score = db.Column(db.Integer, nullable=False, default=0)
+    quiz_score = db.Column(db.Integer, nullable=False, default=0)   # tests before the speaking-only one
     speaking_score = db.Column(db.Integer, nullable=False, default=0)
     total = db.Column(db.Integer, nullable=False, default=0)
     suggested_level = db.Column(db.String(8), nullable=False)
@@ -32,6 +32,15 @@ class PlacementAttempt(TimestampMixin, db.Model):
 
     def audio_list(self):
         return (self.audio_files or "").split(",") if self.audio_files else []
+
+    @property
+    def level_known(self):
+        """False while her answers are being heard, or when only the trainer can tell (no words were recognised)."""
+        import json
+        if self.status == "confirmed":
+            return True
+        d = json.loads(self.details or "{}")
+        return d.get("v") != 2 or bool(d.get("speech_recognised"))
 
     def rubric(self):
         import json

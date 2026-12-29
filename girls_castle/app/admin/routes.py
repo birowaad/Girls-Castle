@@ -528,16 +528,20 @@ def export(kind):
 def placements():
     import json
     from ..models import PlacementAttempt
-    from ..placement.scoring import RUBRIC, WEIGHTS, WEIGHTS_NO_TRANSCRIPT, level_for
+    from ..placement.scoring import RUBRIC, level_for, weights_for
+    from ..placement.analyse import resume
     status = request.args.get("status", "submitted")
     q = PlacementAttempt.query
     if status in ("submitted", "confirmed"):
         q = q.filter_by(status=status)
     rows = q.order_by(PlacementAttempt.created_at.desc()).limit(200).all()
-    return render_template("admin/placements.html", rows=rows, details={r.id: json.loads(r.details or "{}") for r in rows},
+    for r in rows:
+        resume(r)               # a hearing that a server restart stopped
+    details = {r.id: json.loads(r.details or "{}") for r in rows}
+    return render_template("admin/placements.html", rows=rows, details=details,
                            overrides={r.id: r.confirmed_level for r in rows if r.status == "confirmed"
                                       and (r.final_score is None or r.confirmed_level != level_for(r.final_score))},
-                           rubric=RUBRIC, weights=WEIGHTS, weights_nt=WEIGHTS_NO_TRANSCRIPT, status=status,
+                           rubric=RUBRIC, weights={i: weights_for(d) for i, d in details.items()}, status=status,
                            pending=PlacementAttempt.query.filter_by(status="submitted").count(), confirm=ConfirmForm())
 
 
@@ -548,7 +552,7 @@ def confirm_placement(attempt_id):
     import json
     from ..models import PlacementAttempt, LEVELS
     from ..models.base import utcnow
-    from ..placement.scoring import RUBRIC, trainer_score, final_score, level_for
+    from ..placement.scoring import RUBRIC, trainer_score, final_score, level_for, weights_for
     _confirm()
     a = db.get_or_404(PlacementAttempt, attempt_id)
     f = request.form
@@ -563,10 +567,10 @@ def confirm_placement(attempt_id):
         flash(t("placement.rubric_incomplete"), "error")
         return redirect(url_for("admin.placements") + f"#p{a.id}")
     if rubric:
-        recognised = bool(json.loads(a.details or "{}").get("speech_recognised"))
         a.trainer_rubric = json.dumps(rubric)
         a.trainer_score = trainer_score(rubric)
-        a.final_score = final_score(a.quiz_score, a.speaking_score, a.trainer_score, recognised)
+        a.final_score = final_score(a.quiz_score, a.speaking_score, a.trainer_score,
+                                    weights_for(json.loads(a.details or "{}")))
     a.trainer_comment = (f.get("comment") or "").strip()[:2000] or a.trainer_comment
     level = f.get("level")
     if level in ("", "auto", None):
