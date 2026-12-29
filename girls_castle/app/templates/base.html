@@ -81,8 +81,10 @@
         <a class="btn-ghost" href="{{ url_for('auth.profile') }}">{{ current_user.first_name }}</a>
         {{ post_button(url_for('auth.logout'), t('nav.logout')) }}
       {% else %}
-        <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a>
-        <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('nav.join') }}</a>
+        <div class="nav-auth">
+          <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('nav.join') }}</a>
+        </div>
       {% endif %}
     </div>
   </div>

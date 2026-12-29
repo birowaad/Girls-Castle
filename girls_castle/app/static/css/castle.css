@@ -53,6 +53,10 @@ html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3 { font-family: "Tajaw
 .lang-switch a[aria-current="true"] { color: var(--gold-text); text-decoration: underline; }
 .btn.menu-toggle { display: none; }
 .nav-collapse { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+/* visitors: log in and join always stay side by side, on the menu's own line when it fits */
+.nav-auth { display: flex; align-items: center; gap: 8px; }
+.nav-auth .btn { padding-inline: 12px; }
+@media (min-width: 861px) { .nav-collapse:has(> .nav-auth) { column-gap: 10px; } }
 @media (max-width: 860px) {
   .btn.menu-toggle { display: inline-flex; }
   .nav-collapse { display: none; width: 100%; flex-direction: column; gap: 10px; }
