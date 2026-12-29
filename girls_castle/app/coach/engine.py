@@ -177,12 +177,14 @@ def call_claude(system, messages, key, max_tokens=1024, model=None):
     return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
 
 
-def call_cloudflare(system, messages, key, max_tokens=1024, timeout=25):
+def call_cloudflare(system, messages, key, max_tokens=1024, timeout=25, temperature=None):
     """One chat call to Cloudflare Workers AI (OpenAI-compatible); returns the reply text."""
     c = current_app.config
     payload = {"model": c["COACH_CLOUDFLARE_MODEL"], "max_completion_tokens": max_tokens,
                "chat_template_kwargs": {"enable_thinking": False},      # short chat replies: answer at once
                "messages": [{"role": "system", "content": system}] + messages}
+    if temperature is not None:
+        payload["temperature"] = temperature
     url = f"https://api.cloudflare.com/client/v4/accounts/{c['CLOUDFLARE_ACCOUNT_ID']}/ai/v1/chat/completions"
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST", headers={
         "Authorization": f"Bearer {key}", "Content-Type": "application/json"})

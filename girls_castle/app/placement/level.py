@@ -27,4 +27,6 @@ def cefr_of(a):
     d = json.loads(a.details or "{}")
     score = a.final_score if a.final_score is not None else a.total
     judged = a.final_score is not None or d.get("speech_recognised")
-    return cefr_for(score) if d.get("v") == 2 and judged and level_for(score) == (a.confirmed_level or a.suggested_level) else None
+    # Until the team decides, she keeps the level she was told that day, also after the borders have moved.
+    cefr = a.final_score is None and d.get("cefr") or cefr_for(score)
+    return cefr if d.get("v") == 2 and judged and level_for(score) == (a.confirmed_level or a.suggested_level) else None

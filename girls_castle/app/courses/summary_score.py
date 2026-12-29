@@ -224,14 +224,14 @@ def assess(text, seconds, ideas, source):
     return {**out, "reason": "evidence"} if score is None else {**out, "state": "done"}
 
 
-def _ask(system, text, max_tokens):
+def _ask(system, text, max_tokens, temperature=None):
     """One question to the open model on Cloudflare, answered in JSON. Raises NotNow."""
     from ..coach.engine import call_cloudflare
     if not ai_ready():
         raise NotNow("no Cloudflare key")
     try:
         raw = call_cloudflare(system, [{"role": "user", "content": text}], current_app.config["CLOUDFLARE_AI_TOKEN"],
-                              max_tokens=max_tokens, timeout=60)
+                              max_tokens=max_tokens, timeout=60, **({} if temperature is None else {"temperature": temperature}))
     except Exception as exc:
         if "3036" in str(exc):
             raise QuotaUsed(str(exc)[:200]) from exc

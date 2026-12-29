@@ -129,7 +129,7 @@ def result(token):
     db.session.refresh(row)
     d = json.loads(row.details or "{}")
     strength, weak = feedback(d["criteria"]) if d.get("criteria") else (None, [])
-    cefr = cefr_for(row.total) if row.level_known else None
+    cefr = (d.get("cefr") or cefr_for(row.total)) if row.level_known else None
     return render_template("placement/guest_result.html", row=row, d=d, criteria=CRITERIA, strength=strength, weak=weak,
                            cefr=cefr, working=d.get("state") == "working", mine=session.get(TOKEN) == row.token,
                            course=course_for(cefr, row.suggested_level) if cefr else None, confirm=ConfirmForm(),

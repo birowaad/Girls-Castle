@@ -13,6 +13,9 @@ Interaction cannot be seen in a recording, and pronunciation is only judged by t
 
 Kind on purpose: the best two of the three open answers count, a skipped question takes nothing away from them, small
 slips in repeating are ignored, and GRACE points are added, so a member near a border gets the higher level.
+
+Kind is not blind: how fast and how much she talks cannot lift her far above what the AI found in her words (score_test).
+The borders were set with written samples (tests/placement_samples.py), not yet with trainers' marks of real members.
 """
 import re
 from difflib import SequenceMatcher
@@ -22,13 +25,14 @@ TASKS = [{"prompt": "Introduce yourself."}, {"prompt": "Describe the best day of
          {"prompt": "Social media: does it bring people closer or push them apart?"}]
 
 CRITERIA = ("fluency", "vocabulary", "grammar", "coherence", "repeat")
-SHARE = {"fluency": 25, "vocabulary": 20, "grammar": 20, "coherence": 15, "repeat": 20}
+SHARE = {"fluency": 30, "vocabulary": 20, "grammar": 15, "coherence": 15, "repeat": 20}
 GRACE = 4
 MIN_WORDS = 5              # fewer words than this in the whole test: nothing to judge, the trainer listens
 MIN_AI_WORDS = 15
-B2_TOP = 79                # counting words cannot show C1: that needs a reader (the AI) or the trainer
-CEFR = (("C1", 80), ("B2", 58), ("B1", 40), ("A2", 20), ("A1", 0))
-BAND_SCORE = {1: 12, 2: 32, 3: 50, 4: 70, 5: 90}      # the AI's 1-5 (A1-C1) as points inside that level
+B1_TOP = 57
+B2_TOP = 75                # counting words cannot show C1: that needs a reader (the AI) or the trainer
+CEFR = (("C1", B2_TOP + 1), ("B2", B1_TOP + 1), ("B1", 40), ("A2", 20), ("A1", 0))
+BAND_SCORE = ((1, 12), (2, 32), (3, 50), (4, 70), (5, 90))      # the AI's 1-5 (A1-C1) as points inside that level
 
 LINKERS = {"and", "because", "however", "although", "though", "so", "but", "then", "first", "second", "after", "before", "also",
            "example", "when", "while", "therefore", "instead", "especially", "since", "opinion", "finally", "moreover",
@@ -84,23 +88,27 @@ def score_test(items, ai=None):
         best = sorted(talks, key=lambda i: len(words_of(i["transcript"])), reverse=True)[:2]
         n = [measure(i["transcript"], i["seconds"]) for i in best]
         tokens = [w for i in best for w in words_of(i["transcript"])]
-        out["fluency"] = _curve(sum(m["wpm"] for m in n) / len(n), ((0, 0), (15, 12), (35, 25), (60, 42), (90, 60), (120, 78), (150, 92)))
-        out["vocabulary"] = _curve(len(set(tokens)), ((0, 0), (8, 12), (20, 25), (40, 38), (70, 52), (100, 70), (130, 90)))
+        out["fluency"] = _curve(sum(m["wpm"] for m in n) / len(n), ((0, 0), (15, 12), (35, 25), (60, 42), (85, 60), (105, 82), (130, 92)))
+        out["vocabulary"] = _curve(len(set(tokens)), ((0, 0), (8, 12), (20, 25), (40, 38), (70, 54), (90, 74), (110, 90)))
         joined = _curve(len(LINKERS & set(tokens)), ((0, 8), (1, 18), (2, 28), (4, 40), (7, 54), (10, 72), (13, 90)))
-        length = _curve(len(tokens) / len(best), ((0, 0), (10, 18), (25, 34), (45, 50), (70, 68), (100, 90)))
+        length = _curve(len(tokens) / len(best), ((0, 0), (10, 18), (25, 34), (45, 50), (65, 68), (85, 90)))
         out["coherence"] = (joined + length) / 2
         for k in ("vocabulary", "coherence"):
             if ai and ai.get(k):
-                out[k] = (out[k] + BAND_SCORE[ai[k]]) / 2
+                out[k] = (out[k] + _curve(ai[k], BAND_SCORE)) / 2
         if ai and ai.get("grammar"):
-            out["grammar"] = BAND_SCORE[ai["grammar"]]
+            out["grammar"] = _curve(ai["grammar"], BAND_SCORE)
     if said:
         # One sentence of each level: all four said back is the top of the scale.
-        out["repeat"] = 23 * sum(match(i["transcript"], i["prompt"]) / 100 for i in said)
+        out["repeat"] = _curve(sum(match(i["transcript"], i["prompt"]) / 100 for i in said), ((0, 0), (2, 46), (3, 72), (4, 92)))
     share = sum(SHARE[k] for k in out)
     total = min(100, round(sum(SHARE[k] * v for k, v in out.items()) / share) + GRACE)
     if not ai:
         total = min(total, B2_TOP)
+    elif bands := [ai[k] for k in ("vocabulary", "grammar", "coherence") if ai.get(k)]:
+        # Fast or long speech alone: B1 while the reader found less than B1, no C1 while it found less than a good B1.
+        seen = sum(bands) / len(bands)
+        total = min(total, B1_TOP if seen < 3 else B2_TOP if seen < 3.5 else 100)
     return {"criteria": {k: round(out[k]) for k in CRITERIA if k in out}, "total": total, "cefr": cefr_for(total)}
 
 
