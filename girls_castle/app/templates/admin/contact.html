@@ -17,5 +17,13 @@
     <p>{{ t('contact.now') }}: <a href="{{ url }}" target="_blank" rel="noopener" dir="ltr">{{ handle or url }}</a></p>
     <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
   </form>
+  <form method="post" action="{{ url_for('admin.paid_plans') }}" class="panel" style="margin-top:18px" id="plans">
+    {{ confirm.hidden_tag() }}
+    <h2 style="margin-top:0">{{ t('plans_admin.title') }}</h2>
+    <p>{{ t('plans_admin.open_now' if plans_open else 'plans_admin.closed_now') }}</p>
+    <p class="muted">{{ t('plans_admin.free_help') }}</p>
+    <input type="hidden" name="open" value="{{ '0' if plans_open else '1' }}">
+    <button class="btn btn-outline" type="submit">{{ t('plans_admin.close' if plans_open else 'plans_admin.open') }}</button>
+  </form>
 </div></section>
 {% endblock %}

@@ -34,7 +34,7 @@
           <form method="post" action="{{ url_for('admin.set_membership', user_id=u.id) }}" class="row" style="justify-content:flex-start;gap:4px;margin-top:6px">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="activate">
             <label class="skip" for="plan-{{ u.id }}">{{ t('membership.title') }}</label>
-            <select id="plan-{{ u.id }}" name="plan"><option value="basic">{{ t('plan.basic') }}</option><option value="plus">{{ t('plan.plus') }}</option><option value="premium">{{ t('plan.premium') }}</option></select>
+            <select id="plan-{{ u.id }}" name="plan"><option value="free">{{ t('free.plan') }}</option><option value="basic">{{ t('plan.basic') }}</option><option value="plus">{{ t('plan.plus') }}</option><option value="premium">{{ t('plan.premium') }}</option></select>
             <label class="skip" for="m-{{ u.id }}">{{ t('membership.months') }}</label>
             <select id="m-{{ u.id }}" name="months">{% for m in [1,3,6,12] %}<option value="{{ m }}">{{ m }} {{ t('membership.month') }}</option>{% endfor %}</select>
             <button class="btn btn-ghost" type="submit">{{ t('membership.activate') }}</button></form>

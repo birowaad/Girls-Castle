@@ -255,10 +255,10 @@
     <div class="hiw-cta damask-soft">
       <div>
         <h2 style="color:#fff">{{ t('hiw.cta_title') }}</h2>
-        <p>{{ t('hiw.cta_text') }}</p>
+        <p>{{ t('hiw.cta_text' if plans_open else 'free.hiw_text') }}</p>
       </div>
-      <div class="hiw-price"><small>{{ t('hiw.cta_from') }}</small><strong>${{ plans[0].price if plans is defined else 5 }}</strong><small>{{ t('hiw.cta_month') }}</small>
-        <a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('hiw.cta_plans') }}</a></div>
+      <div class="hiw-price">{% if plans_open %}<small>{{ t('hiw.cta_from') }}</small><strong>${{ plans[0].price if plans is defined else 5 }}</strong><small>{{ t('hiw.cta_month') }}</small>{% else %}<small>{{ t('free.name') }}</small><strong>{{ t('founding.free') }}</strong><small>{{ t('free.limited') }}</small>{% endif %}
+        <a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('hiw.cta_plans' if plans_open else 'free.hiw_cta') }}</a></div>
     </div>
   </div>
 </section>

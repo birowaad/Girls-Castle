@@ -6,12 +6,20 @@ import pytest
 
 from app.extensions import db
 from app.founding import ensure_code, offer_days, record_visit, discounted
+from app.plans import save_paid_plans_open
 from app.i18n import format_period
 from app.models import Batch, Enrollment, Program, User, ReferralVisit, MemberAchievement, Certificate, Notification
 from app.models.base import utcnow
 from tests.conftest import login
 
 BROWSER = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1"
+
+
+@pytest.fixture(autouse=True)
+def _plans_open(app):
+    """The founding card shows on the membership page only while the other plans are open (app/plans.py)."""
+    save_paid_plans_open(True)
+    db.session.commit()
 
 
 def _guest(app):

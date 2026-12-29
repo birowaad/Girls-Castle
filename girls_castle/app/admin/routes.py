@@ -836,7 +836,7 @@ def set_membership(user_id):
     action = request.form.get("action")
     if action == "activate":
         months = min(max(request.form.get("months", type=int) or 1, 1), 12)
-        plan = request.form.get("plan") if request.form.get("plan") in ("basic", "plus", "premium") else "basic"
+        plan = request.form.get("plan") if request.form.get("plan") in ("free", "basic", "plus", "premium") else "basic"
         start = user.membership_until if (user.membership_status == "active" and user.membership_until and user.membership_until > utcnow()) else utcnow()
         user.membership_status, user.membership_plan = "active", plan
         user.membership_until = start + timedelta(days=30 * months)
