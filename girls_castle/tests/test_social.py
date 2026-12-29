@@ -105,7 +105,8 @@ def test_trainer_manages_slides_members_see_them(app, data):
 
 
 def test_next_event_card_and_calendar(app, data):
-    ev = Event(kind="official", title="Grammar Spot", starts_at=utcnow() + timedelta(hours=5), created_by_id=data["admin"], is_public=True)
+    ev = Event(kind="official", title="Grammar Spot", starts_at=utcnow() + timedelta(hours=5), created_by_id=data["admin"], is_public=True,
+               access="all")       # whatever the hour: in five hours it may be the time of a paid-course session
     db.session.add(ev); db.session.flush()
     db.session.add(EventRSVP(event_id=ev.id, user_id=data["member"])); db.session.commit()
     a = Fresh(app.test_client()); login(a, "member@t.dev")
