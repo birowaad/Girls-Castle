@@ -28,8 +28,8 @@ GUIDE = """Girls' Castle is a women-only community for practising spoken English
 Pages (use these exact paths in "links"):
 - /start : first steps for a new member.
 - /guest : guest tour for a visitor who only wants to look around: no account needed; a sample of what members see, a small exercise, and what an account adds.
-- /auth/register : create an account (free 7-day trial with full access). /auth/login : sign in (email or Google).
-- /placement/ : placement test, done with the microphone only (she records short spoken answers; an automatic estimate first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
+- /auth/register : create an account (it starts with a free period with full access). /auth/login : sign in (email or Google).
+- /placement/ : speaking-only placement test, about 5 minutes with the microphone (a question, a picture to describe, four sentences to repeat, a story or opinion; an automatic CEFR estimate with feedback first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
 - /events/ : scheduled practice discussions and official events, including the Thursday English Club (open to guests). Press "I'll join" (RSVP) on an event; the voice room opens 15 minutes before the start. Reminders can come by Telegram.
 - /community/ : the castle community, one place for all members to talk, with replies and reactions. Students of a paid course and members with an active membership can also announce their own events there; writing in the name of a course group is optional.
 - /practice/ : voice practice rooms; the camera is optional and off on joining. The host or trainer can show a lesson everyone watches together, and members can share a screen from a computer. Open a room or enter one, press "Join voice", allow the microphone; mute/unmute button; text chat beside it. Time spent talking with others counts towards her practice time and badges.
@@ -41,12 +41,20 @@ Pages (use these exact paths in "links"):
 - /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.
 - /my-castle/members : find other members and add friends / speaking partners.
 - /my-castle/founding : founding-member offer (until {founding_until}): she shares her personal link; when {visits} different people open it she becomes a founding member: full access for {paid_period} if she has a confirmed seat in a paid course, {others_period} for every other member; plus a permanent gold «مؤسِّسة» (Founder) title, a lifelong {discount}% discount and a line on her certificates.
-- /membership : plans and prices; payment is arranged with the team, then an admin activates the plan.
+- /membership : {plans_line}
 - /auth/profile : settings: name, language, Telegram reminders, weekly practice goal, accessibility mode.
 Accessibility mode (button with the person icon at the top of every page, or in settings): larger text, high contrast, no motion, read-aloud buttons with a female voice, and the text version of PDFs opened by default. Screen readers are supported.
 Titles (ranks) grow with time in the castle and contribution: قادمة جديدة (Newcomer), ساكنة القلعة (Castle Resident), صوت القلعة (Voice of the Castle), فارسة الكلمة (Knight of the Word), أميرة القلعة (Castle Princess), ملكة القلعة (Castle Queen).
 Badges: first session, 5 and 10 sessions/events, 5 community posts or comments, 10 learning activities, 1 / 10 / 50 practice hours, founding member, and speaking confidence (given by a trainer).
 Contact for anything you cannot solve: the team through the Telegram channel linked at the bottom of every page."""
+
+PLANS_OPEN = "a free membership for committed members, plus paid plans and prices; payment is arranged with the team, then an admin activates the plan."
+PLANS_CLOSED = ("a free membership for committed members: one month, renewed by itself for the next month when she joins {events} "
+                "in the month and enters the practice rooms {rooms} every week (at least 5 minutes of voice each time; "
+                "her progress is on /my-castle/). {start} The other paid plans are closed for now: never quote their prices. The page "
+                "also describes the paid Speaking Course, levels 1 and 2.")
+START_MONTH = "A new account gets the month at once when she signs up."
+START_ASK = "She asks Ms. Ibtihal for it on Telegram."
 
 # (keywords, answer ar, answer en, pages)
 FAQ = [
@@ -75,8 +83,8 @@ FAQ = [
      "Courses are on the Courses page. Each has lessons (video, voice notes, PDFs with a text version) and live sessions, and a certificate at the end.",
      ["/programs/"]),
     (("اشتراك", "عضوية", "سعر", "أسعار", "دفع", "تجربة", "membership", "price", "pay", "trial", "plan"),
-     "عند التسجيل تحصلين على تجربة مجانية 7 أيام بوصول كامل. الأسعار في صفحة العضوية، والدفع يتم بالتنسيق مع الفريق ثم تُفعَّل خطتك.",
-     "New accounts get a free 7-day trial with full access. Prices are on the Membership page; payment is arranged with the team, then your plan is activated.",
+     "عند التسجيل تحصلين على فترة مجانية بوصول كامل، ومدتها مكتوبة في صفحة العضوية. العضوية المتاحة الآن وتفاصيل كورس المحادثة في صفحة العضوية.",
+     "New accounts get a free period with full access; the Membership page says how long. The membership open now and the Speaking Course details are there too.",
      ["/membership"]),
     (("وصول", "كفيفة", "نظر", "قارئ", "تكبير", "تباين", "accessib", "blind", "screen reader", "contrast", "larger"),
      "وضع الوصول من زر الشخص أعلى كل صفحة أو من إعداداتك: خط أكبر، تباين عالٍ، بلا حركة، وأزرار «استمعي» بصوت أنثوي، والنسخة النصية للملفات مفتوحة دائمًا.",

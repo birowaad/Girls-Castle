@@ -84,3 +84,25 @@ def test_names_and_posts_are_for_members_only(app, data):
     m = Fresh(app.test_client()); login(m, "member2@t.dev")
     seen = [m.get(page).text for page in pages]
     assert "Sara Member" in seen[0] and "Mona Member" in seen[0] and "Sara Member" in seen[1] and "My private weekend" in seen[2]
+
+
+def test_offers_match_the_membership_page(app, data):
+    """The tour promises what is open now: the free month or the free week, and paid plans only while they are open."""
+    from app.plans import save_paid_plans_open
+
+    def tour():
+        c = Fresh(app.test_client())
+        c.get("/lang/en")
+        g.pop("lang", None); g.pop("_free_month", None); g.pop("_paid_plans_open", None)
+        return c.get("/guest").text.split("<main")[1]
+
+    page = tour()
+    assert "7 days with every feature" in page and "See the plans" not in page and "$" not in page
+    assert "Committed members" in page and "See the courses" in page
+    app.config["FREE_MONTH_UNTIL"] = (utcnow() + timedelta(days=5)).strftime("%Y-%m-%d")
+    page = tour()
+    assert "A full month with every feature" in page and "First month" in page and "7 days" not in page
+    save_paid_plans_open(True)
+    db.session.commit()
+    page = tour()
+    assert "See the plans" in page and "See the courses" not in page

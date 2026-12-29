@@ -52,6 +52,7 @@
   </div>
 
   <div class="hm-col">
+    {% if free_month %}{% include "member/_free_month.html" %}{% endif %}
     {# what comes next: her next event and her next course session #}
     <section class="panel hm-next" aria-label="{{ t('hm.next') }}">
       {% if next_event %}{% set ev = next_event %}
@@ -127,7 +128,7 @@
       <div class="panel">
         <h2>{{ t('placement.title') }}</h2>
         {% if placement %}
-          <p>{{ t('placement.suggested') }}: <strong>{{ t('level.' ~ (placement.confirmed_level or placement.suggested_level)) }}</strong>
+          <p>{% if placement.level_known %}{{ t('placement.suggested') }}: <strong>{{ t('level.' ~ (placement.confirmed_level or placement.suggested_level)) }}</strong>{% endif %}
             <span class="chip">{{ t('placement.status.' ~ placement.status) }}</span></p>
           <a href="{{ url_for('placement.result', attempt_id=placement.id) }}">{{ t('placement.see_result') }}</a> · <a href="{{ url_for('placement.test') }}">{{ t('placement.retake') }}</a>
         {% else %}

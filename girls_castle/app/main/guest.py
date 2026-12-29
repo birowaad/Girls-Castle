@@ -31,13 +31,20 @@ def door_key(path):
 def register(bp):
     @bp.route("/guest")
     def guest_tour():
+        from flask import current_app
         from ..founding import is_open
+        from ..free_month import rule_words, settings as free_settings
+        from ..plans import COURSE_FEATURES, FREE_FEATURES, paid_plans_open
         from .live_now import castle_now
         from .routes import PLANS, PLAN_FEATURES
         if not current_user.is_authenticated:
             session["guest"] = True
-        return render_template("guest/tour.html", now_info=castle_now(None), founding_open=is_open(),
-                               features=PLAN_FEATURES, best=min(PLANS, key=lambda p: p["per_month"]))
+        plans_open = paid_plans_open()        # the same offers as the membership page, so the two never disagree
+        return render_template("guest/tour.html", now_info=castle_now(None), plans_open=plans_open,
+                               founding_open=is_open() and plans_open, features=PLAN_FEATURES,
+                               best=min(PLANS, key=lambda p: p["per_month"]), free_features=FREE_FEATURES,
+                               free_rule=rule_words(free_settings()), course_features=COURSE_FEATURES,
+                               course_founding=current_app.config["FOUNDING_DAYS"])
 
     @bp.route("/guest/door")
     def guest_door():

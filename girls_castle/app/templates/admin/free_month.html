@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{% block title %}{{ t('fm.admin_title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <h1>{{ icon('calendar') }} {{ t('fm.admin_title') }}</h1>
+  <p class="muted">{{ t('fm.admin_intro') }}</p>
+  <form method="post" class="panel" style="max-width:640px">
+    {{ confirm.hidden_tag() }}
+    <div class="field"><label for="until">{{ t('fm.set_until') }}</label>
+      <input id="until" name="until" type="date" value="{{ rule.until.isoformat() if rule.until else '' }}">
+      <small class="muted">{{ t('fm.set_until_help') }}</small></div>
+    <div class="field"><label for="events">{{ t('fm.set_events') }}</label>
+      <input id="events" name="events" type="number" inputmode="numeric" min="{{ limits.free_month_events[1] }}" max="{{ limits.free_month_events[2] }}" value="{{ rule.events }}" required></div>
+    <div class="field"><label for="rooms">{{ t('fm.set_rooms') }}</label>
+      <input id="rooms" name="rooms" type="number" inputmode="numeric" min="{{ limits.free_month_rooms[1] }}" max="{{ limits.free_month_rooms[2] }}" value="{{ rule.rooms }}" required></div>
+    <div class="field"><label><input type="checkbox" name="renew" value="1" {% if rule.renew %}checked{% endif %}> {{ t('fm.set_renew') }}</label>
+      <small class="muted">{{ t('fm.set_renew_help') }}</small></div>
+    <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
+  </form>
+  <h2 style="margin-top:24px">{{ t('fm.members') }}</h2>
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('fm.ends') }}</th><th>{{ t('fm.events') }}</th><th>{{ t('fm.rooms_by_week') }}</th><th>{{ t('admin.status') }}</th><th>{{ t('admin.actions') }}</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="{{ url_for('admin.member_detail', user_id=r.user.id) }}" dir="auto">{{ r.user.full_name }}</a></td>
+        <td>{{ fdate(r.end) }}</td>
+        <td><bdi>{{ r.events }}/{{ r.need_events }}</bdi></td>
+        <td>{% for w in r.weeks %}<span class="chip {% if w.ok %}chip-gold{% endif %}" title="{{ t('fm.week', n=w.n) }}: {{ t('fm.week_' ~ w.state) }}"><bdi>{{ w.done }}/{{ r.need_rooms }}</bdi>{{ ' ✓' if w.ok else ' ✗' if w.state == 'missed' else '' }}</span> {% endfor %}</td>
+        <td>{{ t('fm.over') if r.over else t('fm.state_' ~ r.state) }}</td>
+        <td><form method="post" action="{{ url_for('admin.set_membership', user_id=r.user.id) }}">{{ confirm.hidden_tag() }}
+          <input type="hidden" name="action" value="activate"><input type="hidden" name="plan" value="free"><input type="hidden" name="months" value="1">
+          <button class="btn btn-ghost btn-sm" type="submit">{{ t('fm.renew_by_hand') }}</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<p class="muted">{{ t('fm.none') }}</p>{% endif %}
+</div></section>
+{% endblock %}

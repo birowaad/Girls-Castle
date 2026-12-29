@@ -150,7 +150,11 @@ password hashes, so keep it private. Files on the server disk (lesson materials 
   practice mode. `COACH_DAILY_LIMIT` caps member messages per day (default 40).
 
 ## 9b. Membership, stories, trainer workspace
-- **Membership & free trial** — every new account gets 7 days of full access. After that the account becomes a *guest*:
+- **Free month** (`app/free_month.py`) — until `FREE_MONTH_UNTIL` (default 2027-01-31) a new account opens with 30 days
+  of full access. It renews by itself for a committed member: 4 events in the month and 2 practice-room visits in each of
+  its 4 weeks, each with at least 5 minutes of measured voice time. **Admin → Members → Free month** changes the numbers,
+  the last day and the automatic renewal, and shows every member's progress.
+- **Membership & free trial** — outside that offer every new account gets 7 days of full access. After that the account becomes a *guest*:
   sessions, practice rooms, the speaking coach, course videos/tasks, the Learning Hub resources, posting in the community
   and scheduling discussions are closed (checked on the server). Guests keep the **story library**, the **placement test**,
   reading community topics, and events marked **public** (e.g. the Thursday English Club). A bar at the top shows the
@@ -285,7 +289,7 @@ Export the channel with Telegram Desktop (Export chat history, JSON, all media, 
 **Signatures.** Admin → Signatures: upload a photo of each trainer's signature (paper background removed); choose the
 founder and each course's trainer. Signatures appear only on valid certificates.
 
-**Founding members.** Until `FOUNDING_UNTIL` (default 2027-01-29), a member whose link `/r/<code>` is opened by
+**Founding members.** Until `FOUNDING_UNTIL` (default 2027-01-31), a member whose link `/r/<code>` is opened by
 `FOUNDING_VISITS` (3) different people gets free full access, a badge, `FOUNDING_DISCOUNT` (20) %
 off every plan for good, and a line on her certificates. Robots, her own visits and repeat visitors do not count;
 only a salted hash of the visitor's address is stored. Admins can also grant or remove it on the members page.

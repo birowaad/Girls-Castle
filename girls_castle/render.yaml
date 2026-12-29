@@ -59,7 +59,7 @@ services:
         value: /var/data/uploads
       # Founding-member launch offer: last day (YYYY-MM-DD) or "off"
       - key: FOUNDING_UNTIL
-        value: "2027-01-29"
+        value: "2027-01-31"
       # Optional: Cloudflare R2 for course videos (10 GB free, no download fees). Leave empty to use the disk.
       - key: R2_ACCOUNT_ID
         sync: false

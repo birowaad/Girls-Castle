@@ -137,7 +137,7 @@ def guidelines():
     return render_template("guidelines.html")
 
 
-LEGAL_UPDATED = "2026-12-28"  # change when the privacy policy or terms change
+LEGAL_UPDATED = "2026-12-29"
 
 
 @bp.route("/privacy")
@@ -263,8 +263,11 @@ def _shell_data():
 @bp.route("/membership")
 def membership():
     from ..founding import is_open, window_end, discounted, offer_days
+    from ..free_month import rule_words, settings as free_settings
+    from ..plans import FREE_FEATURES, COURSE_FEATURES, course_cards, paid_plans_open
     from datetime import timedelta
     user = current_user if current_user.is_authenticated else None
+    plans_open = paid_plans_open()
     plans = [dict(p, mine=discounted(p["price"], user)) for p in PLANS]
     end = window_end()
     share_link = None
@@ -272,7 +275,10 @@ def membership():
         from ..founding import eligible, ensure_code
         if eligible(user):
             share_link = url_for("main.referral", code=ensure_code(user), _external=True)
-    return render_template("membership.html", plans=plans, features=PLAN_FEATURES, founding_open=is_open(),
+    return render_template("membership.html", plans=plans if plans_open else [], features=PLAN_FEATURES,
+                           plans_open=plans_open, founding_open=is_open() and plans_open,
+                           free_rule=rule_words(free_settings()), free_features=FREE_FEATURES, course_features=COURSE_FEATURES, courses=course_cards(),
+                           course_founding=current_app.config["FOUNDING_DAYS"],
                            share_link=share_link,
                            founding_last=(end - timedelta(days=1)) if end else None,
                            founding_cfg=current_app.config, founding_days=offer_days(user))
@@ -293,7 +299,8 @@ def referral(code):
 
 @bp.route("/how-it-works")
 def how_it_works():
-    return render_template("how_it_works.html", plans=PLANS)
+    from ..plans import paid_plans_open
+    return render_template("how_it_works.html", plans=PLANS, plans_open=paid_plans_open())
 
 
 @bp.route("/app")

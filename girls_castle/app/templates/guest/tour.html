@@ -112,12 +112,28 @@
       <ul class="gt-ticks">{% for i in [1, 2, 3, 4, 5] %}<li>{{ t('gt.free.b' ~ i) }}</li>{% endfor %}</ul>
       <a class="btn btn-primary" href="{{ url_for('auth.register') }}">{{ t('gt.join') }}</a>
     </article>
+    {% if plans_open %}
     <article class="card card-gold gt-plan">
       <h3>{{ t('gt.member.title') }}</h3>
       <p class="gt-price">{{ t('gt.member.price', n='%g' % best.per_month, months=best.months) }}</p>
       <ul class="gt-ticks">{% for f in features %}<li>{{ t(f) }}</li>{% endfor %}</ul>
       <a class="btn btn-outline" href="{{ url_for('main.membership') }}">{{ t('gt.member.cta') }}</a>
     </article>
+    {% else %}
+    <article class="card card-gold gt-plan">
+      <h3>{{ t('free.name') }}</h3>
+      <p class="gt-price">{{ t('gt.member.free') }}</p>
+      <ul class="gt-ticks">{% for f in free_features %}<li>{{ t('free.f.' ~ f) }}</li>{% endfor %}</ul>
+      <p>{{ t('free.renew', events=free_rule.events, rooms=free_rule.rooms) }}</p>
+      <a class="btn btn-outline" href="{{ url_for('main.membership') }}">{{ t('free.hiw_cta') }}</a>
+    </article>
+    <article class="card gt-plan">
+      <h3>{{ t('gt.course.title') }}</h3>
+      <p class="gt-price">{{ t('gt.course.price') }}</p>
+      <ul class="gt-ticks">{% for f in course_features %}<li>{{ t('pcourse.f.' ~ f, period=format_period(course_founding)) }}</li>{% endfor %}</ul>
+      <a class="btn btn-outline" href="{{ url_for('programs.index') }}">{{ t('gt.course.cta') }}</a>
+    </article>
+    {% endif %}
     {% if founding_open %}
     <article class="card gt-plan">
       <h3>{{ t('gt.gift.title') }}</h3>

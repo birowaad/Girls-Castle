@@ -12,7 +12,7 @@ from flask_login import current_user
 
 from ..extensions import limiter
 from ..i18n import get_locale, format_period
-from .knowledge import PAGES, GUIDE, FAQ
+from .knowledge import PAGES, GUIDE, FAQ, PLANS_OPEN, PLANS_CLOSED, START_MONTH, START_ASK
 
 bp = Blueprint("companion", __name__)
 
@@ -127,10 +127,14 @@ def ask():
         name_ar, name_en = names()
         cfg = current_app.config
         from ..main.routes import a11y_on
+        from .. import free_month
+        from ..plans import paid_plans_open
+        closed = PLANS_CLOSED.format(**free_month.rule_words(free_month.settings(), "en"), start=START_MONTH if free_month.is_open() else START_ASK)
         system = SYSTEM.format(
             name_ar=name_ar, name_en=name_en, who=_who(), page=page_path or "unknown", a11y="on" if a11y_on() else "off",
             guide=GUIDE.format(founding_until=cfg.get("FOUNDING_UNTIL"), visits=cfg.get("FOUNDING_VISITS"),
-                               discount=cfg.get("FOUNDING_DISCOUNT"), 
+                               discount=cfg.get("FOUNDING_DISCOUNT"),
+                               plans_line=PLANS_OPEN if paid_plans_open() else closed,
                                paid_period=format_period(cfg["FOUNDING_DAYS"], "en"),
                                others_period=format_period(cfg["FOUNDING_DAYS_OTHERS"], "en")))
         try:

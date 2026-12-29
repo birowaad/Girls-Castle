@@ -1,5 +1,3 @@
-from datetime import timedelta
-from datetime import timedelta
 from urllib.parse import urlparse
 
 from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, session
@@ -13,7 +11,7 @@ from ..i18n import translate as t, get_locale
 from ..models import User, Role, MemberProfile, Program, MEMBER, UserAvatar, SUPER_ADMIN, ADMIN, TRAINER
 from ..models.base import utcnow
 from ..services import send_mail, notify
-from .. import human_check
+from .. import free_month, human_check
 from ..contact import trainer_contact_url
 
 REQ_TG = DataRequired(message="v.telegram_required")
@@ -70,8 +68,7 @@ def register():
         else:
             user = User(email=email, full_name=form.full_name.data.strip(),
                         role=Role.query.filter_by(name=MEMBER).first(),
-                        preferred_language=form.preferred_language.data,
-                        trial_ends_at=utcnow() + timedelta(days=7))
+                        preferred_language=form.preferred_language.data)
             user.set_password(form.password.data)
             user.profile = MemberProfile(
                 country=form.country.data, english_level=form.english_level.data,
@@ -81,7 +78,7 @@ def register():
             a11y_mode=bool(form.a11y_mode.data))
             db.session.add(user)
             db.session.flush()
-            notify(user.id, "notif.trial_started", "/membership")
+            free_month.start(user)
             db.session.commit()
             _team_signup_alert(user)
             session["lang"] = user.preferred_language
@@ -127,12 +124,14 @@ def login():
 
 # ---------------------------------------------------------------- Sign in with Google
 def _after_signup():
-    """Where a new member lands: the live session she picked on the homepage (if any); otherwise the
-    founding-member offer (while it is open), then her dashboard."""
+    """Where a new member lands: the live session she picked on the homepage (if any); otherwise
+    her dashboard when she got the free month, the founding-member offer while it is open, then her dashboard."""
     target = _safe_next(session.pop("after_signup", None))
     if target and not _closed_tower(target):
         return target
     from ..founding import is_open
+    if free_month.has_month(current_user):      # nothing to unlock: her page shows how the month renews
+        return url_for("member.dashboard")
     return url_for("member.founding", welcome=1) if is_open() else url_for("member.dashboard")
 
 
@@ -236,8 +235,7 @@ def google_complete():
         import secrets
         user = User(email=pending["email"], google_sub=pending["sub"], full_name=form.full_name.data.strip(),
                     role=Role.query.filter_by(name=MEMBER).first(),
-                    preferred_language=form.preferred_language.data,
-                    trial_ends_at=utcnow() + timedelta(days=7))
+                    preferred_language=form.preferred_language.data)
         user.set_password(secrets.token_urlsafe(32))   # no password yet; "forgot password" can set one later
         user.profile = MemberProfile(
             country=form.country.data, english_level=form.english_level.data,
@@ -247,7 +245,7 @@ def google_complete():
             a11y_mode=bool(form.a11y_mode.data))
         db.session.add(user)
         db.session.flush()
-        notify(user.id, "notif.trial_started", "/membership")
+        free_month.start(user)
         session.pop("g_pending", None)
         _finish_login(user)
         _team_signup_alert(user, google=True)

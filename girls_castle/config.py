@@ -57,11 +57,14 @@ class Config:
     # people becomes a founding member: full access (FOUNDING_DAYS for a student with a confirmed seat in a paid course,
     # FOUNDING_DAYS_OTHERS for every other member), a profile badge, FOUNDING_DISCOUNT % off every
     # plan for good, and a line on her certificates.
-    FOUNDING_UNTIL = os.environ.get("FOUNDING_UNTIL", "2027-01-29")
+    FOUNDING_UNTIL = os.environ.get("FOUNDING_UNTIL", "2027-01-31")
     FOUNDING_VISITS = int(os.environ.get("FOUNDING_VISITS", "3"))
     FOUNDING_DAYS = int(os.environ.get("FOUNDING_DAYS", "90"))
     FOUNDING_DAYS_OTHERS = int(os.environ.get("FOUNDING_DAYS_OTHERS", "45"))
     FOUNDING_DISCOUNT = int(os.environ.get("FOUNDING_DISCOUNT", "20"))
+    # Free month (app/free_month.py): last day a new account opens with a month instead of the 7-day trial, or "off".
+    # One month from the opening on 2026-12-31. The admin can change it at Admin > Members > Free month.
+    FREE_MONTH_UNTIL = os.environ.get("FREE_MONTH_UNTIL", "2027-01-31")
     # Render (and most hosts) sit behind one proxy: trust its X-Forwarded-For so visitors and rate limits use real addresses
     PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "1" if os.environ.get("RENDER") else "0"))
     ALLOWED_UPLOADS = {"pdf", "docx", "pptx", "png", "jpg", "jpeg", "mp3", "m4a", "webm", "ogg", "wav", "mp4"}
@@ -160,6 +163,7 @@ class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     WTF_CSRF_ENABLED = False
     RATELIMIT_ENABLED = False
+    FREE_MONTH_UNTIL = "off"  # tests of the free month switch it on
     HUMAN_CHECK = False  # tests that need it switch it on
     COACH_VOICE_URL = None
     CLOUDFLARE_AI_TOKEN = None
