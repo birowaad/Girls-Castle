@@ -1,10 +1,12 @@
-"""The contests: 20% off a course for the fastest, most committed and careful members.
+"""The contests: 20% off a course.
 
-Tower 1 = the course contest (مسابقة الكورس, Abeer 2026-12-20): the same conditions as the weekly contest, counted
-over the whole course (the batch, from its first day to its last) instead of one week; up to 3 winners per batch,
-picked by the admin when the course ends. Tower 2 = the weekly contest (مسابقة الأسبوع) on the free challenges.
+Tower 1 = the course contest (مسابقة الكورس), over the whole course (the batch, from its first day to its last): ONE
+winner per batch, the student with the most points (Abeer 2026-12-22; it replaces "up to 3 winners, the fastest and most
+careful"). The points are the ones of the course ranking (ranking.course_points): lessons, tasks, challenges and live
+sessions of the course. The admin announces her when the course ends; if two share the top, the admin chooses.
 
-Abeer's conditions (her A2 course's Telegram post), the same in both English towers:
+Tower 2 = the weekly contest (مسابقة الأسبوع) on the free challenges, for the fastest, most committed and careful.
+Its conditions (from Abeer's A2 course's Telegram post):
   1. finish ALL the week's recorded exercises and be the first to send them complete,
   2. send them carefully (quality), without rushing or cutting corners,
   3. attend ALL the week's live sessions on time,
@@ -12,11 +14,7 @@ Abeer's conditions (her A2 course's Telegram post), the same in both English tow
 The contest is about one week only (Sunday to Saturday, like the weekly challenge plan), so a member who joined
 late can still win. The admin picks up to 3 winners a week.
 
-What the platform checks by itself, per tower:
-- Tower 1 (a paid course batch): (1) every course lesson released that week (or, if none is dated that week, every
-  lesson released so far) is completed, and when the last one was done; (3) every live session of the batch that
-  week is marked "present" by the trainer ("late" does not count as on time).
-- Tower 2 (Way to Speak): (1) every published weekly challenge of that week is finished, and when; (3) she joined
+What the platform checks by itself in Tower 2 (Way to Speak): (1) every published weekly challenge of that week is finished, and when; (3) she joined
   every live room of those challenges (and the grammar trainer's live lesson) within ON_TIME_MINUTES of its start.
 (2) and (4) are the trainer's judgement: the admin confirms them when she picks the winners.
 
@@ -29,7 +27,7 @@ from .extensions import db
 from .models.base import utcnow
 
 DISCOUNT_PERCENT = 20
-MAX_WINNERS = 3
+MAX_WINNERS = {1: 1, 2: 3}      # per tower: one per course (Tower 1), up to 3 per week (Tower 2)
 ON_TIME_MINUTES = 10      # Tower 2 live rooms: joining within this many minutes of the start counts as on time
 
 
@@ -81,9 +79,9 @@ def contest_key(batch):
 
 
 def course_contest(batch, user_ids=None):
-    """Every paid student of the batch with her progress on the course's conditions, best first: every course lesson
-    released so far is completed (and when the last one was done), and every live session of the batch so far is
-    marked "present" by the trainer ("late" does not count as on time)."""
+    """Every paid student of the batch with her course points, most points first. `place` is shared by equal points, and
+    only a student with points has one. Her exercises and live sessions so far are there to explain the number."""
+    from .ranking import course_points
     from .models import Enrollment, LessonProgress, Session, Attendance, PAID_ENROLLMENT
     start, end = course_window(batch)
     lessons = [ls for m in batch.program.modules for ls in m.lessons
@@ -93,8 +91,9 @@ def course_contest(batch, user_ids=None):
     q = Enrollment.query.filter(Enrollment.batch_id == batch.id, Enrollment.status.in_(PAID_ENROLLMENT))
     if user_ids is not None:
         q = q.filter(Enrollment.user_id.in_(list(user_ids) or [0]))
-    rows = []
-    for e in q:
+    rows, enrolled = [], q.all()
+    points = course_points(batch, [e.user_id for e in enrolled])
+    for e in enrolled:
         prog = (LessonProgress.query.filter(LessonProgress.user_id == e.user_id, LessonProgress.lesson_id.in_(ids or [0]),
                                             LessonProgress.status == "completed").all())
         present = {a.session_id: a.status for a in Attendance.query.filter(
@@ -103,9 +102,12 @@ def course_contest(batch, user_ids=None):
         late = sum(1 for s in sessions if present.get(s.id) == "late")
         tasks = [p for p in prog if p.lesson.kind == "task" and p.submission]
         rows.append(_row(e.user, len(prog), len(ids), max((p.completed_at for p in prog if p.completed_at), default=None),
-                         on_time, len(sessions), {"late": late, "tasks": tasks}))
+                         on_time, len(sessions), {"late": late, "tasks": tasks, "points": points[e.user_id]}))
+    rows.sort(key=lambda r: (-r["points"], r["user"].full_name.lower()))
+    for r in rows:
+        r["place"] = 1 + sum(1 for o in rows if o["points"] > r["points"]) if r["points"] else None
     return {"tower": 1, "batch": batch, "start": batch.start_date, "end": batch.end_date, "lessons": lessons,
-            "sessions": sessions, "ended": bool(batch.end_date and batch.end_date < date.today()), "rows": _sort(rows)}
+            "sessions": sessions, "ended": bool(batch.end_date and batch.end_date < date.today()), "rows": rows}
 
 
 # ---------------------------------------------------------------- Tower 2: the free weekly challenges
@@ -167,13 +169,13 @@ def new_code():
 
 
 def award(tower, sunday, user_ids, by, batch=None):
-    """Give the week's winners their discount. Returns the new awards (winners already awarded are skipped).
+    """Give the winners their discount. Returns the new awards (winners already awarded are skipped).
     The caller commits."""
     from flask import url_for
     from .models import ContestAward
     from .services import notify
     out = []
-    for uid in list(dict.fromkeys(user_ids))[:MAX_WINNERS]:
+    for uid in list(dict.fromkeys(user_ids))[:MAX_WINNERS[tower]]:
         q = ContestAward.query.filter_by(user_id=uid, tower=tower, batch_id=batch.id if batch else None)
         exists = (q if tower == 1 else q.filter_by(week_start=sunday)).filter(ContestAward.status != "cancelled").first()
         if exists:
@@ -267,7 +269,7 @@ def banner(tower, user=None):
     from .models import Batch, Enrollment, PAID_ENROLLMENT
     sunday = week_start()
     data = {"tower": tower, "sunday": sunday, "end": sunday + timedelta(days=6), "pct": DISCOUNT_PERCENT,
-            "max": MAX_WINNERS, "mine": [], "discounts": [], "last": []}
+            "max": MAX_WINNERS[tower], "mine": [], "discounts": [], "last": []}
     seen = set()
     for a in (_last_course_winners() if tower == 1 else winners(tower, sunday - timedelta(days=7))):
         name = a.user.first_name if a.user else ""
@@ -285,7 +287,7 @@ def banner(tower, user=None):
                                                            Batch.status.in_(("open", "running", "upcoming"))).all())
             for b in batches:
                 rows = course_contest(b, user_ids=[user.id])["rows"]
-                if rows and rows[0]["total"] + rows[0]["live_total"]:      # nothing to count yet: no line
+                if rows and rows[0]["total"] + rows[0]["live_total"] + rows[0]["points"]:      # nothing to count yet: no line
                     data["mine"].append({"label": b.program.name_ar if _ar() else b.program.name_en, "r": rows[0],
                                          "start": b.start_date, "end": b.end_date})
         else:

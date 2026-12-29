@@ -37,12 +37,46 @@ def _admin(client):
     return c
 
 
-def test_tower1_eligibility_fastest_first(app, data):
+def test_tower1_most_points_first(app, data):
     b, sunday = _course_week(data)
     w = contest.course_contest(b)
     sara, mona = w["rows"]
-    assert sara["user"].id == data["member"] and sara["eligible"] and sara["place"] == 1 and sara["tasks"]
-    assert not mona["eligible"] and mona["late"] == 1 and mona["live_ok"] == 0
+    assert sara["user"].id == data["member"] and sara["place"] == 1 and sara["tasks"]
+    assert sara["points"] == 5 + 3 and mona["points"] == 5 and mona["place"] == 2      # session + task; session only
+    assert mona["late"] == 1 and mona["live_ok"] == 0
+
+
+def test_tower1_finishing_first_does_not_beat_more_points(app, client, data):
+    """Abeer 2026-12-22: the discount goes to the student with the most points, one per batch."""
+    b, sunday = _course_week(data)
+    m = CourseModule(program_id=data["program"], title_en="M2", title_ar="م")
+    extra = [Lesson(module=m, kind="video", title_en=f"V{i}", title_ar="ف") for i in range(3)]
+    db.session.add_all([m, *extra])
+    db.session.flush()
+    for ls in extra:
+        db.session.add(LessonProgress(user_id=data["member2"], lesson_id=ls.id, status="completed", completed_at=utcnow()))
+    db.session.commit()
+    top, second = contest.course_contest(b)["rows"]
+    assert top["user"].id == data["member2"] and top["points"] == 11 and second["points"] == 8
+    a = _admin(client)
+    a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "winner": [data["member"]]})
+    assert ContestAward.query.count() == 0
+    a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "winner": [data["member2"]]})
+    assert ContestAward.query.one().user_id == data["member2"]
+
+
+def test_tower1_shared_top_the_admin_chooses_one(app, client, data):
+    b, sunday = _course_week(data)
+    task = Lesson.query.filter_by(title_en="Task").one()
+    db.session.add(LessonProgress(user_id=data["member2"], lesson_id=task.id, status="completed", completed_at=utcnow()))
+    db.session.commit()
+    assert [r["place"] for r in contest.course_contest(b)["rows"]] == [1, 1]
+    a = _admin(client)
+    a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "winner": [data["member"], data["member2"]]})
+    assert ContestAward.query.count() == 0
+    a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "winner": [data["member2"]]})
+    a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "winner": [data["member"]]})
+    assert ContestAward.query.one().user_id == data["member2"]
 
 
 def test_admin_awards_discount_and_it_follows_the_seat(app, client, data):
@@ -50,9 +84,6 @@ def test_admin_awards_discount_and_it_follows_the_seat(app, client, data):
     a = _admin(client)
     page = a.get(f"/admin/contest?tower=1&batch={b.id}&week={sunday}").get_data(as_text=True)
     assert "Sara Member" in page and "My careful answer" in page
-    # the trainer's judgement must be confirmed, and at most 3 winners
-    a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "week": sunday, "winner": [data["member"]]})
-    assert ContestAward.query.count() == 0
     r = a.post("/admin/contest/award", data={"tower": "1", "batch": b.id, "week": sunday, "winner": [data["member"]],
                                              "judged": "y"})
     assert r.status_code == 302
@@ -144,7 +175,8 @@ def test_banner_shows_rules_in_both_towers(app, client, data):
     login(client, "member@t.dev")
     client.get("/lang/ar")
     t1 = client.get("/tower/1/").get_data(as_text=True)
-    assert "مسابقة الكورس" in t1 and "مسابقة الأسبوع" not in t1 and "تحضرين كل حصص الكورس اللايف في مواعيدها" in t1
+    assert "مسابقة الكورس" in t1 and "مسابقة الأسبوع" not in t1 and "صاحبة أعلى نقاط في الدفعة" in t1
+    assert "فائزات" not in t1 and "السرعة" not in t1
     assert "الكورس كاملًا" in t1
     t2 = client.get("/learning/").get_data(as_text=True)
     assert "تنجزين كل تحديات هذا الأسبوع" in t2
@@ -169,9 +201,9 @@ def test_cancel_releases_the_seat(app, client, data):
     assert award.status == "cancelled" and award.enrollment_id is None
 
 
-def test_course_contest_counts_the_whole_course_and_three_winners_per_batch(app, client, data):
+def test_course_contest_counts_the_whole_course_and_one_winner_per_batch(app, client, data):
     """Abeer 2026-12-20: Tower 1's contest is per course, not per week: a lesson released weeks ago still counts,
-    the admin page has no week navigation, and a batch has at most 3 winners in total."""
+    the admin page has no week navigation, and a batch has one winner (Abeer 2026-12-22)."""
     b, sunday = _course_week(data)
     m = CourseModule(program_id=data["program"], title_en="Old", title_ar="قديم")
     old = Lesson(module=m, kind="video", title_en="Old one", title_ar="قديم", publish_at=utcnow() - timedelta(days=40))
@@ -179,10 +211,10 @@ def test_course_contest_counts_the_whole_course_and_three_winners_per_batch(app,
     db.session.commit()
     rows = contest.course_contest(b)["rows"]
     sara = next(r for r in rows if r["user"].id == data["member"])
-    assert sara["total"] == 2 and sara["done"] == 1 and not sara["eligible"]      # the old lesson is part of the course
+    assert sara["total"] == 2 and sara["done"] == 1 and sara["points"] == 8      # the old lesson is part of the course
     db.session.add(LessonProgress(user_id=data["member"], lesson_id=old.id, status="completed", completed_at=utcnow()))
     db.session.commit()
-    assert next(r for r in contest.course_contest(b)["rows"] if r["user"].id == data["member"])["eligible"]
+    assert next(r for r in contest.course_contest(b)["rows"] if r["user"].id == data["member"])["points"] == 10
 
     a = _admin(client)
     page = a.get(f"/admin/contest?tower=1&batch={b.id}").get_data(as_text=True)

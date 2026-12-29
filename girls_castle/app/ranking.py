@@ -148,9 +148,9 @@ def castle(me=None, period="month"):
     return board(castle_points(since), me=me)
 
 
-def course(batch, me=None):
-    """The students of one batch, by the points of this course."""
-    from .courses.pulse import _students
+def course_points(batch, user_ids):
+    """{user_id: the points she earned in this batch's course}. The course contest picks its winner by the same
+    number (app/contest.py)."""
     from .models import Attendance, Session
     from .points import setting
     from .services import PRESENT
@@ -160,12 +160,18 @@ def course(batch, me=None):
                     .join(Session, Session.id == Attendance.session_id)
                     .filter(Attendance.status.in_(PRESENT), Session.batch_id == batch.id).group_by(Attendance.user_id).all())
     out = {}
-    for uid in _students(batch):
+    for uid in user_ids:
         n_late = late.get(uid, 0)
         out[uid] = (5 * sessions.get(uid, 0) + setting("points_lesson") * lessons.get(uid, 0)
                     + setting("points_task") * (tasks.get(uid, 0) - n_late) + setting("points_task_late") * n_late
                     + setting("points_challenge") * challenges.get(uid, 0))
-    return board(out, limit=COURSE_TOP, me=me)
+    return out
+
+
+def course(batch, me=None):
+    """The students of one batch, by the points of this course."""
+    from .courses.pulse import _students
+    return board(course_points(batch, _students(batch)), limit=COURSE_TOP, me=me)
 
 
 def batches_for(user):
