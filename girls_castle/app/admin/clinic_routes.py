@@ -1,5 +1,6 @@
 """Tower 1 clinic, trainer side: the problems students flagged this week, and scheduling a short specialist
-grammar / pronunciation session for a batch (app/clinic.py). Trainers see their own batches, admins all."""
+grammar / pronunciation session for a batch (app/clinic.py). Trainers see their own batches and
+every free-month member's problem, admins all."""
 from datetime import datetime
 
 from flask import render_template, request, redirect, url_for, flash, abort
@@ -44,12 +45,15 @@ def clinic():
             url = (request.form.get("meeting_url") or "").strip()
             if url and not url.startswith(("https://", "http://")):
                 url = ""
-            _, n = svc.schedule(batch, skill, starts, minutes, url, title,
-                                request.form.getlist("req", type=int), current_user)
+            picked = request.form.getlist("req", type=int)
+            if svc.needs_own_link(batch, picked, url):
+                flash(t("clinic.err_guest_link"), "error")
+                return redirect(url_for("admin.clinic"))
+            _, n = svc.schedule(batch, skill, starts, minutes, url, title, picked, current_user)
             flash(t("clinic.scheduled", n=n), "success")
         elif action == "answer":
             req = db.get_or_404(SkillRequest, request.form.get("req_id", type=int))
-            if req.batch_id not in ids or req.status != "open":
+            if (req.batch_id is not None and req.batch_id not in ids) or req.status != "open":
                 abort(403)
             note = (request.form.get(f"note_{req.id}") or "").strip()
             if not note:

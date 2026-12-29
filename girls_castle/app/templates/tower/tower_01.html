@@ -5,7 +5,6 @@
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/tower1.css', v=asset_v) }}">
 {% set here = 1 %}
-{% set paid = seats | selectattr('paid') | list %}
 {% set first = seats[0] if seats else None %}
 {% if first and first.paid %}
   {% set my_course_url = url_for('courses.course', slug=first.program.slug) if first.program.modules else url_for('programs.detail', slug=first.program.slug) %}
@@ -74,7 +73,7 @@
       {% endfor %}
       {% if current_user.is_authenticated %}
       <p class="t1-links">
-        {% if paid %}<a href="{{ url_for('member.clinic') }}">🩺 {{ t('clinic.title') }}</a> · {% endif %}
+        {% if clinic %}<a href="{{ url_for('member.clinic') }}">🩺 {{ t('clinic.title') }}</a> · {% endif %}
         <a href="{{ url_for('courses.mine') }}">{{ t('t1.all_mine') }}</a>
       </p>
       {% endif %}

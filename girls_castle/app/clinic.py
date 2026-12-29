@@ -11,6 +11,11 @@ So no course student feels left alone with a problem:
    attendance, so its minutes count in her achievement hours like any live lesson.
 4. Small problems can be answered with a written note instead. When the clinic session has ended, its
    problems are closed automatically.
+
+Members in their free month use the clinic too (Abeer, 2026-12-23: the clinics are part of the free month). Their
+problems have no batch, so every trainer sees them. The trainer answers in writing, or ticks them when booking a
+session of any batch: those members come as guests and see only the sessions they are booked in. A session with
+guests needs its own meeting link, so a course's permanent link never reaches someone outside the course.
 """
 from datetime import date, timedelta
 
@@ -19,6 +24,7 @@ from flask import url_for
 from .extensions import db
 from .models import Batch, Enrollment, Session, SkillRequest, CLINIC_KINDS, SKILL_REQUEST_SKILLS, PAID_ENROLLMENT
 from .models.base import utcnow
+from .free_month import has_month
 from .services import notify
 
 STALE_DAYS = 5
@@ -38,6 +44,13 @@ def paid_batches(user, today=None):
     return rows
 
 
+def can_ask(user, batches=None):
+    """A confirmed seat in a running course, or a free month that has not ended."""
+    if batches is None:
+        batches = paid_batches(user)
+    return bool(batches) or (has_month(user) and user.membership_until > utcnow())
+
+
 def close_finished(now=None):
     """Problems planned for a clinic session that has ended are done."""
     now = now or utcnow()
@@ -52,11 +65,14 @@ def close_finished(now=None):
     return changed
 
 
-def upcoming_clinics(batch_ids, now=None):
+def upcoming_clinics(batch_ids, now=None, user=None):
+    """The clinic sessions of these batches, and with a user also the ones her own problems are booked in."""
     now = now or utcnow()
-    if not batch_ids:
-        return []
-    return (Session.query.filter(Session.batch_id.in_(batch_ids), Session.kind.in_(tuple(CLINIC_KINDS.values())),
+    mine = Session.batch_id.in_(batch_ids or [0])
+    if user is not None:
+        mine = db.or_(mine, Session.id.in_(db.session.query(SkillRequest.session_id).filter(
+            SkillRequest.user_id == user.id, SkillRequest.session_id.isnot(None))))
+    return (Session.query.filter(mine, Session.kind.in_(tuple(CLINIC_KINDS.values())),
                                  Session.starts_at >= now - timedelta(minutes=CLINIC_MINUTES))
             .order_by(Session.starts_at).all())
 
@@ -81,7 +97,7 @@ def _alert_team(req):
     try:
         from .telegram import team
         skill = "القواعد" if req.skill == "grammar" else "النطق"
-        where = f" · {req.batch.program.name_ar} ({req.batch.name})" if req.batch else ""
+        where = f" · {req.batch.program.name_ar} ({req.batch.name})" if req.batch else " · عضوة في الشهر المجاني"
         handle = (f" @{req.user.profile.telegram_username}"
                   if req.user.profile and req.user.profile.telegram_username else "")
         team.alert("courses", f"🩺 مشكلة جديدة في {skill} من {req.user.full_name}{handle}{where}:\n"
@@ -91,25 +107,35 @@ def _alert_team(req):
 
 
 def trainer_view(batches, now=None):
-    """Open problems for these batches (plus problems without a batch for staff), grouped by skill."""
+    """Open problems of these batches and of free-month members (no batch: any trainer), grouped by skill."""
     now = now or utcnow()
     ids = [b.id for b in batches]
-    q = SkillRequest.query.filter(SkillRequest.status == "open")
-    rows = q.filter(SkillRequest.batch_id.in_(ids or [0])).order_by(SkillRequest.created_at).all()
+    seen = db.or_(SkillRequest.batch_id.in_(ids or [0]), SkillRequest.batch_id.is_(None))
+    rows = SkillRequest.query.filter(SkillRequest.status == "open", seen).order_by(SkillRequest.created_at).all()
     groups = {s: [r for r in rows if r.skill == s] for s in SKILL_REQUEST_SKILLS}
     stale = sum(1 for r in rows if r.age_days(now) >= STALE_DAYS)
-    planned = (SkillRequest.query.filter(SkillRequest.status == "planned", SkillRequest.batch_id.in_(ids or [0]))
+    planned = (SkillRequest.query.filter(SkillRequest.status == "planned", seen)
                .order_by(SkillRequest.created_at).all())
     return {"groups": groups, "stale": stale, "open": len(rows), "planned": planned}
 
 
+def needs_own_link(batch, request_ids, meeting_url):
+    """True when free-month members are ticked but the session would use the course's own permanent link."""
+    if meeting_url and meeting_url != batch.meeting_url:
+        return False
+    return bool(request_ids) and SkillRequest.query.filter(
+        SkillRequest.id.in_(request_ids), SkillRequest.batch_id.is_(None), SkillRequest.status == "open").count() > 0
+
+
 def schedule(batch, skill, starts_at, minutes, meeting_url, title, request_ids, by_user):
-    """Create the clinic session and attach the chosen problems of this batch. Returns the session."""
+    """Create the clinic session and attach the chosen problems: this batch's and free-month members'.
+    Returns (session, number of problems)."""
     sess = Session(batch_id=batch.id, kind=CLINIC_KINDS[skill], title=title[:160], starts_at=starts_at,
                    duration_minutes=minutes, meeting_url=meeting_url or batch.meeting_url)
     db.session.add(sess)
     db.session.flush()
-    reqs = (SkillRequest.query.filter(SkillRequest.id.in_(request_ids or [0]), SkillRequest.batch_id == batch.id,
+    reqs = (SkillRequest.query.filter(SkillRequest.id.in_(request_ids or [0]),
+                                      db.or_(SkillRequest.batch_id == batch.id, SkillRequest.batch_id.is_(None)),
                                       SkillRequest.status == "open").all())
     when = starts_at.strftime("%Y-%m-%d %H:%M")
     for r in reqs:
