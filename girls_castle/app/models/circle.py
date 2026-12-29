@@ -54,12 +54,24 @@ class CirclePost(TimestampMixin, db.Model):
     event_id = db.Column(db.Integer, db.ForeignKey("events.id", name="fk_circle_posts_event", ondelete="SET NULL"), index=True)
     tag_batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_circle_posts_tag", ondelete="SET NULL"), index=True)
 
+    # One picture and one voice note, stored like course media (app/courses/circle_extras.py).
+    image_key = db.Column(db.String(60))
+    image_store = db.Column(db.String(10))
+    image_w = db.Column(db.Integer)
+    image_h = db.Column(db.Integer)
+    audio_key = db.Column(db.String(60))
+    audio_store = db.Column(db.String(10))
+    audio_seconds = db.Column(db.Integer)
+
     batch = db.relationship("Batch", foreign_keys=[batch_id])
     tag_batch = db.relationship("Batch", foreign_keys=[tag_batch_id])
     event = db.relationship("Event")
     author = db.relationship("User")
     replies = db.relationship("CirclePost", cascade="all, delete-orphan", order_by="CirclePost.id")
     reactions = db.relationship("CircleReaction", cascade="all, delete-orphan")
+    options = db.relationship("CirclePollOption", cascade="all, delete-orphan", order_by="CirclePollOption.position")
+    votes = db.relationship("CircleVote", cascade="all, delete-orphan")
+    mentions = db.relationship("CircleMention", cascade="all, delete-orphan")
 
 
 class CircleReaction(TimestampMixin, db.Model):
@@ -72,6 +84,42 @@ class CircleReaction(TimestampMixin, db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_circle_reactions_user", ondelete="CASCADE"),
                         nullable=False, index=True)
     kind = db.Column(db.String(10), nullable=False)
+
+    user = db.relationship("User")
+
+
+class CirclePollOption(db.Model):
+    """One answer of a poll. A message with answers is a poll, and its text is the question."""
+    __tablename__ = "circle_poll_options"
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(db.Integer, db.ForeignKey("circle_posts.id", name="fk_circle_poll_options_post", ondelete="CASCADE"),
+                        nullable=False, index=True)
+    position = db.Column(db.Integer, nullable=False)
+    text = db.Column(db.String(80), nullable=False)
+
+
+class CircleVote(TimestampMixin, db.Model):
+    """One vote per person and poll; choosing another answer moves it."""
+    __tablename__ = "circle_votes"
+    __table_args__ = (db.UniqueConstraint("post_id", "user_id", name="uq_circle_vote"),)
+    id = db.Column(db.Integer, primary_key=True)
+    post_id = db.Column(db.Integer, db.ForeignKey("circle_posts.id", name="fk_circle_votes_post", ondelete="CASCADE"),
+                        nullable=False)
+    option_id = db.Column(db.Integer, db.ForeignKey("circle_poll_options.id", name="fk_circle_votes_option", ondelete="CASCADE"),
+                          nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_circle_votes_user", ondelete="CASCADE"),
+                        nullable=False, index=True)
+
+    option = db.relationship("CirclePollOption")      # tells the order when a poll is deleted: votes first
+
+
+class CircleMention(db.Model):
+    """A member named with @ in a message."""
+    __tablename__ = "circle_mentions"
+    post_id = db.Column(db.Integer, db.ForeignKey("circle_posts.id", name="fk_circle_mentions_post", ondelete="CASCADE"),
+                        primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_circle_mentions_user", ondelete="CASCADE"),
+                        primary_key=True, index=True)
 
     user = db.relationship("User")
 

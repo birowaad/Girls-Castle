@@ -139,9 +139,9 @@
         <link rel="stylesheet" href="{{ url_for('static', filename='css/tower2.css', v=asset_v) }}">
         <details class="wk-log"><summary>{{ t('t2c.log_title') }}</summary>
         <div id="achievement-log">
-        <p class="ach-totals">{% for n in [1, 2, 3] %}{% if ach_totals.get(n) %}<span class="ach-tower t{{ n }}">{{ t('t2c.from_tower', n=n) }} · {{ ach_totals[n] }}</span>{% endif %}{% endfor %}</p>
+        <p class="ach-totals">{% for n in [1, 2, 3] %}{% if ach_totals.get(n) %}<span class="ach-tower t{{ n }}">{{ tower_label(n) }} · {{ ach_totals[n] }}</span>{% endif %}{% endfor %}</p>
         <ul class="ach-log">{% for r in ach_log %}
-          <li><span><span class="ach-tower t{{ r.tower or 0 }}">{{ t('t2c.from_tower', n=r.tower) if r.tower else t('t2c.castle') }}</span>
+          <li><span><span class="ach-tower t{{ r.tower or 0 }}">{{ tower_label(r.tower) if r.tower else t('t2c.castle') }}</span>
             {% if r.kind in ('session', 'live', 'club') %}<strong>{{ t('t2c.kind.' ~ r.kind) }}</strong> <small class="muted">· {{ t('t2c.n_min', n=r.minutes) }}</small>
             {% else %}<strong dir="auto">{{ r.title }}</strong><br><small class="muted">{{ t('t2c.kind.' ~ r.kind) }}{% if r.course %} · <bdi>{{ r.course }}</bdi>{% endif %}{% if r.minutes %} · {{ t('t2c.n_min', n=r.minutes) }}{% endif %}</small>{% endif %}</span>
             <small class="muted">{{ fdate(r.when) }}</small></li>
@@ -199,6 +199,7 @@
             <p class="muted" style="font-size:.85rem;margin:8px 0 0">{{ t('profile.trainer_scored') }}</p>
           </div>
         </div>
+        {% elif last and last.level_known %}<p style="margin-top:12px"><strong>{{ t('level.' ~ last.suggested_level) }}</strong> · <span class="muted">{{ t('placement.pending_review') }}</span></p>
         {% elif last %}<p class="muted" style="margin-top:12px">{{ t('profile.awaiting_trainer') }}</p>
         {% else %}<p class="muted" style="margin-top:12px">{{ t('profile.no_test') }}</p>{% endif %}
       </section>

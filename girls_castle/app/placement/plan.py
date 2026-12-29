@@ -1,7 +1,10 @@
 """A free four-week study plan, built after every placement test from the member's level and her results.
 
-Every step uses something free: British Council graded reading texts, the Thursday club (open to guests) and free external
-sites. The plan is rebuilt from the attempt each time, so a new test gives a new plan for the new level."""
+Every step uses something free: British Council graded reading texts, the Castle's events and free external
+sites. The plan is rebuilt from the attempt each time, so a new test gives a new plan for the new level.
+
+A member has it from her first day at My Castle -> My plan (Abeer, 2026-12-29: no trainers for members' clinics, she
+follows a plan by herself). Before the test it is the plan of her account's level."""
 import json
 
 from flask import url_for
@@ -36,7 +39,7 @@ def _weeks(level):
                 _task("10 دقائق يوميًا: شاهدي صوتين من «أصوات الإنجليزية» وكرّريهما بصوت عالٍ.", "10 min a day: watch two videos from The Sounds of English and repeat aloud.", BBC_PRON, True),
                 _task("3 دروس من Let's Learn English (المستوى 1)، مع جزء التدرّب على النطق.", "3 lessons of Let's Learn English (Level 1), including the pronunciation part.", VOA1, True),
                 _task(f"اقرئي نصًا واحدًا من نصوص القراءة لمستوى {s1} بصوت عالٍ 3 مرات خلال الأسبوع.", f"Read one {s1} reading text aloud 3 times this week.", stories(s1), True),
-                _task("احضري نادي الخميس، ويكفي أن تستمعي وتقولي جملة تعريف واحدة.", "Join the Thursday club: listen, and say one sentence about yourself.", club),
+                _task("احضري فعالية في القلعة، ويكفي أن تستمعي وتقولي جملة تعريف واحدة.", "Join a Castle event: listen, and say one sentence about yourself.", club),
             ]),
             ("عبارات الحياة اليومية", "Everyday phrases", [
                 _task("درسان من دروس المحادثة البريطانية لمستوى A1.", "Two British Council A1 speaking lessons.", sp1, True),
@@ -48,12 +51,12 @@ def _weeks(level):
                 _task("10 دقائق يوميًا: كرّري حوار درس VOA مع المتحدثين في نفس الوقت.", "10 min a day: speak along with a VOA lesson dialogue.", VOA1, True),
                 _task("5 كلمات يوميًا على YouGlish: اسمعيها من 3 متحدثين وقلّديها.", "5 words a day on YouGlish: hear 3 speakers and copy them.", YOUGLISH, True),
                 _task("درس محادثة بريطاني لمستوى A2.", "A British Council A2 speaking lesson.", sp2, True),
-                _task("في نادي الخميس قولي 3 جمل عن يومكِ.", "At the Thursday club, say 3 sentences about your day.", club),
+                _task("في فعالية هذا الأسبوع قولي 3 جمل عن يومكِ.", "At this week's event, say 3 sentences about your day.", club),
             ]),
             ("مراجعة وقياس التقدّم", "Review and measure your progress", [
                 _task("سجّلي تعريفكِ بنفسكِ مرة أخرى وقارنيه بتسجيل الأسبوع الثاني.", "Record your introduction again and compare it with week 2.", None),
                 _task(f"نصّا قراءة من مستوى {s2}.", f"Two {s2} reading texts.", stories(s2), True),
-                _task("احضري نادي الخميس وشاركي برأي قصير.", "Join the Thursday club and share a short opinion.", club),
+                _task("احضري فعالية في القلعة وشاركي برأي قصير.", "Join a Castle event and share a short opinion.", club),
             ]),
         ]
     if level == "B1-B2":
@@ -61,7 +64,7 @@ def _weeks(level):
             ("الاستماع للمواضيع اليومية", "Listening to everyday topics", [
                 _task("3 حلقات من 6 Minute English: استمعي مرة، ثم مع النص، ثم كرّري دقيقة منها.", "3 episodes of 6 Minute English: listen, then with the transcript, then shadow one minute.", BBC_6MIN, True),
                 _task(f"نص قراءة لمستوى {s1}: اقرئيه بصوت عالٍ وسجّلي 5 عبارات جديدة.", f"A {s1} reading text: read it aloud and note 5 new phrases.", stories(s1), True),
-                _task("احضري نادي الخميس واطرحي سؤالًا واحدًا على الأقل.", "Join the Thursday club and ask at least one question.", club),
+                _task("احضري فعالية في القلعة واطرحي سؤالًا واحدًا على الأقل.", "Join a Castle event and ask at least one question.", club),
             ]),
             ("الكلام الطبيعي والربط", "Natural speech and linking", [
                 _task("حلقتان من ورشة Tim للنطق (الربط والحذف) مع التكرار.", "Two episodes of Tim's Pronunciation Workshop (linking, weak forms), repeating after Tim.", BBC_PRON, True),
@@ -71,7 +74,7 @@ def _weeks(level):
             ("الشادوينق والعبارات", "Shadowing and phrases", [
                 _task("10 دقائق يوميًا شادوينق على حلقة من 6 Minute English.", "10 min a day shadowing a 6 Minute English episode.", BBC_6MIN, True),
                 _task("عبارتان يوميًا على YouGlish (مثل: to be honest, as far as I know).", "Two phrases a day on YouGlish (e.g. to be honest, as far as I know).", YOUGLISH, True),
-                _task("في نادي الخميس استخدمي 3 عبارات من عباراتكِ الجديدة.", "At the Thursday club, use 3 of your new phrases.", club),
+                _task("في فعالية هذا الأسبوع استخدمي 3 عبارات من عباراتكِ الجديدة.", "At this week's event, use 3 of your new phrases.", club),
             ]),
             ("مراجعة وقياس التقدّم", "Review and measure your progress", [
                 _task("سجّلي الموضوع نفسه مرة أخرى وقارني الطلاقة والنطق.", "Record the same topic again and compare fluency and pronunciation.", None),
@@ -92,7 +95,7 @@ def _weeks(level):
         ]),
         ("النقاش والإقناع", "Discussion and persuasion", [
             _task("اكتبي 3 حجج مع و3 ضد موضوع الشهر، ثم قوليها دون قراءة.", "Write 3 arguments for and 3 against the month's topic, then say them without reading.", None),
-            _task("أديري جزءًا من نقاش نادي الخميس أو اطرحي السؤال الافتتاحي.", "Lead part of the Thursday club discussion or ask the opening question.", club),
+            _task("أديري جزءًا من نقاش إحدى الفعاليات أو اطرحي السؤال الافتتاحي.", "Lead part of an event's discussion or ask the opening question.", club),
             _task("محاضرة TED ثانية للشادوينق مع التركيز على التنغيم.", "A second TED talk to shadow, focusing on intonation.", TED, True),
         ]),
         ("مراجعة وقياس التقدّم", "Review and measure your progress", [
@@ -102,11 +105,20 @@ def _weeks(level):
     ]
 
 
+def plan_for(user, attempt=None):
+    """Her own plan: from her last test when its level is known, else from her account's level."""
+    if attempt is not None and attempt.level_known:
+        return build_plan(attempt)
+    return _build((user.profile.english_level if user.profile else None) or "A1-A2", "balanced")
+
+
+def help_links(level):
+    """Where she looks by herself when a rule or a sound stops her."""
+    return {"grammar": GRAMMAR[level], "sounds": BBC_PRON, "words": YOUGLISH}
+
+
 def build_plan(attempt):
     """Return the plan for this attempt: level, focus, daily minutes and four weeks of tasks."""
-    level = attempt.confirmed_level or attempt.suggested_level or "A1-A2"
-    if level not in MINUTES:
-        level = "A1-A2"
     d = json.loads(attempt.details or "{}")
     recognised = bool(d.get("speech_recognised"))
     quiz, speak = attempt.quiz_score or 0, attempt.speaking_score or 0
@@ -120,6 +132,12 @@ def build_plan(attempt):
         focus = "grammar"
     else:
         focus = "balanced"
+    return _build(attempt.confirmed_level or attempt.suggested_level or "A1-A2", focus, attempt)
+
+
+def _build(level, focus, attempt=None):
+    if level not in MINUTES:
+        level = "A1-A2"
     weeks = []
     for i, (t_ar, t_en, tasks) in enumerate(_weeks(level), start=1):
         tasks = list(tasks)
@@ -130,4 +148,6 @@ def build_plan(attempt):
             tasks.insert(0, _task("تركيزكِ: 10 دقائق يوميًا قواعد بمستواكِ، ثم استخدمي القاعدة في جملتين منطوقتين.",
                                   "Your focus: 10 min a day of grammar at your level, then use it in two spoken sentences.", GRAMMAR[level], True))
         weeks.append({"n": i, "ar": t_ar, "en": t_en, "tasks": tasks})
-    return {"level": level, "focus": focus, "minutes": MINUTES[level], "weeks": weeks, "confirmed": bool(attempt.confirmed_level)}
+    return {"level": level, "focus": focus, "minutes": MINUTES[level], "weeks": weeks,
+            "tested": attempt is not None, "confirmed": bool(attempt and attempt.confirmed_level),
+            "key": attempt.id if attempt else f"level-{level}"}      # her ticks are kept under this name

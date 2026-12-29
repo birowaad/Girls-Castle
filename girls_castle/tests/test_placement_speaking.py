@@ -11,8 +11,10 @@ from app.models import PlacementAttempt, User
 from app.models.base import utcnow
 from app.placement import analyse
 from app.placement.bank import BANK, TASK_BY_ID, audio_name, draw_tasks
+from app.placement.level import cefr_of
 from app.placement.scoring import CRITERIA, cefr_for, feedback, match, score_test
 from tests.conftest import login
+from tests.placement_samples import SAMPLES, items_of
 from tests.test_coach_voice import _service
 
 SPOKE = '[{"id": "q1", "transcript": "I am a teacher and I like tea", "seconds": 20}]'
@@ -67,6 +69,33 @@ def test_levels_follow_the_cefr_steps():
     assert top["cefr"] == "C1" and set(top["criteria"]) == set(CRITERIA)
 
 
+def test_the_written_samples_get_their_level():
+    parts = ("vocabulary", "grammar", "coherence")
+    got = {s["name"]: score_test(items_of(s), dict(zip(parts, s["reader"])))["cefr"] for s in SAMPLES}
+    assert got == {s["name"]: s["level"] for s in SAMPLES}
+
+
+def test_fluent_talk_reaches_c1_but_speed_alone_does_not():
+    s = next(x for x in SAMPLES if x["name"] == "C1 fluent, with grammar slips")
+    parts = ("vocabulary", "grammar", "coherence")
+
+    def level(sample, *bands):
+        return score_test(items_of(sample), dict(zip(parts, bands)))["cefr"]
+    assert level(s, 4, 3, 4) == "C1"                                     # slips in grammar do not hold her back
+    assert level({**s, "repeats": 3}, 4, 3, 4) == "C1"                   # nor does one long sentence she could not repeat
+    assert level(s, 3, 3, 3) == "B2" and level(s, 3, 2, 3) == "B1"       # the same speed, plainer or faulty words
+    assert score_test(items_of(s))["cefr"] == "B2"                       # nobody has read her words yet
+
+
+def test_an_earlier_result_keeps_its_level_until_the_team_decides(app, data):
+    a = PlacementAttempt(user_id=data["member"], quiz_score=0, speaking_score=78, total=78, suggested_level="B2-C1",
+                         details=json.dumps({"v": 2, "speech_recognised": True, "cefr": "B2"}))
+    assert cefr_of(a) == "B2"
+    a.confirmed_level = "B1-B2"                                          # the team chose another course level
+    a.final_score = 78
+    assert cefr_of(a) is None
+
+
 def test_it_is_kind():
     full = score_test(_items(B1, 3))["total"]
     skipped = score_test([i for i in _items(B1, 3) if i["type"] != "picture"])["total"]
@@ -112,10 +141,11 @@ def test_result_without_ai_and_the_ai_reading(app, client, data):
         {"said": "I never said these words at all", "better": "x y z", "en": "", "ar": ""}, "junk"]}
     sent = []
     with mock.patch.object(summary_score, "ai_ready", lambda: True), \
-            mock.patch.object(summary_score, "_ask", lambda system, text, n: sent.append(text) or answer):
+            mock.patch.object(summary_score, "_ask", lambda system, text, n, **_: sent.append(text) or answer):
         _send(client, [("question", "Hello my name is Sara Ali. " + B1[0][1], 42)] + B1[1:])
     d = json.loads(PlacementAttempt.query.order_by(PlacementAttempt.id.desc()).first().details)
-    assert d["criteria"]["grammar"] == 70 and [f["said"] for f in d["fixes"]] == ["when I am alone I get bored"]
+    assert d["criteria"]["grammar"] == 70 and d["reader"] == {"vocabulary": 3, "grammar": 4, "coherence": 5}
+    assert [f["said"] for f in d["fixes"]] == ["when I am alone I get bored"]
     assert "Sara" not in sent[0]                                                    # her name is not sent
 
 
@@ -129,14 +159,16 @@ def test_our_own_service_hears_her_and_beats_the_browser_text(app, client, data)
     assert not d["speech_recognised"]                      # three words are not enough for a level
 
 
-def test_no_text_means_the_trainer_sets_the_level(app, client, data):
+def test_no_text_means_no_level_and_a_retake_at_once(app, client, data):
     import io
     login(client, "member@t.dev")
     r = _send(client, [("question", "", 20)], audio_0=(io.BytesIO(b"sound"), "task0.webm"))
     a = PlacementAttempt.query.one()
     assert not a.level_known
     page = client.get(r.json["redirect"] + "?lang=en").get_data(as_text=True)
-    assert "a trainer will set your level" in page and 'id="plan"' not in page
+    assert "could not estimate your level" in page and "trainer will" not in page and 'id="plan"' not in page
+    test = client.get("/placement/").get_data(as_text=True)              # nobody reviews it by hand: no 30 days to wait
+    assert "Take the test again now" in test and 'data-start disabled' not in test
     assert client.get("/my-castle/").status_code == 200
     client.post("/auth/logout"); login(client, "trainer@t.dev")
     client.post(f"/admin/placements/{a.id}/confirm", data={"fluency": 3, "pronunciation": 3, "grammar": 3, "vocabulary": 3, "level": "auto"})

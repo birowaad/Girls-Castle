@@ -3,7 +3,7 @@
 {% if partner and partner.pair %}
   {% set mins = (partner.seconds // 60) %}{% set need = (partner.need // 60) %}
   {% set by_her = done and partner.seconds < partner.need %}{# she pressed "Done": the call was with someone else #}
-  {% if partner.partners %}<p style="margin-top:0">❤️ {{ t('partner.with') }}
+  {% if partner.partners %}<p style="margin-top:0">❤️ {{ t('partner.with' if partner.today else 'partner.with_week') }}
     <b>{% for u in partner.partners %}{{ u.first_name or u.full_name }}{% if not loop.last %} {{ t('partner.and') }} {% endif %}{% endfor %}</b></p>{% endif %}
   {% if ls.body_ar or ls.body_en %}<p class="muted" style="margin:0 0 8px">{{ t('partner.topic') }}</p>{% endif %}
   {% if not by_her %}

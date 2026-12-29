@@ -104,7 +104,8 @@ def partner_pairs(program_id):
         flash(t("pp.swapped" if ok else "pp.swap_bad"), "success" if ok else "error")
         return redirect(url_for("admin.partner_pairs", program_id=program.id, lesson=ls.id))
     pairs = [p for p in partners.pairs_for(ls, batch) if p.ids()]      # empty = its last student joined another pair
-    db.session.commit()
+    if ls.is_released():
+        db.session.commit()
     from ..courses.partner_away import day_moves
     moves = day_moves(ls, batch)
     missed = {u.id for m in moves for u in m["absent"]}
@@ -126,6 +127,9 @@ def partner_pairs(program_id):
         m["with"] = [x["user"] for r in rows if r["pair"].id == m["to"] for x in r["people"] if x["user"].id != m["user"].id]
         m["show"] = not m["waiting"] or any(x["looking"] for r in rows for x in r["people"] if x["user"].id == m["user"].id)
     everyone = sorted((x["user"] for r in rows for x in r["people"]), key=lambda u: (u.full_name or "").lower())
-    return render_template("admin/partner_pairs.html", program=program, batch=batch, ls=ls, calls=calls, rows=rows,
+    page = render_template("admin/partner_pairs.html", program=program, batch=batch, ls=ls, calls=calls, rows=rows,
                            everyone=everyone, seats=sorted(partners.seats(batch), key=lambda s: (not s[1], (s[0].user.full_name or "").lower())),
                            need=need // 60, extend=(partners.EXTEND_MINUTES, partners.EXTENDS_MAX), limits=[partners.call_minutes(k, need // 60) for k in (2, 3)], moves=[m for m in moves if m["show"]])
+    if not ls.is_released():
+        db.session.rollback()      # a look at a coming day saves nothing: until it opens it follows the week's pairs
+    return page

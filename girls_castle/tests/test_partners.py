@@ -1,4 +1,4 @@
-"""Weekly plan, phase 2: daily partner pairs (new partner every day, private room, done by talk time, trainer swap)
+"""Weekly plan, phase 2: partner pairs (one partner for the whole week, private room, done by talk time, trainer swap)
 and live sessions (external link or the batch's platform room, attendance by itself)."""
 from datetime import date, timedelta
 from itertools import combinations
@@ -16,7 +16,7 @@ from tests.conftest import login, make
 SAT, SUN, WED = 5, 6, 2
 
 
-def test_round_robin_new_partner_every_day():
+def test_round_robin_new_partner_every_turn():
     ids = [1, 2, 3, 4, 5, 6]
     seen = set()
     for turn in range(5):
@@ -153,7 +153,7 @@ def test_pair_room_is_only_for_the_pair(app, client, data):
     assert client.post(f"/practice/room/{mine.room_id}/voice/join").status_code == 403
 
 
-def test_partners_change_from_day_to_day_and_trainer_swaps(app, client, data):
+def test_partner_stays_all_week_and_trainer_swaps(app, client, data):
     p, b, m3 = _setup(app, data)
     m4 = make("member4@t.dev", "member", "Reem Member")
     db.session.flush()
@@ -163,10 +163,10 @@ def test_partners_change_from_day_to_day_and_trainer_swaps(app, client, data):
     login(client, "trainer@t.dev")
     page = client.get(f"/admin/programs/{p.id}/partners?lesson={calls[SAT].id}").get_data(as_text=True)
     assert "Huda Member" in page and "Reem Member" in page
-    client.get(f"/admin/programs/{p.id}/partners?lesson={calls[SUN].id}")
+    assert client.get(f"/admin/programs/{p.id}/partners?lesson={calls[SUN].id}").status_code == 200
     sat = {tuple(sorted(x.ids())) for x in PartnerPair.query.filter_by(lesson_id=calls[SAT].id)}
     sun = {tuple(sorted(x.ids())) for x in PartnerPair.query.filter_by(lesson_id=calls[SUN].id)}
-    assert len(sat) == len(sun) == 2 and not sat & sun          # nobody keeps her partner
+    assert len(sat) == 2 and sat == sun          # everyone keeps her partner
     a, c = sorted(sat)[0][0], sorted(sat)[1][0]
     client.post(f"/admin/programs/{p.id}/partners", data={"lesson": calls[SAT].id, "a": a, "b": c})
     after = {tuple(sorted(x.ids())) for x in PartnerPair.query.filter_by(lesson_id=calls[SAT].id)}

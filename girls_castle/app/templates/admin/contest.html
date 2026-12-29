@@ -40,7 +40,7 @@
     {% else %}
       <p>{{ t('contest.t2_counted', ch=week.challenges|length, lives=week.lives|length, m=on_time) }}</p>
     {% endif %}
-    <p class="muted" style="margin:0">{{ t('contest.judge_note') }}</p>
+    <p class="muted" style="margin:0">{{ t('contest.top_note' if tower == 1 else 'contest.judge_note') }}</p>
   </section>
 
   <form method="post" action="{{ url_for('admin.contest_award') }}" class="panel" style="margin-top:14px">
@@ -52,16 +52,20 @@
     <table class="ct-table">
       <thead><tr>
         <th>{{ t('contest.col_pick') }}</th><th>{{ t('contest.col_member') }}</th>
+        {% if tower == 1 %}<th>{{ t('contest.col_points') }}</th>{% endif %}
         <th>{{ t('contest.col_ex_t' ~ tower) }}</th><th>{{ t('contest.col_finished') }}</th>
         <th>{{ t('contest.col_live') }}</th><th>{{ t('contest.col_quality') }}</th>
       </tr></thead>
       <tbody>
       {% for r in week.rows %}
-        <tr class="{{ 'ct-ok' if r.eligible }}">
+        {% set top = r.place == 1 if tower == 1 else r.eligible %}
+        <tr class="{{ 'ct-ok' if top }}">
           <td>{% if r.user.id in won %}<span class="chip chip-gold">🏆 {{ t('contest.winner') }}</span>
+              {% elif tower == 1 %}<label>{% if top and not won %}<input type="radio" name="winner" value="{{ r.user.id }}" required> {% endif %}{% if r.place %}#{{ r.place }}{% endif %}</label>
               {% else %}<label><input type="checkbox" name="winner" value="{{ r.user.id }}"> {% if r.place %}#{{ r.place }}{% endif %}</label>{% endif %}</td>
           <td><a href="{{ url_for('admin.member_detail', user_id=r.user.id) }}" dir="auto">{{ r.user.full_name }}</a>
-            {% if r.eligible %}<br><small class="ct-yes">{{ t('contest.eligible') }}</small>{% endif %}</td>
+            {% if top %}<br><small class="ct-yes">{{ t('contest.top_points' if tower == 1 else 'contest.eligible') }}</small>{% endif %}</td>
+          {% if tower == 1 %}<td><strong>{{ r.points }}</strong></td>{% endif %}
           <td class="{{ 'ct-yes' if r.exercises_ok else 'ct-no' }}">{{ r.done }} / {{ r.total }}</td>
           <td>{{ fdate(r.finished_at, True) if r.finished_at else '—' }}</td>
           <td class="{{ 'ct-yes' if r.live_ok == r.live_total else 'ct-no' }}">{{ r.live_ok }} / {{ r.live_total }}
@@ -80,12 +84,14 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="6" class="muted">{{ t('contest.nobody') }}</td></tr>
+        <tr><td colspan="7" class="muted">{{ t('contest.nobody') }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
     </div>
-    {% if week.rows %}
+    {% if tower == 1 and week.rows and week.rows[0].place and not won %}
+    <button class="btn btn-primary" type="submit" style="margin-top:12px">🏆 {{ t('contest.award_btn_t1', pct=pct) }}</button>
+    {% elif tower == 2 and week.rows %}
     <p style="margin-top:12px"><label><input type="checkbox" name="judged" value="y" required> {{ t('contest.judged') }}</label></p>
     <button class="btn btn-primary" type="submit">🏆 {{ t('contest.award_btn', pct=pct, n=max_winners) }}</button>
     {% endif %}

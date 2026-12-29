@@ -30,7 +30,7 @@ Pages (use these exact paths in "links"):
 - /guest : guest tour for a visitor who only wants to look around: no account needed; a sample of what members see, a small exercise, and what an account adds.
 - /auth/register : create an account (it starts with a free period with full access). /auth/login : sign in (email or Google).
 - /level : the same speaking test on a public page that opens without an account; the result suggests the course that fits, and is saved when she signs up (kept 7 days). This is the link to send to a friend.
-- /placement/ : speaking-only placement test, about 5 minutes with the microphone (a question, a picture to describe, four sentences to repeat, a story or opinion; an automatic CEFR estimate with feedback first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
+- /placement/ : speaking-only placement test, about 5 minutes with the microphone (a question, a picture to describe, four sentences to repeat, a story or opinion; the result is an automatic CEFR estimate with feedback; no trainer reviews it). Allow the microphone when the browser asks. Result appears in her profile.
 - /events/ : scheduled practice discussions and official events, including the Thursday English Club (open to guests). Press "I'll join" (RSVP) on an event; the voice room opens 15 minutes before the start. Reminders can come by Telegram.
 - /community/ : the castle community, one place for all members to talk, with replies and reactions. Students of a paid course and members with an active membership can also announce their own events there; writing in the name of a course group is optional.
 - /practice/ : voice practice rooms; the camera is optional and off on joining. The host or trainer can show a lesson everyone watches together, and members can share a screen from a computer. Open a room or enter one, press "Join voice", allow the microphone; mute/unmute button; text chat beside it. Time spent talking with others counts towards her practice time and badges.
@@ -64,8 +64,8 @@ FAQ = [
      "You can tour the castle as a guest, no account needed: see a sample member page, daily tasks and sessions, and try a short exercise. When you like it, create your free account.",
      ["/guest", "/auth/register"]),
     (("مستوى", "مستواي", "اختبار", "تحديد", "placement", "level", "test"),
-     "اختبار تحديد المستوى يكون بالميكروفون فقط: تسجّلين إجابات قصيرة بصوتك، ثم تستمع مدرّبة وتؤكّد مستواك. اسمحي للمتصفح باستخدام الميكروفون عندما يسألك.",
-     "The placement test uses only your microphone: you record short spoken answers, then a trainer listens and confirms your level. Allow the microphone when the browser asks.",
+     "اختبار تحديد المستوى يكون بالميكروفون فقط: تسجّلين إجابات قصيرة بصوتك، ثم يظهر مستواك آليًا خلال دقيقة أو دقيقتين. اسمحي للمتصفح باستخدام الميكروفون عندما يسألك.",
+     "The placement test uses only your microphone: you record short spoken answers, and your level appears automatically in a minute or two. Allow the microphone when the browser asks.",
      ["/placement/"]),
     (("جلسة", "جلسات", "انضم", "أنضم", "فعالية", "فعاليات", "الخميس", "نادي", "event", "session", "join", "club", "thursday"),
      "من صفحة الفعاليات اختاري الفعالية واضغطي «سأحضر». تفتح الغرفة الصوتية قبل البداية بـ15 دقيقة، ادخليها واضغطي «انضمّي للصوت» واسمحي بالميكروفون.",

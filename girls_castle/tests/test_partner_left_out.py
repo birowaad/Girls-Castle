@@ -102,11 +102,14 @@ def test_team_accounts_are_left_out_by_themselves(app, client, data):
     db.session.commit()
     assert not {t1, t2} & set(sum(_groups(ls), [])) and len(_groups(ls)) == 2
     assert not {t1, t2} & set(partner_students(b))
-    # the trainer can still put one of them in
+    # nobody can put them in, not even with an old choice on the seat
+    for e in Enrollment.query.filter_by(user_id=t1):
+        e.no_partner = False
     ids = {e.user_id: e.id for e, _o, _a in seats(b)}
     leave_out(b, set(ids.values()), {ids[t2]})
     db.session.commit()
-    assert t1 in sum(_groups(ls), []) and t2 not in sum(_groups(ls), [])
+    pairs_for(ls, b)
+    assert not {t1, t2} & set(sum(_groups(ls), []))
 
 
 def test_coming_days_made_early_are_made_again_and_closed_days_stay(app, client, data):
@@ -121,6 +124,8 @@ def test_coming_days_made_early_are_made_again_and_closed_days_stay(app, client,
     past, out = _groups(ls), set(pairs[0].ids()[:1]) | set(pairs[1].ids()[:1])
     _tick(client, p, b, sun, out)
     assert _groups(ls) == past
+    sun.publish_at = utcnow() - timedelta(hours=1)
+    pairs_for(sun, b)
     assert [len(x) for x in _groups(sun)] == [2, 2] and not out & set(sum(_groups(sun), []))
     assert not Notification.query.filter_by(message_key="notif.partner_changed").count()     # nothing was shown yet
 

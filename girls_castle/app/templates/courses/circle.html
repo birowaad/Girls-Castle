@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon with context %}
 {% from "partials/_cheers.html" import cheer_js with context %}
-{% from "partials/_circle.html" import write, message with context %}
+{% from "partials/_circle.html" import write, message, highlights, circle_js with context %}
 {% block title %}{{ t('circle.title') }} · {{ tr(program, 'name') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:820px">
@@ -10,6 +10,7 @@
   <p class="lead" style="margin:0"><bdi>{{ tr(program, 'name') }}</bdi> · <bdi>{{ batch.name }}</bdi></p>
   <p class="muted">🔒 {{ t('circle.private', n=seats) }}</p>
   <div class="panel">{{ write() }}</div>
+  {{ highlights() }}
   {% for p in pinned %}{{ message(p) }}{% endfor %}
   {% for p in posts %}{{ message(p) }}{% endfor %}
   {% if not pinned and not posts %}<p class="panel muted">{{ t('circle.empty_lead' if i_lead else 'circle.empty') }}</p>{% endif %}
@@ -19,4 +20,5 @@
     {% if page < pages %}<a class="btn btn-outline btn-sm" href="{{ url_for('courses.circle', batch_id=batch.id, page=page + 1) }}">{{ t('donelog.older') }}</a>{% endif %}</nav>{% endif %}
 </div></section>
 {{ cheer_js() }}
+{{ circle_js() }}
 {% endblock %}

@@ -34,7 +34,7 @@ RISK_FROM, RISK_PER_WEEK = 3, 3
 RISK_HOURS = (20, 23)            # Riyadh: the platform's day ends at midnight there
 LOST_HOURS = (10, 17)
 NOTE_FOR = timedelta(hours=36)   # a friend's note older than this is only shown in the castle
-KINDS = ("streak", "friend", "signup")   # signup_nudges.py shares the limits and the switch
+KINDS = ("streak", "friend", "signup", "level")   # signup_nudges.py and level_plan.py share the limits and the switch
 
 TEXT = {
     "ar": {

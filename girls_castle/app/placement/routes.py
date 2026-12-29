@@ -69,6 +69,12 @@ def paid_retake(user_id, last):
                                    PointSpend.created_at >= last.created_at).first() is not None
 
 
+def no_level(last):
+    """The answers were heard but no level could be estimated. Nobody reviews tests by hand (Abeer, 2026-12-29: the
+    result is automatic only), so she is offered the test again instead of waiting."""
+    return not last.level_known and json.loads(last.details or "{}").get("state") != "working"
+
+
 def _next_allowed(last, early=None):
     """When she may take the test again (None = now). The first test is free. Staff can always test, e.g. to try
     it out. A retake is free once the 30 days are over; before that she may retake by paying castle points
@@ -76,6 +82,8 @@ def _next_allowed(last, early=None):
     from datetime import timedelta
     from ..models.base import utcnow
     if last is None or current_user.has_role("super_admin", "admin", "trainer"):
+        return None
+    if no_level(last):          # the test gave her nothing: she may try again at once
         return None
     days = int(current_app.config.get("PLACEMENT_RETAKE_DAYS", RETAKE_DAYS))
     when = last.created_at + timedelta(days=days)
@@ -182,7 +190,7 @@ def submit():
     items, audio = read_answers()
     if not any(audio) and not any(x["transcript"] for x in items):
         return jsonify({"error": "empty"}), 422          # nothing was recorded: her monthly test is not used up
-    # The level stays open until the answers were heard (analyse.py), or until the trainer sets it.
+    # The level stays open until the answers were heard (analyse.py), or until the team sets it.
     level = (current_user.profile.english_level if current_user.profile else None) or "A1-A2"
     attempt = PlacementAttempt(user_id=current_user.id, quiz_score=0, speaking_score=0, total=0, suggested_level=level,
                                details=json.dumps({"v": 2, "state": "working", "since": utcnow().isoformat(),
@@ -234,27 +242,32 @@ def _attempt_for_viewer(attempt_id):
     return a
 
 
+def _ask_telegram(a):
+    """Her own result page invites her to link the bot, so her plan reaches her on Telegram (telegram/level_plan.py)."""
+    from ..telegram import level_plan
+    pr = current_user.profile
+    return bool(a.user_id == current_user.id and current_user.has_role("member") and level_plan.on() and pr and not pr.telegram_chat_id)
+
+
 @bp.route("/result/<int:attempt_id>")
 @login_required
 def result(attempt_id):
     a = _attempt_for_viewer(attempt_id)
     analyse.resume(a)
     from .advice import course_for
+    from .level import cefr_of
     from .plan import build_plan
-    from .scoring import CRITERIA, RUBRIC, TASKS, cefr_for, feedback, level_for, weights_for
+    from .scoring import CRITERIA, RUBRIC, TASKS, feedback, weights_for
     d = json.loads(a.details or "{}")
     v2 = d.get("v") == 2
     strength, weak = feedback(d["criteria"]) if d.get("criteria") else (None, [])
-    # The exact CEFR level is shown while it agrees with the course level (the trainer may have chosen another).
-    score = a.final_score if a.final_score is not None else a.total
     level = a.confirmed_level or a.suggested_level
-    judged = a.final_score is not None or d.get("speech_recognised")
-    cefr = cefr_for(score) if v2 and judged and level_for(score) == level else None
+    cefr = cefr_of(a)
     return render_template("placement/result.html" if v2 else "placement/result_old.html", a=a, d=d, tasks=TASKS, rubric=RUBRIC,
                            criteria=CRITERIA, strength=strength, weak=weak, cefr=cefr, by_id=TASK_BY_ID,
                            working=d.get("state") == "working" and a.status != "confirmed",
                            course=course_for(cefr, level) if a.level_known and a.user_id == current_user.id else None,
-                           w=weights_for(d), plan=build_plan(a) if a.level_known else None)
+                           tg_ask=_ask_telegram(a), w=weights_for(d), plan=build_plan(a) if a.level_known else None)
 
 
 @bp.route("/status/<int:attempt_id>")

@@ -54,8 +54,8 @@
             <ul class="nav-drop-body">
               <li>{% if tower_link_on(1, current_user) %}<a href="{{ url_for('main.tower', num=1) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>01</b> {{ t('cv.name1') }}{% if not tower_open(1) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}<small>{{ t('nav.tower1_sub') }}</small>{% if tower_link_on(1, current_user) %}</a>{% else %}</span>{% endif %}</li>
               <li>{% if tower_link_on(2, current_user) %}<a href="{{ url_for('main.tower', num=2) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>02</b> {{ t('cv.name2') }}{% if not tower_open(2) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}{% if tower_link_on(2, current_user) %}</a>{% else %}</span>{% endif %}</li>
-              <li>{% if tower_link_on(3, current_user) %}<a href="{{ url_for('main.tower', num=3) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>03</b> {{ t('cv.name3') }}{% if not tower_open(3) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}{% if tower_link_on(3, current_user) %}</a>{% else %}</span>{% endif %}</li>
-              <li>{% if tower_link_on(4, current_user) %}<a href="{{ url_for('main.tower', num=4) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>04</b> {{ t('cv.name4') }}{% if not tower_open(4) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}{% if tower_link_on(4, current_user) %}</a>{% else %}</span>{% endif %}</li>
+              <li>{% if tower_link_on(3, current_user) %}<a href="{{ url_for('main.tower', num=3) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>{{ t('tw.moat') }}</b> {{ t('cv.name3') }}{% if not tower_open(3) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}{% if tower_link_on(3, current_user) %}</a>{% else %}</span>{% endif %}</li>
+              <li>{% if tower_link_on(4, current_user) %}<a href="{{ url_for('main.tower', num=4) }}">{% else %}<span class="nav-closed" aria-disabled="true">{% endif %}<b>{{ t('tw.moat') }}</b> {{ t('cv.name4') }}{% if not tower_open(4) %} <em class="nav-closed-tag">{{ t('tw.closed') }}</em>{% endif %}{% if tower_link_on(4, current_user) %}</a>{% else %}</span>{% endif %}</li>
             </ul>
           </details></li>
           <li><a href="{{ url_for('main.how_it_works') }}" {% if ep == 'main.how_it_works' %}aria-current="page"{% endif %}>{{ t('nav.how') }}</a></li>
@@ -81,8 +81,10 @@
         <a class="btn-ghost" href="{{ url_for('auth.profile') }}">{{ current_user.first_name }}</a>
         {{ post_button(url_for('auth.logout'), t('nav.logout')) }}
       {% else %}
-        <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a>
-        <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('nav.join') }}</a>
+        <div class="nav-auth">
+          <a class="btn btn-outline btn-sm" href="{{ url_for('auth.login') }}">{{ t('nav.login') }}</a>
+          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('nav.join') }}</a>
+        </div>
       {% endif %}
     </div>
   </div>
@@ -115,7 +117,7 @@
 <footer class="app-foot">
   <span class="signature" lang="en" dir="ltr"><svg width="26" height="18" viewBox="0 0 46 30" aria-hidden="true"><path d="M4 26 L8 6 L17 16 L23 3 L29 16 L38 6 L42 26 Z" fill="none" stroke="#C89858" stroke-width="2.6" stroke-linejoin="round"/></svg><span class="hand">Miss.Ibtihal</span></span>
   <span class="app-legal">{{ t('legal.tm') }} · © {{ year }} · {{ 'تم التطوير بواسطة فريق تطوير القلعة' if lang == 'ar' else "Developed by the Girls' Castle development team" }}</span>
-  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <span class="only-browser"><a href="{{ url_for('main.install_app') }}">{{ t('app.nav') }}</a> · </span><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
+  <span><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a> · <a href="{{ url_for('main.guide') }}">{{ t('guide.nav') }}</a> · <span class="only-browser"><a href="{{ url_for('main.install_app') }}">{{ t('app.nav') }}</a> · </span><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy' }}</a> · <a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms' }}</a> · <a href="{{ url_for('main.membership') }}">{{ t('membership.title') }}</a> · <a href="{{ telegram_channel }}" target="_blank" rel="noopener">{{ t('footer.channel_name') }}</a></span>
 </footer>
 </div>
 {% include "partials/app_tabs.html" %}
@@ -134,6 +136,7 @@
       <ul class="list" style="color:inherit">
         <li><a href="{{ url_for('main.how_it_works') }}">{{ t('nav.how') }}</a></li>
         <li><a href="{{ url_for('main.home') }}#towers">{{ t('tower.title') }}</a></li>
+        <li><a href="{{ url_for('main.guide') }}">{{ t('guide.nav') }}</a></li>
         <li class="only-browser"><a href="{{ url_for('main.install_app') }}">{{ t('app.nav') }}</a></li>
         <li><a href="{{ url_for('main.privacy') }}">{{ 'سياسة الخصوصية' if lang == 'ar' else 'Privacy policy' }}</a></li>
         <li><a href="{{ url_for('main.terms') }}">{{ 'شروط الاستخدام' if lang == 'ar' else 'Terms of use' }}</a></li>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{# Her self-study plan for the month: what to do each week by herself, and what to do when she is stuck (app/placement/plan.py) #}
+{% block title %}{{ t('plan.title') }}{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:28px"><div class="container" style="max-width:760px">
+  <h1 style="margin:0">{{ t('myplan.title') }}</h1>
+  <p class="muted" style="margin:6px 0 0">{{ t('myplan.lead') }}</p>
+  {% if not plan.tested %}
+  <section class="panel" style="margin-top:20px">
+    <p style="margin:0 0 10px">{{ t('myplan.waiting') if waiting else t('myplan.untested') }}</p>
+    {% if not waiting %}<a class="btn btn-primary btn-sm" href="{{ url_for('placement.test') }}">{{ t('placement.start') }}</a>{% endif %}
+  </section>
+  {% endif %}
+  <section class="panel" style="margin-top:20px">
+    <h2 style="margin-top:0">{{ t('myplan.weekly') }}</h2>
+    <ul class="list">
+      <li class="row"><span>{{ t('myplan.weekly_rooms', rooms=words.rooms) }}</span><a href="{{ url_for('practice.index') }}">{{ t('fm.to_rooms') }}</a></li>
+      <li class="row"><span>{{ t('myplan.weekly_events', events=words.events) }}</span><a href="{{ url_for('events.index') }}">{{ t('fm.to_events') }}</a></li>
+    </ul>
+    {% if in_month %}<p class="muted" style="margin:10px 0 0;font-size:.9rem">{{ t('myplan.weekly_why') }} <a href="{{ url_for('member.dashboard') }}#free-month">{{ t('myplan.see_count') }}</a></p>{% endif %}
+  </section>
+  {% include "placement/_plan.html" %}
+  <section class="panel" id="stuck" style="margin-top:20px">
+    <h2 style="margin-top:0">{{ t('myplan.stuck') }}</h2>
+    <h3 style="margin:0 0 4px">{{ t('clinic.skill.grammar') }}</h3>
+    <p style="margin:0 0 14px">{{ t('myplan.stuck_grammar') }} <a href="{{ links.grammar }}" target="_blank" rel="noopener">{{ t('myplan.grammar_link') }} ↗</a></p>
+    <h3 style="margin:0 0 4px">{{ t('clinic.skill.pronunciation') }}</h3>
+    <p style="margin:0 0 14px">{{ t('myplan.stuck_sounds') }} <a href="{{ links.words }}" target="_blank" rel="noopener">YouGlish ↗</a> · <a href="{{ links.sounds }}" target="_blank" rel="noopener">{{ t('myplan.sounds_link') }} ↗</a></p>
+    <p style="margin:0 0 10px">{{ t('myplan.then_coach') }}</p>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('coach.page') }}">{{ t('coach.title') }}</a>
+  </section>
+</div></section>
+{% endblock %}

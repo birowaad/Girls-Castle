@@ -308,6 +308,24 @@ def how_it_works():
     return render_template("how_it_works.html", plans=PLANS, plans_open=paid_plans_open())
 
 
+# The members' guide: a public page, so its address goes in the announcements. One title for each page of the PDF.
+GUIDE_PDF = "guide/girls-castle-guide.pdf"
+GUIDE_PAGES = ("دليلك في القلعة، للعضوة الجديدة", "أول يوم ليك", "اربطي تلغرام الليلة", "شهرك المجاني", "وين تتكلمي؟",
+               "اتكلمي مع كل المستويات", "ملفك الشخصي", "كيف بتتحسب دقايقك؟", "نقاطك وألقابك", "الحماسة", "أسبوعك الأول")
+
+
+@bp.route("/guide")
+def guide():
+    size = (Path(current_app.static_folder) / GUIDE_PDF).stat().st_size
+    return render_template("guide.html", pages=GUIDE_PAGES, pdf_mb=round(size / 1e6, 1))
+
+
+@bp.route("/guide.pdf")
+def guide_pdf():
+    """A lasting address for the PDF; the file itself comes from /static/, which the web server sends without the app."""
+    return redirect(url_for("static", filename=GUIDE_PDF, v=current_app.config["ASSET_VERSION"]))
+
+
 @bp.route("/app")
 def install_app():
     """How to put the platform on the phone or computer as an app (static/js/app.js shows the button where the

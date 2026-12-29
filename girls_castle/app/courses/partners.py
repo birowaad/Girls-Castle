@@ -2,17 +2,23 @@
 
 Partner call
 ------------
-Each partner-call day the batch's students (seat confirmed) are put in pairs, with a new partner every day: the
-classic round-robin ("circle") schedule over the students sorted by id, turned by one step per day since the batch
-started, so everyone meets everyone before anyone repeats. With an odd number one pair becomes a trio. The pairs are
-made the first time anyone opens that day's task and are then kept, so the trainer can swap students between pairs.
+The batch's students (seat confirmed) are put in pairs that stay the SAME for the whole week (Saturday to Friday), with
+a new partner every week: a round-robin ("circle") schedule, taking the turn whose pairs met the least in the weeks
+before. With an odd number one pair becomes a trio. Each day has its own rows, made the first time anyone opens that
+day's task: a copy of the week's latest day (week_groups), so what changes the week's pairs carries on by itself:
+- the trainer's swap lasts from that day to the end of the week.
+- a student who joins mid-week goes into the smallest pair (two new ones make a pair) and stays there.
+- "my partner is absent" (partner_away.py) moves her for that day only; the next day she is back with her own partner.
+  When the same partner is absent for a second day of the week, the student who came stays with the pair she joined,
+  and the absent one is added to another pair as an extra, so nobody depends on her for the rest of the week.
+Looking at a coming day on the trainer's page saves nothing; only a swap there does.
 Each pair gets a private voice room (PracticeRoom.kind == "pair", only the pair and the team can enter). The task
 counts as done by itself once she has talked for the template's minutes in that room (voice time, VoiceSession). When
 she talked with someone else instead, she presses "Done" herself (courses.partner_done). When a partner does not come:
 partner_away.py.
 
-Who is left out: the team (trainer / admin accounts, and accounts linked to a trainer's page) even with a confirmed
-seat in the batch, and anyone the trainer ticks on the pairs page (Enrollment.no_partner). Whoever leaves the call is
+Who is left out: the team (trainer / admin accounts, and accounts linked to a trainer's page), always, even with a
+confirmed seat in the batch, and anyone the trainer ticks on the pairs page (Enrollment.no_partner). Whoever leaves the call is
 taken out of the pairs that are already made (_drop_left_out): days that have not opened are made again from the
 start; on an open day only the students left alone get new partners, and minutes already talked still count.
 
@@ -50,19 +56,19 @@ def batch_students(batch):
 
 def seats(batch):
     """The batch's confirmed seats: [(enrollment, left out of the partner calls?, left out by itself?)]. By itself =
-    she is on the team, not a student; the trainer's own choice on the pairs page (no_partner) wins."""
+    she is on the team, not a student: she is never paired, whatever is ticked on the pairs page (no_partner)."""
     from ..models import Enrollment, Instructor, PAID_ENROLLMENT, User
     team = {uid for (uid,) in db.session.query(Instructor.user_id).filter(Instructor.user_id.isnot(None))}
     out = []
     for e in (Enrollment.query.options(db.joinedload(Enrollment.user).joinedload(User.role))
               .filter(Enrollment.batch_id == batch.id, Enrollment.status.in_(PAID_ENROLLMENT))):
         auto = e.user_id in team or e.user.is_staff or e.user.has_role("trainer")
-        out.append((e, auto if e.no_partner is None else e.no_partner, auto))
+        out.append((e, bool(auto or e.no_partner), auto))
     return out
 
 
 def partner_students(batch):
-    """The students who take part in the daily partner calls."""
+    """The students who take part in the partner calls."""
     return sorted({e.user_id for e, out, _auto in seats(batch) if not out})
 
 
@@ -79,7 +85,7 @@ def student_batch(user_id, program):
 
 # ---------------------------------------------------------------- pairs
 def round_robin(ids, turn):
-    """Pairs for one day: circle method, turned `turn` steps. Odd count: the one left over joins the last pair."""
+    """Pairs for one week: circle method, turned `turn` steps. Odd count: the one left over joins the last pair."""
     ids = list(ids)
     if len(ids) < 2:
         return [ids] if ids else []
@@ -104,18 +110,93 @@ def round_robin(ids, turn):
     return pairs
 
 
-def day_turn(batch, ls):
-    """How many partner-call days came before this one (so each day turns the circle once)."""
-    from .week_plan import load, slot_day, SAT_FIRST
-    plan = load(batch.program)
-    day = slot_day(batch.start_date, ls.week_no, ls.weekday)
-    days = [d for d in plan.get("partner_days", []) if d in SAT_FIRST]
-    turn = 0
-    for w in range(1, ls.week_no + 1):
-        for d in sorted(days, key=SAT_FIRST.index):
-            if slot_day(batch.start_date, w, d) < day:
-                turn += 1
-    return turn
+def _week_days(ls):
+    """The partner-call lessons of this lesson's week, Saturday first."""
+    from .week_plan import SAT_FIRST, planned_lessons
+    return sorted((x for x in planned_lessons(ls.module.program) if x.slot == "partner" and x.week_no == ls.week_no),
+                  key=lambda x: (SAT_FIRST.index(x.weekday), x.id))
+
+
+def _new_week(ls, batch, students):
+    """The pairs of a week that has none yet: the turn of the circle whose pairs were together least before."""
+    from collections import Counter
+    from itertools import combinations
+    from ..models import Lesson, PartnerPair
+    met = Counter()
+    for p in PartnerPair.query.join(Lesson, Lesson.id == PartnerPair.lesson_id).filter(
+            PartnerPair.batch_id == batch.id, Lesson.week_no < ls.week_no):
+        met.update(combinations(sorted(p.ids()), 2))
+    rounds = max(1, len(students) - 1 + len(students) % 2)
+    first = ls.week_no - 1
+    turns = [round_robin(students, first + k) for k in range(rounds)]
+    return min(turns, key=lambda groups: sum(met[c] for g in groups for c in combinations(sorted(g), 2)))
+
+
+def week_groups(ls, batch, students):
+    """Who calls whom on a day that has no pairs yet: the same as on the week's latest day before it (or, when that one
+    was never opened, the first open day after it), without that day's one-day moves."""
+    from ..models import PartnerPair
+    days = _week_days(ls)
+    at = next((i for i, x in enumerate(days) if x.id == ls.id), 0)
+    for src in days[:at][::-1] + [x for x in days[at + 1:] if x.is_released()]:
+        rows = PartnerPair.query.filter_by(lesson_id=src.id, batch_id=batch.id).order_by(PartnerPair.id).all()
+        if any(p.ids() for p in rows):
+            break
+    else:
+        return _new_week(ls, batch, students)
+    gone = _absent_again(src, days, batch) & set(students)
+    groups = _carry_on(src, rows, students, gone)
+    if gone and max(map(len, groups), default=0) > 4:       # too few pairs to spread her partners over
+        groups = _carry_on(src, rows, students, set())
+    return groups
+
+
+def _absent_again(src, days, batch):
+    """Students somebody waited for in vain on this day and on an earlier day of the same week."""
+    from ..models import LessonProgress, PartnerMove
+    before = [x.id for x in days[:days.index(src)]]
+    named = {}
+    for m in PartnerMove.query.filter(PartnerMove.batch_id == batch.id, PartnerMove.lesson_id.in_(before + [src.id])):
+        named.setdefault(m.lesson_id, set()).update(m.absent())
+    today = named.pop(src.id, set())
+    came = {uid for (uid,) in db.session.query(LessonProgress.user_id).filter_by(lesson_id=src.id, status="completed")}
+    return (today & set().union(*named.values())) - came
+
+
+def _carry_on(src, rows, students, gone):
+    from ..models import PartnerMove
+    home = {}
+    for m in PartnerMove.query.filter(PartnerMove.lesson_id == src.id, PartnerMove.to_pair_id.isnot(None)).order_by(PartnerMove.id):
+        home.setdefault(m.user_id, m.from_pair_id)
+    groups, now_in, free = {p.id: [] for p in rows}, {}, set(students) - gone
+    for p in rows:
+        for uid in p.ids():
+            if uid in free and uid not in now_in:
+                now_in[uid] = p.id
+                groups[home.get(uid) if home.get(uid) in groups else p.id].append(uid)
+    if gone:            # whoever moved away from her stays where she went
+        for uid, pid in now_in.items():
+            if groups.get(home.get(uid)) == [uid]:
+                groups[home[uid]] = []
+                groups[pid].append(uid)
+    loose = [g[0] for g in groups.values() if len(g) == 1] + sorted(free - set(now_in))
+    out = [g for g in groups.values() if len(g) > 1]
+    while len(loose) > 1:
+        out.append([loose.pop(0), loose.pop(0)])
+    for uid in loose + sorted(gone):
+        if out:
+            min(out, key=len).append(uid)
+        else:
+            out.append([uid])
+    return out
+
+
+def _locked_rows(ls, batch):
+    """The day's pairs, one request at a time (as partner_away.join_other): read again what another one just made."""
+    from ..models import Lesson, PartnerPair
+    db.session.query(Lesson.id).filter_by(id=ls.id).with_for_update().one()
+    return (PartnerPair.query.filter_by(lesson_id=ls.id, batch_id=batch.id).order_by(PartnerPair.id)
+            .populate_existing().all())
 
 
 def pairs_for(ls, batch, create=True):
@@ -130,9 +211,11 @@ def pairs_for(ls, batch, create=True):
     left_out = {e.user_id for e, out, _auto in here if out}
     if any(i in left_out for p in rows for i in p.ids()):
         rows = _drop_left_out(ls, batch, left_out)
+    if not rows or set(students) - {i for p in rows for i in p.ids()}:
+        rows = _locked_rows(ls, batch)
     if rows:
         return _add_newcomers(rows, ls, batch, students)
-    for group in round_robin(students, day_turn(batch, ls)):
+    for group in week_groups(ls, batch, students):
         if len(group) < 2:
             continue
         row = PartnerPair(lesson_id=ls.id, batch_id=batch.id, user_ids=",".join(map(str, group)))
@@ -164,12 +247,9 @@ def _drop_left_out(ls, batch, left_out):
     A student left alone who has not finished gets a partner: two of them together, the last one joins the smallest
     pair (three). The other pairs stay as they are, and a pair that lost everyone stays as an empty row, because the
     minutes talked in its room are counted through it (day_seconds)."""
-    from ..models import Lesson, LessonProgress, PartnerMove, PartnerPair, RoomMember
+    from ..models import LessonProgress, PartnerMove, RoomMember
     from ..services import notify
-    # one request at a time (as partner_away.join_other), and read again what another one may have just changed
-    db.session.query(Lesson.id).filter_by(id=ls.id).with_for_update().one()
-    rows = (PartnerPair.query.filter_by(lesson_id=ls.id, batch_id=batch.id).order_by(PartnerPair.id)
-            .populate_existing().all())
+    rows = _locked_rows(ls, batch)
     if not ls.is_released() and not any(p.room_id for p in rows):
         for p in rows:
             db.session.delete(p)
@@ -217,10 +297,9 @@ def leave_out(batch, shown, out):
     from .week_plan import planned_lessons
     changed = 0
     for e, was, auto in seats(batch):
-        if e.id not in shown or (e.id in out) == was:
+        if auto or e.id not in shown or (e.id in out) == was:      # the team: never
             continue
-        want = e.id in out
-        e.no_partner = None if want == auto else want
+        e.no_partner = True if e.id in out else None
         changed += 1
     if not changed:
         return 0
@@ -358,7 +437,8 @@ def pair_room(pair, host_id):
 
 
 def swap(ls, batch, a, b):
-    """Swap two students between their pairs (the trainer). Returns True when done."""
+    """Swap two students between their pairs (the trainer), from this day to the end of the week: the days that have
+    not opened yet are made again from it. Returns True when done."""
     pairs = pairs_for(ls, batch)
     pa = next((p for p in pairs if a in p.ids()), None)
     pb = next((p for p in pairs if b in p.ids()), None)
@@ -370,6 +450,13 @@ def swap(ls, batch, a, b):
     for p in (pa, pb):
         if p.room is not None:
             p.room.capacity = len(p.ids())
+    days = _week_days(ls)
+    for later in days[days.index(ls) + 1:]:
+        rows = pairs_for(later, batch, create=False)
+        if not later.is_released() and not any(p.room_id for p in rows):
+            for p in rows:
+                db.session.delete(p)
+    db.session.flush()
     return True
 
 
@@ -420,9 +507,9 @@ def complete(user_id, ls, late=None):
 
 
 def partner_status(user_id, ls, batch, plan=None):
-    """{"pair", "partners" (users), "room", "seconds", "need"}; completes the task once she talked long enough."""
+    """{"pair", "partners" (users), "today" (someone joined this pair for the day only), "seconds", "need"}; completes the task once she talked long enough."""
     from .week_plan import load
-    from ..models import User
+    from ..models import PartnerMove, User
     plan = plan or load(batch.program)
     need = (plan.get("partner_minutes") or 10) * 60
     pair = my_pair(user_id, ls, batch)
@@ -431,7 +518,8 @@ def partner_status(user_id, ls, batch, plan=None):
     if pair and secs >= need and not ls.is_closed():
         done = complete(user_id, ls)
     partners = [db.session.get(User, i) for i in pair.ids() if i != user_id] if pair else []
-    return {"pair": pair, "partners": [u for u in partners if u], "seconds": secs, "need": need, "just_done": done}
+    today = bool(pair and PartnerMove.query.filter_by(to_pair_id=pair.id).first())
+    return {"pair": pair, "partners": [u for u in partners if u], "today": today, "seconds": secs, "need": need, "just_done": done}
 
 
 # ---------------------------------------------------------------- live sessions

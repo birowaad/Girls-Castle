@@ -112,13 +112,13 @@ def probe_duration(path):
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3)) if m else None
 
 
-def _convert_audio(src):
+def _convert_audio(src, bitrate="64k"):
     exe = _ffmpeg()
     if not exe:
         return None
     out = src + ".m4a"
     r = _run([exe, "-hide_banner", "-loglevel", "error", "-y", "-i", src, "-vn", "-ac", "1", "-c:a", "aac",
-              "-b:a", "64k", "-movflags", "+faststart", out])
+              "-b:a", bitrate, "-movflags", "+faststart", out])
     if r.returncode != 0 or not os.path.exists(out) or os.path.getsize(out) == 0:
         _rm(out)
         return None

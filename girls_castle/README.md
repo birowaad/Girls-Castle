@@ -230,7 +230,10 @@ password hashes, so keep it private. Files on the server disk (lesson materials 
   22:00 her time. She stops them from *My Castle* or with `/tasks_off`; `TASK_NUDGES=0` turns them off for everyone. Streak messages and what friends send each other
   (`app/telegram/streak_nudges.py`) have their own switch: *My Castle*, `/streak_off`, or `STREAK_NUDGES=0` for everyone.
   New members get four messages, 1, 3, 7 and 21 days after signing up (`app/telegram/signup_nudges.py`, same switch and
-  daily limit; `SIGNUP_NUDGES=0` turns them off). **Admin → Members → Leads and sources** (`app/leads.py`) lists who wants
+  daily limit; `SIGNUP_NUDGES=0` turns them off). A minute after the speaking test a member gets her level and the
+  four-week plan to the next one, then a reply to what she wants English for, one check after two quiet days and a
+  reminder to test again after 30 days (`app/telegram/level_plan.py`, words from Abeer's marketing plan; also for tests
+  of the last 30 days when she links the bot later; `LEVEL_PLANS=0` turns it off). **Admin → Members → Leads and sources** (`app/leads.py`) lists who wants
   the next course and where members came from (`?ref=telegram` or `utm_source` in the link).
 - **Certificates** — when a member completes every released lesson of a course she is notified and can claim a
   certificate (she confirms the name to print). Printable A4 certificate (Print / Save as PDF) with a QR code and a
