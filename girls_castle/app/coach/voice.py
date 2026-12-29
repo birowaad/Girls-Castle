@@ -16,7 +16,7 @@ import urllib.request
 from flask import Response, abort, current_app, g, jsonify, request, url_for
 from flask_login import current_user
 
-from ..decorators import member_access_required
+from ..decorators import course_access_required
 from ..extensions import db, limiter
 from ..models import CoachMessage, SiteSetting
 from .routes import MAX_ANSWER, bp
@@ -136,7 +136,7 @@ def sound(data):
 
 
 @bp.route("/coach/speech/<int:message_id>/<int:part>.mp3")
-@member_access_required
+@course_access_required
 @limiter.limit("90 per minute")
 def speech(message_id, part):
     """One sentence of a coach message, spoken. Only the coach's own words to this member can be asked for."""
@@ -157,7 +157,7 @@ def speech(message_id, part):
 
 
 @bp.route("/coach/transcribe", methods=["POST"])
-@member_access_required
+@course_access_required
 @limiter.limit("20 per minute")
 def transcribe():
     """Her recording -> text for the answer box (she reads it and presses Send). Nothing is stored."""

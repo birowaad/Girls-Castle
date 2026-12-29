@@ -13,7 +13,7 @@ from datetime import timedelta
 from flask import render_template, request, jsonify, abort, redirect, url_for, flash
 from flask_login import current_user
 
-from ..decorators import member_access_required
+from ..decorators import course_access_required
 from ..extensions import db, limiter
 from ..i18n import translate as t
 from ..models import ChallengeEntry, CoachMessage
@@ -157,7 +157,7 @@ def _done_payload(entry):
 
 
 @bp.route("/learning/challenges/<int:challenge_id>/coach/start", methods=["POST"])
-@member_access_required
+@course_access_required
 def challenge_start(challenge_id):
     c = _challenge(challenge_id)      # (CSRF is checked for every POST by CSRFProtect)
     if c.state() != "running":
@@ -177,7 +177,7 @@ def challenge_start(challenge_id):
 
 
 @bp.route("/learning/challenges/<int:challenge_id>/coach")
-@member_access_required
+@course_access_required
 def challenge_page(challenge_id):
     c = _challenge(challenge_id)
     finalize_expired(c)
@@ -193,7 +193,7 @@ def challenge_page(challenge_id):
 
 
 @bp.route("/learning/challenges/<int:challenge_id>/coach/message", methods=["POST"])
-@member_access_required
+@course_access_required
 @limiter.limit("20 per minute")
 def challenge_message(challenge_id):
     c = _challenge(challenge_id)
@@ -248,7 +248,7 @@ def _challenge_points():
 
 
 @bp.route("/learning/challenges/<int:challenge_id>/coach/goal", methods=["POST"])
-@member_access_required
+@course_access_required
 def challenge_goal(challenge_id):
     """The page's clock reached the goal: count the achievement now (if she has said something), keep the chat open."""
     c = _challenge(challenge_id)
@@ -269,7 +269,7 @@ def challenge_goal(challenge_id):
 
 
 @bp.route("/learning/challenges/<int:challenge_id>/coach/finish", methods=["POST"])
-@member_access_required
+@course_access_required
 def challenge_finish(challenge_id):
     """She pressed "End the conversation" (before or after the goal)."""
     c = _challenge(challenge_id)
