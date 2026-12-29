@@ -22,4 +22,6 @@
   <a class="btn btn-primary btn-sm" href="{{ url_for('events.index') }}">{{ t('fm.to_events') }}</a>
   <a class="btn btn-outline btn-sm" href="{{ url_for('practice.index') }}">{{ t('fm.to_rooms') }}</a>
   {% endif %}
+  <p style="margin:14px 0 8px">{{ t('myplan.card') }}</p>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('member.plan') }}">{{ t('myplan.open') }}</a>
 </section>
