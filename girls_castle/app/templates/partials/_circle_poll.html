@@ -1,0 +1,9 @@
+{# A poll inside a message. Needs p and poll (circle_extras.poll_of). Sent again alone after a vote (courses.circle_vote).
+   The result shows after she votes, so it does not lead her; the writer of the poll sees it at once. #}
+{% set open = poll.mine or p.author_id == current_user.id %}
+<form class="circle-poll" method="post" data-vote action="{{ url_for('courses.circle_vote', post_id=p.id) }}" data-failed="{{ t('cheer.failed') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div role="group" aria-label="{{ t('circle.poll') }}">{% for o, votes, percent in poll.rows %}
+  <button type="submit" name="option" value="{{ o.id }}" aria-pressed="{{ 'true' if poll.mine == o.id else 'false' }}">{% if open %}<i style="width:{{ percent }}%"></i>{% endif %}<span dir="auto">{{ '✓ ' if poll.mine == o.id }}{{ o.text }}</span>{% if open %}<b>{{ percent }}%</b>{% endif %}</button>{% endfor %}</div>
+  <small class="muted">{{ t('circle.poll_votes', n=poll.total) }} · {{ t('circle.poll_change' if poll.mine else 'circle.poll_secret') }}</small> <small class="cheer-say" role="status"></small>
+</form>

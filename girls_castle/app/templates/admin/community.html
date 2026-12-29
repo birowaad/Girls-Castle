@@ -10,7 +10,7 @@
       <div class="card" style="margin-bottom:20px"><h2>{{ t('admin.moderation') }}</h2>
         <ul class="list">{% for r in reports %}
           <li><p style="margin:0"><strong>{{ r.reason }}</strong> <small class="muted">— {{ r.reporter.full_name }}</small></p>
-            <blockquote class="comment">{{ (r.target.body or (r.target.event.title if r.target.event else '') if r.target else '')|truncate(240) }}</blockquote>
+            <blockquote class="comment">{{ (r.target.body or (r.target.event.title if r.target.event else '') if r.target else '')|truncate(240) }}{% if r.circle_post %}{% for what, key in (('photo', r.circle_post.image_key), ('voice', r.circle_post.audio_key)) if key and not r.circle_post.is_hidden %} <a href="{{ url_for('courses.circle_file', post_id=r.circle_post_id, what=what) }}" target="_blank" rel="noopener">{{ t('circle.' ~ what) }}</a>{% endfor %}{% for o in r.circle_post.options %}<br>• {{ o.text }}{% endfor %}{% endif %}</blockquote>
             {{ post_button(url_for('admin.handle_report', report_id=r.id, action='hide'), t('admin.hide'), 'btn btn-ruby btn-sm') }} {{ post_button(url_for('admin.handle_report', report_id=r.id, action='dismiss'), t('admin.dismiss')) }}</li>
         {% else %}<li class="muted">{{ t('admin.no_reports') }}</li>{% endfor %}</ul></div>
       <div class="card"><h2>{{ t('admin.announcements') }}</h2>

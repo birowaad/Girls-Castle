@@ -17,6 +17,7 @@
       var data = new FormData(form);
       data.delete("csrf_token");                 // the header carries it, and save.js can renew that one
       Object.keys(extra || {}).forEach(function (k) { data.set(k, extra[k]); });
+      if (form.gcExtra) form.gcExtra(data);      // the light picture and the voice note (circle.js)
       return { body: data };
     });
   }

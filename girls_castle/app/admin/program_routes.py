@@ -15,7 +15,8 @@ from ..models import (Program, Batch, Enrollment, Session, Attendance, CourseMod
                       LessonFile, Event, EventRSVP, SavedEvent, EventTemplate, ReminderLog, DailyChallenge,
                       CoachMessage, Challenge, Celebration, CelebrationCheer, TelegramImport, MemberProfile,
                       LearningResource, Assignment, Feedback, Certificate, ProgressRecord, ContestAward,
-                      SkillRequest, PAID_ENROLLMENT)
+                      SkillRequest, CirclePost, PAID_ENROLLMENT)
+from ..courses.circle_extras import files_of
 from ..storage import collect_keys, delete_keys
 from .routes import bp, STAFF, _confirm
 
@@ -61,6 +62,7 @@ def delete_program(program):
     event_ids = _ids(db.session.query(Event.id).filter(Event.program_id == pid))
     template_ids = _ids(db.session.query(EventTemplate.id).filter(EventTemplate.program_id == pid))
     purge = collect_keys(LessonFile.query.filter(LessonFile.lesson_id.in_(lesson_ids)).all())
+    purge += [(store, [key]) for store, key in files_of(CirclePost.query.filter(CirclePost.batch_id.in_(batch_ids)))]
     nosync = {"synchronize_session": False}
 
     # rows elsewhere that only point at this programme: keep them, drop the link

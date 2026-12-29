@@ -4,7 +4,8 @@ Who gets in: students with a confirmed seat in the batch, the course's trainers 
 it, see that it has messages, or react. Free courses have no seats, so they have no circle.
 What it does: messages about the course, one level of replies, one reaction per person; the trainer (and the admins)
 can pin a message and remove any; everyone can remove her own and report one.
-Made for slow connections: text only, 15 messages a page, no polling, and a message sent again after a cut connection
+What a message carries besides text (a picture, a voice note, a poll, mentions): circle_extras.py.
+Made for slow connections: 15 messages a page, no polling, and a message sent again after a cut connection
 is not posted twice (CirclePost.nonce).
 
 The castle community for all members (app/community/hall.py) keeps its messages in the same table with no batch, and
@@ -23,9 +24,10 @@ from ..decorators import community_access_required, member_access_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t
-from ..models import (Batch, CHEER_KINDS, CirclePost, CircleReaction, CircleSeen, Enrollment, Report,
+from ..models import (Batch, CHEER_KINDS, CircleMention, CirclePost, CircleReaction, CircleSeen, Enrollment, Report,
                       PAID_ENROLLMENT)
 from ..models.base import utcnow
+from . import circle_extras as extras
 from .routes import bp
 
 PER_PAGE = 15
@@ -64,6 +66,27 @@ def unseen(user, batch):
     q = CirclePost.query.filter(CirclePost.batch_id == batch.id, CirclePost.author_id != user.id,
                                 CirclePost.is_hidden.is_(False))
     return q.filter(CirclePost.created_at > seen.seen_at).count() if seen else q.count()
+
+
+def trainers_of(batch):
+    return {b.instructor.user_id for b in batch.program.batches if b.instructor and b.instructor.user_id}
+
+
+def loads():
+    """Everything a page of messages shows, read in a few queries."""
+    one = (CirclePost.author, CirclePost.reactions, CirclePost.options, CirclePost.votes)
+    reply = selectinload(CirclePost.replies)
+    return ([selectinload(rel) for rel in one] + [selectinload(CirclePost.mentions).joinedload(CircleMention.user)]
+            + [reply.selectinload(rel) for rel in one[:2]]
+            + [reply.selectinload(CirclePost.mentions).joinedload(CircleMention.user)])
+
+
+def view(batch_id, first_page, trainers=()):
+    """What partials/_circle.html needs in both places."""
+    return {"body_max": BODY_MAX, "circle_nonce": lambda: uuid.uuid4().hex, "rich": extras.rich, "poll_of": extras.poll_of,
+            "can_name": [n for _, n in extras.names(batch_id, trainers)], "voice_max": extras.VOICE_SECONDS,
+            "poll_max": extras.POLL_MAX, "option_max": extras.OPTION_MAX,
+            "top": extras.top_week(batch_id) if first_page else [], "url_of": _url}
 
 
 def _mark_seen(batch):
@@ -120,9 +143,16 @@ def _home(batch_id, **args):
     return url_for("courses.circle", batch_id=batch_id, **args) if batch_id else url_for("community.index", **args)
 
 
+def mentioned(post, allowed):
+    """Record who is named with @ in the text, and return them."""
+    extras.add_mentions(post, allowed)
+    db.session.flush()
+    return [m.user for m in post.mentions]
+
+
 def _tell(post):
     """The trainer's message reaches the whole batch; a student's message reaches the batch's trainer; a reply reaches
-    the writer of the message."""
+    the writer of the message; a mention reaches the one mentioned."""
     batch = post.batch
     link = url_for("courses.circle", batch_id=batch.id)
     course = {"program": batch.program.name_en.replace("|", " ")[:90], "program_ar": batch.program.name_ar.replace("|", " ")[:90]}
@@ -132,7 +162,11 @@ def _tell(post):
         if writer.id not in told and can_enter(writer, batch):
             told.add(writer.id)
             tell_once(writer.id, "notif.circle_reply", link, **course)
-    elif is_team(post.author, batch):
+    for user in mentioned(post, extras.names(batch.id, trainers_of(batch))):
+        if user.id not in told and can_enter(user, batch):
+            told.add(user.id)
+            tell_once(user.id, "notif.circle_mention", link, name=post.author.full_name.replace("|", " ")[:120], **course)
+    if not post.parent_id and is_team(post.author, batch):
         for e in batch.enrollments:
             if e.status in PAID_ENROLLMENT and e.user_id not in told:
                 told.add(e.user_id)
@@ -154,18 +188,16 @@ def circle(batch_id):
     flow = top.filter(CirclePost.is_pinned.is_(False))
     pages = max(1, -(-flow.count() // PER_PAGE))
     page = min(max(request.args.get("page", 1, type=int), 1), pages)
-    load = (joinedload(CirclePost.author), selectinload(CirclePost.reactions),
-            selectinload(CirclePost.replies).joinedload(CirclePost.author),
-            selectinload(CirclePost.replies).selectinload(CirclePost.reactions))
+    load = loads()
     pinned = top.filter(CirclePost.is_pinned.is_(True)).options(*load).order_by(CirclePost.id.desc()).all() if page == 1 else []
     posts = flow.options(*load).order_by(CirclePost.id.desc()).offset((page - 1) * PER_PAGE).limit(PER_PAGE).all()
     everyone = {p.author for top_post in pinned + posts for p in [top_post, *top_post.replies]}
     team = {u.id for u in everyone if is_team(u, batch)}
     seats = Enrollment.query.filter(Enrollment.batch_id == batch.id, Enrollment.status.in_(PAID_ENROLLMENT)).count()
-    trainers = {b.instructor.user_id for b in batch.program.batches if b.instructor and b.instructor.user_id}
+    trainers = trainers_of(batch)
     html = render_template("courses/circle.html", batch=batch, program=batch.program, pinned=pinned, posts=posts, page=page,
                            pages=pages, team=team, i_lead=is_team(current_user, batch), seats=seats, trainers=trainers,
-                           body_max=BODY_MAX, shown=_shown, circle_nonce=lambda: uuid.uuid4().hex)
+                           **view(batch.id, page == 1, trainers), shown=_shown)
     _mark_seen(batch)
     return html
 
@@ -185,11 +217,11 @@ def _shown(post, trainers):
 def _write(batch):
     _confirm()
     parent = parent_from_form(batch.id)
-    body = body_from_form()
-    error = body_error(body)
+    body, more = body_from_form(), extras.Extras(poll=parent is None)
+    error = body_error(body, may_be_empty=bool(more), more=more)
     if error:
         return refuse(error, _home(batch.id))
-    return done(store(_tell, batch_id=batch.id, parent_id=parent.id if parent else None, body=body))
+    return done(store(_tell, more, batch_id=batch.id, parent_id=parent.id if parent else None, body=body))
 
 
 def parent_from_form(batch_id):
@@ -206,7 +238,11 @@ def body_from_form():
     return (request.form.get("body") or "").replace("\r\n", "\n").strip()
 
 
-def body_error(body, may_be_empty=False):
+def body_error(body, may_be_empty=False, more=None):
+    if more is not None and more.error:
+        return t(more.error, n=extras.VOICE_SECONDS // 60)
+    if more is not None and more.options and not body:
+        return t("circle.poll_question")
     if not body and not may_be_empty:
         return t("circle.empty_body")
     return t("circle.too_long", n=BODY_MAX) if len(body) > BODY_MAX else None
@@ -225,24 +261,33 @@ def done(post):
     return redirect(_url(post))
 
 
-def store(tell, **fields):
-    """Save the message once, however many times the form arrives. tell(post) sends the notifications."""
+def store(tell, more=None, **fields):
+    """Save the message once, however many times the form arrives. more: its picture, voice note and poll (Extras).
+    tell(post) sends the notifications."""
     nonce = request.form.get("nonce", "")
     nonce = nonce if re.fullmatch(r"[0-9a-f]{32}", nonce) else None
     post = CirclePost.query.filter_by(nonce=nonce, author_id=current_user.id).first() if nonce else None
     if post is None:
         post = CirclePost(author_id=current_user.id, nonce=nonce, **fields)
-        db.session.add(post)
+        files = []
         try:
+            if more is not None:
+                files = more.attach(post)
+            db.session.add(post)
             db.session.flush()
             db.session.refresh(post)
             tell(post)
             db.session.commit()
         except IntegrityError:         # the first try of the same message arrived at the same moment
             db.session.rollback()
+            extras.remove(files)
             post = CirclePost.query.filter_by(nonce=nonce, author_id=current_user.id).first()
             if post is None:
                 raise
+        except Exception:
+            db.session.rollback()
+            extras.remove(files)
+            raise
     return post
 
 
@@ -278,6 +323,27 @@ def circle_react(post_id):
     return redirect(_url(db.session.get(CirclePost, post_id)))
 
 
+@bp.route("/circle/message/<int:post_id>/vote", methods=["POST"])
+@community_access_required
+@limiter.limit("60 per minute", key_func=lambda: f"circle:{current_user.get_id()}")
+def circle_vote(post_id):
+    _confirm()
+    post = _post(post_id)
+    if not extras.vote(post, request.form.get("option", type=int)):
+        abort(400)
+    post = db.session.get(CirclePost, post_id)
+    if _wants_json():
+        return jsonify({"ok": True, "html": render_template("partials/_circle_poll.html", p=post, poll=extras.poll_of(post))})
+    return redirect(_url(post))
+
+
+@bp.route("/circle/message/<int:post_id>/<any(photo, voice):what>")
+@community_access_required
+def circle_file(post_id, what):
+    """The picture or the voice note, for whoever may read the message."""
+    return extras.serve(_post(post_id), what)
+
+
 @bp.route("/circle/message/<int:post_id>/<any(pin, unpin, delete):action>", methods=["POST"])
 @community_access_required
 def circle_manage(post_id, action):
@@ -289,7 +355,10 @@ def circle_manage(post_id, action):
             abort(403)
         ids = [post.id] + [r.id for r in post.replies]
         Report.query.filter(Report.circle_post_id.in_(ids)).delete(synchronize_session=False)
+        files = extras.files_of([post, *post.replies])
         db.session.delete(post)
+        db.session.commit()
+        extras.remove(files)
         flash(t("flash.deleted"), "info")
     else:
         if not lead or post.parent_id:
