@@ -2,7 +2,7 @@
 {% from "partials/icons.html" import icon, avatar with context %}
 {#
   Homepage built on the Girls' Castle Vision Blueprint:
-  four towers, one castle; the moat is the shared challenge & reward pathway.
+  two towers and the moat (cards 3 and 4, community and growth, are the moat; Abeer 2026-12-29).
   Slow-network budget: one hero picture (41 KB WebP on phones, 90 KB on desktop), no JavaScript.
 #}
 {% set towers = [
@@ -19,7 +19,7 @@
   <div class="container cv-hero-copy">
     <p class="cv-eyebrow">{{ t('brand.name') }} · {{ t('cv.eyebrow') }}</p>
     <h1 id="cv-title" class="cv-title">{{ t('cv.title') }}</h1>
-    {% if lang == 'ar' %}<p class="cv-title-en" lang="en" dir="ltr">Four towers. One castle. A journey beyond English.</p>{% endif %}
+    {% if lang == 'ar' %}<p class="cv-title-en" lang="en" dir="ltr">Two towers and a moat. One castle. A journey beyond English.</p>{% endif %}
     <p class="cv-lead">{{ t('cv.lead') }}</p>
     {% if free_until %}<p class="cv-free" id="free-line">{{ t('cv.free_line', day=free_until.day, month=t('cv.month' ~ free_until.month)) }}</p>{% endif %}
     <div class="cv-actions">
@@ -42,7 +42,7 @@
     </picture>
     {% for tw in towers %}{% set sp = spots[tw.n] %}{% set closed = not tower_open(tw.n) %}{% set tag = 'a' if tower_link_on(tw.n, current_user) else 'span' %}
     <{{ tag }} class="cv-plaque{% if closed %} cv-closed{% endif %}"{% if tag == 'a' %} href="{{ tw.url }}"{% else %} aria-disabled="true"{% endif %} style="left:{{ sp[0] }}%;top:{{ sp[1] }}%" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
-      <span class="cv-plaque-num" aria-hidden="true">0{{ tw.n }}</span>
+      <span class="cv-plaque-num" aria-hidden="true">{{ '0%d' % tw.n if tw.n < 3 else t('tw.moat') }}</span>
       <span class="cv-plaque-name">{{ t('cv.name' ~ tw.n) }}</span>
       {% if closed %}<span class="cv-plaque-closed">{{ t('tw.closed') }}</span>{% endif %}
     </{{ tag }}>
@@ -82,7 +82,7 @@
         <span class="cv-tower-name">{{ t('cv.name' ~ tw.n) }}</span>
         <span class="cv-tower-rule" aria-hidden="true"></span>
         {% if closed %}<span class="cv-tower-go cv-tower-lock">{{ t('tw.closed_soon') }}</span>
-        {% else %}<span class="cv-tower-go">{{ t('tower.enter') }} <span aria-hidden="true">{{ "←" if lang == "ar" else "→" }}</span></span>{% endif %}
+        {% else %}<span class="cv-tower-go">{{ t('tower.enter' if tw.n < 3 else 'tower.enter_moat') }} <span aria-hidden="true">{{ "←" if lang == "ar" else "→" }}</span></span>{% endif %}
       </{{ tag }}>
       {% endfor %}
     </div>

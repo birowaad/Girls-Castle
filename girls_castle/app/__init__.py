@@ -86,9 +86,10 @@ def create_app(config_class=Config):
     app.jinja_env.globals["ev_local"] = ev_local  # an event's UTC time in the member's own time zone
     from .courses.week_plan import due_text
     app.jinja_env.globals["due_text"] = due_text  # a task's deadline: Sudan time, then her own
-    from .towers import tower_for, bar_towers, shows_tower_bar, tower_open, tower_link_on
+    from .towers import tower_for, bar_towers, shows_tower_bar, tower_label, tower_open, tower_link_on
     from . import cheers
     cheers.register(app)     # the trainer's reactions and her "message the student" link
+    app.jinja_env.globals["tower_label"] = tower_label
     app.jinja_env.globals["tower_open"] = tower_open          # is a tower open yet (admin setting, app/towers.py)
     app.jinja_env.globals["tower_link_on"] = tower_link_on    # does its card link for this visitor (team: always)
     app.jinja_env.globals["tower_for"] = tower_for            # which tower a page belongs to (0 = none)

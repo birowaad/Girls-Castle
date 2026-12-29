@@ -14,7 +14,7 @@ def _bar(html):
 
 
 def _here(bar):
-    m = re.search(r'aria-current="true">.*?<strong>Tower (\d)</strong>', bar, re.S)
+    m = re.search(r'href="/tower/(\d)/" aria-current="true">', bar)
     return int(m.group(1)) if m else 0
 
 

@@ -17,7 +17,7 @@
     </div>
     <ol class="hiw-overview hw-overview" aria-label="{{ t('hw.overview') }}">
       {% for n, ic in [(1, 'mic'), (2, 'book'), (3, 'people'), (4, 'sprout')] %}
-      <li><a href="#tower{{ n }}"><span class="hiw-dot">{{ icon(ic) }}</span><span>0{{ n }} · {{ t('cv.name' ~ n) }}</span></a></li>
+      <li><a href="#tower{{ n }}"><span class="hiw-dot">{{ icon(ic) }}</span><span>{{ '0%d' % n if n < 3 else t('tw.moat') }} · {{ t('cv.name' ~ n) }}</span></a></li>
       {% endfor %}
       <li class="hw-overview-moat"><a href="#moat"><span class="hiw-dot">{{ icon('gift') }}</span><span>{{ t('hw.moat_short') }}</span></a></li>
     </ol>

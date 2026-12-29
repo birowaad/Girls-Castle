@@ -16,6 +16,14 @@ from .models.base import utcnow
 TOWERS = (1, 2, 3, 4)
 
 
+def tower_label(num):
+    """The short name on a tower chip: "Tower 1" / "Tower 2", then "The Moat: Community" / "The Moat: Growth".
+    Names only (Abeer 2026-12-29): the castle has two towers, and the moat holds what were towers 3 and 4.
+    The numbers 3 and 4, their pages and their open / closed switches stay as they were."""
+    from .i18n import translate as t
+    return t("tw.tower_n", n=num) if num < 3 else t("tw.moat_of", name=t(f"cv.name{num}"))
+
+
 def tower_profile(user, num):
     """Everything the profile card needs, or None for a visitor who is not signed in."""
     if user is None or not getattr(user, "is_authenticated", False):
