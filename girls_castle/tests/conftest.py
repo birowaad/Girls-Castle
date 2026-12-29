@@ -9,6 +9,14 @@ from config import TestConfig
 from datetime import date, timedelta
 
 
+@pytest.fixture(autouse=True)
+def no_weekly_paid_times(monkeypatch):
+    """The weekly paid-course times (Saturday 7:30 pm, Tuesday 6 pm Sudan) close rooms and events to ordinary members, so
+    any test that starts "in 5 hours" or "now" would fail when it happens to run near them. Off by default in the tests;
+    test_paid_sessions.py turns them back on."""
+    monkeypatch.setattr("app.events.exclusive.DEFAULT_SLOTS", ())
+
+
 @pytest.fixture
 def app():
     app = create_app(TestConfig)
