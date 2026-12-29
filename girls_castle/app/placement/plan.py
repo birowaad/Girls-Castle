@@ -110,7 +110,11 @@ def build_plan(attempt):
     d = json.loads(attempt.details or "{}")
     recognised = bool(d.get("speech_recognised"))
     quiz, speak = attempt.quiz_score or 0, attempt.speaking_score or 0
-    if recognised and speak + 10 < quiz:
+    if d.get("v") == 2:                 # speaking-only test: her weakest part decides
+        c = d.get("criteria") or {}
+        weakest = min(c, key=c.get) if c else None
+        focus = "balanced" if not c or max(c.values()) - c[weakest] < 12 else ("grammar" if weakest == "grammar" else "speaking")
+    elif recognised and speak + 10 < quiz:
         focus = "speaking"
     elif recognised and quiz + 10 < speak:
         focus = "grammar"

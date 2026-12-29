@@ -27,7 +27,7 @@ GUIDE = """Girls' Castle is a women-only community for practising spoken English
 Pages (use these exact paths in "links"):
 - /start : first steps for a new member.
 - /auth/register : create an account (free 7-day trial with full access). /auth/login : sign in (email or Google).
-- /placement/ : placement test, done with the microphone only (she records short spoken answers; an automatic estimate first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
+- /placement/ : speaking-only placement test, about 5 minutes with the microphone (a question, a picture to describe, four sentences to repeat, a story or opinion; an automatic CEFR estimate with feedback first, then a trainer listens and confirms her level). Allow the microphone when the browser asks. Result appears in her profile.
 - /events/ : scheduled practice discussions and official events, including the Thursday English Club (open to guests). Press "I'll join" (RSVP) on an event; the voice room opens 15 minutes before the start. Reminders can come by Telegram.
 - /community/ : the castle community, one place for all members to talk, with replies and reactions. Students of a paid course and members with an active membership can also announce their own events there; writing in the name of a course group is optional.
 - /practice/ : voice practice rooms; the camera is optional and off on joining. The host or trainer can show a lesson everyone watches together, and members can share a screen from a computer. Open a room or enter one, press "Join voice", allow the microphone; mute/unmute button; text chat beside it. Time spent talking with others counts towards her practice time and badges.

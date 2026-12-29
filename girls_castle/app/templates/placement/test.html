@@ -1,21 +1,16 @@
 {% extends "base.html" %}
-{% from "partials/icons.html" import icon, illus with context %}
+{% from "partials/icons.html" import icon with context %}
 {% from "partials/macros.html" import meter with context %}
 {% block title %}{{ t('placement.title') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container" style="max-width:900px" id="placement"
-  data-questions='{{ questions|tojson }}' data-tasks='{{ tasks|tojson }}' data-lang="{{ lang }}" data-submit="{{ url_for('placement.submit') }}"
-  data-i18n='{{ {"correct": t("placement.correct"), "wrong": t("placement.wrong"), "next": t("placement.next"), "to_speaking": t("placement.to_speaking"),
-      "record": t("placement.record"), "stop": t("placement.stop"), "again": t("placement.again"), "next_task": t("placement.next_task"),
-      "finish": t("placement.finish"), "sending": t("placement.sending"), "no_mic": t("placement.no_mic"), "no_sr": t("placement.no_sr"),
-      "words": t("placement.words"), "wpm": t("placement.wpm"), "variety": t("placement.variety"), "links": t("placement.links"),
-      "tip_length": t("tip.length"), "tip_fluency": t("tip.fluency"), "tip_links": t("tip.links"), "tip_variety": t("tip.variety"),
-      "great": t("tip.great"), "error": t("error.500"), "retry": t("placement.retry"), "retrying": t("placement.retrying"), "q_of": t("placement.q_of"), "listen": t("placement.listen"), "listen_again": t("placement.listen_again"), "no_tts": t("placement.no_tts"),
-      "type_gap": t("placement.type.gap"), "type_vocab": t("placement.type.vocab"), "type_reply": t("placement.type.reply"), "type_read": t("placement.type.read"), "type_listen": t("placement.type.listen"), "type_correct": t("placement.type.correct"), "task_of": t("placement.task_of"), "placeholder": t("placement.transcript_here")}|tojson }}'>
-
-  <ol class="filters" aria-label="{{ t('placement.title') }}" style="list-style:none;padding:0;margin:0 0 20px" data-stepper>
-    {% for k in ['intro','quiz','speak','done'] %}<li><a aria-current="{{ 'true' if loop.first else 'false' }}" data-step-label="{{ k }}">{{ loop.index }} · {{ t('placement.step.' ~ k) }}</a></li>{% endfor %}
-  </ol>
+  data-tasks='{{ tasks|tojson }}' data-lang="{{ lang }}" data-submit="{{ url_for('placement.submit') }}" data-hears="{{ 1 if server_hears else 0 }}"
+  data-i18n='{{ {"record": t("placement.record"), "stop": t("placement.stop"), "again": t("placement.again"), "next": t("placement.next"),
+      "finish": t("placement.finish"), "sending": t("placement.sending"), "no_mic": t("placement.no_mic"), "no_sr": t("placement.no_sr"), "no_recorder": t("placement.no_recorder"),
+      "error": t("error.500"), "retry": t("placement.retry"), "retrying": t("placement.retrying"), "listen": t("placement.listen"), "listen_again": t("placement.listen_again"),
+      "no_tts": t("placement.no_tts"), "count": t("placement.count"), "placeholder": t("placement.transcript_here"), "quiet": t("placement.quiet"), "saved": t("placement.saved"),
+      "short": t("placement.short"), "empty": t("placement.empty"), "upto": t("placement.upto"), "start_with": t("placement.start_with"), "listen_then": t("placement.listen_then"),
+      "t_question": t("placement.type.question"), "t_picture": t("placement.type.picture"), "t_repeat": t("placement.type.repeat"), "t_talk": t("placement.type.talk")}|tojson }}'>
 
   <div data-step="intro">
     <p class="eyebrow">Discover Your Level</p>
@@ -58,57 +53,40 @@
       {% endif %}
     </div>
     {% endif %}
-    <div class="grid" style="margin-block:18px">
-      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('book') }}</span><h2 style="margin-top:10px;font-size:1.17rem">{{ t('placement.part1') }}</h2><p class="muted">{{ t('placement.part1.text') }}</p></div>
-      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('mic') }}</span><h2 style="margin-top:10px;font-size:1.17rem">{{ t('placement.part2') }}</h2><p class="muted">{{ t('placement.part2.text') }}</p></div>
-      <div class="card"><span class="avatar" style="width:44px;height:44px">{{ icon('crown') }}</span><h2 style="margin-top:10px;font-size:1.17rem">{{ t('placement.part3') }}</h2><p class="muted">{{ t('placement.part3.text') }}</p></div>
-    </div>
-    <p class="card" style="display:flex;gap:10px;align-items:center">{{ icon('shield') }} {{ t('placement.privacy') }}</p>
+    <ol class="pt-steps">
+      {% for k in ['question', 'picture', 'repeat', 'talk'] %}
+      <li class="card"><span class="pt-n" aria-hidden="true">{{ loop.index }}</span><div><h2>{{ t('placement.type.' ~ k) }}</h2><p class="muted">{{ t('placement.about.' ~ k) }}</p></div></li>
+      {% endfor %}
+    </ol>
+    <ul class="pt-calm">{% for n in (1, 2, 3) %}<li>{{ t('placement.calm' ~ n) }}</li>{% endfor %}</ul>
+    <p class="card" style="display:flex;gap:10px;align-items:center">{{ icon('shield') }} <span>{{ t('placement.privacy') }}{% if server_hears %} <small dir="ltr">Speech recognition: <a href="https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3" rel="noopener" target="_blank">Parakeet by NVIDIA</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>).</small>{% endif %}</span></p>
     <button class="btn btn-primary" type="button" data-start{% if wait_until %} disabled aria-disabled="true"{% endif %}>{% if last and not wait_until %}{{ t('placement.retake') }}{% else %}{{ t('placement.start') }}{% endif %}</button>
   </div>
 
-  <div data-step="quiz" hidden>
-    <div class="row"><strong data-q-count></strong><span class="chip" data-q-level></span></div>
-    <div class="bar" style="margin:10px 0 18px"><span data-q-bar style="width:0%"></span></div>
-    <div class="panel">
-      <p class="muted" style="margin:0"><span class="chip chip-gold" data-q-type></span> {{ t('placement.choose') }}</p>
-      <div dir="ltr" lang="en" data-q-ctx hidden style="margin:14px 0 0;background:var(--d-tint, #fdf1ef);border-inline-start:4px solid var(--gold);border-radius:12px;padding:12px 14px;line-height:1.7;text-align:left"></div>
-      <div data-q-listen hidden style="text-align:center;margin-top:14px">
-        <button class="btn btn-primary" type="button" data-q-play>▶ <span>{{ t('placement.listen') }}</span></button>
-        <p class="muted" data-q-tts-note style="margin:8px 0 0;font-size:.9rem"></p>
-      </div>
-      <p dir="ltr" lang="en" data-q-text style="font-family:var(--serif);font-size:1.6rem;color:var(--d-accent, var(--burgundy));text-align:center;margin:14px 0;white-space:pre-line"></p>
-      <div dir="ltr" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))" role="group" data-q-options></div>
-      <div data-q-feedback role="status" aria-live="polite" style="margin-top:14px"></div>
-      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn btn-primary" type="button" data-q-next hidden></button></div>
-    </div>
-  </div>
-
   <div data-step="speak" hidden>
-    <div class="row"><strong data-t-count></strong><span class="chip" data-t-level></span></div>
-    <div class="grid-2" style="margin-top:14px">
-      <div class="panel">
-        {{ illus('speak', t('placement.part2')) }}
-        <p class="muted" style="margin-top:12px">{{ t('placement.audio_only') }}</p>
+    <div class="row"><strong data-t-count></strong><span class="chip" data-t-type></span></div>
+    <div class="bar" style="margin:10px 0 18px" aria-hidden="true"><span data-t-bar style="width:0%"></span></div>
+    <div class="panel pt-task">
+      <img data-t-img hidden alt="" class="pt-img">
+      <p dir="ltr" lang="en" data-t-prompt class="pt-prompt" tabindex="-1"></p>
+      <div class="pt-listen"><button class="btn btn-outline" type="button" data-play>▶ <span></span></button></div>
+      <p data-t-hint class="pt-hint"></p>
+      <p data-t-start class="muted pt-start"></p>
+      <div class="pt-rec">
+        <button class="btn btn-primary" type="button" data-rec>{{ icon('mic') }} <span>{{ t('placement.record') }}</span></button>
+        <strong data-timer>0:00</strong><small class="muted" data-t-max></small>
       </div>
-      <div class="panel" style="display:flex;flex-direction:column;gap:12px">
-        <p class="eyebrow" style="margin:0">{{ t('placement.speak_for') }}</p>
-        <p dir="ltr" lang="en" data-t-prompt style="font-family:var(--serif);font-size:1.5rem;color:var(--d-accent, var(--burgundy));margin:0"></p>
-        <p data-t-hint class="muted" style="margin:0"></p>
-        <div class="row" style="justify-content:flex-start">
-          <button class="btn btn-primary" type="button" data-rec>{{ icon('mic') }} <span>{{ t('placement.record') }}</span></button>
-          <strong data-timer style="font-size:1.5rem;color:var(--d-accent, var(--burgundy))">0:00</strong>
-        </div>
-        <div dir="ltr" lang="en" data-transcript aria-live="polite" style="min-height:80px;background:var(--d-tint, #fdf1ef);border:1.5px dashed var(--coral);border-radius:14px;padding:12px;text-align:left"></div>
-        <audio controls data-playback hidden style="width:100%"></audio>
-        <p class="muted" data-mode style="margin:0;font-size:.9rem"></p>
-      </div>
+      <div class="pt-meter" data-meter hidden aria-hidden="true"><span></span></div>
+      <div dir="ltr" lang="en" data-transcript class="pt-words" hidden></div>
+      <audio controls data-playback hidden style="width:100%"></audio>
+      <p data-mode role="status" aria-live="polite" class="pt-note"></p>
+      <div class="row pt-nav"><button class="btn btn-ghost btn-sm" type="button" data-skip>{{ t('placement.skip') }}</button>
+        <button class="btn btn-primary" type="button" data-next hidden></button></div>
     </div>
-    <div class="panel card-gold" data-t-result hidden style="margin-top:16px"></div>
   </div>
 
   <div data-step="done" hidden>
-    <div class="panel" style="text-align:center"><p data-done-msg>{{ t('placement.sending') }}</p></div>
+    <div class="panel" style="text-align:center"><p data-done-msg role="status">{{ t('placement.sending') }}</p></div>
   </div>
 </div></section>
 <script src="{{ url_for('static', filename='js/placement.js', v=asset_v) }}" defer></script>

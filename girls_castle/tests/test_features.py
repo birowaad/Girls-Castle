@@ -6,46 +6,13 @@ from app.extensions import db
 from app.models import (PlacementAttempt, PracticeRoom, ChatMessage, Event, EventRSVP, CourseModule, Lesson,
                         LessonProgress, Enrollment, User, MemberAchievement)
 from app.models.base import utcnow
-from app.placement.scoring import QUESTIONS, TASKS
 from tests.conftest import login
-
-
-def test_placement_scored_on_server(app, client, data):
-    login(client, "member@t.dev")
-    assert client.get("/placement/").status_code == 200
-    from app.placement.bank import BY_ID
-    with client.session_transaction() as sess:
-        served = sess["pl_form"]["q"]
-    answers = [order.index(BY_ID[qid]["a"]) for qid, order in served]
-    text = ("Hello my name is Sara and I live in Cairo because my family moved here. First I studied, then I worked. "
-            "However I love reading and cooking, so I spend time with friends and my sisters.")
-    tasks = [{"transcript": text, "seconds": 30}] * 3
-    r = client.post("/placement/submit", data={"answers": json.dumps(answers), "tasks": json.dumps(tasks),
-                                               "audio_0": (io.BytesIO(b"fake-audio"), "task0.webm")},
-                    content_type="multipart/form-data")
-    assert r.status_code == 200 and r.json["ok"]
-    a = PlacementAttempt.query.first()
-    assert a.quiz_score == 100 and a.speaking_score > 50 and a.suggested_level in ("B1-B2", "B2-C1")
-    assert a.audio_list()[0] and a.audio_list()[1] == ""
-    assert client.get(r.json["redirect"]).status_code == 200
-    assert client.get(f"/placement/audio/{a.id}/0").status_code == 200
-
-
-def test_placement_client_cannot_fake_quiz(app, client, data):
-    login(client, "member@t.dev")
-    client.get("/placement/")
-    from app.placement.bank import BY_ID
-    with client.session_transaction() as sess:
-        served = sess["pl_form"]["q"]
-    wrong = [next(i for i in range(len(order)) if order[i] != BY_ID[qid]["a"]) for qid, order in served]
-    client.post("/placement/submit", data={"answers": json.dumps(wrong), "tasks": "[]"})
-    a = PlacementAttempt.query.first()
-    assert a.quiz_score < 30 and a.suggested_level == "A1-A2"
+from tests.test_placement_speaking import SPOKE
 
 
 def test_placement_privacy_and_trainer_confirm(app, client, data):
     login(client, "member@t.dev")
-    client.post("/placement/submit", data={"answers": "[]", "tasks": "[]"})
+    client.post("/placement/submit", data={"tasks": SPOKE})
     a = PlacementAttempt.query.first()
     client.post("/auth/logout"); login(client, "member2@t.dev")
     assert client.get(f"/placement/result/{a.id}").status_code == 403

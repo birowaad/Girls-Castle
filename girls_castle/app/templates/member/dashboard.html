@@ -127,7 +127,7 @@
       <div class="panel">
         <h2>{{ t('placement.title') }}</h2>
         {% if placement %}
-          <p>{{ t('placement.suggested') }}: <strong>{{ t('level.' ~ (placement.confirmed_level or placement.suggested_level)) }}</strong>
+          <p>{% if placement.level_known %}{{ t('placement.suggested') }}: <strong>{{ t('level.' ~ (placement.confirmed_level or placement.suggested_level)) }}</strong>{% endif %}
             <span class="chip">{{ t('placement.status.' ~ placement.status) }}</span></p>
           <a href="{{ url_for('placement.result', attempt_id=placement.id) }}">{{ t('placement.see_result') }}</a> · <a href="{{ url_for('placement.test') }}">{{ t('placement.retake') }}</a>
         {% else %}
