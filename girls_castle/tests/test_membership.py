@@ -150,3 +150,11 @@ def test_admin_gives_and_renews_the_free_month(app, client, data):
         client.post(f"/admin/members/{data['member']}/membership", data={"action": "activate", "plan": "free", "months": 1})
     u = db.session.get(User, data["member"])
     assert u.membership_plan == "free" and u.access()[0] == "member" and 58 <= u.access()[1] <= 60
+
+
+def test_a_course_for_two_levels_shows_only_on_the_card_of_its_first_level(app, client, data):
+    """The live level 1 course lists A1-A2 and B1-B2: the level 2 card must not open it."""
+    from app.plans import course_cards
+    first = Program(slug="level-1", name_en="L1", name_ar="م1", levels="A1-A2,B1-B2", sort_order=-1)
+    db.session.add(first); db.session.commit()
+    assert [c["program"].slug for c in course_cards()] == ["level-1", "speaking-course"]
