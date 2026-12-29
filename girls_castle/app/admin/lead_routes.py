@@ -11,5 +11,6 @@ from .routes import bp
 @role_required(SUPER_ADMIN, ADMIN)
 def leads_page():
     week, total = dict(leads.by_source(7)), leads.by_source()
-    links = [(src, url_for("auth.register", ref=src, _external=True)) for src in leads.LINKS]
+    links = [(key, [(src, url_for(page, ref=src, _external=True)) for src in leads.LINKS])
+             for key, page in (("lead.links_join", "auth.register"), ("lead.links_level", "level.test"))]
     return render_template("admin/leads.html", rows=leads.interested(), total=total, week=week, links=links)

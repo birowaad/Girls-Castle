@@ -1,7 +1,7 @@
 """where a member came from, and her request for the next course
 
 Revision ID: c1f8a3e6d2b7
-Revises: b2e8d5f1a9c7
+Revises: c7e2a9d4f1b8
 Create Date: 2026-12-29 07:30:00.000000
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c1f8a3e6d2b7'
-down_revision = 'b2e8d5f1a9c7'
+down_revision = 'c7e2a9d4f1b8'
 branch_labels = None
 depends_on = None
 

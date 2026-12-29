@@ -8,7 +8,7 @@ Privacy and honesty rules (Abeer, 2026-12-19):
 """
 from datetime import timedelta
 
-from ..events.exclusive import locked_for, paid_only
+from ..events.exclusive import locked_for, reserved
 from ..models import Event, PracticeRoom
 from ..models.base import utcnow
 
@@ -33,8 +33,8 @@ def castle_now(user=None):
         q = q.filter(Event.is_public.is_(True))
     sessions = []
     for e in q.order_by(Event.starts_at).limit(20):
-        if e.ends_at <= now or (paid_only(e) if user is None else locked_for(e, user)):
-            continue            # over, or a paid-course session she could not enter
+        if e.ends_at <= now or (reserved(e) if user is None else locked_for(e, user)):
+            continue            # over, or a session she could not enter
         sessions.append({"event": e, "live": e.starts_at <= now,
                          "minutes": max(int((e.starts_at - now).total_seconds() // 60), 0)})
         if len(sessions) >= MAX_SESSIONS:

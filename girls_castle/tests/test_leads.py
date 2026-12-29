@@ -34,6 +34,7 @@ def _join(client, email="amna@t.dev", **extra):
     ("/", "https://accounts.google.com/", None),
     ("/", "https://notfacebook.com/", None),
     ("/?fbclid=abc", None, "facebook"),
+    ("/level?ref=fb", None, "facebook"),
     ("/", None, None)])
 def test_source_is_saved_at_signup(client, data, alerts, path, referrer, source):
     client.get(path, headers={"Referer": referrer} if referrer else {})
@@ -77,7 +78,7 @@ def test_member_asks_for_the_next_batch(client, data, alerts):
     client.post("/auth/logout")
     login(client, "admin@t.dev")
     page = client.get("/admin/leads").get_data(as_text=True)
-    assert "Sara Member" in page and "Mona Member" not in page and "/auth/register?ref=telegram" in page
+    assert "Sara Member" in page and "Mona Member" not in page and "/auth/register?ref=telegram" in page and "/level?ref=telegram" in page
     db.session.add(Enrollment(user_id=u.id, batch_id=b.id, status="pending", created_at=utcnow() + timedelta(minutes=1)))
     db.session.commit()
     assert "Sara Member" not in client.get("/admin/leads").get_data(as_text=True)      # she has a seat now

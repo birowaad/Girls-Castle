@@ -33,7 +33,7 @@
 {% macro event_box(p) %}
 <div class="hall-event">
   {% if p.event %}{% set ev = p.event %}{% set ls = local(ev.starts_at) %}
-  <p class="hall-event-top">📅 {{ t('hall.event') }}{% if ev.ends_at < now %} · {{ t('hall.event_over') }}{% elif paid_only(ev) %} · {{ t('paidev.badge') }}{% endif %}</p>
+  <p class="hall-event-top">📅 {{ t('hall.event') }}{% if ev.ends_at < now %} · {{ t('hall.event_over') }}{% elif badge(ev) %} · {{ badge(ev) }}{% endif %}</p>
   <h2><a href="{{ url_for('events.detail', event_id=ev.id) }}"><bdi>{{ ev.title }}</bdi></a></h2>
   <p>{{ fday(ls.date()) }} · {{ ftime(ls) }} <small class="muted">({{ tz_label }})</small> · {{ ev.duration_minutes }} {{ t('events.min') }}{% if ev.series_id %} · {{ t('events.recurring') }}{% endif %}</p>
   {% if ev.ends_at >= now %}<p class="muted">{{ t('events.seats_left', n=ev.seats_left()) if ev.seats_left() else t('events.is_full') }}</p>

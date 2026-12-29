@@ -1,0 +1,4 @@
+      {% for k in criteria %}{% if d.criteria.get(k) is not none %}
+      <div class="pt-skill"><div class="row"><span>{{ t('placement.crit.' ~ k) }}</span><strong>{{ t('placement.zone.' ~ ('high' if d.criteria[k] >= 65 else 'mid' if d.criteria[k] >= 38 else 'low')) }}</strong></div>{{ progress(d.criteria[k], t('placement.crit.' ~ k)) }}</div>
+      {% endif %}{% endfor %}
+      <p class="muted" style="font-size:.9rem;margin:12px 0 0">{{ t('placement.disclaimer') }}</p>

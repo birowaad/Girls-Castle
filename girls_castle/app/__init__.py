@@ -140,6 +140,7 @@ def create_app(config_class=Config):
     from .community import hall  # noqa: F401  (the castle community, for every member)
     from .admin import recording_routes  # noqa: F401  (delete a member's voice recordings)
     from .placement.routes import bp as placement_bp
+    from .placement.guest import bp as level_bp
     from .practice.routes import bp as practice_bp
     from .events.routes import bp as events_bp
     from .bookclub.routes import bp as bookclub_bp
@@ -153,6 +154,7 @@ def create_app(config_class=Config):
     app.register_blueprint(learning_bp, url_prefix="/learning")
     app.register_blueprint(admin_bp, url_prefix="/admin")
     app.register_blueprint(placement_bp, url_prefix="/placement")
+    app.register_blueprint(level_bp)            # /level: the same test without an account
     app.register_blueprint(practice_bp, url_prefix="/practice")
     app.register_blueprint(events_bp, url_prefix="/events")
     app.register_blueprint(bookclub_bp, url_prefix="/book-club")
