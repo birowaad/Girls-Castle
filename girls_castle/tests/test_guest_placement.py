@@ -55,6 +55,7 @@ def test_a_visitor_gets_her_level_and_the_course_that_fits(app, client, data):
     page = client.get(r.json["redirect"])
     html = page.get_data(as_text=True)
     assert "Work on this now" in html and "Speaking Course: Level 2" in html and f"/programs/{p.slug}" in html
+    assert "https://t.me/Ibtihaaalll?text=" in html and "result%20is%20B1" in html            # the teacher, with her level
     assert f"test={row.token}" in html and page.headers["X-Robots-Tag"] == "noindex"
     assert client.get(f"/level/r/{row.token}/status").json == {"done": True}
     # someone else with the link sees the level only

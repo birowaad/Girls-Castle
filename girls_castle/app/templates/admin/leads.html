@@ -5,24 +5,36 @@
 <section class="section"><div class="container">
   {% include "admin/_nav.html" %}
   <h1>{{ icon('heart') }} {{ t('lead.admin_title') }}</h1>
-  <h2>{{ t('lead.wants_title') }} <span class="chip chip-gold">{{ rows|length }}</span></h2>
+  <h2 id="interested">{{ t('lead.wants_title') }} <span class="chip chip-gold">{{ counts.all }}</span></h2>
   <p class="muted">{{ t('lead.wants_help') }}</p>
+  <p class="muted">{{ t('lead.teacher_now') }} {% if teacher %}<a href="{{ teacher }}" target="_blank" rel="noopener" dir="ltr">{{ teacher_handle or teacher }}</a>{% else %}<strong>{{ t('lead.teacher_none') }}</strong>{% endif %} · <a href="{{ url_for('admin.contact') }}">{{ t('lead.teacher_change') }}</a></p>
+  <div class="chips" style="margin-bottom:14px">
+    {% for k in ('new', 'done', 'all') %}<a class="btn btn-sm {{ 'btn-primary' if f.show == k else 'btn-outline' }}"{% if f.show == k %} aria-current="page"{% endif %} href="{{ url_for('admin.leads_page', show=k, tested=f.tested) }}">{{ t('lead.show_' ~ k) }} ({{ counts[k] }})</a>{% endfor %}
+    <a class="btn btn-sm {{ 'btn-primary' if f.tested else 'btn-outline' }}" aria-pressed="{{ 'true' if f.tested else 'false' }}" role="button" href="{{ url_for('admin.leads_page', show=f.show, tested=none if f.tested else 1) }}">{{ '✓ ' if f.tested }}{{ t('lead.tested_only') }}</a>
+  </div>
   {% if rows %}
   <div class="table-wrap"><table>
-    <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('auth.telegram') }}</th><th>{{ t('auth.program_interest') }}</th><th>{{ t('auth.level') }}</th><th>{{ t('lead.source') }}</th><th>{{ t('lead.when') }}</th></tr></thead>
+    <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('lead.contact') }}</th><th>{{ t('auth.program_interest') }}</th><th>{{ t('auth.level') }}</th><th>{{ t('lead.source') }}</th><th>{{ t('lead.when') }}</th></tr></thead>
     <tbody>
-    {% for u in rows %}{% set p = u.profile %}
+    {% for r in rows %}{% set u = r.u %}{% set p = u.profile %}
       <tr>
-        <td><a href="{{ url_for('admin.member_detail', user_id=u.id) }}" dir="auto">{{ u.full_name }}</a></td>
-        <td>{% if p.telegram_username %}{% if p.telegram_username.startswith('+') %}<bdi dir="ltr">{{ p.telegram_username }}</bdi>{% else %}<a href="https://t.me/{{ p.telegram_username }}" target="_blank" rel="noopener"><bdi dir="ltr">@{{ p.telegram_username }}</bdi></a>{% endif %}{% else %}—{% endif %}</td>
+        <td><a href="{{ url_for('admin.member_detail', user_id=u.id) }}" dir="auto">{{ u.full_name }}</a>{% if p.telegram_username %}<br><small class="muted"><bdi dir="ltr">{{ p.telegram_username if p.telegram_username.startswith('+') else '@' ~ p.telegram_username }}</bdi></small>{% endif %}</td>
+        <td>
+          {% if r.chat %}<a class="btn btn-primary btn-sm" style="white-space:nowrap" href="{{ r.chat }}" target="_blank" rel="noopener" aria-label="{{ t('tgchat.open', name=u.first_name) }}">{{ icon('chat') }} {{ t('lead.message') }}</a>
+          {% else %}<span class="muted">{{ t('tgchat.none') }}</span> <a href="mailto:{{ u.email }}">{{ t('tgchat.email') }}</a>{% endif %}
+          <form method="post" action="{{ url_for('admin.lead_contacted', user_id=u.id, show=f.show, tested=f.tested) }}" style="margin-top:6px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if r.contacted %}<input type="hidden" name="off" value="1"><span class="chip chip-ok">✓ {{ t('lead.contacted_on', date=fdate(p.lead_contacted_at)) }}</span>
+            <button class="btn-ghost" type="submit" style="text-decoration:underline">{{ t('lead.unmark') }}</button>
+          {% else %}<button class="btn btn-outline btn-sm" style="white-space:nowrap" type="submit">{{ t('lead.mark') }}</button>{% endif %}</form>
+        </td>
         <td>{{ tr(p.program_interest, 'name') if p.program_interest else '—' }}</td>
-        <td>{{ t('level.' ~ p.english_level) }}</td>
+        <td>{% if r.test %}<a href="{{ url_for('placement.result', attempt_id=r.test.id) }}">{{ r.level }}</a>{% else %}{{ t('level.' ~ p.english_level) }}<br><small class="muted">{{ t('lead.not_tested') }}</small>{% endif %}</td>
         <td>{{ source_name(p.signup_source) }}</td>
         <td>{% if p.course_interest_at %}<span class="chip chip-gold">{{ t('lead.asked') }}</span> {{ fdate(p.course_interest_at) }}{% else %}<span class="chip">{{ t('lead.at_signup') }}</span> {{ fdate(u.created_at) }}{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody></table></div>
-  {% else %}<p class="muted">{{ t('lead.none') }}</p>{% endif %}
+  {% else %}<p class="muted">{{ t('lead.none_here' if counts.all or f.tested else 'lead.none') }}</p>{% endif %}
 
   <h2 style="margin-top:28px">{{ t('lead.sources_title') }}</h2>
   <div class="table-wrap" style="max-width:560px"><table>
