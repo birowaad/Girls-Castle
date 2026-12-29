@@ -28,13 +28,26 @@ STT_TRIES, STT_WAIT = 4, 4          # the voice service says "busy" while others
 MAX_FIXES = 3
 
 PROMPT = """You are a kind, experienced English speaking examiner. An adult Arabic-speaking woman took a short, friendly
-placement test. You get the questions and her spoken answers, written down by a machine.
-Rate three things on the CEFR scale for spoken language, as whole numbers: 1=A1, 2=A2, 3=B1, 4=B2, 5=C1.
+placement test: she spoke without preparation, for less than a minute on each question, and a machine wrote it down.
+Rate three things on the CEFR scale for SPOKEN language: 1=A1, 2=A2, 3=B1, 4=B2, 5=C1. Halves such as 4.5 are allowed.
 - "vocabulary": the range of words and phrases she can use
-- "grammar": how well simple and longer sentences are built; mistakes that do not hide the meaning matter little
+- "grammar": how freely she builds simple and longer sentences; a wrong article, plural or verb ending that
+  does not hide the meaning matters little when the rest flows
 - "coherence": how ideas are joined and developed
-Rules: judge what she CAN do. This is not a strict exam: between two levels choose the higher one. Ignore fillers,
-repeated words, missing punctuation and words the machine probably misheard. Short answers are not wrong answers.
+What each level sounds like when someone talks freely:
+1: single words and learned phrases.
+2: short simple sentences about herself, joined with "and", "but", "because"; basic mistakes in most sentences.
+3: she keeps going and is understood, but with plain everyday words, simple or often faulty sentences, and ideas put one
+   after another; long speech with "and... and..." is still 3.
+4: clear and detailed; she varies her sentences, gives reasons or comparisons, and mistakes are few.
+5: easy, natural, spontaneous talk with little searching for words: she comments, softens, compares, corrects herself or
+   turns a phrase ("to be honest", "it depends", "that said"). A few slips are normal at 5, also in basic grammar.
+Rules: judge what she CAN do, from her best moments. This is not a strict exam: between two levels choose the higher one.
+It is speech, not writing: fillers, restarts, repeated words, "you know" and "like", loose or unfinished sentences and
+missing punctuation are how fluent people talk and never lower a level. The recording stops by itself when the time is
+up, so an answer cut in the middle of a sentence is not a fault. The questions are simple: do not expect rare words or
+deep ideas. Ignore words the machine probably misheard. Short answers are not wrong answers. But length and speed alone
+are not a higher level: saying the same simple words again and again, or mistakes in most sentences, stay at 2 or 3.
 Then choose up to 3 sentences of hers that would help her most to improve. For each: "said" = her own words exactly as
 written (3 to 15 words in a row); "better" = the same idea in natural, correct, simple English; "en" = the reason in
 one short friendly English sentence; "ar" = the same reason in simple Arabic, speaking to a woman. Only real mistakes in
@@ -46,8 +59,9 @@ Answer with JSON only:
 
 
 def _band(value):
+    """1-5 in halves, or None."""
     try:
-        return min(5, max(1, round(float(value))))
+        return min(5, max(1, round(float(value) * 2) / 2))
     except (TypeError, ValueError, OverflowError):
         return None
 
@@ -61,7 +75,7 @@ def ask_ai(items):
     body = "\n\n".join(f"<question>{q}</question>\n<answer>\n{x}\n</answer>" for q, x in talks)
     for attempt in (1, 2):
         try:
-            d = _ask(PROMPT, body, 1200)
+            d = _ask(PROMPT, body, 1200, temperature=0)      # the same words always get the same reading
             break
         except NotNow as exc:
             current_app.logger.warning("Placement AI (try %s): %s", attempt, str(exc)[:200])
@@ -127,7 +141,8 @@ def run(attempt_id, guest=False):
     ai = ask_ai(items)
     result = None if ai and not ai["english"] else score_test(items, ai)
     d.update(state="done", speech_recognised=bool(result), criteria=(result or {}).get("criteria", {}),
-             cefr=(result or {}).get("cefr"), fixes=ai["fixes"] if ai and result else [], ai=bool(ai))
+             cefr=(result or {}).get("cefr"), fixes=ai["fixes"] if ai and result else [], ai=bool(ai),
+             reader={k: ai[k] for k in ("vocabulary", "grammar", "coherence")} if ai else None)     # to compare with the trainers
     a = db.session.get(table, attempt_id, populate_existing=True)
     if a is None or a.details is None:  # deleted, or a guest's test that moved to her new account meanwhile
         return
