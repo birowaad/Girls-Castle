@@ -1,6 +1,7 @@
 {# The course that fits her level (app/placement/advice.py): on the public result and on a member's own result. #}
 {% from "partials/_seat_price.html" import seat_price with context %}
 {% set c = course.card %}
+{% set ask = teacher_link(cefr or (t('level.' ~ (a.confirmed_level or a.suggested_level)) if a else none), c.program if c else none, t('pcourse.name' ~ c.n) if c else none) %}
 <section class="panel card-gold" id="course" style="margin-top:20px">
   <p class="eyebrow" style="margin:0">{{ t('lvl.course_eyebrow') }}</p>
   {% if c %}
@@ -13,7 +14,6 @@
   <a class="btn btn-primary" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('lvl.see_course') }}</a>
   {% else %}
   <p class="muted" style="margin:0 0 10px">{{ t('pcourse.closed') }}</p>
-  <a class="btn btn-primary" href="{{ trainer_contact }}" target="_blank" rel="noopener">{{ t('pcourse.ask') }}</a>
   {% if c.program %}<a class="btn btn-outline" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('programs.details') }}</a>{% endif %}
   {% endif %}
   {% else %}
@@ -21,4 +21,6 @@
   <p style="margin:0 0 10px">{{ t('lvl.top_text') }}</p>
   <a class="btn btn-primary" href="{{ url_for('events.index') }}">{{ t('lvl.top_cta') }}</a>
   {% endif %}
+  {% if ask %}<div id="teacher" style="margin-top:14px"><p class="muted" style="margin:0 0 8px">{{ t('teacher.box') }}</p>
+    <a class="btn {{ 'btn-outline' if not c or c.batch else 'btn-primary' }}" href="{{ ask }}" target="_blank" rel="noopener">{{ t('teacher.button') }}</a></div>{% endif %}
 </section>

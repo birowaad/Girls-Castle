@@ -89,6 +89,8 @@ def create_app(config_class=Config):
     from .towers import tower_for, bar_towers, shows_tower_bar, tower_label, tower_open, tower_link_on
     from . import cheers
     cheers.register(app)     # the trainer's reactions and her "message the student" link
+    from . import contact
+    contact.register(app)    # "message the teacher" with a greeting already written
     app.jinja_env.globals["tower_label"] = tower_label
     app.jinja_env.globals["tower_open"] = tower_open          # is a tower open yet (admin setting, app/towers.py)
     app.jinja_env.globals["tower_link_on"] = tower_link_on    # does its card link for this visitor (team: always)

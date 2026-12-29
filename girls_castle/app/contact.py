@@ -5,10 +5,12 @@ One link for the whole site: the membership page, course pages without their own
 does, it is TRAINER_CONTACT_URL from config. The community channel / group links (footer etc.) are separate.
 """
 import re
+from urllib.parse import quote
 
 from flask import current_app, g, has_app_context
 
 from .extensions import db
+from .i18n import translate as t
 
 SETTING_KEY = "trainer_contact_url"
 _HANDLE = re.compile(r"^@?([A-Za-z][A-Za-z0-9_]{3,31})$")
@@ -56,6 +58,47 @@ def handle(url=None):
     """'@name' for a t.me link, else None (to show the handle next to the button)."""
     m = re.match(r"^https://t\.me/([A-Za-z][A-Za-z0-9_]{3,31})/?$", url or trainer_contact_url() or "")
     return "@" + m.group(1) if m else None
+
+
+def with_text(url, text):
+    """The same chat with a message already written, for her to edit and send. Only a Telegram username or phone number
+    takes one (core.telegram.org/api/links); any other link is returned as it is."""
+    if re.fullmatch(r"https://t\.me/([A-Za-z][A-Za-z0-9_]{3,31}|\+[0-9]{6,15})/?", url or ""):
+        return f"{url.rstrip('/')}?text={quote(text)}"
+    return url
+
+
+def teacher_link(level=None, program=None, course=None):
+    """«Message the teacher» for a visitor or a member who took the level test or asked for the next course: the
+    teacher's chat with a greeting that says her first name, her level and the course, and nothing else about her.
+    None when no contact is set. `program` uses that programme's own contact when it has one."""
+    from flask_login import current_user
+    from .i18n import get_locale
+    url = program.contact_link() if program else trainer_contact_url()
+    if not url:
+        return None
+    if level is None and current_user.is_authenticated:
+        level = tested_level(current_user)
+    course = course or (program.t("name", get_locale()) if program else None)
+    parts = [t("teacher.hi_name", name=current_user.first_name) if current_user.is_authenticated else t("teacher.hi")]
+    if level:
+        parts.append(t("teacher.my_level", level=level))
+    parts.append(t("teacher.want", course=course) if course else t("teacher.want_any"))
+    return with_text(url, " ".join(parts))
+
+
+def tested_level(user):
+    """What her last level test said, in words for a message ("B1", or the course level), or None."""
+    from .models import PlacementAttempt
+    from .placement.level import cefr_of
+    a = PlacementAttempt.query.filter_by(user_id=user.id).order_by(PlacementAttempt.created_at.desc()).first()
+    if a is None or not (a.level_known or a.status == "confirmed"):
+        return None
+    return cefr_of(a) or t(f"level.{a.confirmed_level or a.suggested_level}")
+
+
+def register(app):
+    app.jinja_env.globals["teacher_link"] = teacher_link
 
 
 def save(raw):

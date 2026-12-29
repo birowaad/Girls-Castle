@@ -8,7 +8,8 @@ from tests.conftest import login
 
 
 def _subscribe_links(html):
-    return re.findall(r'href="([^"]+)"[^>]*>[^<]*(?:اسألي عن الدفعة القادمة|Ask about the next batch|اشتركي عبر تلغرام|Subscribe via Telegram)', html)
+    """Where the buttons go; the ready greeting after "?text=" is checked in test_leads.py."""
+    return [x.split("?text=")[0] for x in re.findall(r'href="([^"]+)"[^>]*>[^<]*(?:تواصلي مع المعلمة|Message the teacher|اشتركي عبر تلغرام|Subscribe via Telegram)', html)]
 
 
 def test_membership_buttons_go_to_teacher(app, client, data):
