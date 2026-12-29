@@ -1,9 +1,8 @@
-"""The weekly contest (مسابقة الأسبوع) and the 20% discounts it gives.
+"""The contests and the 20% discounts they give (app/contest.py, /admin/contest).
 
-Tower 1 (paid courses): each week, the fastest, most committed and careful student of a course wins 20% off her
-next course. Tower 2 (Way to Speak, free challenges): members who meet the same conditions with the week's free
-challenges win 20% off joining a Tower 1 course. The admin picks 1 to 3 winners a week (app/contest.py,
-/admin/contest).
+Tower 1 (paid courses): one winner per batch, the student with the most points, wins 20% off her next course.
+Tower 2 (Way to Speak, free challenges): each week, up to 3 of the fastest, most committed and careful members win 20%
+off joining a Tower 1 course.
 
 Payments are manual, so a discount is a code + a row here: when the winner asks for a seat, the discount is
 attached to that seat ("reserved"); the team sees it on the batch page and charges 80%; confirming the payment

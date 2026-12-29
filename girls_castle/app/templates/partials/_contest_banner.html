@@ -10,13 +10,13 @@
     <span class="ct-pct">{{ t('contest.prize_' ~ tw, pct=cb.pct) }}</span>
   </div>
   <p class="ct-lead">{{ t('contest.lead_' ~ tw, pct=cb.pct) }}{% if contest_tower == 2 %} <span class="ct-women">{{ t('contest.women') }}</span>{% endif %}</p>
-  {% if contest_tower == 1 %}<details class="ct-fold"><summary>{{ t('contest.to_win', pct=cb.pct) }}</summary>{% else %}
+  {% if contest_tower == 1 %}<details class="ct-fold"><summary>{{ t('contest.to_win_t1', pct=cb.pct) }}</summary>{% else %}
   <p class="muted" style="margin:0 0 6px">{{ t('contest.to_win', pct=cb.pct) }}</p>{% endif %}
   <ul class="ct-rules">
     {% for i in [1, 2, 3, 4] %}<li>{{ t('contest.rule' ~ i ~ '_' ~ tw) }}</li>{% endfor %}
   </ul>
-  <p class="ct-formula">{{ t('contest.formula', pct=cb.pct) }} 🔥</p>
-  {% if contest_tower == 1 %}<p class="ct-note">{{ t('contest.course_only', n=cb.max) }}</p></details>
+  <p class="ct-formula">{{ t('contest.formula_' ~ tw, pct=cb.pct) }} 🔥</p>
+  {% if contest_tower == 1 %}<p class="ct-note">{{ t('contest.course_only') }}</p></details>
   {% else %}<p class="ct-note">{{ t('contest.week_only', start=fdate(cb.sunday), end=fdate(cb.end), n=cb.max) }}</p>{% endif %}
 
   {% for a in cb.discounts %}
@@ -33,9 +33,10 @@
     {% for m in cb.mine %}{% set r = m.r %}
       {% if m.label %}<p style="margin:4px 0" dir="auto"><strong>{{ m.label }}</strong></p>{% endif %}
       <ul class="ct-steps">
+        {% if contest_tower == 1 %}<li class="{{ 'ok' if r.points }}">{{ t('contest.step_points', n=r.points) }}</li>{% endif %}
         <li class="{{ 'ok' if r.exercises_ok }}">{{ t('contest.step_ex_' ~ tw, done=r.done, total=r.total) }}</li>
         <li class="{{ 'ok' if r.live_ok == r.live_total }}">{{ t('contest.step_live', done=r.live_ok, total=r.live_total) }}</li>
-        {% if r.eligible %}<li class="ok">{{ t('contest.step_in') }}</li>{% endif %}
+        {% if contest_tower == 2 and r.eligible %}<li class="ok">{{ t('contest.step_in') }}</li>{% endif %}
       </ul>
     {% endfor %}
   </div>
