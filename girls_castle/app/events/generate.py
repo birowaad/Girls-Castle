@@ -74,7 +74,7 @@ def generate(days=7, offset=DEFAULT_OFFSET):
                        starts_at=starts, duration_minutes=tpl.duration_minutes, capacity=capacity,
                        created_by_id=tpl.host_id, room_id=room.id, event_type=tpl.event_type, template_id=tpl.id, slot_at=starts,
                        series_id=f"tpl{tpl.id}", repeat_days=tpl.weekdays, program_id=tpl.program_id,
-                       batch_id=tpl.batch_id, access=tpl.access)
+                       batch_id=tpl.batch_id, access=tpl.access, split_size=tpl.split_size)
             db.session.add(ev)
             db.session.flush()
             db.session.add(EventRSVP(event_id=ev.id, user_id=tpl.host_id))

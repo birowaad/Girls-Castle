@@ -253,6 +253,8 @@ class Event(TimestampMixin, db.Model):
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_events_batch", ondelete="SET NULL"), index=True)
     # "paid" = only paid-course students, "all" = everyone, NULL = follow the weekly list (app/events/exclusive.py)
     access = db.Column(db.String(8))
+    # Members per small room: NULL = automatic for its type, 0 = everyone stays together (app/wheel/service.py split_size)
+    split_size = db.Column(db.Integer)
     # A session of a tower challenge: only the members the team added to its level enter (app/tower_challenge.py)
     tower_card_id = db.Column(db.Integer, db.ForeignKey("tower_cards.id", name="fk_events_tower_card", ondelete="SET NULL"))
 
@@ -306,6 +308,7 @@ class EventTemplate(TimestampMixin, db.Model):
     program_id = db.Column(db.Integer, db.ForeignKey("programs.id", name="fk_event_templates_program", ondelete="CASCADE"), index=True)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_event_templates_batch", ondelete="SET NULL"), index=True)
     access = db.Column(db.String(8))   # copied onto every event, see Event.access
+    split_size = db.Column(db.Integer)   # the same, see Event.split_size
     # platform-time dates staff cancelled, e.g. "2026-12-28,2026-12-30": the generator leaves them empty
     skip_dates = db.Column(db.Text)
     host = db.relationship("User")

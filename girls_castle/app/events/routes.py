@@ -15,6 +15,7 @@ from ..models import (Batch, Program, Event, EventRSVP, SavedEvent, EventTemplat
                       SUPER_ADMIN, ADMIN)
 from ..models.base import utcnow
 from ..services import notify
+from ..wheel.service import SPLIT_SIZES, split_default, split_from_form
 from .audience import batch_choices, batch_from_form, invited, seats_for
 from .exclusive import (MAX_SLOTS, access_from_form, badge, batch_names, batch_only, can_attend, is_teacher, lock_reason,
                         locked_for, note_for, paid_only, save_slots, seat_waiting, slots)
@@ -58,7 +59,8 @@ def fday(d):
 def helpers(off):
     return dict(off=off, tz_label=offset_label(off), local=lambda dt: to_local(dt, off), ftime=ftime, fday=fday,
                 type_photo=lambda ev: TYPE_PHOTO.get(ev.event_type, "photo-speak"),
-                badge=badge, can_set_access=is_teacher(current_user))
+                badge=badge, can_set_access=is_teacher(current_user),
+                split_sizes=SPLIT_SIZES, split_default=split_default())
 
 
 @bp.before_request
@@ -148,7 +150,8 @@ def index():
     sessions = []
     if tab == "all" and not chip:
         sessions = Session.query.filter(Session.starts_at > now).order_by(Session.starts_at).limit(5).all()
-    return render_template("events/index.html", groups=groups, sessions=sessions, tab=tab, chip=chip, chips=CHIPS,
+    from ..wheel.service import current_slot
+    return render_template("events/index.html", topic_slot=current_slot(), groups=groups, sessions=sessions, tab=tab, chip=chip, chips=CHIPS,
                            level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
                            going=going, saved=saved, asked=asked, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
                            categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
@@ -226,7 +229,7 @@ def new():
                    starts_at=to_utc(ls, off), duration_minutes=duration, capacity=capacity,
                    created_by_id=current_user.id, room_id=room.id, is_public=is_public, event_type=etype,
                    book_id=book.id if book else None, book_part_id=part.id if part else None,
-                   batch_id=batch_id, access=access_from_form(f, current_user), is_featured=featured or kind == "official", series_id=series,
+                   batch_id=batch_id, access=access_from_form(f, current_user), split_size=split_from_form(f), is_featured=featured or kind == "official", series_id=series,
                    repeat_days=",".join(map(str, days)) if series else None, repeat_until=until if series else None)
         db.session.add(ev)
         db.session.flush()
@@ -429,7 +432,8 @@ def edit(event_id):
     values = {"title": title, "description": (f.get("description") or "").strip()[:2000],
               "category": f.get("category") if f.get("category") in TOPIC_CATEGORIES else None,
               "level": f.get("level") if f.get("level") in LEVELS else None,
-              "batch_id": batch_from_form(f, ev.batch), "access": access_from_form(f, current_user, ev.access)}
+              "batch_id": batch_from_form(f, ev.batch), "access": access_from_form(f, current_user, ev.access),
+              "split_size": split_from_form(f, ev.split_size)}
     values["capacity"] = seats_for(values["batch_id"], min(max(f.get("capacity", type=int) or ev.capacity, 2), 50))
     etype = f.get("event_type")
     if not ev.book_id and etype in EVENT_TYPES and (current_user.is_staff or etype not in ("coach", "club")):
@@ -520,6 +524,7 @@ def templates():
             tpl.capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
             tpl.batch_id = batch_from_form(f, tpl.batch)
             tpl.access = access_from_form(f, current_user, tpl.access)
+            tpl.split_size = split_from_form(f, tpl.split_size)
             tpl.is_active = bool(f.get("is_active"))
             db.session.add(tpl)
             n = apply_template(tpl, before, by_id=current_user.id) if before and f.get("apply_upcoming") else 0
@@ -532,7 +537,7 @@ def templates():
                 .filter(Event.template_id.isnot(None), Event.starts_at >= utcnow()).group_by(Event.template_id)}
     return render_template("events/templates.html", items=items, edit=edit, upcoming=upcoming, event_types=EVENT_TYPES,
                            categories=TOPIC_CATEGORIES, levels=LEVELS, batches=batch_choices(edit.batch if edit else None), can_set_access=True,
-                           confirm=ConfirmForm())
+                           split_sizes=SPLIT_SIZES, split_default=split_default(), confirm=ConfirmForm())
 
 
 # ---------------------------------------------------------------- staff: weekly sessions for paid-course students only

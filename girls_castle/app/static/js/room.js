@@ -105,6 +105,7 @@
         if (d.move) { move(d.move); return; }
         if (d.partner) partner(d.partner);
         extension(d.extend);
+        if (d.wheel) { spin = d.wheel.id; document.dispatchEvent(new CustomEvent("castle:wheel", { detail: d.wheel })); }
         if (d.files) document.dispatchEvent(new CustomEvent("castle:files", { detail: { v: d.files } }));
         if (typeof d.left === "number") syncTimer(d.left, d.open);
       }).catch(function () { errors++; })
@@ -187,7 +188,9 @@
   document.addEventListener("castle:chat-poll", function () { clearTimeout(timer); poll(); });
   // In a call the voice poll says which comment is the newest, so it shows at once also when the chat was quiet.
   document.addEventListener("castle:call", function (e) { if (!first && !busy && e.detail.chat > last && e.detail.chat !== asked) { asked = e.detail.chat; soon(); } });
-  var asked = 0;
+  // The question wheel turned (static/js/wheel.js): everyone in the call sees the question within a few seconds.
+  document.addEventListener("castle:call", function (e) { if (!first && !busy && e.detail.spin > spin) { spin = e.detail.spin; soon(); } });
+  var asked = 0, spin = 0;
   poll();
   function comment(body) {
     return send(root.dataset.messages, { body: body })
