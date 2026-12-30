@@ -59,7 +59,7 @@ def _batch_pulse(batch, now):
     whole = [overall(uid, program, status[uid], now, batch=batch) for uid in ids]
     if sum(1 for w in whole if w["done"]) < SHOW_MIN:
         return None
-    return {"name_ar": program.name_ar, "name_en": program.name_en, "batch": batch.name, "week": whole[0]["current"],
+    return {"id": batch.id, "name_ar": program.name_ar, "name_en": program.name_en, "batch": batch.name, "week": whole[0]["current"],
             "course": _rounded(sum(w["pct"] for w in whole) / len(ids)),
             "tasks": _rounded(100 * recent_done / (len(recent) * len(ids))) if recent else 0,
             "active": _rounded(100 * len(active) / len(ids))}

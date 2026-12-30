@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, avatar, banner_photo, photo with context %}
 {% from "events/_parts.html" import type_icon, tod_icon, save_button, people with context %}
-{% from "events/_form.html" import event_fields, staff_boxes with context %}
+{% from "events/_form.html" import event_fields, staff_boxes, repeat_field with context %}
 {% from "partials/wheel.html" import topic_line with context %}
 {% block title %}{{ t('nav.events') }}{% endblock %}
 {% block content %}
@@ -112,11 +112,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="tzo" value="{{ off }}" data-tzo-field>
       {{ event_fields() }}
-      <fieldset class="field ev-wide ev-repeat"><legend>{{ t('events.repeat_on') }} <small class="muted">({{ t('events.optional') }})</small></legend>
-        <div class="ev-weekdays">{% for i in [5, 6, 0, 1, 2, 3, 4] %}<label class="check"><input type="checkbox" name="repeat_days" value="{{ i }}"><span>{{ t('day.short.' ~ i) }}</span></label>{% endfor %}</div>
-        <label for="ev-until">{{ t('events.repeat_until') }}</label><input id="ev-until" type="date" name="repeat_until">
-        <small class="muted">{{ t('events.repeat_help') }}</small>
-      </fieldset>
+      {{ repeat_field() }}
       {% if can_announce %}<div class="ev-wide"><label class="check"><input type="checkbox" name="announce" value="1"{% if request.args.get('announce') %} checked{% endif %}><span>{{ t('hall.announce_box') }}</span></label></div>{% endif %}
       {{ staff_boxes() }}
       <div class="ev-wide"><button class="btn btn-primary" type="submit">{{ t('events.schedule') }}</button></div>

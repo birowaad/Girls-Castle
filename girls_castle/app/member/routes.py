@@ -497,19 +497,61 @@ def event_ics(event_id):
 
 # ---------------------------------------------------------------- wall of honour & monthly ranking
 @bp.route("/honor")
-@member_access_required
+@community_access_required
 def honor():
     from ..honor import wall, leaderboard, opted_in
+    from ..honor_groups import claps, goal, groups
     items = wall()
+    clapped, clapped_today = claps(current_user)
     return render_template("member/honor.html", items=items,
                            board=leaderboard(me=current_user), last=leaderboard(offset=1, limit=3),
                            listed=opted_in(current_user), is_member=current_user.has_role("member"),
                            cheered={c.id for c in items if any(x.user_id == current_user.id for x in c.cheers)},
+                           groups=groups(current_user), goal=goal(current_user), claps=clapped, clapped_today=clapped_today,
                            confirm=ConfirmForm())
 
 
+@bp.route("/honor/clap/<int:user_id>", methods=["POST"])
+@community_access_required
+@limiter.limit("60 per minute")
+def honor_clap(user_id):
+    """👏 for a member in one of the groups (once a day for each member)."""
+    from sqlalchemy.exc import IntegrityError
+    from ..honor_groups import clap
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    done = clap(current_user, user_id)
+    if done is None:
+        abort(404)
+    if done:
+        notify(user_id, "notif.clap", url_for("member.honor"), name=current_user.first_name)
+        try:
+            db.session.commit()
+        except IntegrityError:          # pressed twice
+            db.session.rollback()
+    back = request.form.get("group", "")
+    return redirect(url_for("member.honor", _anchor=f"g-{back}" if back.isalnum() else None))
+
+
+@bp.route("/honor/course/<int:batch_id>", methods=["POST"])
+@community_access_required
+def honor_course(batch_id):
+    """Her own choice, for this batch only: every member sees her first name and her points of this course, or nobody
+    outside the course does."""
+    from ..models import Enrollment
+    if not ConfirmForm().validate_on_submit() or request.form.get("show") not in ("0", "1"):
+        abort(400)
+    seat = Enrollment.query.filter_by(user_id=current_user.id, batch_id=batch_id).first()
+    if seat is None or not seat.paid:
+        abort(404)
+    seat.show_points = request.form["show"] == "1"
+    db.session.commit()
+    flash(t("hgroup.agreed" if seat.show_points else "hgroup.withdrawn"), "success")
+    return redirect(url_for("member.honor", _anchor=f"g-b{batch_id}"))
+
+
 @bp.route("/honor/<int:cid>/cheer", methods=["POST"])
-@member_access_required
+@community_access_required
 @limiter.limit("60 per minute")
 def honor_cheer(cid):
     """Congratulate her (👏). A second press takes it back. She gets one notification per member."""

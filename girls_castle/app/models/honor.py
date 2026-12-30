@@ -35,3 +35,15 @@ class CelebrationCheer(db.Model):
                                nullable=False, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_cheers_user", ondelete="CASCADE"), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
+class HonorClap(db.Model):
+    """A 👏 for a member in the groups of the wall of honour (app/honor_groups.py). Once a day for each member."""
+    __tablename__ = "honor_claps"
+    __table_args__ = (db.UniqueConstraint("sender_id", "receiver_id", "day", name="uq_honor_clap"),)
+    id = db.Column(db.Integer, primary_key=True)
+    sender_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_honor_claps_sender", ondelete="CASCADE"), nullable=False)
+    receiver_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_honor_claps_receiver", ondelete="CASCADE"),
+                            nullable=False, index=True)
+    day = db.Column(db.Date, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)

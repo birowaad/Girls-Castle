@@ -1,55 +1,34 @@
 {% extends "base.html" %}
 {% from "partials/badges.html" import badge with context %}
-{% from "partials/macros.html" import member_title with context %}
+{% from "partials/macros.html" import member_title, progress with context %}
 {% from "partials/icons.html" import icon, avatar with context %}
 {% block title %}{{ t('honor.title') }}{% endblock %}
+{% set can_open = current_user.has_full_access %}
+{% macro who(u) %}{% if can_open %}a class="who" href="{{ url_for('member.person', user_id=u.id) }}"{% else %}span class="who"{% endif %}{% endmacro %}
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/honor.css', v=asset_v) }}">
 <section class="section" style="padding-top:28px"><div class="container honor">
   <header class="honor-head">
     <h1>{{ icon('crown') }} {{ t('honor.title') }}</h1>
     <p class="lead">{{ t('honor.intro') }}</p>
-    <p><a class="btn btn-outline btn-sm" href="{{ url_for('member.ranking') }}">{{ icon('medal') }} {{ t('rank2.title') }}</a></p>
+    <p><a class="btn btn-outline btn-sm" href="{{ url_for('member.ranking') }}">{{ icon('medal') }} {{ t('rank2.title') }}</a>
+      {% if is_member and listed %}<form class="inline" method="post" action="{{ url_for('member.honor_visibility') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="show" value="0"><button class="btn btn-ghost btn-sm" type="submit">{{ t('honor.hide_me') }}</button></form>{% endif %}</p>
   </header>
 
-  {% if is_member %}
+  <section class="panel hg-goal" aria-labelledby="goal-h">
+    <h2 id="goal-h">{{ t('hgroup.goal') }}</h2>
+    <p>{{ t('hgroup.goal_done' if goal.pct >= 100 else 'hgroup.goal_pct', pct=goal.pct) }}{% if is_member and goal.mine %} <strong>{{ t('hgroup.goal_mine', n=goal.mine) }}</strong>{% endif %}</p>
+    {{ progress(goal.pct, t('hgroup.goal')) }}
+  </section>
+
+  {% if is_member and not listed %}
   <div class="panel honor-me" id="me">
-    {% set me = board.me %}
-    {% if not listed %}
-      <p>{{ t('honor.you_hidden') }}</p>
-      <form method="post" action="{{ url_for('member.honor_visibility') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="show" value="1"><button class="btn btn-primary btn-sm" type="submit">{{ t('honor.show_me') }}</button></form>
-    {% else %}
-      <p><strong>{{ t('honor.your_month', time=hm(me.minutes)) }}</strong>
-      {% if me.in_top %}{{ t('honor.you_place', n=me.place) }}
-      {% elif me.minutes == 0 %}{{ t('honor.start_now') }}
-      {% elif me.to_top %}{{ t('honor.to_top', time=hm(me.to_top), n=board.rows|length) }}
-      {% else %}{{ t('honor.keep_going') }}{% endif %}</p>
-      <a class="btn btn-outline btn-sm" href="{{ url_for('practice.index') }}">{{ icon('mic') }} {{ t('honor.go_practise') }}</a>
-      <form class="inline" method="post" action="{{ url_for('member.honor_visibility') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="show" value="0"><button class="btn btn-ghost btn-sm" type="submit">{{ t('honor.hide_me') }}</button></form>
-    {% endif %}
+    <p>{{ t('honor.you_hidden') }}</p>
+    <form method="post" action="{{ url_for('member.honor_visibility') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="show" value="1"><button class="btn btn-primary btn-sm" type="submit">{{ t('honor.show_me') }}</button></form>
   </div>
   {% endif %}
 
-  <div class="honor-grid">
-    <section class="panel" aria-labelledby="board-h">
-      <h2 id="board-h">{{ t('honor.board_title', month=fmonth(board.start)) }}</h2>
-      <p class="muted">{{ t('honor.board_help') }}</p>
-      {% if board.rows %}
-      <ol class="honor-board">
-        {% for r in board.rows %}
-        <li class="{{ 'honor-top' if r.place <= 3 else '' }}{{ ' honor-mine' if r.user.id == current_user.id else '' }}">
-          <span class="honor-place"><span aria-hidden="true">{{ ['🥇','🥈','🥉'][r.place - 1] if r.place <= 3 else r.place }}</span><span class="sr-only">{{ t('honor.place', n=r.place) }}</span></span>
-          <a class="who" href="{{ url_for('member.person', user_id=r.user.id) }}">{{ avatar(r.user.full_name, 40, r.user) }}<span><strong>{{ r.user.full_name }}</strong><br>{{ member_title(r.user) }}</span></a>
-          <span class="honor-min">{{ hm(r.minutes) }}</span>
-        </li>
-        {% endfor %}
-      </ol>
-      {% else %}<p>{{ t('honor.board_empty') }}</p>{% endif %}
-
-      {% if last.rows %}
-      <h3 class="journey-sub">{{ t('honor.last_month', month=fmonth(last.start)) }}</h3>
-      <ul class="honor-stars">{% for r in last.rows %}<li><span aria-hidden="true">{{ ['🥇','🥈','🥉'][r.place - 1] if r.place <= 3 else '⭐' }}</span><span class="sr-only">{{ t('honor.place', n=r.place) }}</span> <a href="{{ url_for('member.person', user_id=r.user.id) }}">{{ r.user.full_name }}</a> · {{ hm(r.minutes) }}</li>{% endfor %}</ul>
-      {% endif %}
-    </section>
+  <div class="hg-groups">{% for g in groups %}{% include "member/_honor_group.html" %}{% endfor %}</div>
 
     <section class="panel" aria-labelledby="wall-h">
       <h2 id="wall-h">{{ t('honor.wall_title') }}</h2>
@@ -75,6 +54,30 @@
       {% else %}<p>{{ t('honor.wall_empty') }}</p>{% endif %}
       <details class="journey-how"><summary>{{ t('honor.how') }}</summary><p>{{ t('honor.how_text') }}</p></details>
     </section>
-  </div>
+
+  <details class="panel hg-minutes">
+      <summary>{{ t('hgroup.minutes') }}</summary>
+      {% if is_member and listed %}{% set me = board.me %}
+      <p><strong>{{ t('honor.your_month', time=hm(me.minutes)) }}</strong>
+      {% if me.in_top %}{{ t('honor.you_place', n=me.place) }}{% elif me.minutes == 0 %}{{ t('honor.start_now') }}{% elif me.to_top %}{{ t('honor.to_top', time=hm(me.to_top)) }}{% else %}{{ t('honor.keep_going') }}{% endif %}</p>
+      {% endif %}
+      <p class="muted">{{ t('honor.board_help') }}</p>
+      {% if board.rows %}
+      <ol class="honor-board">
+        {% for r in board.rows %}
+        <li class="{{ 'honor-top' if r.place <= 3 else '' }}{{ ' honor-mine' if r.user.id == current_user.id else '' }}">
+          <span class="honor-place"><span aria-hidden="true">{{ ['🥇','🥈','🥉'][r.place - 1] if r.place <= 3 else r.place }}</span><span class="sr-only">{{ t('honor.place', n=r.place) }}</span></span>
+          <{{ who(r.user) }}>{{ avatar(r.user.full_name, 40, r.user) }}<span><strong>{{ r.user.full_name }}</strong><br>{{ member_title(r.user) }}</span></{{ 'a' if can_open else 'span' }}>
+          <span class="honor-min">{{ hm(r.minutes) }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<p>{{ t('honor.board_empty') }}</p>{% endif %}
+
+      {% if last.rows %}
+      <h3 class="journey-sub">{{ t('honor.last_month', month=fmonth(last.start)) }}</h3>
+      <ul class="honor-stars">{% for r in last.rows %}<li><span aria-hidden="true">{{ ['🥇','🥈','🥉'][r.place - 1] if r.place <= 3 else '⭐' }}</span><span class="sr-only">{{ t('honor.place', n=r.place) }}</span> <a href="{{ url_for('member.person', user_id=r.user.id) }}">{{ r.user.full_name }}</a> · {{ hm(r.minutes) }}</li>{% endfor %}</ul>
+      {% endif %}
+  </details>
 </div></section>
 {% endblock %}

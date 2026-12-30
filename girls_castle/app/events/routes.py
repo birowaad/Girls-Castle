@@ -21,7 +21,7 @@ from .exclusive import (MAX_SLOTS, access_from_form, badge, batch_names, batch_o
                         locked_for, note_for, paid_only, save_slots, seat_waiting, slots)
 from .invites import book, cancelled, decline, invite as send_invites, panel as invite_panel, waiting
 from .own_trainer import MAX_ROWS, host_batches, host_choices, save_host_batches, unlinked_batches
-from .edit import apply_template, cancel, move, template_values, update_details
+from .edit import add_dates, apply_template, can_repeat, cancel, move, template_values, update_details
 from .timing import (SUDAN_OFFSET, clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
                      TIMES_OF_DAY)
 
@@ -169,6 +169,15 @@ def _book_for_event(form):
     return book, (part if part and part.book_id == book.id else None)
 
 
+def _repeat_from_form(f):
+    """(weekdays, last date or None) from the weekly repeat fields."""
+    days = sorted({int(d) for d in f.getlist("repeat_days") if d.isdigit() and 0 <= int(d) <= 6})
+    try:
+        return days, date.fromisoformat(f.get("repeat_until", ""))
+    except ValueError:
+        return days, None
+
+
 @bp.route("/new", methods=["POST"])
 @member_access_required
 @limiter.limit("6 per hour")
@@ -206,17 +215,15 @@ def new():
     category = f.get("category") if f.get("category") in TOPIC_CATEGORIES else None
     description = (f.get("description") or "").strip()[:2000]
 
-    days = sorted({int(d) for d in f.getlist("repeat_days") if d.isdigit() and 0 <= int(d) <= 6})
-    try:
-        until = date.fromisoformat(f.get("repeat_until", ""))
-    except ValueError:
-        until = None
+    days, until = _repeat_from_form(f)
     starts_local = [local_start]
     series = None
     if days and until and until > local_start.date():
         until = min(until, local_start.date() + timedelta(weeks=12))
         starts_local = weekly_dates(local_start, days, until)
         series = secrets.token_hex(6) if len(starts_local) > 1 else None
+    elif days or until:   # half filled in: say so, or she thinks the whole month is scheduled
+        flash(t("events.repeat_missing"), "error")
 
     first, rooms = None, []
     for ls in starts_local:
@@ -410,7 +417,8 @@ def edit(event_id):
         return redirect(url_for("events.detail", event_id=ev.id))
     off = member_offset()
     if request.method == "GET":
-        return render_template("events/edit.html", ev=ev, series_left=len(_this_and_next(ev)), categories=TOPIC_CATEGORIES,
+        return render_template("events/edit.html", ev=ev, series_left=len(_this_and_next(ev)),
+                               can_repeat=can_repeat(ev, current_user), categories=TOPIC_CATEGORIES,
                                levels=LEVELS, event_types=EVENT_TYPES, event_minutes=EVENT_MINUTES,
                                can_templates=current_user.is_staff, batches=batch_choices(ev.batch), confirm=ConfirmForm(), **helpers(off))
     if not ConfirmForm().validate_on_submit():
@@ -444,6 +452,9 @@ def edit(event_id):
         values.update(kind="official" if f.get("kind") == "official" else "practice",
                       is_featured=bool(f.get("is_featured")), is_public=bool(f.get("is_public")))
 
+    repeat_days, until = _repeat_from_form(f)
+    had_days = ev.repeat_day_list() if ev.series_id else []
+    repeat_changed = can_repeat(ev, current_user) and (repeat_days, until) != (had_days, ev.repeat_until if ev.series_id else None)
     targets = _this_and_next(ev) if f.get("scope") == "series" else [ev]
     shift = starts - ev.starts_at
     days = (to_local(starts, off).date() - to_local(ev.starts_at, off).date()).days
@@ -453,9 +464,18 @@ def edit(event_id):
             e.repeat_days = ",".join(map(str, sorted((d + days) % 7 for d in e.repeat_day_list())))
             e.repeat_until = e.repeat_until + timedelta(days=days) if e.repeat_until else None
         move(e, e.starts_at + shift, duration, by_id=current_user.id, now=now)
+    added = []
+    if repeat_changed:
+        if repeat_days == had_days:   # only the last date changed: keep the days as they are after a move
+            repeat_days = ev.repeat_day_list()
+        if repeat_days and until and until > to_local(ev.starts_at, off).date():
+            added = add_dates(ev, repeat_days, until, off)
+            flash(t("events.repeat_added", n=len(added)) if added else t("events.repeat_none"), "success" if added else "info")
+        else:
+            flash(t("events.repeat_missing"), "error")
     db.session.commit()
     from ..practice.files import attach_from_form
-    attach_from_form([e.room for e in targets])
+    attach_from_form([e.room for e in targets + added])
     flash(t("events.updated_n", n=len(targets)) if len(targets) > 1 else t("events.updated"), "success")
     return redirect(url_for("events.detail", event_id=ev.id))
 
