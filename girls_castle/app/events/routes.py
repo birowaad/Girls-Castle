@@ -19,6 +19,7 @@ from ..wheel.service import SPLIT_SIZES, split_default, split_from_form
 from .audience import batch_choices, batch_from_form, invited, seats_for
 from .exclusive import (MAX_SLOTS, access_from_form, badge, batch_names, batch_only, can_attend, is_teacher, lock_reason,
                         locked_for, note_for, paid_only, save_slots, seat_waiting, slots)
+from .invites import book, cancelled, decline, invite as send_invites, panel as invite_panel, waiting
 from .own_trainer import MAX_ROWS, host_batches, host_choices, save_host_batches, unlinked_batches
 from .edit import apply_template, cancel, move, template_values, update_details
 from .timing import (SUDAN_OFFSET, clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
@@ -104,13 +105,14 @@ def index():
               .order_by(Event.starts_at).all())
     events = [e for e in events if e.ends_at >= now and not e.book_id and e.event_type != "book_club"]
 
-    going, saved = set(), set()
+    going, saved, asked = set(), set(), {}
     if current_user.is_authenticated:
         going = {r.event_id for r in EventRSVP.query.filter_by(user_id=current_user.id)}
         saved = {s.event_id for s in SavedEvent.query.filter_by(user_id=current_user.id)}
+        asked = {k: v for k, v in waiting(current_user, [e.id for e in events]).items() if k not in going}
     if tab == "mine":
         uid = current_user.id if current_user.is_authenticated else None
-        events = [e for e in events if e.id in going or e.id in saved or e.created_by_id == uid]
+        events = [e for e in events if e.id in going or e.id in saved or e.id in asked or e.created_by_id == uid]
     elif tab == "featured":
         events = [e for e in events if e.is_featured or e.kind == "official"]
     if chip:
@@ -151,7 +153,7 @@ def index():
     from ..wheel.service import current_slot
     return render_template("events/index.html", topic_slot=current_slot(), groups=groups, sessions=sessions, tab=tab, chip=chip, chips=CHIPS,
                            level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
-                           going=going, saved=saved, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
+                           going=going, saved=saved, asked=asked, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
                            categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
                            event_minutes=EVENT_MINUTES, batches=batch_choices(), confirm=ConfirmForm(),
                            can_announce=current_user.is_authenticated and may_announce(current_user), **helpers(off))
@@ -285,7 +287,10 @@ def detail(event_id):
                            waiting=seat_waiting(current_user), saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
-                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, hall=event_link(ev), **helpers(off))
+                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, hall=event_link(ev),
+                           invites=invite_panel(ev, current_user) if current_user.is_authenticated else None,
+                           asked_by=waiting(current_user, [ev.id]).get(ev.id, []) if current_user.is_authenticated and not going else [],
+                           **helpers(off))
 
 
 @bp.route("/<int:event_id>/rsvp", methods=["POST"])
@@ -308,23 +313,45 @@ def rsvp(event_id):
     if existing and action != "join":
         db.session.delete(existing)
         RoomMember.query.filter_by(room_id=ev.room_id, user_id=current_user.id).delete()
+        cancelled(ev, current_user)
         flash(t("events.cancelled"), "info")
     elif existing or action == "cancel":
         pass
-    elif ev.ends_at < utcnow():
-        flash(t("events.ended"), "info")
-    elif ev.seats_left() <= 0:
-        flash(t("events.full"), "error")
     else:
-        db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))
-        if ev.created_by_id != current_user.id:
-            notify(ev.created_by_id, "notif.rsvp", url_for("events.detail", event_id=ev.id),
-                   name=current_user.full_name, name_ar=current_user.full_name, title=ev.title, title_ar=ev.title)
-        flash(t("events.joined"), "success")
-        added = True
+        done = book(ev, current_user)
+        added = done == "ok"
+        flash(t({"ok": "events.joined", "full": "events.full"}.get(done, "events.ended")),
+              {"ok": "success", "full": "error"}.get(done, "info"))
     db.session.commit()
     if added:
         return redirect(url_for("events.detail", event_id=ev.id, added=1) + "#add-calendar")
+    return redirect(url_for("events.detail", event_id=ev.id))
+
+
+@bp.route("/<int:event_id>/invite", methods=["POST"])
+@login_required
+@limiter.limit("30 per hour")
+def invite(event_id):
+    """Invite companions to this event (invites.py)."""
+    ev = db.get_or_404(Event, event_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    ids = {int(x) for x in request.form.getlist("friend") if x.isdigit()}
+    n = send_invites(ev, current_user, ids) if ids else 0
+    db.session.commit()
+    flash(t("evi.sent", n=n) if n else t("evi.pick" if not ids else "evi.none_sent"), "success" if n else "info")
+    return redirect(url_for("events.detail", event_id=ev.id, _anchor="invite"))
+
+
+@bp.route("/<int:event_id>/invite/decline", methods=["POST"])
+@login_required
+def invite_decline(event_id):
+    ev = db.get_or_404(Event, event_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    if decline(ev, current_user):
+        db.session.commit()
+        flash(t("evi.declined"), "info")
     return redirect(url_for("events.detail", event_id=ev.id))
 
 

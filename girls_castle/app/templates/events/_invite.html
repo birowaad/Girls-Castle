@@ -1,0 +1,16 @@
+{# "Invite your companions" on an event page (app/events/invites.py). Needs invites, ev. #}
+<section class="evi" id="invite" aria-labelledby="evi-h">
+  <h3 id="evi-h">{{ icon('heart') }} {{ t('evi.title') }}</h3>
+  {% if invites.sent %}<ul class="evi-sent">{% for u, state in invites.sent %}
+    <li class="who">{{ avatar(u.full_name, 28, u) }}<span dir="auto">{{ u.full_name }}</span><small class="evi-{{ state }}">{{ t('evi.state.' ~ state) }}</small></li>{% endfor %}</ul>{% endif %}
+  {% if invites.full %}<p class="muted ev-small">{{ t('events.full') }}</p>
+  {% elif invites.choices and invites.left %}
+  <form method="post" action="{{ url_for('events.invite', event_id=ev.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset><legend>{{ t('evi.help') }}</legend>
+    <div class="evi-list">{% for u, partner in invites.choices %}
+      <label class="evi-who"><input type="checkbox" name="friend" value="{{ u.id }}"{% if partner %} checked{% endif %}>{{ avatar(u.full_name, 30, u) }}<span dir="auto">{{ u.full_name }}{% if partner %} <small>{{ t('evi.partner') }}</small>{% endif %}</span></label>{% endfor %}</div></fieldset>
+    <button class="btn btn-primary" type="submit">{{ t('evi.send') }}</button>
+  </form>
+  {% elif not invites.sent %}<p class="muted ev-small">{{ t('evi.no_one') }} <a href="{{ url_for('member.directory') }}">{{ t('duo.find') }}</a></p>{% endif %}
+</section>
