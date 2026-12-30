@@ -1,11 +1,4 @@
-/* The question wheel: its page, the panel inside a room, and the admin schedule. The wheel itself is one SVG (partials/wheel.html). */
-.qw-page { max-width: 1040px; }
-.qw-banner { margin-bottom: 14px; }
-.qw-banner p { margin: 6px 0 0; color: var(--d-keep, #fbe4e1); }
-.qw-topic { display: grid; gap: 2px; padding: 12px 20px; border: 1.5px solid #e8c77a; border-radius: 18px; background: rgba(70, 0, 6, .55); text-align: center; }
-.qw-topic b { font-size: 1.3rem; color: var(--d-keep, #fff); }
-.qw-topic small { color: var(--d-keep, #f3d7a6); }
-.qw-keep { margin: 0 4px 14px; font-weight: 700; }
+/* The question wheel: the panel inside a room, and the admin schedule. The wheel itself is one SVG (partials/wheel.html). */
 .qw-grid { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.05fr); gap: 28px; align-items: center; }
 .qw-side { display: grid; justify-items: center; gap: 12px; }
 .qw-stage { width: min(100%, 400px); }
@@ -34,12 +27,6 @@
 .qw-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .qw-error { margin: 12px 0 0; color: var(--d-ruby, #8f1c2c); font-weight: 700; }
 .qw.is-turning [data-shown] { visibility: hidden; }
-.qw-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
-.qw-more h2 { margin-top: 0; font-size: 1.2rem; }
-.qw-plan { margin: 0; padding: 0; list-style: none; }
-.qw-plan li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
-.qw-plan li:last-child { border: 0; }
-.qw-plan small { color: var(--muted); }
 
 /* inside a room */
 .qw-room > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }

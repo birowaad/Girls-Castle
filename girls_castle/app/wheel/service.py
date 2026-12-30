@@ -1,11 +1,11 @@
-"""The question wheel: a page of its own (/questions/) and a wheel inside the events' and practice rooms.
+"""The question wheel: a tool inside the events' and practice rooms that helps members talk.
 
 Abeer, 2026-12-30: varied questions from easy to hard; the team fixes the topic and everyone keeps to it; the topic is
-weekly, or changes twice a week, and is scheduled ahead; members of an event are divided into equal rooms so that
+weekly, or changes twice a week, and is scheduled ahead; no page of its own, only inside the rooms; members of an event are divided into equal rooms so that
 everyone gets a fair chance.
 
 The topic: the latest slot of the schedule that has started (Sudan date). It stays until the next one, so a week the team
-forgot keeps the last topic instead of an empty page.
+forgot keeps the last topic instead of losing the wheel.
 
 In a room everyone sees the same question. The turn goes to the member present who has had the fewest turns. "Step by
 step" gives each member an easy question, then each a medium one, then each a hard one, and starts again.
@@ -58,6 +58,12 @@ def current_slot():
 
 def coming_slots(limit=None):
     return TopicSlot.query.filter(TopicSlot.starts_on > today()).order_by(TopicSlot.starts_on).limit(limit).all()
+
+
+def topic_now():
+    """{"slot", "next"} for the line on the events and practice pages, or None when nothing is scheduled."""
+    slot = current_slot()
+    return {"slot": slot, "next": next(iter(coming_slots(1)), None)} if slot else None
 
 
 def set_slot(day, topic):

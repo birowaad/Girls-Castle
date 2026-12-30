@@ -155,7 +155,8 @@ def index():
     badges = {r.id: badge(events[r.id]) if r.id in events else t("paidev.badge") if room_paid_only(r) else None for r in shown}
     badges = {k: v for k, v in badges.items() if v}
     locked = {r.id for r in shown if room_locked_for(r, current_user, events.get(r.id))}
-    return render_template("practice/index.html", rooms=shown, badges=badges, locked=locked, events=events, talking=talking, now=now,
+    from ..wheel.service import topic_now
+    return render_template("practice/index.html", topic_now=topic_now(), rooms=shown, badges=badges, locked=locked, events=events, talking=talking, now=now,
                            levels=LEVELS, minutes=ROOM_MINUTES, default_minutes=ROOM_DEFAULT_MINUTES, seats=ROOM_SEATS,
                            confirm=ConfirmForm())
 

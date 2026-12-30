@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, avatar, photo, page_icon with context %}
 {% from "partials/macros.html" import share_room with context %}
+{% from "partials/wheel.html" import topic_line with context %}
 {% block title %}{{ t('nav.practice') }}{% endblock %}
 {% block content %}
 <section class="section" style="padding-top:28px"><div class="container">
@@ -8,6 +9,7 @@
     <div><p class="eyebrow" style="color:#f3d7a6;margin:0">Live Rooms</p><h1>{{ t('practice.title') }}{% if rooms %} <span class="lr-count">{{ rooms|length }}</span>{% endif %}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('practice.intro') }}</p></div>
     {{ page_icon('practice-rooms') }}
   </div>
+  {{ topic_line(topic_now) }}
   <h2 class="sr-only">{{ t('practice.open_rooms') }}</h2>
   <div class="lr-grid">
     {% for r in rooms %}

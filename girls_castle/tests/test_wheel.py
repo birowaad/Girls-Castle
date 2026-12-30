@@ -1,4 +1,4 @@
-"""The question wheel: topics scheduled weekly or twice a week, graded questions, the same question for a room, fair turns,
+"""The question wheel: topics scheduled weekly or twice a week, graded questions inside the rooms, the same question for a room, fair turns,
 and events divided into equal small rooms."""
 from datetime import timedelta
 
@@ -89,19 +89,23 @@ def test_topic_changes_on_its_day_and_stays_until_the_next(app, topic, monkeypat
     assert svc.current_slot().topic_id == second.id
 
 
-def test_page_shows_the_topic_and_what_comes_next(app, data):
+def test_topic_line_on_the_pages_and_the_wheel_only_in_rooms(app, data):
     c = as_(app, "member@t.dev")
-    assert "data-wheel" not in c.get("/questions/").get_data(as_text=True)     # nothing scheduled yet
+    assert "wheel-strip" not in c.get("/practice/").get_data(as_text=True)     # nothing scheduled yet
     svc.load_bank()
     a, b = QuestionTopic.query.order_by(QuestionTopic.id).limit(2)
     svc.set_slot(svc.today(), a)
     svc.set_slot(svc.today() + timedelta(days=7), b)
     db.session.commit()
-    page = c.get("/questions/").get_data(as_text=True)
-    assert 'data-wheel="solo"' in page and a.name_en in page and b.name_en in page
-    assert a.questions[0].text_en in page and b.questions[0].text_en not in page
-    assert a.name_en in c.get("/events/").get_data(as_text=True)
-    assert Fresh(app.test_client()).get("/questions/").status_code == 302
+    talk, lesson = event(data["trainer"], 0), Event(title="Lesson", event_type="study", starts_at=utcnow(), created_by_id=data["trainer"])
+    db.session.add(lesson)
+    db.session.commit()
+    for url in ("/practice/", "/events/", f"/events/{talk.id}"):
+        page = c.get(url).get_data(as_text=True)
+        assert a.name_en in page and b.name_en in page and "data-wheel" not in page and 'href="/questions/' not in page
+    assert "wheel-strip" not in c.get(f"/events/{lesson.id}").get_data(as_text=True)
+    old = c.get("/questions/")
+    assert old.status_code == 302 and old.headers["Location"].endswith("/practice/")
     assert c.get("/admin/questions").status_code in (302, 403)
 
 
@@ -133,7 +137,7 @@ def test_room_sees_one_question_and_turns_are_fair(app, data, topic, monkeypatch
     url = f"/questions/room/{room.id}/spin"
     assert b.post(url, json={}).status_code == 403                            # not in the room
     b.get(f"/practice/room/{room.id}")
-    assert "data-wheel=\"room\"" in a.get(f"/practice/room/{room.id}").get_data(as_text=True)
+    assert "data-wheel " in a.get(f"/practice/room/{room.id}").get_data(as_text=True)
     seen = [a.post(url, json={}).get_json()["wheel"] for _ in range(6)]
     assert b.get(f"/practice/room/{room.id}/messages").get_json()["wheel"] == seen[-1]
     assert [q["level"] for q in seen] == ["easy"] * 2 + ["medium"] * 2 + ["hard"] * 2
