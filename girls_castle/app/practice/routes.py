@@ -239,10 +239,11 @@ def room(room_id):
         away_lesson = PartnerPair.query.filter_by(room_id=room.id).first().lesson_id if away else None
     left = room.seconds_left() if room.is_open else None
     from ..wheel import service as wheel
+    wheel_slot = wheel.slot_now() if room.is_open and wheel.shown_in(room) else None
     from .player import can_start, playable_lessons
     from .files import panel
     return render_template("practice/room.html", room=room, tower_card=tower_card, divided=bool(divided), root=root,
-                           wheel_slot=wheel.current_slot() if room.is_open and wheel.shown_in(room) else None, wheel_open=bool(divided), away=away, away_lesson=away_lesson, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
+                           wheel_slot=wheel_slot, wheel_open=bool(divided), away=away, away_lesson=away_lesson, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
                            seconds_left=left,
                            can_extend=_can_extend(room), extend_minutes=EXTEND_MINUTES,
                            can_play=can_start(room), lessons=playable_lessons(room) if room.is_open and can_start(room) else [],
