@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ tr(topic, 'name') }}{% endblock %}
+{% block content %}
+{% set ar = (lang == 'ar') %}
+{% macro row(q=none, lv='easy') %}
+<form class="qw-edit" method="post">{{ confirm.hidden_tag() }}{% if q %}<input type="hidden" name="question_id" value="{{ q.id }}">{% endif %}
+  <select name="kind" aria-label="{{ 'النوع' if ar else 'Kind' }}">{% for k, v in kinds.items() %}<option value="{{ k }}" {% if q and q.kind == k %}selected{% endif %}>{{ v[0] if ar else v[1] }}</option>{% endfor %}</select>
+  <select name="level" aria-label="{{ t('wheel.level') }}">{% for x in levels %}<option value="{{ x }}" {% if x == (q.level if q else lv) %}selected{% endif %}>{{ t('wheel.' ~ x) }}</option>{% endfor %}</select>
+  <input class="wide" type="text" name="text_en" dir="ltr" lang="en" maxlength="300" required value="{{ q.text_en if q else '' }}" aria-label="{{ 'السؤال بالإنجليزية' if ar else 'Question in English' }}" placeholder="{{ 'السؤال بالإنجليزية' if ar else 'Question in English' }}">
+  <input class="wide" type="text" name="text_ar" dir="rtl" lang="ar" maxlength="300" value="{{ q.text_ar if q else '' }}" aria-label="{{ 'معناه بالعربية' if ar else 'Meaning in Arabic' }}" placeholder="{{ 'معناه بالعربية' if ar else 'Meaning in Arabic' }}">
+  <span class="chips"><button class="btn {{ 'btn-outline' if q else 'btn-primary' }} btn-sm" type="submit" name="action" value="save">{{ t('common.save') if q else ('إضافة' if ar else 'Add') }}</button>{% if q %}<button class="btn btn-ghost btn-sm" type="submit" name="action" value="delete" formnovalidate>{{ t('common.delete') }}</button>{% endif %}</span>
+</form>{% endmacro %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/wheel.css', v=asset_v) }}">
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <a href="{{ url_for('admin.wheel') }}">{{ '→' if text_dir == 'rtl' else '←' }} {{ t('wheel.admin_title') }}</a>
+  <h1>{{ tr(topic, 'name') }}</h1>
+  <form class="panel form qw-set" method="post">{{ confirm.hidden_tag() }}<input type="hidden" name="action" value="name">
+    <div class="field"><label for="t-ar">{{ 'الاسم بالعربية' if ar else 'Name in Arabic' }}</label><input id="t-ar" type="text" name="name_ar" maxlength="120" dir="rtl" value="{{ topic.name_ar }}"></div>
+    <div class="field"><label for="t-en">{{ 'الاسم بالإنجليزية' if ar else 'Name in English' }}</label><input id="t-en" type="text" name="name_en" maxlength="120" dir="ltr" value="{{ topic.name_en }}"></div>
+    <button class="btn btn-outline" type="submit">{{ t('common.save') }}</button></form>
+  <section class="panel" style="margin-top:14px"><h2 style="margin-top:0">{{ 'سؤال جديد' if ar else 'New question' }}</h2>{{ row() }}</section>
+  {% for lv in levels %}<section class="panel" style="margin-top:14px"><h2 style="margin-top:0">{{ t('wheel.' ~ lv) }} <span class="chip">{{ rows[lv]|length }}</span></h2>
+    {% for q in rows[lv] %}{{ row(q) }}{% else %}<p class="muted">{{ 'لا أسئلة بعد.' if ar else 'No questions yet.' }}</p>{% endfor %}</section>{% endfor %}
+  {% if not topic.slug and not topic.slots %}<form method="post" style="margin-top:14px">{{ confirm.hidden_tag() }}<input type="hidden" name="action" value="delete_topic"><button class="btn btn-ghost" type="submit">{{ 'حذف الموضوع' if ar else 'Delete the topic' }}</button></form>{% endif %}
+</div></section>
+{% endblock %}

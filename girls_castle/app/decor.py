@@ -29,6 +29,7 @@ PAGES = {
     "companion.page": ("blossom", "breathe"),
     "practice.index": ("oleander", "breathe"),
     "practice.room": ("oleander", "still"),
+    "wheel.index": ("rose", "still"),
     # learning and tests
     "learning.index": ("rose", "sway"),
     "courses.course": ("rose", "sway"),

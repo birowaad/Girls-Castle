@@ -33,6 +33,7 @@ GROUPS = [
         ("admin.books", "club.title", False, ("admin.book_edit",)),
         ("admin.challenges", "ch.admin_title", False, ("admin.challenge_edit",)),
         ("admin.tower_challenges", "tch.admin_title", True, ("admin.tower_challenge", "admin.tower_card", "admin.tower_card_new")),
+        ("admin.wheel", "wheel.admin_title", True, ("admin.wheel_topic",)),
         ("admin.resources", "admin.resources", False, ()),
     ]),
     ("adminnav.members", [

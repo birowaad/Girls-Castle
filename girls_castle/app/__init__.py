@@ -135,6 +135,7 @@ def create_app(config_class=Config):
     from .admin import done_log  # noqa: F401  (record of finished tasks per course and student)
     from .admin import program_routes  # noqa: F401  (delete / archive a programme)
     from .admin import week_plan  # noqa: F401  (a course's weekly plan: template + one form per week)
+    from .admin import wheel_routes  # noqa: F401  (question wheel: topics and their schedule)
     from .admin import tower_challenge_routes  # noqa: F401  (monthly tower challenges between students)
     from .admin import member_routes  # noqa: F401  (add / edit / delete a member account)
     from .admin import lead_routes  # noqa: F401  (who wants the next course, where members come from)
@@ -160,6 +161,10 @@ def create_app(config_class=Config):
     app.register_blueprint(level_bp)            # /level: the same test without an account
     app.register_blueprint(practice_bp, url_prefix="/practice")
     app.register_blueprint(events_bp, url_prefix="/events")
+    from .wheel import bp as wheel_bp
+    from .wheel.bank import KINDS as WHEEL_KINDS
+    app.jinja_env.globals["wheel_kinds"] = WHEEL_KINDS
+    app.register_blueprint(wheel_bp, url_prefix="/questions")   # the question wheel
     app.register_blueprint(bookclub_bp, url_prefix="/book-club")
     app.register_blueprint(courses_bp, url_prefix="/courses")
     app.register_blueprint(coach_bp)
