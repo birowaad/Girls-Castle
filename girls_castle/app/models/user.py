@@ -104,6 +104,7 @@ class MemberProfile(TimestampMixin, db.Model):
     # app/leads.py: where she came from (telegram, facebook, friend...), and when she asked to hear about the next batch
     signup_source = db.Column(db.String(24))
     course_interest_at = db.Column(db.DateTime)
+    lead_contacted_at = db.Column(db.DateTime)      # the team wrote to her about the course (Admin > Members > Leads)
     telegram_username = db.Column(db.String(64))
     bio = db.Column(db.Text)
     occupation = db.Column(db.String(80))   # e.g. "university student", "nurse"

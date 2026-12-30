@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import icon, avatar, banner_photo, photo with context %}
 {% from "events/_parts.html" import type_icon, tod_icon, save_button, people with context %}
-{% from "events/_form.html" import event_fields, staff_boxes with context %}
+{% from "events/_form.html" import event_fields, staff_boxes, repeat_field with context %}
+{% from "partials/wheel.html" import topic_line with context %}
 {% block title %}{{ t('nav.events') }}{% endblock %}
 {% block content %}
 <section class="section ev-page" style="padding-top:28px" data-tzo="{{ off }}"><div class="container">
   <div class="banner damask-soft" style="margin-bottom:18px"><div><p class="eyebrow" style="color:#f3d7a6;margin:0">Events</p><h1>{{ t('events.title') }}</h1><p style="margin:6px 0 0;color:#fbe4e1">{{ t('events.intro') }}</p></div><div class="banner-icon" aria-hidden="true"><svg viewBox="0 0 120 120" width="100%" height="100%"><rect x="22" y="30" width="76" height="66" rx="12" fill="#fff" stroke="#800008" stroke-width="4"/><path d="M22 42a12 12 0 0 1 12-12h52a12 12 0 0 1 12 12v8H22z" fill="#800008"/><path d="M42 22v16M78 22v16" stroke="#C89858" stroke-width="6" stroke-linecap="round"/><path d="M33 60h30a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H45l-8 7v-7h-4a6 6 0 0 1-6-6V66a6 6 0 0 1 6-6z" fill="none" stroke="#800008" stroke-width="3.2" stroke-linejoin="round"/><path d="M60 70h26a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5h-3v6l-7-6H60a5 5 0 0 1-5-5v-9a5 5 0 0 1 5-5z" fill="#C89858"/><path d="M36 69h22M36 75h14" stroke="#800008" stroke-width="2.6" stroke-linecap="round"/><path d="M64 79h3M71 79h3M78 79h3" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><path d="M50 16l3-7 7 5 7-5 3 7z" fill="#C89858"/></svg></div></div>
 
+  {{ topic_line(topic_now) }}
   <nav class="ev-tabs" aria-label="{{ t('events.tabs') }}">
     {% for k in ['mine', 'featured', 'all'] %}
     <a href="{{ link(tab=None if k == 'all' else k, day=None) }}" {% if tab == k %}aria-current="page"{% endif %}>{{ t('events.tab.' ~ k) }}</a>
@@ -70,6 +72,7 @@
           {% set excl = badge(ev) %}
           {% if excl %}<span class="ev-badge ev-badge-gold">{{ icon('crown') }} {{ excl }}</span>{% endif %}
           {% if ev.is_public and not excl %}<span class="ev-badge ev-badge-gold">{{ t('events.public') }}</span>{% endif %}
+          {% if ev.id in asked %}<span class="ev-badge ev-badge-gold">{{ icon('heart') }} {{ t('evi.badge', name=asked[ev.id][0]) }}</span>{% endif %}
           {% if ev.id in going %}<span class="ev-badge ev-badge-ok">✓ {{ t('events.you_going') }}</span>{% elif ev.seats_left() <= 0 %}<span class="ev-badge">{{ t('events.is_full') }}</span>{% endif %}
         </p>
       </div>
@@ -109,11 +112,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="tzo" value="{{ off }}" data-tzo-field>
       {{ event_fields() }}
-      <fieldset class="field ev-wide ev-repeat"><legend>{{ t('events.repeat_on') }} <small class="muted">({{ t('events.optional') }})</small></legend>
-        <div class="ev-weekdays">{% for i in [5, 6, 0, 1, 2, 3, 4] %}<label class="check"><input type="checkbox" name="repeat_days" value="{{ i }}"><span>{{ t('day.short.' ~ i) }}</span></label>{% endfor %}</div>
-        <label for="ev-until">{{ t('events.repeat_until') }}</label><input id="ev-until" type="date" name="repeat_until">
-        <small class="muted">{{ t('events.repeat_help') }}</small>
-      </fieldset>
+      {{ repeat_field() }}
       {% if can_announce %}<div class="ev-wide"><label class="check"><input type="checkbox" name="announce" value="1"{% if request.args.get('announce') %} checked{% endif %}><span>{{ t('hall.announce_box') }}</span></label></div>{% endif %}
       {{ staff_boxes() }}
       <div class="ev-wide"><button class="btn btn-primary" type="submit">{{ t('events.schedule') }}</button></div>

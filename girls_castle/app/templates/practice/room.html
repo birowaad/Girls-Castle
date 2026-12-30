@@ -164,6 +164,8 @@
       <link rel="stylesheet" href="{{ url_for('static', filename='css/tower-challenge.css', v=asset_v) }}">
       <details class="tch-card is-next" open style="margin:0"><summary><span class="tch-tag">{{ t('tch.card') }}</span><b>{{ tower_card_title(tower_card) }}</b></summary>
         <p class="tch-room-note">{{ t('tch.small_room' if room.parent_id else 'tch.will_split') }}</p>{{ tower_card_body(tower_card) }}</details>{% endif %}
+      {% if divided and not tower_card and room.is_open %}<p class="flash flash-info" style="margin:0">{{ t('split.small' if room.parent_id else 'split.soon') }}</p>{% endif %}
+      {% if wheel_slot %}{% from "partials/wheel.html" import room_wheel with context %}{{ room_wheel(room, wheel_slot.topic, can_manage, wheel_open) }}{% endif %}
       <div class="panel room-chat" data-chat data-labels='{{ cl|tojson }}' data-runs="{{ 'true' if can_mics else 'false' }}"
         data-pin="{{ url_for('practice.pin_message', msg_id=0) }}" data-quiet="{{ url_for('practice.quiet', room_id=room.id) }}">
         <h2>{{ icon('chat') }} {{ t('practice.chat') }}</h2>
@@ -264,7 +266,8 @@
   <div class="ev-dialog-btns"><button class="btn btn-outline btn-sm" type="button" data-r-later>{{ t('voice.rec_later') }}</button>
     <button class="btn btn-ghost btn-sm" type="button" data-r-drop>{{ t('voice.rec_drop') }}</button></div>
 </dialog>{% endif %}
-<script src="{{ url_for('static', filename='js/room.js', v=asset_v) }}" defer></script>
+{% if wheel_slot %}<script src="{{ url_for('static', filename='js/wheel.js', v=asset_v) }}" defer></script>
+{% endif %}<script src="{{ url_for('static', filename='js/room.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/voice.js', v=asset_v) }}" defer></script>
 {% if room.is_open %}<script src="{{ url_for('static', filename='js/room-record.js', v=asset_v) }}" defer></script>
 <script src="{{ url_for('static', filename='js/room-keep.js', v=asset_v) }}" defer></script>

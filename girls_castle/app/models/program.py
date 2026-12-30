@@ -155,6 +155,8 @@ class Enrollment(TimestampMixin, db.Model):
     no_partner = db.Column(db.Boolean)
     # The batch's offer when she asked for the seat (Batch.give_offer), kept when the offer ends. 0 = full price.
     discount_percent = db.Column(db.Integer, default=0, server_default="0", nullable=False)
+    # She agreed that every member may see her first name and her points of this course (app/honor_groups.py)
+    show_points = db.Column(db.Boolean, default=False, server_default=db.false(), nullable=False)
 
     user = db.relationship("User", backref=db.backref("enrollments", cascade="all, delete-orphan"))
     batch = db.relationship("Batch", back_populates="enrollments")

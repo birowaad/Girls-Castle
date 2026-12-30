@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, jsonify, current_app
 from flask_login import login_required, current_user
 
-from ..decorators import member_access_required
+from ..decorators import course_access_required, member_access_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import format_date, translate as t
@@ -51,7 +51,7 @@ def course_progress(user_id, program):
 
 
 @bp.route("/mine")
-@member_access_required
+@course_access_required
 def mine():
     """My courses (Tower 1): only the courses she is enrolled in. With no course yet she goes to the list of open
     courses to choose one."""
@@ -89,7 +89,7 @@ def leave(slug):
 
 
 @bp.route("/<slug>")
-@member_access_required
+@course_access_required
 def course(slug):
     program = Program.query.filter_by(slug=slug).first_or_404()
     if not can_view_course(program):
@@ -167,7 +167,7 @@ def propose_session(slug):
 
 
 @bp.route("/lesson/<int:lesson_id>")
-@member_access_required
+@course_access_required
 def lesson(lesson_id):
     ls = db.get_or_404(Lesson, lesson_id)
     program = ls.module.program
@@ -286,7 +286,7 @@ def _lesson_points(ls, prog=None):
 
 
 @bp.route("/lesson/<int:lesson_id>/progress", methods=["POST"])
-@member_access_required
+@course_access_required
 def progress(lesson_id):
     """Called by the video player (started / completed) and by the 'mark as done' button."""
     ls = db.get_or_404(Lesson, lesson_id)
@@ -313,7 +313,7 @@ def progress(lesson_id):
 
 
 @bp.route("/lesson/<int:lesson_id>/submit", methods=["POST"])
-@member_access_required
+@course_access_required
 def submit(lesson_id):
     ls = db.get_or_404(Lesson, lesson_id)
     if not can_view_course(ls.module.program) or not ConfirmForm().validate_on_submit():
@@ -341,7 +341,7 @@ def submit(lesson_id):
 
 
 @bp.route("/lesson/<int:lesson_id>/record", methods=["POST"])
-@member_access_required
+@course_access_required
 @limiter.limit("40 per hour")
 def record(lesson_id):
     """Her voice recording for a recording task (the weekly presentation, the daily challenge): one small file and its
@@ -384,7 +384,7 @@ def record(lesson_id):
 
 
 @bp.route("/lesson/<int:lesson_id>/record/delete", methods=["POST"])
-@member_access_required
+@course_access_required
 @limiter.limit("40 per hour")
 def record_delete(lesson_id):
     """She deletes her own recording so she can send a new one. Not once the trainer has marked it (the mark belongs
@@ -408,7 +408,7 @@ def record_delete(lesson_id):
 
 
 @bp.route("/lesson/<int:lesson_id>/partner-room")
-@member_access_required
+@course_access_required
 def partner_room(lesson_id):
     """Open today's partner-call room for her pair (made on first use)."""
     from . import partners
@@ -433,7 +433,7 @@ def partner_room(lesson_id):
 
 
 @bp.route("/lesson/<int:lesson_id>/partner-absent", methods=["POST"])
-@member_access_required
+@course_access_required
 def partner_absent(lesson_id):
     """"My partner is absent": she joins another pair of the same day (app/courses/partner_away.py). The room page
     asks with fetch and gets {"url"} to go to, or {"text"} to show."""
@@ -462,7 +462,7 @@ def partner_absent(lesson_id):
 
 
 @bp.route("/lesson/<int:lesson_id>/partner-done", methods=["POST"])
-@member_access_required
+@course_access_required
 def partner_done(lesson_id):
     """"Done" button of the partner call: she talked with someone other than her assigned partner, so there is no talk
     time in the pair's room to count. Her word is enough; the trainer sees it on the day's pairs page."""
@@ -479,7 +479,7 @@ def partner_done(lesson_id):
 
 
 @bp.route("/live/<int:lesson_id>")
-@member_access_required
+@course_access_required
 def live_join(lesson_id):
     """Join a live session: the trainer's external link, or the batch's private platform room (opens 15 minutes
     before the start)."""
@@ -535,7 +535,7 @@ def _passed(ls):
 
 
 @bp.route("/lesson/<int:lesson_id>/quiz", methods=["POST"])
-@member_access_required
+@course_access_required
 def quiz(lesson_id):
     """She answers the lesson's questions; the platform marks them at once and keeps her best score."""
     import json
@@ -566,7 +566,7 @@ def quiz(lesson_id):
 
 
 @bp.route("/well-done")
-@member_access_required
+@course_access_required
 def well_done():
     """The congratulation screen after a lesson, a task or a challenge (Tower 1 or 2) is done: what she finished,
     the castle points, what she has done today (with the tower of each), how far she is in the course and what is
@@ -649,7 +649,7 @@ def _is_teacher():
 
 
 def _member_file(file_id):
-    """The file, after the same checks as the lesson page: active membership (decorator), enrolled in the
+    """The file, after the same checks as the lesson page: membership or a confirmed seat (decorator), enrolled in the
     course, lesson released (staff and trainers can preview), file finished processing."""
     lf = db.get_or_404(LessonFile, file_id)
     ls = lf.lesson
@@ -674,7 +674,7 @@ def _private(resp):
 
 
 @bp.route("/file/<int:file_id>")
-@member_access_required
+@course_access_required
 def media(file_id):
     from ..storage import get_storage
     lf = _member_file(file_id)
@@ -691,7 +691,7 @@ def media(file_id):
 
 
 @bp.route("/file/<int:file_id>/page/<int:n>")
-@member_access_required
+@course_access_required
 def media_page(file_id, n):
     from ..storage import get_storage
     lf = _member_file(file_id)

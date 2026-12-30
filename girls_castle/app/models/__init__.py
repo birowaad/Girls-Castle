@@ -8,7 +8,7 @@ from .progress import (  # noqa
 )
 from .practice import (  # noqa
     PlacementAttempt, PlacementAudio, GuestPlacement, GuestPlacementAudio, PracticeRoom, ROOM_MINUTES, ROOM_DEFAULT_MINUTES, ROOM_SEATS, PRESENT_SECONDS,
-    ROOM_EXTEND_MINUTES, ROOM_MAX_MINUTES, RoomMember, ChatMessage, VoicePeer, VoiceSignal, Event, EventRSVP,
+    ROOM_EXTEND_MINUTES, ROOM_MAX_MINUTES, RoomMember, ChatMessage, VoicePeer, VoiceSignal, Event, EventRSVP, EventInvite,
     SavedEvent, EventTemplate, EVENT_TYPES, EVENT_MINUTES,
     CourseModule, Lesson, LessonProgress, StudySession, LESSON_KINDS, DailyChallenge, CoachMessage, Story, STORY_LEVELS, FeaturedTopic, FEATURE_ART, ReminderLog, VoiceSession, PartnerPair, PartnerMove,
     RoomScreen, RoomPlayer, RoomFile, RoomLimit,
@@ -16,11 +16,12 @@ from .practice import (  # noqa
 from .review import PlatformReview, REVIEW_ASPECTS, REVIEW_STATUSES  # noqa
 from .media import LessonFile, TelegramImport, MEDIA_KINDS, FILE_STATUSES  # noqa
 from .bookclub import Book, BookPart, BookReader, BookVote, BOOK_LEVELS, BOOK_KINDS, BOOK_STATUSES, BOOK_RIGHTS, VOTE_MAX  # noqa
-from .honor import Celebration, CelebrationCheer  # noqa
+from .honor import Celebration, CelebrationCheer, HonorClap  # noqa
 from .team import TeamGroup, TeamTopic  # noqa
 from .followup import AbsenceNudge, TaskNudge, TaskHelpRequest, SkillRequest, SKILL_REQUEST_SKILLS, SKILL_REQUEST_STATUSES  # noqa
 from .challenge import Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PERIODS, ENTRY_STATUSES, DEFAULT_MINUTES, youtube_id  # noqa
 from .tower_challenge import TowerChallenge, TowerCard, TowerSeat, TRACKS  # noqa
+from .wheel import QuestionTopic, WheelQuestion, TopicSlot, RoomSpin  # noqa
 from .points import SiteSetting, PointSpend, POINT_SPEND_REASONS  # noqa
 from .contest import ContestAward, AWARD_STATUSES  # noqa
 from .suggestion import Suggestion, SUGGESTION_CATEGORIES, SUGGESTION_AREAS, SUGGESTION_STATUSES  # noqa

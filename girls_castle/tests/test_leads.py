@@ -1,10 +1,13 @@
 """Where members come from, and who wants the next course (app/leads.py); the free-month line on the homepage."""
+import re
 from datetime import timedelta
+from html import unescape
+from urllib.parse import unquote
 
 import pytest
 
 from app.extensions import db
-from app.models import Batch, Enrollment, Program, User
+from app.models import Batch, Enrollment, PlacementAttempt, Program, User
 from app.models.base import utcnow
 from app.telegram import team
 from tests.conftest import login
@@ -125,3 +128,71 @@ def test_home_says_the_first_month_is_free_while_the_offer_runs(app, client, dat
     assert "أول شهر مجانًا، لحدي 31 يناير" in client.get("/").get_data(as_text=True)
     login(client, "member@t.dev")
     assert 'id="free-line"' not in client.get("/").get_data(as_text=True)
+
+
+def _tested(user_id, level="A1-A2"):
+    a = PlacementAttempt(user_id=user_id, suggested_level=level, confirmed_level=level, status="confirmed", details='{"v": 2}')
+    db.session.add(a)
+    db.session.commit()
+    return a
+
+
+def _chats(html):
+    return [unquote(unescape(x)) for x in re.findall(r'href="(https://t\.me/[^"]+\?text=[^"]+)"', html)]
+
+
+def test_after_asking_she_can_message_the_teacher(client, data, alerts):
+    p, _ = _fill(data)
+    _tested(data["member"])
+    login(client, "member@t.dev")
+    assert not _chats(client.get("/programs/speaking-course").get_data(as_text=True))
+    client.post("/programs/speaking-course/next-batch")
+    link, = _chats(client.get("/programs/speaking-course").get_data(as_text=True))
+    assert link.startswith("https://t.me/Ibtihaaalll?text=") and "Sara" in link and "A1–A2" in link and p.name_en in link
+    assert "Member" not in link and "member@t.dev" not in link           # her first name only
+
+
+def test_result_page_leads_to_the_teacher(app, client, data):
+    from app import contact
+    a = _tested(data["member"])
+    login(client, "member@t.dev")
+    page = client.get(f"/placement/result/{a.id}").get_data(as_text=True)
+    link, = _chats(page)
+    assert "/Ibtihaaalll?" in link and "A1–A2" in link and "Speaking Course: Level 1" in link and "Sara" in link
+    with app.test_request_context():
+        contact.save("https://example.com/ask")
+        db.session.commit()
+        assert contact.teacher_link("B1") == "https://example.com/ask"      # not Telegram: the link alone
+        contact.save("@New_Teacher")
+        link = unquote(contact.teacher_link("B1"))
+        assert link.startswith("https://t.me/New_Teacher?text=") and "B1" in link
+
+
+def test_admin_messages_each_one_and_marks_her(client, data):
+    p = Program.query.filter_by(slug="speaking-course").one()
+    for key, handle in (("member", "sara_m"), ("member2", None)):
+        pr = db.session.get(User, data[key]).profile
+        pr.program_interest_id, pr.telegram_username = p.id, handle
+    a = _tested(data["member"])
+    mark = f"/admin/leads/{data['member']}/contacted?show=new"
+    login(client, "member@t.dev")
+    assert client.post(mark).status_code in (302, 403)
+    assert db.session.get(User, data["member"]).profile.lead_contacted_at is None
+    client.post("/auth/logout")
+    login(client, "admin@t.dev")
+    page = client.get("/admin/leads").get_data(as_text=True)
+    link, = _chats(page)
+    assert link.startswith("https://t.me/sara_m?text=") and "Sara" in link and "https://t.me/Ibtihaaalll" in link and "A1–A2" in link
+    assert "Mona Member" in page and f"/placement/result/{a.id}" in page
+    assert "Mona Member" not in client.get("/admin/leads?tested=1").get_data(as_text=True)
+    assert "show=new" in client.post(mark).location
+    assert "Sara Member" not in client.get("/admin/leads").get_data(as_text=True)
+    assert "Sara Member" in client.get("/admin/leads?show=done").get_data(as_text=True)
+    pr = db.session.get(User, data["member"]).profile                      # she asks again later: back on the list
+    pr.course_interest_at = utcnow() + timedelta(minutes=1)
+    db.session.commit()
+    assert "Sara Member" in client.get("/admin/leads").get_data(as_text=True)
+    pr.course_interest_at = None
+    db.session.commit()
+    client.post(mark, data={"off": "1"})
+    assert "Sara Member" in client.get("/admin/leads?show=new").get_data(as_text=True)

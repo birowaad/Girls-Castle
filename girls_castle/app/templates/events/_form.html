@@ -10,6 +10,7 @@
       <div class="field"><label for="ev-dur">{{ t('admin.duration_min') }}</label><select id="ev-dur" name="duration">{% for m in (event_minutes if cur in event_minutes else (event_minutes + [cur])|sort) %}<option value="{{ m }}" {% if m == cur %}selected{% endif %}>{{ m }} {{ t('events.min') }}</option>{% endfor %}</select></div>
       <div class="field"><label for="ev-cap">{{ t('admin.capacity') }}</label><input id="ev-cap" type="number" name="capacity" min="2" max="50" value="{{ e.capacity if e else 8 }}"></div>
       {{ batch_field(e) }}
+      {{ split_field(e) }}
       {{ access_field(e) }}
       {{ file_field(e) }}
 {% endmacro %}
@@ -26,6 +27,13 @@
         <small class="muted" id="ev-batch-h">{{ t('events.batch_help') }}</small></div>{% endif %}
 {% endmacro %}
 
+{# Dividing the members into equal small rooms (app/tower_rooms.py): automatic for the type, never, or members per room. #}
+{% macro split_field(e=none) %}
+      {% set cur = '' if not e or e.split_size is none else e.split_size|string %}
+      <div class="field ev-wide"><label for="ev-split">{{ t('split.field') }}</label><select id="ev-split" name="split_size" aria-describedby="ev-split-h"><option value="">{{ t('split.auto', n=split_default) if split_default else t('split.auto_off') }}</option>{% for n in split_sizes %}<option value="{{ n }}" {% if cur == n|string %}selected{% endif %}>{{ t('split.n', n=n) }}</option>{% endfor %}<option value="0" {% if cur == '0' %}selected{% endif %}>{{ t('split.none') }}</option></select>
+        <small class="muted" id="ev-split-h">{{ t('split.help') }}</small></div>
+{% endmacro %}
+
 {# Who may enter: follow the weekly list of paid-course times, or decide for this event only (staff and trainers). #}
 {% macro access_field(e=none) %}
       {% if can_set_access %}<div class="field ev-wide"><label for="ev-access">{{ t('paidev.field') }}</label><select id="ev-access" name="access" aria-describedby="ev-access-h">{% for k in ['', 'paid', 'all'] %}<option value="{{ k }}" {% if (e.access or '' if e else '') == k %}selected{% endif %}>{{ t('paidev.opt.' ~ (k or 'auto')) }}</option>{% endfor %}</select>
@@ -36,4 +44,14 @@
       {% if current_user.is_staff %}<div class="ev-wide"><label class="check"><input type="checkbox" name="kind" value="official" {% if e and e.kind == 'official' %}checked{% endif %}><span>{{ t('events.official_box') }}</span></label>
       <label class="check"><input type="checkbox" name="is_featured" value="1" {% if e and e.is_featured %}checked{% endif %}><span>{{ t('events.featured_box') }}</span></label>
       <label class="check"><input type="checkbox" name="is_public" value="1" {% if e and e.is_public %}checked{% endif %}><span>{{ t('events.public_box') }}</span></label></div>{% endif %}
+{% endmacro %}
+
+{# The weekly repeat: on the edit page the days and the last date the series already has are filled in. #}
+{% macro repeat_field(e=none) %}
+      {% set on = e.repeat_day_list() if e and e.series_id else [] %}
+      <fieldset class="field ev-wide ev-repeat"><legend>{{ t('events.repeat_on') }} <small class="muted">({{ t('events.optional') }})</small></legend>
+        <div class="ev-weekdays">{% for i in [5, 6, 0, 1, 2, 3, 4] %}<label class="check"><input type="checkbox" name="repeat_days" value="{{ i }}" {% if i in on %}checked{% endif %}><span>{{ t('day.short.' ~ i) }}</span></label>{% endfor %}</div>
+        <label for="ev-until">{{ t('events.repeat_until') }}</label><input id="ev-until" type="date" name="repeat_until" value="{{ e.repeat_until.isoformat() if on and e.repeat_until else '' }}">
+        <small class="muted">{{ t('events.repeat_help') }}{% if e %} {{ t('events.repeat_edit_help') }}{% endif %}</small>
+      </fieldset>
 {% endmacro %}

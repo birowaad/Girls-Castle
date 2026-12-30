@@ -45,8 +45,8 @@
       {{ seat_price(c.batch, c.batch.discount_percent) }}
       <a class="btn btn-primary" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('pcourse.join') }}</a>
       {% else %}<p style="margin:0" class="muted">{{ t('lead.closed' if c.program else 'pcourse.closed') }}</p>
-      {% if c.program %}{{ next_course(c.program) }}{% endif %}
-      <a class="btn {{ 'btn-outline btn-sm' if c.program else 'btn-primary' }}" href="{{ trainer_contact }}" target="_blank" rel="noopener">{{ t('pcourse.ask') }}</a>
+      {% if c.program %}{{ next_course(c.program, ask=False) }}{% endif %}
+      <a class="btn {{ 'btn-outline btn-sm' if c.program else 'btn-primary' }}" href="{{ teacher_link(none, c.program, t('pcourse.name' ~ c.n)) }}" target="_blank" rel="noopener">{{ t('teacher.button') }}</a>
       {% if c.program %}<a class="btn btn-outline btn-sm" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('programs.details') }}</a>{% endif %}{% endif %}
     </article>
     {% endfor %}

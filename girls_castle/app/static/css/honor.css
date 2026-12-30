@@ -1,0 +1,20 @@
+/* The groups on the wall of honour (app/honor_groups.py). Colours: see css/theme.css for the night. */
+.honor > * + * { margin-top: 18px; }
+.honor h2 { margin: 0; }
+.hg-goal p { margin: 6px 0 10px; }
+.hg-groups { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.hg { margin: 0; scroll-margin-top: 90px; }
+.hg-mine { border: 2px solid var(--gold); }
+.hg h2 { font-size: 1.2rem; }
+.hg h2 svg { width: 24px; height: 24px; vertical-align: -5px; color: var(--gold-text); }
+.hg-help { margin: 4px 0 0; }
+.hg-pulse { margin-top: 12px; font-weight: 700; }
+.hg-pulse .bar { margin-top: 6px; }
+.hg .honor-min { font-size: .92rem; }
+.hg .honor-board form { flex: none; }
+.hg-clap { min-width: 56px; min-height: 44px; }
+.hg-clap[disabled] { opacity: 1; background: var(--d-gold-tint, #fff8e6); border-color: var(--gold); }
+.hg-you { margin: 14px 0 0; }
+.hg-agree { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--d-tint, #fdf3ef); }
+.hg-agree p { margin: 0 0 10px; }
+.hg-minutes summary { cursor: pointer; font-weight: 700; padding: 4px 0; }

@@ -116,13 +116,17 @@ def webhook():
     else:
         pr = MemberProfile.query.filter_by(telegram_chat_id=chat_id).first()
         if pr:   # a linked member writing back (often answering an absence message): pass it to the course team
+            from ..contact import trainer_contact_url
+            from ..i18n import translate
             from ..leads import NEXT_COURSE, ask_next_course
             from .level_plan import reply as level_reply
             if len(text) < 80 and (NEXT_COURSE.search(text) or "next course" in text.lower()):
                 from .absence import lang_of
                 from .signup_nudges import TEXT
                 ask_next_course(pr.user)
-                bot.send(chat_id, TEXT[lang_of(pr.user)]["asked"])
+                lang = lang_of(pr.user)
+                teacher = pr.program_interest.contact_link() if pr.program_interest else trainer_contact_url()
+                bot.send(chat_id, TEXT[lang]["asked"], button=(translate("teacher.button", lang), teacher) if teacher else None)
             elif said := level_reply(pr, text):       # her level, or what she wants English for
                 bot.send(chat_id, said)
             else:
@@ -135,15 +139,19 @@ def webhook():
 
 def _button(query):
     """A member pressed a button under a bot message: the help offer (app/telegram/task_nudges.py), or what she wants
-    English for (app/telegram/level_plan.py)."""
+    English for (app/telegram/level_plan.py), or her answer to an invitation (app/telegram/event_invites.py)."""
     chat = (query.get("message") or {}).get("chat") or {}
     data = query.get("data") or ""
     bot.answered(query.get("id"))
-    if chat.get("type") != "private" or not data.startswith(("help:", "goal:")):
+    if chat.get("type") != "private" or not data.startswith(("help:", "goal:", "evi:")):
         return
     pr = MemberProfile.query.filter_by(telegram_chat_id=str(chat.get("id"))).first()
     if pr is None:
         bot.send(str(chat.get("id")), REPLIES["unknown"])
+        return
+    if data.startswith("evi:"):
+        from .event_invites import answer as invite_answer
+        bot.send(pr.telegram_chat_id, invite_answer(pr, data.removeprefix("evi:")))
         return
     if data.startswith("goal:"):
         from .level_plan import answer

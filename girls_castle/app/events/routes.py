@@ -15,11 +15,13 @@ from ..models import (Batch, Program, Event, EventRSVP, SavedEvent, EventTemplat
                       SUPER_ADMIN, ADMIN)
 from ..models.base import utcnow
 from ..services import notify
+from ..wheel.service import SPLIT_SIZES, split_default, split_from_form
 from .audience import batch_choices, batch_from_form, invited, seats_for
 from .exclusive import (MAX_SLOTS, access_from_form, badge, batch_names, batch_only, can_attend, is_teacher, lock_reason,
                         locked_for, note_for, paid_only, save_slots, seat_waiting, slots)
+from .invites import book, cancelled, decline, invite as send_invites, panel as invite_panel, waiting
 from .own_trainer import MAX_ROWS, host_batches, host_choices, save_host_batches, unlinked_batches
-from .edit import apply_template, cancel, move, template_values, update_details
+from .edit import add_dates, apply_template, can_repeat, cancel, move, template_values, update_details
 from .timing import (SUDAN_OFFSET, clock, member_offset, parse_offset, to_local, to_utc, offset_label, time_of_day, weekly_dates,
                      TIMES_OF_DAY)
 
@@ -57,7 +59,8 @@ def fday(d):
 def helpers(off):
     return dict(off=off, tz_label=offset_label(off), local=lambda dt: to_local(dt, off), ftime=ftime, fday=fday,
                 type_photo=lambda ev: TYPE_PHOTO.get(ev.event_type, "photo-speak"),
-                badge=badge, can_set_access=is_teacher(current_user))
+                badge=badge, can_set_access=is_teacher(current_user),
+                split_sizes=SPLIT_SIZES, split_default=split_default())
 
 
 @bp.before_request
@@ -102,13 +105,14 @@ def index():
               .order_by(Event.starts_at).all())
     events = [e for e in events if e.ends_at >= now and not e.book_id and e.event_type != "book_club"]
 
-    going, saved = set(), set()
+    going, saved, asked = set(), set(), {}
     if current_user.is_authenticated:
         going = {r.event_id for r in EventRSVP.query.filter_by(user_id=current_user.id)}
         saved = {s.event_id for s in SavedEvent.query.filter_by(user_id=current_user.id)}
+        asked = {k: v for k, v in waiting(current_user, [e.id for e in events]).items() if k not in going}
     if tab == "mine":
         uid = current_user.id if current_user.is_authenticated else None
-        events = [e for e in events if e.id in going or e.id in saved or e.created_by_id == uid]
+        events = [e for e in events if e.id in going or e.id in saved or e.id in asked or e.created_by_id == uid]
     elif tab == "featured":
         events = [e for e in events if e.is_featured or e.kind == "official"]
     if chip:
@@ -146,9 +150,10 @@ def index():
     sessions = []
     if tab == "all" and not chip:
         sessions = Session.query.filter(Session.starts_at > now).order_by(Session.starts_at).limit(5).all()
-    return render_template("events/index.html", groups=groups, sessions=sessions, tab=tab, chip=chip, chips=CHIPS,
+    from ..wheel.service import topic_now
+    return render_template("events/index.html", topic_now=topic_now(), groups=groups, sessions=sessions, tab=tab, chip=chip, chips=CHIPS,
                            level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
-                           going=going, saved=saved, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
+                           going=going, saved=saved, asked=asked, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
                            categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
                            event_minutes=EVENT_MINUTES, batches=batch_choices(), confirm=ConfirmForm(),
                            can_announce=current_user.is_authenticated and may_announce(current_user), **helpers(off))
@@ -162,6 +167,15 @@ def _book_for_event(form):
         return None, None
     part = db.session.get(BookPart, form.get("book_part_id", type=int)) if form.get("book_part_id") else None
     return book, (part if part and part.book_id == book.id else None)
+
+
+def _repeat_from_form(f):
+    """(weekdays, last date or None) from the weekly repeat fields."""
+    days = sorted({int(d) for d in f.getlist("repeat_days") if d.isdigit() and 0 <= int(d) <= 6})
+    try:
+        return days, date.fromisoformat(f.get("repeat_until", ""))
+    except ValueError:
+        return days, None
 
 
 @bp.route("/new", methods=["POST"])
@@ -201,17 +215,15 @@ def new():
     category = f.get("category") if f.get("category") in TOPIC_CATEGORIES else None
     description = (f.get("description") or "").strip()[:2000]
 
-    days = sorted({int(d) for d in f.getlist("repeat_days") if d.isdigit() and 0 <= int(d) <= 6})
-    try:
-        until = date.fromisoformat(f.get("repeat_until", ""))
-    except ValueError:
-        until = None
+    days, until = _repeat_from_form(f)
     starts_local = [local_start]
     series = None
     if days and until and until > local_start.date():
         until = min(until, local_start.date() + timedelta(weeks=12))
         starts_local = weekly_dates(local_start, days, until)
         series = secrets.token_hex(6) if len(starts_local) > 1 else None
+    elif days or until:   # half filled in: say so, or she thinks the whole month is scheduled
+        flash(t("events.repeat_missing"), "error")
 
     first, rooms = None, []
     for ls in starts_local:
@@ -224,7 +236,7 @@ def new():
                    starts_at=to_utc(ls, off), duration_minutes=duration, capacity=capacity,
                    created_by_id=current_user.id, room_id=room.id, is_public=is_public, event_type=etype,
                    book_id=book.id if book else None, book_part_id=part.id if part else None,
-                   batch_id=batch_id, access=access_from_form(f, current_user), is_featured=featured or kind == "official", series_id=series,
+                   batch_id=batch_id, access=access_from_form(f, current_user), split_size=split_from_form(f), is_featured=featured or kind == "official", series_id=series,
                    repeat_days=",".join(map(str, days)) if series else None, repeat_until=until if series else None)
         db.session.add(ev)
         db.session.flush()
@@ -276,13 +288,18 @@ def detail(event_id):
     from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
     why = lock_reason(ev, current_user)
-    return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, locked=bool(why),
+    from ..wheel.service import shown_in, topic_now
+    wheel = topic_now() if ev.room and not why and ev.ends_at >= now and shown_in(ev.room) else None
+    return render_template("events/detail.html", ev=ev, topic_now=wheel, going=going, is_invited=is_invited, locked=bool(why),
                            lock=note_for(why, ev.creator) if why else None,
                            needs_membership=not why and current_user.is_authenticated and not can_attend(ev, current_user),
                            waiting=seat_waiting(current_user), saved=saved, room_open=room_open or is_owner,
                            is_owner=is_owner, confirm=ConfirmForm(), cal=cal, share_url=link, attendees=host_first,
                            series_left=series_left, show_calendar=going and request.args.get("added") == "1",
-                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, hall=event_link(ev), **helpers(off))
+                           ended=ev.ends_at < now, fp=panel(ev.room) if ev.room else None, hall=event_link(ev),
+                           invites=invite_panel(ev, current_user) if current_user.is_authenticated else None,
+                           asked_by=waiting(current_user, [ev.id]).get(ev.id, []) if current_user.is_authenticated and not going else [],
+                           **helpers(off))
 
 
 @bp.route("/<int:event_id>/rsvp", methods=["POST"])
@@ -305,23 +322,45 @@ def rsvp(event_id):
     if existing and action != "join":
         db.session.delete(existing)
         RoomMember.query.filter_by(room_id=ev.room_id, user_id=current_user.id).delete()
+        cancelled(ev, current_user)
         flash(t("events.cancelled"), "info")
     elif existing or action == "cancel":
         pass
-    elif ev.ends_at < utcnow():
-        flash(t("events.ended"), "info")
-    elif ev.seats_left() <= 0:
-        flash(t("events.full"), "error")
     else:
-        db.session.add(EventRSVP(event_id=ev.id, user_id=current_user.id))
-        if ev.created_by_id != current_user.id:
-            notify(ev.created_by_id, "notif.rsvp", url_for("events.detail", event_id=ev.id),
-                   name=current_user.full_name, name_ar=current_user.full_name, title=ev.title, title_ar=ev.title)
-        flash(t("events.joined"), "success")
-        added = True
+        done = book(ev, current_user)
+        added = done == "ok"
+        flash(t({"ok": "events.joined", "full": "events.full"}.get(done, "events.ended")),
+              {"ok": "success", "full": "error"}.get(done, "info"))
     db.session.commit()
     if added:
         return redirect(url_for("events.detail", event_id=ev.id, added=1) + "#add-calendar")
+    return redirect(url_for("events.detail", event_id=ev.id))
+
+
+@bp.route("/<int:event_id>/invite", methods=["POST"])
+@login_required
+@limiter.limit("30 per hour")
+def invite(event_id):
+    """Invite companions to this event (invites.py)."""
+    ev = db.get_or_404(Event, event_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    ids = {int(x) for x in request.form.getlist("friend") if x.isdigit()}
+    n = send_invites(ev, current_user, ids) if ids else 0
+    db.session.commit()
+    flash(t("evi.sent", n=n) if n else t("evi.pick" if not ids else "evi.none_sent"), "success" if n else "info")
+    return redirect(url_for("events.detail", event_id=ev.id, _anchor="invite"))
+
+
+@bp.route("/<int:event_id>/invite/decline", methods=["POST"])
+@login_required
+def invite_decline(event_id):
+    ev = db.get_or_404(Event, event_id)
+    if not ConfirmForm().validate_on_submit():
+        abort(400)
+    if decline(ev, current_user):
+        db.session.commit()
+        flash(t("evi.declined"), "info")
     return redirect(url_for("events.detail", event_id=ev.id))
 
 
@@ -378,7 +417,8 @@ def edit(event_id):
         return redirect(url_for("events.detail", event_id=ev.id))
     off = member_offset()
     if request.method == "GET":
-        return render_template("events/edit.html", ev=ev, series_left=len(_this_and_next(ev)), categories=TOPIC_CATEGORIES,
+        return render_template("events/edit.html", ev=ev, series_left=len(_this_and_next(ev)),
+                               can_repeat=can_repeat(ev, current_user), categories=TOPIC_CATEGORIES,
                                levels=LEVELS, event_types=EVENT_TYPES, event_minutes=EVENT_MINUTES,
                                can_templates=current_user.is_staff, batches=batch_choices(ev.batch), confirm=ConfirmForm(), **helpers(off))
     if not ConfirmForm().validate_on_submit():
@@ -402,7 +442,8 @@ def edit(event_id):
     values = {"title": title, "description": (f.get("description") or "").strip()[:2000],
               "category": f.get("category") if f.get("category") in TOPIC_CATEGORIES else None,
               "level": f.get("level") if f.get("level") in LEVELS else None,
-              "batch_id": batch_from_form(f, ev.batch), "access": access_from_form(f, current_user, ev.access)}
+              "batch_id": batch_from_form(f, ev.batch), "access": access_from_form(f, current_user, ev.access),
+              "split_size": split_from_form(f, ev.split_size)}
     values["capacity"] = seats_for(values["batch_id"], min(max(f.get("capacity", type=int) or ev.capacity, 2), 50))
     etype = f.get("event_type")
     if not ev.book_id and etype in EVENT_TYPES and (current_user.is_staff or etype not in ("coach", "club")):
@@ -411,6 +452,9 @@ def edit(event_id):
         values.update(kind="official" if f.get("kind") == "official" else "practice",
                       is_featured=bool(f.get("is_featured")), is_public=bool(f.get("is_public")))
 
+    repeat_days, until = _repeat_from_form(f)
+    had_days = ev.repeat_day_list() if ev.series_id else []
+    repeat_changed = can_repeat(ev, current_user) and (repeat_days, until) != (had_days, ev.repeat_until if ev.series_id else None)
     targets = _this_and_next(ev) if f.get("scope") == "series" else [ev]
     shift = starts - ev.starts_at
     days = (to_local(starts, off).date() - to_local(ev.starts_at, off).date()).days
@@ -420,9 +464,18 @@ def edit(event_id):
             e.repeat_days = ",".join(map(str, sorted((d + days) % 7 for d in e.repeat_day_list())))
             e.repeat_until = e.repeat_until + timedelta(days=days) if e.repeat_until else None
         move(e, e.starts_at + shift, duration, by_id=current_user.id, now=now)
+    added = []
+    if repeat_changed:
+        if repeat_days == had_days:   # only the last date changed: keep the days as they are after a move
+            repeat_days = ev.repeat_day_list()
+        if repeat_days and until and until > to_local(ev.starts_at, off).date():
+            added = add_dates(ev, repeat_days, until, off)
+            flash(t("events.repeat_added", n=len(added)) if added else t("events.repeat_none"), "success" if added else "info")
+        else:
+            flash(t("events.repeat_missing"), "error")
     db.session.commit()
     from ..practice.files import attach_from_form
-    attach_from_form([e.room for e in targets])
+    attach_from_form([e.room for e in targets + added])
     flash(t("events.updated_n", n=len(targets)) if len(targets) > 1 else t("events.updated"), "success")
     return redirect(url_for("events.detail", event_id=ev.id))
 
@@ -493,6 +546,7 @@ def templates():
             tpl.capacity = min(max(f.get("capacity", type=int) or 8, 2), 50)
             tpl.batch_id = batch_from_form(f, tpl.batch)
             tpl.access = access_from_form(f, current_user, tpl.access)
+            tpl.split_size = split_from_form(f, tpl.split_size)
             tpl.is_active = bool(f.get("is_active"))
             db.session.add(tpl)
             n = apply_template(tpl, before, by_id=current_user.id) if before and f.get("apply_upcoming") else 0
@@ -505,7 +559,7 @@ def templates():
                 .filter(Event.template_id.isnot(None), Event.starts_at >= utcnow()).group_by(Event.template_id)}
     return render_template("events/templates.html", items=items, edit=edit, upcoming=upcoming, event_types=EVENT_TYPES,
                            categories=TOPIC_CATEGORIES, levels=LEVELS, batches=batch_choices(edit.batch if edit else None), can_set_access=True,
-                           confirm=ConfirmForm())
+                           split_sizes=SPLIT_SIZES, split_default=split_default(), confirm=ConfirmForm())
 
 
 # ---------------------------------------------------------------- staff: weekly sessions for paid-course students only

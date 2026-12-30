@@ -7,6 +7,9 @@ extra members make one or two rooms of four. Fewer than SPLIT_FROM stay together
 After that a late member goes to the smallest room, and a member whose room mates left is moved to another room. No
 background job: it happens on the room page's own polls (practice/routes.py). The small rooms are ordinary breakout
 rooms, so the timer, the call and the minutes work as usual. Trainers and staff are never moved.
+
+Other events are divided the same way when they have a room size (app/wheel/service.py split_size; Abeer, 2026-12-30:
+"equal rooms, for a fair chance"): event_sizes() chooses the number of rooms that makes them equal whenever it can.
 """
 import random
 from datetime import timedelta
@@ -31,15 +34,39 @@ def group_sizes(n):
     return [GROUP + (i < extra) for i in range(rooms)]
 
 
+def event_sizes(n, size):
+    """Equal rooms of about `size` members: 8 in fours: 4+4, 10: 5+5, 9: 3+3+3, 7: 4+3. One more or one less than asked is
+    fine when it makes the rooms equal; otherwise they differ by one member at most. Nobody is alone."""
+    def key(rooms):
+        low, high, off = n // rooms, -(-n // rooms), abs(n / rooms - size)
+        fits = low >= size - 1 and high <= size + 1
+        return (0, low != high, off, rooms) if fits else (1, off, low != high, rooms)
+    rooms = min(range(1, max(n // 2, 1) + 1), key=key)
+    low, extra = divmod(n, rooms)
+    return [low + (i < extra) for i in range(rooms)]
+
+
+def plan(root):
+    """(event, sizes(n)) when this event's room divides its members into small rooms by itself, or None."""
+    from .wheel.service import split_size
+    ev = None if root.kind else Event.query.filter_by(room_id=root.id).first()
+    if ev is None:
+        return None
+    if ev.tower_card_id:
+        return ev, group_sizes
+    size = split_size(ev)
+    return (ev, lambda n: event_sizes(n, size)) if size else None
+
+
 def _here(room, now, but=None):
     """The members in this room now, without the team."""
     ids = [m.user_id for m in room.present(now) if m.user_id != but]
     return [u.id for u in User.query.filter(User.id.in_(ids)) if not on_team(u)] if ids else []
 
 
-def _split(root, members, now):
+def _split(root, members, now, sizes):
     random.shuffle(members)
-    for k, size in enumerate(group_sizes(len(members)), 1):
+    for k, size in enumerate(sizes, 1):
         small = PracticeRoom(title=f"{root.title[:140]} · غرفة {k}", level=root.level, capacity=root.capacity, host_id=root.host_id,
                              parent_id=root.id, ends_at=root.ends_at, duration_minutes=root.duration_minutes)
         db.session.add(small)
@@ -60,12 +87,12 @@ def next_room(room, user):
     root, now = room.parent or room, utcnow()
     if root.kind or not room.is_open or not root.is_open or on_team(user):
         return None
-    ev = Event.query.filter(Event.room_id == root.id, Event.tower_card_id.isnot(None)).first()
+    ev, sizes = plan(root) or (None, None)
     if ev is None or now < ev.starts_at:
         return None
     waiting = now < ev.starts_at + WAIT
     here = room.present(now)
-    if room is root and not root.breakouts and (len(here) < SPLIT_FROM or (waiting and len(here) <= CROWD)
+    if room is root and not root.breakouts and (len(sizes(len(here))) < 2 or (waiting and len(here) <= CROWD)
                                                 or now > ev.starts_at + SPLIT_UNTIL):
         return None
     if room is not root and any(m.user_id != user.id for m in here):
@@ -75,10 +102,10 @@ def next_room(room, user):
     db.session.expire(root, ["breakouts", "members"])
     members = _here(root, now)
     if room is root and not root.breakouts:
-        if len(members) < SPLIT_FROM or (waiting and len(members) <= CROWD) or user.id not in members:
+        if len(sizes(len(members))) < 2 or (waiting and len(members) <= CROWD) or user.id not in members:
             db.session.commit()
             return None
-        _split(root, members, now)
+        _split(root, members, now, sizes(len(members)))
         db.session.expire(root, ["breakouts"])
     rooms = [b for b in root.breakouts if b.is_open and b.id != room.id]
     target = _her_room(rooms, user.id)

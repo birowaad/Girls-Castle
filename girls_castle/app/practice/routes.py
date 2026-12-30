@@ -155,7 +155,8 @@ def index():
     badges = {r.id: badge(events[r.id]) if r.id in events else t("paidev.badge") if room_paid_only(r) else None for r in shown}
     badges = {k: v for k, v in badges.items() if v}
     locked = {r.id for r in shown if room_locked_for(r, current_user, events.get(r.id))}
-    return render_template("practice/index.html", rooms=shown, badges=badges, locked=locked, events=events, talking=talking, now=now,
+    from ..wheel.service import topic_now
+    return render_template("practice/index.html", topic_now=topic_now(), rooms=shown, badges=badges, locked=locked, events=events, talking=talking, now=now,
                            levels=LEVELS, minutes=ROOM_MINUTES, default_minutes=ROOM_DEFAULT_MINUTES, seats=ROOM_SEATS,
                            confirm=ConfirmForm())
 
@@ -217,8 +218,9 @@ def room(room_id):
     from ..models import Event, TowerCard
     tower_card = (TowerCard.query.join(Event, Event.tower_card_id == TowerCard.id)
                   .filter(Event.room_id == (room.parent_id or room.id)).first())
-    if tower_card:                    # a tower challenge: many members are split into small rooms (app/tower_rooms.py)
-        from ..tower_rooms import next_room, settled
+    from ..tower_rooms import next_room, plan, settled
+    divided = plan(room.parent or room)
+    if divided:                       # many members are divided into equal small rooms (app/tower_rooms.py)
         small = next_room(room, current_user) if not room.parent_id else None
         if small:
             return redirect(url_for("practice.room", room_id=small.id))
@@ -236,9 +238,11 @@ def room(room_id):
         away = partner_away.room_note(room, current_user)
         away_lesson = PartnerPair.query.filter_by(room_id=room.id).first().lesson_id if away else None
     left = room.seconds_left() if room.is_open else None
+    from ..wheel import service as wheel
     from .player import can_start, playable_lessons
     from .files import panel
-    return render_template("practice/room.html", room=room, tower_card=tower_card, root=root, away=away, away_lesson=away_lesson, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
+    return render_template("practice/room.html", room=room, tower_card=tower_card, divided=bool(divided), root=root,
+                           wheel_slot=wheel.current_slot() if room.is_open and wheel.shown_in(room) else None, wheel_open=bool(divided), away=away, away_lesson=away_lesson, can_manage=_can_manage(room), can_mics=_runs_mics(room, current_user), reactions=REACTIONS,
                            seconds_left=left,
                            can_extend=_can_extend(room), extend_minutes=EXTEND_MINUTES,
                            can_play=can_start(room), lessons=playable_lessons(room) if room.is_open and can_start(room) else [],
@@ -264,6 +268,7 @@ def messages(room_id):
     from .files import version
     from ..tower_rooms import next_room
     small = next_room(room, current_user)
+    from ..wheel.service import state as wheel_state
     pin = ChatMessage.query.filter_by(room_id=room.id, is_pinned=True, is_hidden=False).first()
     hidden = (db.session.query(ChatMessage.id).filter(ChatMessage.room_id == room.id, ChatMessage.is_hidden.is_(True))
               .order_by(ChatMessage.id.desc()).limit(200).all())
@@ -288,6 +293,7 @@ def messages(room_id):
         "members": [rm.user.full_name for rm in room.present()],
         "open": room.is_open, "partner": away,       # partner call: is someone missing (courses/partner_away.py)
         "move": url_for("practice.room", room_id=small.id) if small else None,   # her small room (app/tower_rooms.py)
+        "wheel": wheel_state(room),                  # the question everyone sees (app/wheel/service.py)
         "extend": extend,                            # partner call: the "extend the call" box (courses/partners.py)
         "left": room.seconds_left() if room.is_open else 0,
         "files": version(room.parent_id or room.id),
@@ -329,14 +335,17 @@ def leave(room_id):
 @bp.route("/room/<int:room_id>/split", methods=["POST"])
 @login_required
 def split(room_id):
-    """Divide the members of a main room into N breakout rooms (round-robin)."""
+    """Divide the members who are in the main room now into N equal breakout rooms, at random. The team is not counted:
+    a trainer goes from room to room."""
     room = db.get_or_404(PracticeRoom, room_id)
     if room.parent_id or not _can_manage(room) or not current_user.has_full_access or not ConfirmForm().validate_on_submit():
         abort(403)
     count = min(max(request.form.get("count", type=int) or 2, 2), 8)
     for old in room.breakouts:
         old.is_open = False
-    members = [m.user_id for m in room.members]
+    import random
+    members = [m.user_id for m in room.present() if not _team(m.user)]
+    random.shuffle(members)
     rooms = []
     for k in range(count):
         b = PracticeRoom(title=f"{room.title} · {k + 1}", level=room.level, capacity=room.capacity,
@@ -646,6 +655,7 @@ def voice_poll(room_id):
         if recorder is me:      # whose voices may go into the file
             rec["yes"] = [p.user_id for p in peers if p.rec_yes == me.rec_id]
     # muted by the host is not idle: her listening time and her attendance keep counting
+    from ..wheel.service import last_id
     talk = voice_beat(current_user.id, room.id, me.sid, me.muted and mic_ok, bool(peers))
     _seen(room)
     after = request.args.get("after", 0, type=int)
@@ -660,6 +670,7 @@ def voice_poll(room_id):
         "peers": [_peer_json(p, room, allowed) for p in peers],
         "mic_allowed": mic_ok, "mics_locked": room.mics_locked,
         "chat": db.session.query(db.func.max(ChatMessage.id)).filter(ChatMessage.room_id == room.id).scalar() or 0,
+        "spin": last_id(room),
         "talk_seconds": talk,
         "cam": me.cam, "cams_locked": _cams_locked(room), "cam_allowed": not locked,
         "hand": int(me.hand_at.timestamp() * 1000) if me.hand_at else 0,

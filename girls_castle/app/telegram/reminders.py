@@ -159,6 +159,12 @@ def start_background_loop(app, every=60):
                     except Exception as exc:
                         db.session.rollback()
                         app.logger.warning("Level plan messages error: %s", str(exc)[:300])
+                    try:  # invitations to an event from a partner or a friend
+                        from .event_invites import run_event_invites
+                        run_event_invites()
+                    except Exception as exc:
+                        db.session.rollback()
+                        app.logger.warning("Event invitations error: %s", str(exc)[:300])
                     if rounds % 60 == 2:  # about hourly: batches that ended, certificates ready
                         try:
                             from ..courses.completion import announce_certificates, delete_early_notifications

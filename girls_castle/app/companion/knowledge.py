@@ -37,6 +37,7 @@ Pages (use these exact paths in "links"):
 - /programs/ : courses. Each course has lessons (videos, voice notes, PDFs with a readable text version) and live sessions; finishing a course gives a certificate.
 - /coach/ : the speaking coach: a daily speaking challenge, she writes or speaks, the coach answers with one tip. Builds a daily streak.
 - /my-castle/streak : her streaks (days in a row in the castle, and days in a row of course tasks), celebrations at 7, 14, 21, 30... days, and winning back a missed day with castle points. She can also invite a friend to keep the streak together for 7, 14 or 21 days, with a cheer and a small challenge a day. The flame at the top of every page opens it.
+- /my-castle/honor : the wall of honour: a weekly goal for the whole castle, the top castle members, one group for each running course (names only of students who agreed), a daily 👏 for a member, and celebrated achievements. A course student agrees to show her points, or hides them, in her course's box there.
 - /my-castle/ranking : castle points ranking: the whole castle (this month / all time) and her own course. She can hide her name.
 - /book-club : the Book Club. Members read an English book together on a schedule (chapters with read-by dates), follow the PDF on the platform, mark parts as read and join voice-room discussions about each part. Also short graded reads (A1-B2) with read-aloud, glossary and questions, free for guests.
 - /my-castle/ : her dashboard: practice time this week/month/total, weekly goal, streak, badges, title, notifications.

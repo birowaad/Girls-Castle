@@ -7,7 +7,8 @@ A link that names its source wins over what the browser reported; a member's sha
 
 Next course: MemberProfile.program_interest_id is the programme she chose when she signed up;
 MemberProfile.course_interest_at is the moment she asked to hear about the next batch (the button on the course page and
-the membership page, or «الكورس الجاي» written to the bot). The team sees both at Admin > Members > Leads.
+the membership page, or «الكورس الجاي» written to the bot). The team sees both at Admin > Members > Leads, writes to
+each one from there and marks her as contacted (MemberProfile.lead_contacted_at); asking again puts her back on the list.
 """
 import re
 from urllib.parse import urlsplit
@@ -101,6 +102,42 @@ def _seated(user, pr):
     """She took a seat after asking (or, for the sign-up choice alone, any seat in that programme)."""
     return any(e.status != "withdrawn" and (pr.program_interest_id is None or e.batch.program_id == pr.program_interest_id)
                and (pr.course_interest_at is None or e.created_at >= pr.course_interest_at) for e in user.enrollments)
+
+
+def contacted(pr):
+    """The team wrote to her, and she has not asked again since."""
+    return bool(pr.lead_contacted_at and (pr.course_interest_at is None or pr.course_interest_at <= pr.lead_contacted_at))
+
+
+def last_tests(users):
+    """{user id: her last level test that gave a level}, in one query."""
+    from .models import PlacementAttempt
+    rows = (PlacementAttempt.query.filter(PlacementAttempt.user_id.in_([u.id for u in users]))
+            .order_by(PlacementAttempt.created_at, PlacementAttempt.id).all()) if users else []
+    return {a.user_id: a for a in rows if a.level_known or a.status == "confirmed"}
+
+
+def message_link(user, level=None):
+    """Opens her Telegram with a message ready to edit: her course, her level, and the teacher's own Telegram so that she
+    can write to the teacher directly. None without a username or phone number."""
+    from flask_login import current_user
+    from .contact import handle, trainer_contact_url, with_text
+    from .i18n import translate as t
+    pr = user.profile
+    to = (pr.telegram_username or "").strip().lstrip("@")
+    if not to:
+        return None
+    lang = user.preferred_language if user.preferred_language in ("ar", "en") else None
+    course = pr.program_interest.t("name", lang or "ar") if pr.program_interest else t("teacher.next_course", lang)
+    parts = [t("teacher.to_member", lang, name=user.first_name, me=current_user.full_name, course=course)]
+    if level:
+        parts.append(t("teacher.to_member_level", lang, level=level))
+    parts.append(t("teacher.to_member_ask", lang))
+    teacher = pr.program_interest.contact_link() if pr.program_interest else trainer_contact_url()
+    mine = (current_user.profile.telegram_username or "").lstrip("@").lower() if current_user.profile else ""
+    if teacher and (handle(teacher) or "").lstrip("@").lower() != (mine or None):     # the teacher herself needs no link
+        parts.append(t("teacher.to_member_link", lang, link=teacher))
+    return with_text(f"https://t.me/{to}", "\n".join(parts))
 
 
 def interested():
