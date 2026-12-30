@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 from flask import render_template, request, redirect, url_for, flash, abort
 from flask_login import current_user
 
-from ..decorators import member_access_required
+from ..decorators import course_access_required
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t, get_locale
@@ -85,7 +85,7 @@ def _entry(c, create=False):
 
 
 @bp.route("/challenges/<int:challenge_id>")
-@member_access_required
+@course_access_required
 def challenge(challenge_id):
     c = _get(challenge_id)
     coach_left = 0
@@ -107,7 +107,7 @@ def challenge(challenge_id):
 
 
 @bp.route("/challenges/<int:challenge_id>/image")
-@member_access_required
+@course_access_required
 def challenge_image(challenge_id):
     """The task picture (e.g. picture description), for members who can see the challenge and for staff."""
     from ..uploads import serve_upload
@@ -120,7 +120,7 @@ def challenge_image(challenge_id):
 
 
 @bp.route("/challenges/<int:challenge_id>/join", methods=["POST"])
-@member_access_required
+@course_access_required
 def challenge_join(challenge_id):
     c = _get(challenge_id)
     if not ConfirmForm().validate_on_submit():
@@ -135,7 +135,7 @@ def challenge_join(challenge_id):
 
 
 @bp.route("/challenges/<int:challenge_id>/submit", methods=["POST"])
-@member_access_required
+@course_access_required
 @limiter.limit("30 per hour")
 def challenge_submit(challenge_id):
     c = _get(challenge_id)
@@ -173,7 +173,7 @@ def challenge_submit(challenge_id):
 
 
 @bp.route("/challenges/<int:challenge_id>/room", methods=["POST"])
-@member_access_required
+@course_access_required
 def challenge_room(challenge_id):
     """The trainer opens the challenge's live practice room (she can split it into breakout rooms from inside)."""
     c = _get(challenge_id)
