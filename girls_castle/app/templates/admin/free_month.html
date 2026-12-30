@@ -22,14 +22,14 @@
   <h2 style="margin-top:24px">{{ t('fm.members') }}</h2>
   {% if rows %}
   <div class="table-wrap"><table>
-    <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('fm.ends') }}</th><th>{{ t('fm.events') }}</th><th>{{ t('fm.rooms_by_week') }}</th><th>{{ t('admin.status') }}</th><th>{{ t('admin.actions') }}</th></tr></thead>
+    <thead><tr><th>{{ t('auth.full_name') }}</th><th>{{ t('fm.ends') }}</th><th>{{ t('fm.events') }}</th><th>{{ t('fm.rooms') }}</th><th>{{ t('admin.status') }}</th><th>{{ t('admin.actions') }}</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr>
         <td><a href="{{ url_for('admin.member_detail', user_id=r.user.id) }}" dir="auto">{{ r.user.full_name }}</a></td>
         <td>{{ fdate(r.end) }}</td>
         <td><bdi>{{ r.events }}/{{ r.need_events }}</bdi></td>
-        <td>{% for w in r.weeks %}<span class="chip {% if w.ok %}chip-gold{% endif %}" title="{{ t('fm.week', n=w.n) }}: {{ t('fm.week_' ~ w.state) }}"><bdi>{{ w.done }}/{{ r.need_rooms }}</bdi>{{ ' ✓' if w.ok else ' ✗' if w.state == 'missed' else '' }}</span> {% endfor %}</td>
+        <td><bdi>{{ r.rooms }}/{{ r.need_rooms }}</bdi></td>
         <td>{{ t('fm.over') if r.over else t('fm.state_' ~ r.state) }}</td>
         <td><form method="post" action="{{ url_for('admin.set_membership', user_id=r.user.id) }}">{{ confirm.hidden_tag() }}
           <input type="hidden" name="action" value="activate"><input type="hidden" name="plan" value="free"><input type="hidden" name="months" value="1">

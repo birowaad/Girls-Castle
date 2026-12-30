@@ -42,8 +42,9 @@ TEXT = {
         7: "عندك أسبوع في القلعة يا {name} 🎉\nفعالية الأسبوع دا «{title}»\n🗓 {when}\nنحجز ليك مكان؟",
         "7_booked": "عندك أسبوع في القلعة يا {name} 🎉\nمكانك محجوز في «{title}»\n🗓 {when}\nمستنينك 🤍",
         "7_none": "عندك أسبوع في القلعة يا {name} 🎉\nغرف التدرب مفتوحة ليك. عشر دقايق كلام الليلة بتفرق 🤍",
-        "21_on": "شهرك قرّب يتم يا {name} 🌸\nباقي ليك {events} عشان يتجدد مجانًا، مع دخول الغرف {rooms} كل أسبوع.",
-        "21_rooms": "شهرك قرّب يتم يا {name} 🌸\nكملتي الفعاليات 👏 باقي ليك تواصلي دخول الغرف {rooms} كل أسبوع، وشهرك بيتجدد مجانًا.",
+        "21_on": "شهرك قرّب يتم يا {name} 🌸\nباقي ليك {events} عشان يتجدد مجانًا.",
+        "21_both": "شهرك قرّب يتم يا {name} 🌸\nباقي ليك {events} ودخول {rooms} للتدرب، عشان يتجدد مجانًا.",
+        "21_rooms": "شهرك قرّب يتم يا {name} 🌸\nكملتي الفعاليات 👏 باقي ليك دخول {rooms} للتدرب، وشهرك بيتجدد مجانًا.",
         "21_done": "يا {name}، كملتي التزامك وشهرك الجاي مجانًا 🎉\nفخورين بيك.",
         "21_end": "شهرك قرّب يتم يا {name} 🌸\nالغرف والفعاليات مفتوحة ليك لحدي نهايته، استفيدي منها.",
         "course": "ولو دايرة معلمة تسمعك وخطة كل أسبوع، اكتبي لينا هنا «الكورس الجاي».",
@@ -56,8 +57,9 @@ TEXT = {
         7: "One week in the Castle, {name} 🎉\nThis week's event: “{title}”\n🗓 {when}\nShall we keep you a place?",
         "7_booked": "One week in the Castle, {name} 🎉\nYour place is booked at “{title}”\n🗓 {when}\nSee you there 🤍",
         "7_none": "One week in the Castle, {name} 🎉\nThe practice rooms are open for you. Ten minutes of talking tonight makes a difference 🤍",
-        "21_on": "Your month is nearly over, {name} 🌸\n{events} left for it to renew for free, along with visiting the rooms {rooms} a week.",
-        "21_rooms": "Your month is nearly over, {name} 🌸\nYour events are done 👏 Keep visiting the rooms {rooms} a week and it renews for free.",
+        "21_on": "Your month is nearly over, {name} 🌸\n{events} left for it to renew for free.",
+        "21_both": "Your month is nearly over, {name} 🌸\n{events} and {rooms} left for it to renew for free.",
+        "21_rooms": "Your month is nearly over, {name} 🌸\nYour events are done 👏 {rooms} left and it renews for free.",
         "21_done": "{name}, you kept your commitment and your next month is free 🎉\nWe're proud of you.",
         "21_end": "Your month is nearly over, {name} 🌸\nThe rooms and events are open to you until it ends, so make the most of them.",
         "course": "And if you'd like a teacher who listens to you and a weekly plan, write “next course” to us here.",
@@ -120,9 +122,11 @@ def _message(user, step, now, student):
     if p is None or p["end"] <= now or not user.last_seen_at or user.last_seen_at < now - ACTIVE_FOR:
         return None
     left = p["need_events"] - p["events"]
-    words = rule_words({"events": left, "rooms": p["need_rooms"]}, lang)
+    rooms_left = p["need_rooms"] - p["rooms"]
+    words = rule_words({"events": left, "rooms": rooms_left}, lang)
     key = ("21_done" if p["state"] == "ahead" or (p["state"] == "done" and p["renew"])
-           else "21_end" if p["state"] != "on" or not p["renew"] else "21_on" if left > 0 else "21_rooms")
+           else "21_end" if p["state"] != "on" or not p["renew"]
+           else "21_rooms" if left <= 0 else "21_both" if rooms_left > 0 else "21_on")
     text = tx[key].format(name=name, **words)
     if not student:
         text += "\n\n" + tx["course"]

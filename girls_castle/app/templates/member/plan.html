@@ -14,7 +14,7 @@
   <section class="panel" style="margin-top:20px">
     <h2 style="margin-top:0">{{ t('myplan.weekly') }}</h2>
     <ul class="list">
-      <li class="row"><span>{{ t('myplan.weekly_rooms', rooms=words.rooms) }}</span><a href="{{ url_for('practice.index') }}">{{ t('fm.to_rooms') }}</a></li>
+      <li class="row"><span>{{ t('myplan.month_rooms', rooms=words.rooms) }}</span><a href="{{ url_for('practice.index') }}">{{ t('fm.to_rooms') }}</a></li>
       <li class="row"><span>{{ t('myplan.weekly_events', events=words.events) }}</span><a href="{{ url_for('events.index') }}">{{ t('fm.to_events') }}</a></li>
     </ul>
     {% if in_month %}<p class="muted" style="margin:10px 0 0;font-size:.9rem">{{ t('myplan.weekly_why') }} <a href="{{ url_for('member.dashboard') }}#free-month">{{ t('myplan.see_count') }}</a></p>{% endif %}

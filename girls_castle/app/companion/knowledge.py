@@ -50,7 +50,7 @@ Contact for anything you cannot solve: the team through the Telegram channel lin
 
 PLANS_OPEN = "a free membership for committed members, plus paid plans and prices; payment is arranged with the team, then an admin activates the plan."
 PLANS_CLOSED = ("a free membership for committed members: one month, renewed by itself for the next month when she joins {events} "
-                "in the month and enters the practice rooms {rooms} every week (at least 5 minutes of voice each time; "
+                "and enters {rooms} in the month, on any days (at least 5 minutes of voice each time; "
                 "her progress is on /my-castle/). {start} The other paid plans are closed for now: never quote their prices. The page "
                 "also describes the paid Speaking Course, levels 1 and 2.")
 START_MONTH = "A new account gets the month at once when she signs up."
