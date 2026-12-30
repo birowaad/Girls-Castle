@@ -37,7 +37,7 @@ def test_percentages_of_all_the_students_together(app, data, course):
     row = course_pulse(_member(data))["courses"][0]
     # 3 of 4 students finished 1 of 2 tasks
     assert (row["tasks"], row["active"]) == (40, 75) and row["course"] % 5 == 0 and row["course"]
-    assert set(row) == {"name_ar", "name_en", "batch", "week", "course", "tasks", "active"}    # nothing that counts students
+    assert set(row) == {"id", "name_ar", "name_en", "batch", "week", "course", "tasks", "active"}    # id = the batch; nothing that counts students
 
 
 def test_older_work_does_not_make_a_student_active(app, data, course):
