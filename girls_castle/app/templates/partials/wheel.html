@@ -22,12 +22,12 @@
 {% endmacro %}
 
 {# The level choice, the wheel, and the card the question lands on. #}
-{% macro wheel_body(uid) %}
+{% macro wheel_body() %}
 <div class="qw-grid">
   <div class="qw-side">
     <div class="qw-stage">{{ wheel_svg() }}</div>
     <fieldset class="qw-levels"><legend class="sr-only">{{ t('wheel.level') }}</legend>
-      {% for k in ['steps', 'easy', 'medium', 'hard'] %}<label><input type="radio" name="{{ uid }}-level" value="{{ k }}" {% if loop.first %}checked{% endif %}><span>{{ t('wheel.' ~ k) }}</span></label>{% endfor %}
+      {% for k in ['steps', 'easy', 'medium', 'hard'] %}<label><input type="radio" name="wheel-level" value="{{ k }}" {% if loop.first %}checked{% endif %}><span>{{ t('wheel.' ~ k) }}</span></label>{% endfor %}
     </fieldset>
     <button class="btn btn-primary qw-spin" type="button" data-spin>{{ icon('crown') }} <span data-spin-label>{{ t('wheel.spin') }}</span></button>
     <p class="muted qw-help">{{ t('wheel.steps_help') }}</p>
@@ -55,12 +55,16 @@
   'easy': t('wheel.easy'), 'medium': t('wheel.medium'), 'hard': t('wheel.hard'), 'next': t('wheel.spin_next'), 'turn': t('wheel.turn'), 'your_turn': t('wheel.your_turn'),
   'timer': t('wheel.timer'), 'time_up': t('wheel.time_up')}|tojson }}{% endmacro %}
 
+{# The topic of the week on the events and practice pages; the wheel itself is inside the rooms. now: service.topic_now() #}
+{% macro topic_line(now) %}{% if now %}<div class="wheel-strip"><span class="wheel-strip-ic" aria-hidden="true">{{ icon('crown') }}</span>
+  <p><b>{{ t('wheel.now') }}: {{ tr(now.slot.topic, 'name') }}</b><small>{{ t('wheel.inside') }}{% if now.next %} {{ t('wheel.next_topic', topic=tr(now.next.topic, 'name'), date=fdate(now.next.starts_on)) }}{% endif %}</small></p></div>{% endif %}{% endmacro %}
+
 {% macro room_wheel(room, topic, manage, opened) %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/wheel.css', v=asset_v) }}">
-<details class="panel qw qw-room" data-wheel="room" data-url="{{ url_for('wheel.spin', room_id=room.id) }}" data-me="{{ current_user.id }}" data-manage="{{ 'true' if manage else 'false' }}"
+<details class="panel qw qw-room" data-wheel data-url="{{ url_for('wheel.spin', room_id=room.id) }}" data-me="{{ current_user.id }}" data-manage="{{ 'true' if manage else 'false' }}"
   data-labels="{{ wheel_labels()|forceescape }}" {% if opened %}open{% endif %}>
   <summary><span class="qw-mark" aria-hidden="true">{{ icon('crown') }}</span><span><b>{{ t('wheel.nav') }}</b><small>{{ t('wheel.now') }}: {{ tr(topic, 'name') }}</small></span></summary>
   <p class="muted" style="margin:0 0 12px">{{ t('wheel.room_help') }}</p>
-  {{ wheel_body('rw') }}
+  {{ wheel_body() }}
 </details>
 {% endmacro %}

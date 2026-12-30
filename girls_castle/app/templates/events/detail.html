@@ -2,6 +2,7 @@
 {% from "partials/macros.html" import post_button with context %}
 {% from "partials/icons.html" import icon, avatar, banner_photo with context %}
 {% from "events/_parts.html" import type_icon, save_button, people with context %}
+{% from "partials/wheel.html" import topic_line with context %}
 {% block title %}{{ ev.title }}{% endblock %}
 
 {% macro art() %}{# Castle-style illustration: two calendar cards (a question and a tick) under a gold crown, with a rose sprig. #}
@@ -34,6 +35,7 @@
       <h2>{{ t('events.about') }}</h2>
       {% if ev.description %}<p class="ev-desc" dir="auto">{{ ev.description }}</p>{% else %}<p class="muted">{{ t('events.no_description') }}</p>{% endif %}
       {% if fp %}{% set from_event = true %}{% include "partials/room_files.html" %}{% endif %}
+      {{ topic_line(topic_now) }}
       {% if not locked %}<h2>{{ t('events.how_it_works') }}</h2>
       <ol class="ev-steps">
         <li>{{ t('events.step1') }}</li>

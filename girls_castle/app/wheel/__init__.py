@@ -1,24 +1,23 @@
-"""Member side of the question wheel: the page, and turning the wheel in a room (rules in service.py)."""
-from flask import Blueprint, abort, jsonify, render_template, request
+"""Member side of the question wheel: a tool inside the events' and practice rooms, not a page of its own (Abeer,
+2026-12-30). Rules in service.py."""
+from flask import Blueprint, abort, flash, jsonify, redirect, request, url_for
 from flask_login import current_user, login_required
 
-from ..decorators import member_access_required
 from ..extensions import db, limiter
+from ..i18n import translate as t
 from ..models import PracticeRoom
 from . import service
-from .bank import KINDS, LEVELS
+from .bank import LEVELS
 
 bp = Blueprint("wheel", __name__)
 
 
 @bp.route("/")
-@member_access_required
+@login_required
 def index():
-    slot = service.current_slot()
-    questions = [{"kind": q.kind, "level": q.level, "en": q.text_en, "ar": q.text_ar, "id": q.id}
-                 for q in slot.topic.questions] if slot else []
-    coming = service.coming_slots(4)
-    return render_template("wheel/index.html", slot=slot, questions=questions, coming=coming, kinds=KINDS, levels=LEVELS)
+    """The wheel had a page here for a few hours: old links lead to the rooms it is in."""
+    flash(t("wheel.moved"), "info")
+    return redirect(url_for("practice.index"))
 
 
 @bp.route("/room/<int:room_id>/spin", methods=["POST"])

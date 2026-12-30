@@ -2867,6 +2867,9 @@ html[dir="rtl"] .hm-tasks li a:not(.is-done)::after, html[dir="rtl"] .hm-late::a
 .gd-pages img { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--line); background: var(--d-tint, #fff9f3); }
 .cv-guide { margin: 14px auto 0; }
 .cv-guide a { color: #f3d7a6; font-weight: 700; text-underline-offset: 4px; }
-/* the week's topic, on the events page */
-.wheel-strip { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 14px; padding: 10px 16px; border: 1.5px solid var(--gold); border-radius: 16px; background: var(--card); }
-.wheel-strip a { margin-inline-start: auto; font-weight: 700; }
+/* the topic of the week, on the events and practice pages */
+.wheel-strip { display: flex; gap: 12px; align-items: center; margin: 0 0 16px; padding: 12px 16px; border: 1.5px solid var(--gold); border-radius: 16px; background: var(--card); }
+.wheel-strip p { margin: 0; }
+.wheel-strip b, .wheel-strip small { display: block; }
+.wheel-strip small { color: var(--muted); font-size: .92rem; }
+.wheel-strip-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--burgundy); color: #f3d7a6; }

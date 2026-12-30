@@ -150,8 +150,8 @@ def index():
     sessions = []
     if tab == "all" and not chip:
         sessions = Session.query.filter(Session.starts_at > now).order_by(Session.starts_at).limit(5).all()
-    from ..wheel.service import current_slot
-    return render_template("events/index.html", topic_slot=current_slot(), groups=groups, sessions=sessions, tab=tab, chip=chip, chips=CHIPS,
+    from ..wheel.service import topic_now
+    return render_template("events/index.html", topic_now=topic_now(), groups=groups, sessions=sessions, tab=tab, chip=chip, chips=CHIPS,
                            level=level, topic=topic, tods=tods, times_of_day=TIMES_OF_DAY, day=day, today=today, strip=strip,
                            going=going, saved=saved, asked=asked, link=link, tod_link=tod_link, filtered=bool(chip or level or topic or tods or day),
                            categories=TOPIC_CATEGORIES, levels=LEVELS, event_types=EVENT_TYPES,
@@ -288,7 +288,9 @@ def detail(event_id):
     from ..practice.files import panel
     host_first = sorted(attendees, key=lambda u: u.id != ev.created_by_id)
     why = lock_reason(ev, current_user)
-    return render_template("events/detail.html", ev=ev, going=going, is_invited=is_invited, locked=bool(why),
+    from ..wheel.service import shown_in, topic_now
+    wheel = topic_now() if ev.room and not why and ev.ends_at >= now and shown_in(ev.room) else None
+    return render_template("events/detail.html", ev=ev, topic_now=wheel, going=going, is_invited=is_invited, locked=bool(why),
                            lock=note_for(why, ev.creator) if why else None,
                            needs_membership=not why and current_user.is_authenticated and not can_attend(ev, current_user),
                            waiting=seat_waiting(current_user), saved=saved, room_open=room_open or is_owner,
