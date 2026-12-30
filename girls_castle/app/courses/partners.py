@@ -337,6 +337,26 @@ def my_pair(user_id, ls, batch):
     return next((p for p in pairs_for(ls, batch) if user_id in p.ids()), None)
 
 
+def partners_now(user_id):
+    """The ids of her partners in this week's calls (latest open day), in the courses she is in. Saves nothing."""
+    from ..models import Batch, Enrollment, PAID_ENROLLMENT, PartnerPair
+    from .week_plan import plan_batch, planned_lessons
+    now, out = utcnow(), set()
+    for batch in Batch.query.join(Enrollment).filter(Enrollment.user_id == user_id, Enrollment.status.in_(PAID_ENROLLMENT)):
+        if plan_batch(batch.program) != batch or user_id not in partner_students(batch):
+            continue
+        open_days = [x for x in planned_lessons(batch.program) if x.slot == "partner" and x.publish_at
+                     and now - timedelta(days=7) < x.publish_at <= now]
+        if not open_days:
+            continue
+        ls = max(open_days, key=lambda x: x.publish_at)
+        groups = [p.ids() for p in PartnerPair.query.filter_by(lesson_id=ls.id, batch_id=batch.id)]
+        if not any(groups):
+            groups = week_groups(ls, batch, partner_students(batch))
+        out |= {i for g in groups if user_id in g for i in g}
+    return out - {user_id}
+
+
 def call_minutes(size, need):
     """The longest a call of this many students lasts. `need` = the minutes that complete the task: whoever joins a
     running call always has that long left, also when the trainer asks for long calls."""

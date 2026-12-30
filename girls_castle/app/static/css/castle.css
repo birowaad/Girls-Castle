@@ -1114,6 +1114,19 @@ html[lang="ar"] .ev-create .h2like { font-family: "Tajawal", serif; font-weight:
 .ev-actions .btn, .ev-actions form, .ev-actions form .btn { width: 100%; }
 .ev-attend { font-size: 1.05rem; min-height: 54px; }
 .ev-cancel { background: none; border: 0; color: var(--d-ruby, var(--ruby)); font-weight: 700; text-decoration: underline; cursor: pointer; width: 100%; padding: 6px; font-size: .95rem; }
+/* "Invite your companions" (events/_invite.html) */
+.evi { padding: 14px; border: 1.5px solid var(--gold); border-radius: 18px; background: var(--d-gold-tint, #fbeee1); color: var(--ink); scroll-margin-top: 100px; }
+.evi h3 { margin: 0 0 8px; font-size: 1.08rem; text-align: center; }
+.evi fieldset { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
+.evi legend { font-size: .88rem; padding: 0; margin-bottom: 8px; }
+.evi-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }
+.evi-who { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 10px; border-radius: 12px; background: var(--card); font-weight: 700; cursor: pointer; }
+.evi-who input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--burgundy); }
+.evi-who small { display: block; color: var(--gold-text); }
+.evi-sent { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.evi-sent small { margin-inline-start: auto; font-weight: 700; color: var(--muted); }
+.evi-sent .evi-going { color: var(--gold-text); }
+.evi-asked { margin: 0; padding: 12px; border-radius: 14px; background: var(--d-gold-tint, #fbeee1); color: var(--ink); text-align: center; font-weight: 800; }
 .ex-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
 .ex-row .check { padding-bottom: 12px; }
 @media (max-width: 520px) { .ex-row { grid-template-columns: 1fr 1fr; } .ex-row .check { grid-column: 1 / -1; padding-bottom: 6px; } }

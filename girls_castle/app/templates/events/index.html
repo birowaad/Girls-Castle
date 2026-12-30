@@ -70,6 +70,7 @@
           {% set excl = badge(ev) %}
           {% if excl %}<span class="ev-badge ev-badge-gold">{{ icon('crown') }} {{ excl }}</span>{% endif %}
           {% if ev.is_public and not excl %}<span class="ev-badge ev-badge-gold">{{ t('events.public') }}</span>{% endif %}
+          {% if ev.id in asked %}<span class="ev-badge ev-badge-gold">{{ icon('heart') }} {{ t('evi.badge', name=asked[ev.id][0]) }}</span>{% endif %}
           {% if ev.id in going %}<span class="ev-badge ev-badge-ok">✓ {{ t('events.you_going') }}</span>{% elif ev.seats_left() <= 0 %}<span class="ev-badge">{{ t('events.is_full') }}</span>{% endif %}
         </p>
       </div>

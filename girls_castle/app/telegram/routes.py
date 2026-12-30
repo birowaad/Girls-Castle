@@ -139,15 +139,19 @@ def webhook():
 
 def _button(query):
     """A member pressed a button under a bot message: the help offer (app/telegram/task_nudges.py), or what she wants
-    English for (app/telegram/level_plan.py)."""
+    English for (app/telegram/level_plan.py), or her answer to an invitation (app/telegram/event_invites.py)."""
     chat = (query.get("message") or {}).get("chat") or {}
     data = query.get("data") or ""
     bot.answered(query.get("id"))
-    if chat.get("type") != "private" or not data.startswith(("help:", "goal:")):
+    if chat.get("type") != "private" or not data.startswith(("help:", "goal:", "evi:")):
         return
     pr = MemberProfile.query.filter_by(telegram_chat_id=str(chat.get("id"))).first()
     if pr is None:
         bot.send(str(chat.get("id")), REPLIES["unknown"])
+        return
+    if data.startswith("evi:"):
+        from .event_invites import answer as invite_answer
+        bot.send(pr.telegram_chat_id, invite_answer(pr, data.removeprefix("evi:")))
         return
     if data.startswith("goal:"):
         from .level_plan import answer

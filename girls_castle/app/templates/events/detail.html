@@ -69,6 +69,7 @@
       <div class="ev-actions">
       {% if ended %}<p class="muted">{{ t('events.ended') }}</p>
       {% elif current_user.is_authenticated %}
+        {% if asked_by %}<p class="evi-asked" dir="auto">{{ icon('heart') }} {{ t('evi.asked_by' if asked_by|length == 1 else 'evi.asked_by_many', names=asked_by|join(t('evi.and'))) }}</p>{% endif %}
         {% if locked %}{% include "partials/paid_note.html" %}
           {% if going %}<form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="cancel"><button class="ev-cancel" type="submit">{{ t('events.cancel_booking') }}</button></form>{% endif %}
         {% elif needs_membership %}<p class="flash flash-info">{{ t('membership.locked_event') }}</p><a class="btn btn-primary" href="{{ url_for('main.membership') }}">{{ t('membership.cta') }}</a>
@@ -86,9 +87,11 @@
           {% if is_invited and ev.room and room_open %}<a class="btn btn-primary" href="{{ url_for('practice.room', room_id=ev.room.id) }}">{{ icon('mic') }} {{ t('events.enter_room') }}</a>{% endif %}
           <form method="post" action="{{ url_for('events.rsvp', event_id=ev.id) }}" id="rsvp-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="join">
-            <button class="btn btn-primary ev-attend" type="submit" data-confirm="rsvp-confirm">{{ t('events.will_attend') }}</button>
+            <button class="btn btn-primary ev-attend" type="submit"{% if not asked_by %} data-confirm="rsvp-confirm"{% endif %}>{{ t('events.will_attend') }}</button>
           </form>
         {% endif %}
+        {% if asked_by and not locked %}<form method="post" action="{{ url_for('events.invite_decline', event_id=ev.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ev-cancel" type="submit">{{ t('evi.not_now') }}</button></form>{% endif %}
+        {% if invites %}{% include "events/_invite.html" %}{% endif %}
         {% if not locked %}{{ save_button(ev, saved, request.path, True) }}{% endif %}
       {% else %}{% if locked %}{% include "partials/paid_note.html" %}{% endif %}<a class="btn {{ 'btn-ghost' if locked else 'btn-primary' }}" href="{{ url_for('auth.login', next=request.path) }}">{{ t('paidev.login') if locked else t('events.login_to_attend') }}</a>{% endif %}
         <a class="btn btn-outline" href="{{ share_url }}" data-share data-title="{{ ev.title }}" data-copied="{{ t('events.link_copied') }}">{{ t('events.share') }}</a>

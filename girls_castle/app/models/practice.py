@@ -339,6 +339,24 @@ class EventRSVP(TimestampMixin, db.Model):
     user = db.relationship("User")
 
 
+class EventInvite(db.Model):
+    """A member invites a companion to an event she is going to (app/events/invites.py)."""
+    __tablename__ = "event_invites"
+    __table_args__ = (db.UniqueConstraint("event_id", "inviter_id", "invitee_id", name="uq_event_invite"),)
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey("events.id", name="fk_event_invites_event", ondelete="CASCADE"), nullable=False)
+    inviter_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_event_invites_inviter", ondelete="CASCADE"), nullable=False, index=True)
+    invitee_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_event_invites_invitee", ondelete="CASCADE"), nullable=False, index=True)
+    status = db.Column(db.String(10), default="pending", nullable=False, server_default="pending")  # pending | accepted | declined
+    # Her Telegram message (app/telegram/event_invites.py): when it was dealt with, and sent | skipped | refused
+    told = db.Column(db.String(10))
+    told_at = db.Column(db.DateTime, index=True)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    event = db.relationship("Event", backref=db.backref("invites", cascade="all, delete-orphan"))
+    inviter = db.relationship("User", foreign_keys=[inviter_id])
+    invitee = db.relationship("User", foreign_keys=[invitee_id])
+
+
 class CourseModule(TimestampMixin, BilingualMixin, db.Model):
     __tablename__ = "course_modules"
     id = db.Column(db.Integer, primary_key=True)
