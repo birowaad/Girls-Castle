@@ -96,7 +96,7 @@ def _placement(user, have):
 
 # ---- which tower a page belongs to (for the tower cards shown at the top of every member page) ----
 _TOWER_OF = (
-    (1, ("programs.", "courses.", "events.", "practice.", "member.clinic")),
+    (1, ("programs.", "courses.", "events.", "practice.", "wheel.", "member.clinic")),
     (2, ("learning.", "placement.", "coach.")),
     (3, ("community.", "bookclub.")),
 )

@@ -1,0 +1,66 @@
+{# The question wheel (app/wheel/service.py). static/js/wheel.js turns it; the parts follow KINDS in app/wheel/bank.py, first part on top. #}
+{% from "partials/icons.html" import icon with context %}
+{% set wheel_colors = [('#800008', '#fff5f0'), ('#fbd9d1', '#5c0006'), ('#a00018', '#fff5f0'), ('#f3d7a6', '#5c0006')] %}
+
+{% macro wheel_svg() %}
+<svg class="qw-svg" viewBox="0 0 400 420" aria-hidden="true" focusable="false">
+  <circle cx="200" cy="220" r="194" fill="#c89858"/><circle cx="200" cy="220" r="188" fill="#5c0006"/>
+  {% for i in range(24) %}<circle cx="200" cy="40" r="4.5" fill="{{ '#fff5f0' if loop.index0 % 2 else '#e8c77a' }}" transform="rotate({{ i * 15 + 7.5 }} 200 220)"/>{% endfor %}
+  <g class="qw-disc" data-disc>
+    {% for ar, en, _s in wheel_kinds.values() %}{% set fill, ink = wheel_colors[loop.index0 % 4] %}
+    <g transform="rotate({{ loop.index0 * 45 }} 200 220)">
+      <path d="M200 220 L134.5 62 A171 171 0 0 1 265.5 62 Z" fill="{{ fill }}" stroke="#c89858" stroke-width="2.5"/>
+      <text x="200" y="{{ 98 if lang == 'ar' else 94 }}" text-anchor="middle" font-size="{{ 25 if lang == 'ar' else 18 }}" font-weight="800" fill="{{ ink }}">{{ ar if lang == 'ar' else en }}</text>
+      <path d="M190 124 l2 -11 l5 5 l3 -7 l3 7 l5 -5 l2 11 z" fill="none" stroke="{{ ink }}" stroke-width="1.8" stroke-linejoin="round" opacity=".75"/>
+    </g>{% endfor %}
+  </g>
+  <circle cx="200" cy="220" r="56" fill="#c89858"/><circle cx="200" cy="220" r="51" fill="#fff5f0"/>
+  <image href="{{ url_for('static', filename='images/brand/castle-emblem.webp', v=asset_v) }}" x="152" y="172" width="96" height="96" style="clip-path:circle(50%)"/>
+  <path d="M174 36 L166 4 L184 18 L200 0 L216 18 L234 4 L226 36 L200 66 Z" fill="#e8c77a" stroke="#5c0006" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="200" cy="29" r="5" fill="#a00018"/>
+</svg>
+{% endmacro %}
+
+{# The level choice, the wheel, and the card the question lands on. #}
+{% macro wheel_body(uid) %}
+<div class="qw-grid">
+  <div class="qw-side">
+    <div class="qw-stage">{{ wheel_svg() }}</div>
+    <fieldset class="qw-levels"><legend class="sr-only">{{ t('wheel.level') }}</legend>
+      {% for k in ['steps', 'easy', 'medium', 'hard'] %}<label><input type="radio" name="{{ uid }}-level" value="{{ k }}" {% if loop.first %}checked{% endif %}><span>{{ t('wheel.' ~ k) }}</span></label>{% endfor %}
+    </fieldset>
+    <button class="btn btn-primary qw-spin" type="button" data-spin>{{ icon('crown') }} <span data-spin-label>{{ t('wheel.spin') }}</span></button>
+    <p class="muted qw-help">{{ t('wheel.steps_help') }}</p>
+  </div>
+  <div class="qw-card" data-card aria-live="polite">
+    <p class="qw-ready" data-ready>{{ t('wheel.ready') }}</p>
+    <div data-shown hidden>
+      <p class="qw-who" data-who hidden></p>
+      <p class="qw-tags"><span class="qw-tag" data-kind></span><span class="qw-tag qw-lv" data-lv></span></p>
+      <p class="qw-q" lang="en" dir="ltr" data-q></p>
+      <p class="qw-ar" lang="ar" dir="rtl" data-ar hidden></p>
+      <p class="qw-start"><small>{{ t('wheel.starters') }}</small> <span data-starters lang="en" dir="ltr"></span></p>
+      <div class="qw-acts">
+        <button class="btn btn-outline btn-sm" type="button" data-ar-btn aria-expanded="false">{{ t('wheel.show_ar') }}</button>
+        <button class="btn btn-outline btn-sm" type="button" data-timer-btn>{{ icon('clock') }} <span data-timer-label>{{ t('wheel.timer') }}</span></button>
+        <button class="btn btn-ghost btn-sm" type="button" data-swap>{{ t('wheel.swap') }}</button>
+      </div>
+    </div>
+    <p class="qw-error" data-error role="alert" hidden>{{ t('wheel.failed') }}</p>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro wheel_labels() %}{% set k = [] %}{% for key, v in wheel_kinds.items() %}{% set _ = k.append({'key': key, 'name': v[0] if lang == 'ar' else v[1], 'starters': v[2]}) %}{% endfor %}{{ {'kinds': k,
+  'easy': t('wheel.easy'), 'medium': t('wheel.medium'), 'hard': t('wheel.hard'), 'next': t('wheel.spin_next'), 'turn': t('wheel.turn'), 'your_turn': t('wheel.your_turn'),
+  'timer': t('wheel.timer'), 'time_up': t('wheel.time_up')}|tojson }}{% endmacro %}
+
+{% macro room_wheel(room, topic, manage, opened) %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/wheel.css', v=asset_v) }}">
+<details class="panel qw qw-room" data-wheel="room" data-url="{{ url_for('wheel.spin', room_id=room.id) }}" data-me="{{ current_user.id }}" data-manage="{{ 'true' if manage else 'false' }}"
+  data-labels="{{ wheel_labels()|forceescape }}" {% if opened %}open{% endif %}>
+  <summary><span class="qw-mark" aria-hidden="true">{{ icon('crown') }}</span><span><b>{{ t('wheel.nav') }}</b><small>{{ t('wheel.now') }}: {{ tr(topic, 'name') }}</small></span></summary>
+  <p class="muted" style="margin:0 0 12px">{{ t('wheel.room_help') }}</p>
+  {{ wheel_body('rw') }}
+</details>
+{% endmacro %}
