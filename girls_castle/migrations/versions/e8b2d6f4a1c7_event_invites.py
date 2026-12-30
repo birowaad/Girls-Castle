@@ -1,7 +1,7 @@
 """invite companions to an event
 
 Revision ID: e8b2d6f4a1c7
-Revises: d3b6f9a2e8c1
+Revises: e8b5c2f7a9d4
 Create Date: 2026-12-30 03:10:00
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'e8b2d6f4a1c7'
-down_revision = 'd3b6f9a2e8c1'
+down_revision = 'e8b5c2f7a9d4'
 branch_labels = None
 depends_on = None
 
