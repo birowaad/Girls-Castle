@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, request
 from flask_login import login_required, current_user
 
-from ..decorators import member_access_required
+from ..decorators import course_access_required, member_access_required
 
 from ..models import LearningResource, RESOURCE_CATEGORIES, PAID_ENROLLMENT
 
@@ -80,7 +80,7 @@ def download(resource_id):
 
 
 @bp.route("/session-file/<int:session_id>")
-@member_access_required
+@course_access_required
 def session_file(session_id):
     from flask import abort
     from ..extensions import db
