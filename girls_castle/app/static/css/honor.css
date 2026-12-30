@@ -10,7 +10,9 @@
 .hg-help { margin: 4px 0 0; }
 .hg-pulse { margin-top: 12px; font-weight: 700; }
 .hg-pulse .bar { margin-top: 6px; }
-.hg .honor-min { font-size: .92rem; }
+.hg-nums { font-size: .92rem; color: var(--muted); }
+.hg-nums b, .hg-nums span { white-space: nowrap; }
+.hg-nums b { color: var(--d-accent, var(--burgundy)); }
 .hg .honor-board form { flex: none; }
 .hg-clap { min-width: 56px; min-height: 44px; }
 .hg-clap[disabled] { opacity: 1; background: var(--d-gold-tint, #fff8e6); border-color: var(--gold); }
@@ -18,3 +20,14 @@
 .hg-agree { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--d-tint, #fdf3ef); }
 .hg-agree p { margin: 0 0 10px; }
 .hg-minutes summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.hg-by { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
+.hg-by a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--d-card, #fff); color: var(--ink); text-decoration: none; }
+.hg-by a[aria-current] { background: var(--burgundy); border-color: var(--burgundy); color: var(--d-on, #fff5f0); }
+#groups { scroll-margin-top: 150px; }
+@media (max-width: 480px) {
+  .hg .honor-board li { gap: 8px; padding: 8px; }
+  .hg .honor-place { min-width: 1.5em; }
+  .hg-clap { min-width: 46px; padding-inline: 8px; }
+  .hg-by { font-size: .92rem; gap: 6px; }
+  .hg-by a { padding: 0 13px; }
+}

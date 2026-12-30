@@ -157,6 +157,8 @@ class Enrollment(TimestampMixin, db.Model):
     discount_percent = db.Column(db.Integer, default=0, server_default="0", nullable=False)
     # She agreed that every member may see her first name and her points of this course (app/honor_groups.py)
     show_points = db.Column(db.Boolean, default=False, server_default=db.false(), nullable=False)
+    # ... and her practice hours in it. Apart, because the first students agreed when only points were shown.
+    show_hours = db.Column(db.Boolean, default=False, server_default=db.false(), nullable=False)
 
     user = db.relationship("User", backref=db.backref("enrollments", cascade="all, delete-orphan"))
     batch = db.relationship("Batch", back_populates="enrollments")

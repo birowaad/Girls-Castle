@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from app.extensions import db
 from app.honor_groups import goal, groups, week_start
-from app.models import Batch, Enrollment, HonorClap, Notification, User
+from app.models import Batch, Enrollment, HonorClap, Notification, PracticeRoom, User, VoiceSession
 from app.models.base import utcnow
 from tests.conftest import login, make
 from tests.test_ranking import _activity, _lessons
@@ -51,7 +51,7 @@ def test_name_leaves_the_course_only_when_she_agrees(app, data):
     _, page = _page(app, "member2@t.dev")
     assert "Sara" not in page and "Mona" in page
     c, page = _page(app, "member@t.dev")
-    assert "Yes, show my points" in page
+    assert "Yes, show my progress" in page
     url = f"/my-castle/honor/course/{data['batch']}"
     c.post(url, data={"show": "1"})
     _, page = _page(app, "member2@t.dev")
@@ -114,3 +114,48 @@ def test_the_team_opens_both_pages(app, data):
         c, page = _page(app, email)
         assert "Mona" in page and "Your group" not in page
         assert c.get("/my-castle/ranking").status_code == 200
+
+
+def _voice(uid, minutes, room=None):
+    t = utcnow()
+    db.session.add(VoiceSession(user_id=uid, room_id=room, sid=f"{uid}-{room}", started_at=t, last_beat=t, seconds=minutes * 60))
+
+
+def test_hours_beside_points_and_her_choice_of_order(app, data):
+    third = make("m3@t.dev", "member", "Huda Third"); db.session.commit()
+    _activity(data["member2"], 30); _voice(data["member2"], 20)
+    _voice(third.id, 90); db.session.commit()
+    viewer = db.session.get(User, third.id)
+    castle = {by: groups(viewer, by=by)[0] for by in ("points", "hours")}
+    assert [r["user"].id for r in castle["points"]["rows"]] == [data["member2"], third.id]
+    assert [(r["user"].id, r["hours"]) for r in castle["hours"]["rows"]] == [(third.id, 90), (data["member2"], 20)]
+    from app.journey import practice_time
+    assert castle["hours"]["hours"] == practice_time(viewer)["month"]
+    c, page = _page(app, "m3@t.dev")
+    assert "1 h 30 min" in page and page.index("Mona") < page.index("Huda")
+    page = c.get("/my-castle/honor?by=hours&lang=en").get_data(as_text=True).split('id="groups"')[1]
+    assert page.index("Huda") < page.index("Mona")
+    assert c.get("/my-castle/honor?by=x").get_data(as_text=True).split('id="groups"')[1].index("Huda") < page.index("Mona")   # kept
+
+
+def test_course_hours_are_of_the_course_only_and_need_her_agreement(app, data):
+    _setup(data)
+    pair, other = PracticeRoom(title="P", host_id=data["member"], kind="pair", batch_id=data["batch"]), PracticeRoom(title="O", host_id=data["member"])
+    db.session.add_all([pair, other]); db.session.flush()
+    small = PracticeRoom(title="S", host_id=data["member"], parent_id=pair.id)
+    db.session.add(small); db.session.flush()
+    _voice(data["member"], 25, pair.id); _voice(data["member"], 10, small.id); _voice(data["member"], 300, other.id)
+    seat = Enrollment.query.filter_by(user_id=data["member"]).one()
+    seat.show_points = True                                     # agreed when only points were shown
+    db.session.commit()
+    key, viewer = f"b{data['batch']}", db.session.get(User, data["member2"])
+    by = lambda who, order: {g["key"]: g for g in groups(who, by=order)}
+    assert by(viewer, "points")[key]["rows"][0]["hours"] is None and key not in by(viewer, "hours")
+    g = by(db.session.get(User, data["member"]), "points")[key]
+    assert g["hours"] == 35 and g["ask_hours"]
+    c, page = _page(app, "member@t.dev")
+    assert "Yes, show my hours" in page
+    c.post(f"/my-castle/honor/course/{data['batch']}", data={"show": "1"})
+    assert by(viewer, "hours")[key]["rows"][0]["hours"] == 35
+    c.post(f"/my-castle/honor/course/{data['batch']}", data={"show": "0"})
+    assert key not in by(viewer, "hours") and key not in by(viewer, "points")
