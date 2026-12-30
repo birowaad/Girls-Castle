@@ -180,7 +180,7 @@ def batches_for(user):
     from .models import Batch, Instructor, Program
     from .my_courses import LIVE_BATCH, tower1
     if user.is_staff or user.has_role("trainer"):
-        q = Batch.query.join(Program).filter(Program.is_free.is_(False), Batch.status.in_(LIVE_BATCH),
+        q = Batch.query.join(Program).filter(Program.tower != 2, Batch.status.in_(LIVE_BATCH),
                                              Batch.start_date <= date.today(), Batch.end_date >= date.today())
         if not user.is_staff:
             q = q.join(Instructor, Instructor.id == Batch.instructor_id).filter(Instructor.user_id == user.id)
