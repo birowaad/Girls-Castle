@@ -28,7 +28,10 @@
   </div>
   {% endif %}
 
-  <div class="hg-groups">{% for g in groups %}{% include "member/_honor_group.html" %}{% endfor %}</div>
+  <nav class="hg-by" aria-label="{{ t('hgroup.by') }}"><span aria-hidden="true">{{ t('hgroup.by') }}</span>
+    {% for k in ('points', 'hours') %}<a href="{{ url_for('member.honor', by=k, _anchor='groups') }}" {% if by == k %}aria-current="true"{% endif %}>{{ t('hgroup.by_' ~ k) }}</a>{% endfor %}
+  </nav>
+  <div class="hg-groups" id="groups">{% for g in groups %}{% include "member/_honor_group.html" %}{% endfor %}</div>
 
     <section class="panel" aria-labelledby="wall-h">
       <h2 id="wall-h">{{ t('honor.wall_title') }}</h2>

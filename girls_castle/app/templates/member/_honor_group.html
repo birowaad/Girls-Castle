@@ -1,7 +1,7 @@
 {# g: one group of app/honor_groups.py (the castle's members, or one running course) #}
 <section class="panel hg{{ ' hg-mine' if g.mine }}" id="g-{{ g.key }}" aria-labelledby="h-{{ g.key }}">
   <h2 id="h-{{ g.key }}">{% if g.batch %}{{ icon('book') }} <bdi>{{ tr(g.batch.program, 'name') }}</bdi> <small class="muted">· <bdi>{{ g.batch.name }}</bdi></small>{% else %}{{ icon('people') }} {{ t('hgroup.castle') }}{% endif %}{% if g.mine %} <span class="chip chip-gold">{{ t('hgroup.yours') }}</span>{% endif %}</h2>
-  <p class="muted hg-help">{{ t('hgroup.course_help') if g.batch else t('hgroup.castle_help', month=fmonth(board.start)) }}</p>
+  <p class="muted hg-help">{{ t('hgroup.course_help') if g.batch else t('hgroup.castle_hours' if by == 'hours' else 'hgroup.castle_help', month=fmonth(board.start)) }}</p>
   {% if g.pulse and g.pulse.course %}
   <div class="hg-pulse"><span>{{ t('hgroup.batch_done', pct=g.pulse.course) }}{% if g.pulse.active %} · {{ t('hgroup.batch_active', pct=g.pulse.active) }}{% endif %}</span>{{ progress(g.pulse.course, t('pulse.course')) }}</div>
   {% endif %}
@@ -11,7 +11,7 @@
     {% for r in g.rows %}{% set own = r.user.id == current_user.id %}
     <li class="{{ 'honor-top' if r.place <= 3 }}{{ ' honor-mine' if own }}">
       <span class="honor-place"><span aria-hidden="true">{{ ['🥇','🥈','🥉'][r.place - 1] if r.place <= 3 else r.place }}</span><span class="sr-only">{{ t('honor.place', n=r.place) }}</span></span>
-      <{{ who(r.user) }}>{{ avatar(r.user.full_name, 40, r.user) }}<span><strong dir="auto">{{ r.user.first_name }}</strong><br><span class="honor-min">{{ t('rank2.points', n=r.points) }}</span></span></{{ 'a' if can_open else 'span' }}>
+      <{{ who(r.user) }}>{{ avatar(r.user.full_name, 40, r.user) }}<span><strong dir="auto">{{ r.user.first_name }}</strong><br>{% set pts %}{{ t('rank2.points', n=r.points) }}{% endset %}{% set hrs = hm(r.hours) if r.hours is not none else none %}<span class="hg-nums"><b>{{ hrs if by == 'hours' else pts }}</b>{% if by == 'hours' or hrs is not none %} <span>· {{ pts if by == 'hours' else hrs }}</span>{% endif %}</span></span></{{ 'a' if can_open else 'span' }}>
       {% set n = claps.get(r.user.id, 0) %}
       {% if own %}{% if n %}<span class="chip">👏 {{ n }}</span>{% endif %}
       {% else %}<form method="post" action="{{ url_for('member.honor_clap', user_id=r.user.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="group" value="{{ g.key }}">
@@ -23,13 +23,14 @@
   {% else %}<p>{{ t('rank2.empty') }}</p>{% endif %}
 
   {% if g.mine %}
-  <p class="hg-you"><strong>{{ t('rank2.mine', n=g.points) }}</strong>
-    {% if listed and g.me %}{% if g.me.in_top %}{{ t('rank2.place', n=g.me.place) }}{% elif g.points and g.me.to_top %}{{ t('rank2.to_top', n=g.me.to_top) }}{% endif %}{% endif %}
-    {% if not g.points %}{{ t('rank2.start') }}{% endif %}</p>
+  <p class="hg-you"><strong>{{ t('hgroup.mine', n=g.points, time=hm(g.hours)) }}</strong>
+    {% if listed and g.me %}{% if g.me.in_top %}{{ t('rank2.place', n=g.me.place) }}{% elif g[by] and g.me.to_top %}{{ t('hgroup.to_top', time=hm(g.me.to_top)) if by == 'hours' else t('rank2.to_top', n=g.me.to_top) }}{% endif %}{% endif %}
+    {% if not g[by] %}{{ t('rank2.start') }}{% endif %}</p>
   {% if g.batch %}
   {% if listed %}
   <form class="hg-agree" method="post" action="{{ url_for('member.honor_course', batch_id=g.batch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <p>{{ t('hgroup.is_on' if g.agreed else 'hgroup.ask') }}</p>
+    <p>{{ t('hgroup.ask_hours' if g.ask_hours else 'hgroup.is_on' if g.agreed else 'hgroup.ask') }}</p>
+    {% if g.ask_hours %}<button class="btn btn-sm btn-primary" type="submit" name="show" value="1">{{ t('hgroup.agree_hours') }}</button>{% endif %}
     <button class="btn btn-sm {{ 'btn-ghost' if g.agreed else 'btn-primary' }}" type="submit" name="show" value="{{ 0 if g.agreed else 1 }}">{{ t('hgroup.stop' if g.agreed else 'hgroup.agree') }}</button></form>
   {% endif %}
   <a href="{{ url_for('member.ranking', batch=g.batch.id) }}">{{ t('hgroup.inside') }}</a>
