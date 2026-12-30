@@ -153,3 +153,95 @@ def test_cancelled_template_event_stays_cancelled(app, client, data):
     assert tpl.skip_dates and tpl.skip_dates not in {(e.starts_at + timedelta(hours=3)).date().isoformat() for e in Event.query}
     client.post(f"/events/{Event.query.order_by(Event.starts_at).first().id}/delete", data={"scope": "series"})
     assert Event.query.count() == 0 and not tpl.is_active and generate(7) == 0
+
+
+def _repeat(client, ev, days, until, **kw):
+    return client.post(f"/events/{ev.id}/edit", data=_form(ev, repeat_days=[str(d) for d in days], repeat_until=until and until.isoformat(), **kw),
+                       follow_redirects=True).get_data(as_text=True)
+
+
+def _dates():
+    return [(e.starts_at + timedelta(hours=3)).date() for e in Event.query.order_by(Event.starts_at)]
+
+
+def test_repeat_added_from_the_edit_page(app, client, data):
+    ev = _ev(data["member"], _soon())
+    db.session.add(EventRSVP(event_id=ev.id, user_id=data["member2"])); db.session.commit()
+    day, start = ev.starts_at.date(), ev.starts_at
+    login(client, "admin@t.dev")
+    page = client.get(f"/events/{ev.id}/edit").get_data(as_text=True)
+    assert 'name="repeat_days"' in page and 'name="repeat_until"' in page
+    other = (day.weekday() + 4) % 7
+    _repeat(client, ev, [day.weekday(), other], day + timedelta(days=14), level="B1-B2")
+    want = [day + timedelta(days=n) for n in (0, 4, 7, 11, 14)]
+    assert _dates() == want
+    evs = Event.query.order_by(Event.starts_at).all()
+    assert evs[0].id == ev.id and ev.starts_at == start and len(ev.rsvps) == 2     # tonight's date and its bookings stay
+    assert len({e.series_id for e in evs}) == 1 and ev.series_id and len({e.room_id for e in evs}) == 5
+    for e in evs[1:]:
+        assert (e.title, e.level, e.created_by_id, e.room.host_id) == ("Old", "B1-B2", data["member"], data["member"])
+        assert e.room.ends_at == e.starts_at + timedelta(minutes=50) and [r.user_id for r in e.rsvps] == [data["member"]]
+    assert Notification.query.count() == 0
+    # filled in on the next visit; saving again, or after cancelling a date, adds nothing
+    assert f'value="{want[-1].isoformat()}"' in client.get(f"/events/{ev.id}/edit").get_data(as_text=True)
+    client.post(f"/events/{evs[1].id}/delete")
+    _repeat(client, ev, sorted([day.weekday(), other]), want[-1], title="Renamed")
+    assert ev.title == "Renamed" and _dates() == [want[0]] + want[2:]
+    # a later last date adds only what comes after the old one
+    _repeat(client, ev, [day.weekday(), other], day + timedelta(days=21))
+    assert _dates() == [want[0]] + want[2:] + [day + timedelta(days=18), day + timedelta(days=21)]
+    assert {e.repeat_until for e in Event.query} == {day + timedelta(days=21)}
+
+
+def test_repeat_skips_times_already_scheduled(app, client, data):
+    ev = _ev(data["admin"], _soon())
+    _ev(data["admin"], ev.starts_at + timedelta(days=7))
+    day = ev.starts_at.date()
+    login(client, "admin@t.dev")
+    _repeat(client, ev, [day.weekday()], day + timedelta(days=7))
+    assert Event.query.count() == 2 and ev.series_id is None
+    _repeat(client, ev, [day.weekday()], day + timedelta(days=14))
+    assert _dates() == [day + timedelta(days=n) for n in (0, 7, 14)]
+
+
+def test_half_filled_repeat_is_reported(app, client, data):
+    ev = _ev(data["admin"], _soon())
+    login(client, "admin@t.dev")
+    msg = "The repeat was not added"
+    client.set_cookie("lang", "en")
+    page = _repeat(client, ev, [2, 6], None, title="Saved anyway")
+    assert (msg in page or "لم يُضف التكرار" in page) and ev.title == "Saved anyway" and Event.query.count() == 1
+    page = client.post("/events/new", data={"title": "Half", "tzo": "180", "duration": "20", "starts_at": _soon().strftime(FMT),
+                                            "repeat_days": ["2"]}, follow_redirects=True).get_data(as_text=True)
+    assert (msg in page or "لم يُضف التكرار" in page) and Event.query.filter_by(title="Half").count() == 1
+
+
+def test_repeat_moves_with_the_series(app, client, data):
+    ev = _ev(data["admin"], _soon())
+    day = ev.starts_at.date()
+    login(client, "admin@t.dev")
+    _repeat(client, ev, [day.weekday()], day + timedelta(days=7))
+    _repeat(client, ev, [day.weekday()], day + timedelta(days=15), scope="series",
+            starts_at=(ev.starts_at + timedelta(days=1, hours=3)).strftime(FMT))
+    assert _dates() == [day + timedelta(days=n) for n in (1, 8, 15)]
+
+
+def test_template_events_have_no_repeat_fields(app, client, data):
+    login(client, "admin@t.dev")
+    _template(client)
+    generate(7)
+    ev = Event.query.order_by(Event.starts_at.desc()).first()
+    n = Event.query.count()
+    assert 'name="repeat_days"' not in client.get(f"/events/{ev.id}/edit").get_data(as_text=True)
+    _repeat(client, ev, [0, 1, 2], ev.starts_at.date() + timedelta(days=30))
+    assert Event.query.count() == n
+
+
+def test_a_long_daily_repeat_can_be_continued(app, client, data):
+    ev = _ev(data["admin"], _soon())
+    day = ev.starts_at.date()
+    login(client, "admin@t.dev")
+    _repeat(client, ev, range(7), day + timedelta(days=60))
+    assert Event.query.count() == 37 and ev.repeat_until == day + timedelta(days=36)
+    _repeat(client, ev, range(7), day + timedelta(days=60))
+    assert _dates() == [day + timedelta(days=n) for n in range(61)]

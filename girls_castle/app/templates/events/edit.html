@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "events/_form.html" import event_fields, staff_boxes with context %}
+{% from "events/_form.html" import event_fields, repeat_field, staff_boxes with context %}
 {% block title %}{{ t('events.edit') }}{% endblock %}
 {% block content %}
 <section class="section ev-page" style="padding-top:22px" data-tzo="{{ off }}"><div class="container" style="max-width:1000px">
@@ -16,6 +16,7 @@
       <label class="check"><input type="radio" name="scope" value="one" checked><span>{{ t('events.edit_one') }}</span></label>
       <label class="check"><input type="radio" name="scope" value="series"><span>{{ t('events.edit_series', n=series_left) }}</span></label>
     </fieldset>{% endif %}
+    {% if can_repeat %}{{ repeat_field(ev) }}{% endif %}
     {{ staff_boxes(ev) }}
     <div class="ev-wide row" style="justify-content:flex-start;gap:10px"><button class="btn btn-primary" type="submit">{{ t('common.save') }}</button>
       <a class="btn btn-ghost" href="{{ url_for('events.detail', event_id=ev.id) }}">{{ t('events.edit_cancel') }}</a></div>

@@ -1,17 +1,21 @@
 """Changing events that are already scheduled: one event, the rest of its series, or every upcoming event of a template."""
+import secrets
 from datetime import datetime, timedelta
 
 from flask import url_for
 
 from ..extensions import db
-from ..models import CirclePost, Event, EventTemplate, ReminderLog, User
+from ..models import CirclePost, Event, EventRSVP, EventTemplate, PracticeRoom, ReminderLog, User
 from ..models.base import utcnow
 from ..services import notify
 from ..telegram.reminders import WINDOWS
 from .audience import recipient_ids, seats_for
-from .timing import DEFAULT_OFFSET, saved_offset, to_local, to_utc, when_text
+from .timing import DEFAULT_OFFSET, saved_offset, to_local, to_utc, weekly_dates, when_text
 
 ROOM_FIELDS = ("title", "level", "capacity")   # kept the same on the event's voice room
+COPIED_FIELDS = ("kind", "title", "description", "category", "level", "capacity", "is_published", "is_public", "event_type",
+                 "is_featured", "book_id", "book_part_id", "program_id", "lesson_id", "batch_id", "access", "split_size")
+MAX_NEW_DATES = 36   # added in one go, as in weekly_dates
 TEMPLATE_FIELDS = ("title", "description", "event_type", "category", "level", "capacity", "batch_id", "access", "split_size")
 
 
@@ -53,6 +57,53 @@ def move(ev, starts, duration, by_id=None, now=None, tell=True):
             notify(uid, "notif.event_moved", url_for("events.detail", event_id=ev.id), title=ev.title, title_ar=ev.title,
                    when=when_text(starts, "en", zone), when_ar=when_text(starts, "ar", zone), n=duration)
     return True
+
+
+def can_repeat(ev, user):
+    """May this event get more weekly dates from its edit page? Events of a daily template and tower challenge
+    sessions get their dates elsewhere. Adding dates is scheduling, so it needs the same access as a new event."""
+    return bool(user.has_full_access and not ev.template_id and not ev.tower_card_id)
+
+
+def add_dates(ev, days, until, off):
+    """Repeat an existing event on `days` up to `until` (local dates in the zone `off`): copies of it, each with its own
+    room and seats, are added after it. The event and its bookings stay as they are and no date is ever removed.
+    A date of the series that was cancelled does not come back, and a time the host already has an event at is skipped.
+    Returns the new events."""
+    first = to_local(ev.starts_at, off)
+    until = min(until, first.date() + timedelta(weeks=12))
+    had_days = ev.repeat_day_list() if ev.series_id else []
+    had_until = ev.repeat_until if ev.series_id else None
+    same_series = Event.query.filter(Event.series_id == ev.series_id).all() if ev.series_id else [ev]
+    taken = {to_local(e.starts_at, off).date() for e in same_series}
+    out = []
+    for local in weekly_dates(first, days, until, limit=100)[1:]:
+        if local.date() in taken or (local.weekday() in had_days and had_until and local.date() <= had_until):
+            continue
+        starts = to_utc(local, off)
+        if Event.query.filter(Event.starts_at == starts, db.or_(Event.created_by_id == ev.created_by_id,
+                                                                Event.title == ev.title)).first():
+            continue
+        if len(out) == MAX_NEW_DATES:   # the rest can be added later, so the series ends at the last date made
+            until = to_local(out[-1].starts_at, off).date()
+            break
+        room = PracticeRoom(title=ev.title, level=ev.level, capacity=ev.capacity, host_id=ev.created_by_id,
+                            duration_minutes=ev.duration_minutes, ends_at=starts + timedelta(minutes=ev.duration_minutes + 30))
+        db.session.add(room)
+        db.session.flush()
+        new = Event(starts_at=starts, duration_minutes=ev.duration_minutes, created_by_id=ev.created_by_id, room_id=room.id,
+                    **{k: getattr(ev, k) for k in COPIED_FIELDS})
+        new.rsvps.append(EventRSVP(user_id=ev.created_by_id))
+        db.session.add(new)
+        out.append(new)
+    if out:
+        series = ev.series_id or secrets.token_hex(6)
+        for e in same_series + out:
+            e.series_id = series
+            e.repeat_days = ",".join(map(str, sorted(set(had_days) | set(days))))
+            e.repeat_until = max(until, had_until or until)
+        db.session.flush()
+    return out
 
 
 def cancel(ev, by_id=None, tell=True):

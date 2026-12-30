@@ -45,3 +45,13 @@
       <label class="check"><input type="checkbox" name="is_featured" value="1" {% if e and e.is_featured %}checked{% endif %}><span>{{ t('events.featured_box') }}</span></label>
       <label class="check"><input type="checkbox" name="is_public" value="1" {% if e and e.is_public %}checked{% endif %}><span>{{ t('events.public_box') }}</span></label></div>{% endif %}
 {% endmacro %}
+
+{# The weekly repeat: on the edit page the days and the last date the series already has are filled in. #}
+{% macro repeat_field(e=none) %}
+      {% set on = e.repeat_day_list() if e and e.series_id else [] %}
+      <fieldset class="field ev-wide ev-repeat"><legend>{{ t('events.repeat_on') }} <small class="muted">({{ t('events.optional') }})</small></legend>
+        <div class="ev-weekdays">{% for i in [5, 6, 0, 1, 2, 3, 4] %}<label class="check"><input type="checkbox" name="repeat_days" value="{{ i }}" {% if i in on %}checked{% endif %}><span>{{ t('day.short.' ~ i) }}</span></label>{% endfor %}</div>
+        <label for="ev-until">{{ t('events.repeat_until') }}</label><input id="ev-until" type="date" name="repeat_until" value="{{ e.repeat_until.isoformat() if on and e.repeat_until else '' }}">
+        <small class="muted">{{ t('events.repeat_help') }}{% if e %} {{ t('events.repeat_edit_help') }}{% endif %}</small>
+      </fieldset>
+{% endmacro %}
