@@ -1,4 +1,4 @@
-"""The question wheel: topics scheduled weekly or twice a week, graded questions inside the rooms, the same question for a room, fair turns,
+"""The question wheel: topics that choose themselves once or twice a week, graded questions inside the rooms, the same question for a room, fair turns,
 and events divided into equal small rooms."""
 from datetime import timedelta
 
@@ -58,23 +58,40 @@ def test_bank_has_every_kind_at_every_level(topic):
     assert QuestionTopic.query.count() == 8
 
 
-def test_schedule_once_or_twice_a_week(app, data, client):
+def test_topics_choose_themselves_and_the_team_can_change_them(app, data, client, monkeypatch):
     login(client, "admin@t.dev")
     assert client.get("/admin/questions").status_code == 200
     start = svc.today()
-    client.post("/admin/questions", data={"action": "fill", "first": start.isoformat(), "weeks": "4", "day1": "6", "day2": "2"})
-    slots = TopicSlot.query.order_by(TopicSlot.starts_on).all()
-    assert len(slots) == 8 and {s.starts_on.weekday() for s in slots} == {6, 2}
-    assert len({s.topic_id for s in slots}) == 8                              # no topic twice before all had their turn
-    client.post("/admin/questions", data={"action": "fill", "first": start.isoformat(), "weeks": "4", "day1": "6", "day2": "2"})
-    assert TopicSlot.query.count() == 8                                       # chosen days are not changed
-    client.post("/admin/questions", data={"action": "slot", "starts_on": slots[0].starts_on.isoformat(), "topic_id": slots[3].topic_id})
+    rows = lambda: TopicSlot.query.order_by(TopicSlot.starts_on).all()       # noqa: E731
+    slots = rows()
+    assert slots[0].starts_on == start and len(slots) == 9
+    assert {s.starts_on.weekday() for s in slots[1:]} == {6, 2}               # twice a week, four weeks ahead
+    svc.slot_now()
+    assert len(rows()) == 9
+    client.post("/admin/questions", data={"action": "slot", "starts_on": slots[1].starts_on.isoformat(), "topic_id": slots[5].topic_id})
     db.session.expire_all()
-    assert TopicSlot.query.count() == 8 and slots[0].topic_id == slots[3].topic_id
+    assert len(rows()) == 9 and slots[1].topic_id == slots[5].topic_id
     client.post("/admin/questions", data={"action": "slot", "starts_on": (start - timedelta(days=3)).isoformat(), "topic_id": slots[0].topic_id})
-    assert TopicSlot.query.count() == 8                                       # not in the past
-    client.post("/admin/questions", data={"action": "unslot", "slot_id": slots[7].id})
-    assert TopicSlot.query.count() == 7
+    assert len(rows()) == 9                                                  # not in the past
+    client.post("/admin/questions", data={"action": "unslot", "slot_id": slots[2].id})
+    assert client.get("/admin/questions").status_code == 200 and len(rows()) == 8    # a deleted day stays empty
+    first = rows()[0].topic_id
+    client.post("/admin/questions", data={"action": "days", "day1": "5", "day2": ""})
+    db.session.expire_all()
+    assert rows()[0].topic_id == first and {s.starts_on.weekday() for s in rows()[1:]} == {5} and len(rows()) == 5
+    monkeypatch.setattr(svc, "today", lambda: start + timedelta(days=20))      # weeks later, nobody touched it
+    svc.slot_now()
+    assert rows()[-1].starts_on > start + timedelta(days=40)
+
+
+def test_no_topic_comes_back_soon(app, data, monkeypatch):
+    day = svc.today()
+    for week in range(12):
+        monkeypatch.setattr(svc, "today", lambda: day + timedelta(weeks=week))
+        svc.slot_now()
+    ids = [s.topic_id for s in TopicSlot.query.order_by(TopicSlot.starts_on)]
+    assert len(ids) > 24 and len(set(ids)) > 5
+    assert all(ids[i] not in ids[max(0, i - 4):i] for i in range(len(ids)))
 
 
 def test_topic_changes_on_its_day_and_stays_until_the_next(app, topic, monkeypatch):
@@ -91,7 +108,6 @@ def test_topic_changes_on_its_day_and_stays_until_the_next(app, topic, monkeypat
 
 def test_topic_line_on_the_pages_and_the_wheel_only_in_rooms(app, data):
     c = as_(app, "member@t.dev")
-    assert "wheel-strip" not in c.get("/practice/").get_data(as_text=True)     # nothing scheduled yet
     svc.load_bank()
     a, b = QuestionTopic.query.order_by(QuestionTopic.id).limit(2)
     svc.set_slot(svc.today(), a)
@@ -107,6 +123,17 @@ def test_topic_line_on_the_pages_and_the_wheel_only_in_rooms(app, data):
     old = c.get("/questions/")
     assert old.status_code == 302 and old.headers["Location"].endswith("/practice/")
     assert c.get("/admin/questions").status_code in (302, 403)
+
+
+def test_a_member_finds_the_wheel_without_the_administration(app, data):
+    room = PracticeRoom(title="Talk", capacity=8, host_id=data["member"], duration_minutes=30, ends_at=utcnow() + timedelta(minutes=30))
+    db.session.add(room)
+    db.session.commit()
+    assert not TopicSlot.query.count() and not QuestionTopic.query.count()     # nobody ever opened the admin page
+    c = as_(app, "member@t.dev")
+    assert "data-wheel " in c.get(f"/practice/room/{room.id}").get_data(as_text=True)
+    assert c.post(f"/questions/room/{room.id}/spin", json={}).get_json()["wheel"]["en"]
+    assert svc.current_slot().starts_on == svc.today()
 
 
 def test_admin_edits_questions_and_keeps_every_level(app, topic, client):

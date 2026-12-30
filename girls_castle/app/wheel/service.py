@@ -4,6 +4,9 @@ Abeer, 2026-12-30: varied questions from easy to hard; the team fixes the topic 
 weekly, or changes twice a week, and is scheduled ahead; no page of its own, only inside the rooms; members of an event are divided into equal rooms so that
 everyone gets a fair chance.
 
+Nobody has to schedule anything (Abeer, 2026-12-30): slot_now() picks random topics for the coming weeks by itself, with
+no topic coming back soon, so every member always finds the wheel. The team can change any of them.
+
 The topic: the latest slot of the schedule that has started (Sudan date). It stays until the next one, so a week the team
 forgot keeps the last topic instead of losing the wheel.
 
@@ -14,6 +17,7 @@ import random
 from datetime import timedelta
 
 from flask import g
+from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
 from ..events.exclusive import on_team, reserved
@@ -25,6 +29,8 @@ from .bank import KINDS, LEVELS, TOPICS
 COOLDOWN = timedelta(seconds=5)     # two members pressing together get one question
 WHEEL_TYPES = ("speaking", "new_member", "club")
 SPLIT_TYPES = ("speaking", "new_member")        # conversation events; a lesson or a club night stays together
+DAYS_KEY, DAYS_DEFAULT = "wheel_days", (6, 2)      # the topic changes on Sunday and Wednesday (date.weekday())
+PLAN_DAYS, REFILL_DAYS = 28, 14     # topics are chosen four weeks ahead, and again when less than two weeks are left
 SPLIT_KEY, SPLIT_DEFAULT, SPLIT_SIZES = "event_split", 4, (2, 3, 4, 5, 6)
 
 
@@ -61,8 +67,8 @@ def coming_slots(limit=None):
 
 
 def topic_now():
-    """{"slot", "next"} for the line on the events and practice pages, or None when nothing is scheduled."""
-    slot = current_slot()
+    """{"slot", "next"} for the line on the events and practice pages."""
+    slot = slot_now()
     return {"slot": slot, "next": next(iter(coming_slots(1)), None)} if slot else None
 
 
@@ -76,26 +82,57 @@ def set_slot(day, topic):
     return slot
 
 
-def fill(first, weeks, weekdays):
-    """Schedule the coming weeks: a topic on each chosen weekday (one or two), the least recently used topics first.
-    Days that already have a topic are left alone. Returns how many were added. The caller commits."""
-    taken = {s.starts_on: s.topic_id for s in TopicSlot.query}
-    topics = [x for x in QuestionTopic.query.order_by(QuestionTopic.id) if ready(x)]
-    if not topics:
-        return 0
-    last = {}
-    for day, tid in taken.items():
-        last[tid] = max(last.get(tid, day), day)
-    added = 0
-    for i in range(weeks * 7):
-        day = first + timedelta(days=i)
-        if day.weekday() not in weekdays or day in taken:
-            continue
-        topic = min(topics, key=lambda x: (x.id in last, last.get(x.id, day), x.id))
-        set_slot(day, topic)
-        last[topic.id] = max(last.get(topic.id, day), day)
-        added += 1
-    return added
+def change_days():
+    """The one or two weekdays on which the topic changes."""
+    row = db.session.get(SiteSetting, DAYS_KEY)
+    days = {int(x) for x in (row.value or "").split(",") if x in list("0123456")} if row else set()
+    return tuple(sorted(days, key=lambda d: (d + 2) % 7)) or DAYS_DEFAULT        # the week starts on Saturday
+
+
+def _pick(day, slots, topics):
+    """A random topic for this day, not one of the last few and not the one after it."""
+    before = [s.topic.id for s in slots if s.starts_on < day]
+    after = [s.topic.id for s in slots if s.starts_on > day]
+    near = before[-(len(topics) // 2):] + after[:1] if len(topics) > 1 else []
+    return random.choice([x for x in topics if x.id not in near] or topics)
+
+
+def plan_ahead():
+    """Choose what is missing: a topic for today when there is none, and random topics for the coming weeks. Days that
+    already have a topic are left alone. The caller commits."""
+    now, slots = today(), TopicSlot.query.order_by(TopicSlot.starts_on).all()
+    last = max([now] + [s.starts_on for s in slots])
+    days = [] if any(s.starts_on <= now for s in slots) else [now]
+    if last < now + timedelta(days=REFILL_DAYS):
+        ahead = (now + timedelta(days=i) for i in range(1, PLAN_DAYS + 1))
+        days += [d for d in ahead if d > last and d.weekday() in change_days()]
+    topics = [x for x in QuestionTopic.query.order_by(QuestionTopic.id) if ready(x)] if days else []
+    for day in days if topics else []:
+        slots = sorted(slots + [set_slot(day, _pick(day, slots, topics))], key=lambda s: s.starts_on)
+
+
+def slot_now():
+    """The topic of today. Chooses the topics by itself when they are missing or about to run out, and then commits."""
+    slot, day = current_slot(), today()
+    last = db.session.query(db.func.max(TopicSlot.starts_on)).scalar()
+    if slot is None or last < day + timedelta(days=REFILL_DAYS):
+        try:
+            load_bank()
+            plan_ahead()
+            db.session.commit()
+        except IntegrityError:      # another member opened a page at the same moment and it was done for her
+            db.session.rollback()
+        slot = current_slot()
+    return slot
+
+
+def reshuffle(days):
+    """New days for the topic to change, and new random topics after today. The caller commits."""
+    db.session.merge(SiteSetting(key=DAYS_KEY, value=",".join(str(d) for d in sorted(days))))
+    for s in coming_slots():
+        db.session.delete(s)
+    db.session.flush()
+    plan_ahead()
 
 
 # ---------------------------------------------------------------- equal rooms
@@ -166,10 +203,10 @@ def _speakers(room):
 def spin(room, level=None, swap=False):
     """Turn the wheel: choose the next member and her question. swap = another question for the same member.
     Returns the state, or None when there is no question. Commits."""
+    slot = slot_now()       # before the lock, because it may commit
     db.session.query(PracticeRoom).filter_by(id=room.id).with_for_update().one()    # one spin at a time
     done = RoomSpin.query.filter_by(room_id=room.id).order_by(RoomSpin.id).all()
     last = done[-1] if done else None
-    slot = current_slot()
     if slot is None or (last and last.created_at > utcnow() - COOLDOWN):
         db.session.commit()
         return state(room)
