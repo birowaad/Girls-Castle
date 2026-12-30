@@ -151,8 +151,8 @@ password hashes, so keep it private. Files on the server disk (lesson materials 
 
 ## 9b. Membership, stories, trainer workspace
 - **Free month** (`app/free_month.py`) — until `FREE_MONTH_UNTIL` (default 2027-01-31) a new account opens with 30 days
-  of full access. It renews by itself for a committed member: 4 events in the month and 2 practice-room visits in each of
-  its 4 weeks, each with at least 5 minutes of measured voice time. **Admin → Members → Free month** changes the numbers,
+  of full access. It renews by itself for a committed member: 4 events and 2 different practice rooms in the
+  month, each with at least 5 minutes of measured voice time. **Admin → Members → Free month** changes the numbers,
   the last day and the automatic renewal, and shows every member's progress.
 - **Membership & free trial** — outside that offer every new account gets 7 days of full access. After that the account becomes a *guest*:
   sessions, practice rooms, the speaking coach, course videos/tasks, the Learning Hub resources, posting in the community
