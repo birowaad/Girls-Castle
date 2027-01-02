@@ -35,15 +35,18 @@ RETRY_WAIT = 2          # seconds before the first new try, then twice as long
 RETRY_WAIT_MAX = 20     # Telegram can ask for a longer wait than this: then the caller tries again later
 
 
-def send(chat_id, text, button=None, rows=None):
-    """Send a message with an optional link button, or `rows` of (label, link or callback data) buttons; returns True on success. Never raises (a failed reminder must not break the site)."""
-    return deliver(chat_id, text, button, rows, tries=1) == SENT
+def send(chat_id, text, button=None, rows=None, reply_to=None):
+    """Send a message with an optional link button, or `rows` of (label, link or callback data) buttons, as an answer
+    to her message `reply_to`; returns True on success. Never raises (a failed reminder must not break the site)."""
+    return deliver(chat_id, text, button, rows, tries=1, reply_to=reply_to) == SENT
 
 
-def deliver(chat_id, text, button=None, rows=None, tries=3):
+def deliver(chat_id, text, button=None, rows=None, tries=3, reply_to=None):
     """The same for the background loop, which can wait: a network error, a busy Telegram (429) or its own failure (5xx)
     is tried again. SENT, REFUSED (she blocked the bot, a bad message: trying again is useless) or UNREACHED."""
     payload = {"chat_id": chat_id, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
+    if reply_to:
+        payload["reply_parameters"] = {"message_id": reply_to, "allow_sending_without_reply": True}
     if button:
         payload["reply_markup"] = {"inline_keyboard": [[{"text": button[0], "url": button[1]}]]}
     elif rows:

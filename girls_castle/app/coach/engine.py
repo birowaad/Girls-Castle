@@ -164,7 +164,7 @@ def anthropic_model(name):
     return name if name.startswith("claude-") else "claude-haiku-5-5"
 
 
-def call_claude(system, messages, key, max_tokens=1024, model=None):
+def call_claude(system, messages, key, max_tokens=1024, model=None, timeout=25):
     """One Messages API call; returns the reply text. Used when ANTHROPIC_API_KEY is set and OpenRouter is not.
     Haiku 5.5 thinks before answering and that thinking counts towards max_tokens, so leave room for it;
     effort "low" keeps these short chat replies quick and cheap."""
@@ -172,7 +172,7 @@ def call_claude(system, messages, key, max_tokens=1024, model=None):
                        "output_config": {"effort": "low"}, "system": system, "messages": messages}).encode()
     req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=body, method="POST", headers={
         "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
-    with urllib.request.urlopen(req, timeout=25) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read().decode())
     return "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text").strip()
 
@@ -196,7 +196,7 @@ def call_cloudflare(system, messages, key, max_tokens=1024, timeout=25, temperat
     return (data["choices"][0]["message"].get("content") or "").strip()
 
 
-def call_openrouter(system, messages, key, max_tokens=1024):
+def call_openrouter(system, messages, key, max_tokens=1024, timeout=25):
     """One OpenRouter (OpenAI-compatible) chat call; returns the reply text.
     When the chosen model is a paid one, OpenRouter falls back to the free models by itself if that model is down
     or the credit has run out, so the coach keeps answering."""
@@ -212,7 +212,7 @@ def call_openrouter(system, messages, key, max_tokens=1024):
                                                          "Content-Type": "application/json",
                                                          "X-Title": "Girls' Castle speaking coach"})
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode())
     except urllib.error.HTTPError as e:
         error_body = e.read().decode()[:200]
@@ -234,13 +234,13 @@ def providers():
     return named or have or paid
 
 
-def ask(provider, system, msgs, last=True):
+def ask(provider, system, msgs, last=True, timeout=None):
     c = current_app.config
     if provider == "cloudflare":        # with another provider waiting behind it, do not wait long
-        return call_cloudflare(system, msgs, c["CLOUDFLARE_AI_TOKEN"], timeout=25 if last else 12)
+        return call_cloudflare(system, msgs, c["CLOUDFLARE_AI_TOKEN"], timeout=timeout or (25 if last else 12))
     if provider == "openrouter":
-        return call_openrouter(system, msgs, c["OPENROUTER_API_KEY"])
-    return call_claude(system, msgs, c["ANTHROPIC_API_KEY"])
+        return call_openrouter(system, msgs, c["OPENROUTER_API_KEY"], timeout=timeout or 25)
+    return call_claude(system, msgs, c["ANTHROPIC_API_KEY"], timeout=timeout or 25)
 
 
 def ai_enabled():

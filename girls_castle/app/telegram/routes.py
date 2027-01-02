@@ -9,15 +9,17 @@ from ..extensions import csrf, db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t
 from ..models import MemberProfile
-from . import bot, team
+from . import bot, helper, team
 
 bp = Blueprint("telegram", __name__)
 
 REPLIES = {
     "linked": "✅ تم الربط! ستصلك هنا تذكيرات جلساتك في القلعة قبلها بيوم وبساعة وبنصف ساعة، "
               "ومهام كورسك اليومية أول ما تنزل، ورسائل متابعة لطيفة من فريق دورتك لو غبتي كم يوم 🤍\n"
+              "عندك سؤال عن المنصة؟ اكتبيه هنا وتجاوبك دليلة.\n"
               "✅ Linked! You'll get reminders here 1 day, 1 hour and 30 minutes before your sessions, your daily course "
-              "tasks when they open, and a friendly check-in from your course team if you're away for a few days.\n\n"
+              "tasks when they open, and a friendly check-in from your course team if you're away for a few days. "
+              "Questions about the platform? Write them here and Dalila answers.\n\n"
               "لإيقاف تذكيرات المهام فقط أرسلي /tasks_off، ولإيقاف كل التذكيرات /stop\n"
               "To stop task reminders only send /tasks_off, to stop everything /stop",
     "unknown": "أهلًا بكِ في بوت تذكيرات القلعة 🌸\nلربط حسابك افتحي المنصة ← قلعتي ← «تذكيرات تلغرام».\n\n"
@@ -129,6 +131,8 @@ def webhook():
                 bot.send(chat_id, TEXT[lang]["asked"], button=(translate("teacher.button", lang), teacher) if teacher else None)
             elif said := level_reply(pr, text):       # her level, or what she wants English for
                 bot.send(chat_id, said)
+            elif helper.asks(pr, text):               # a question about the platform: Dalila answers
+                helper.reply(pr, text, msg.get("message_id"))
             else:
                 from .absence import note_reply
                 bot.send(chat_id, note_reply(pr, text))
@@ -139,15 +143,20 @@ def webhook():
 
 def _button(query):
     """A member pressed a button under a bot message: the help offer (app/telegram/task_nudges.py), or what she wants
-    English for (app/telegram/level_plan.py), or her answer to an invitation (app/telegram/event_invites.py)."""
+    English for (app/telegram/level_plan.py), her answer to an invitation (app/telegram/event_invites.py), or "send my question to the team" (helper.py)."""
     chat = (query.get("message") or {}).get("chat") or {}
     data = query.get("data") or ""
     bot.answered(query.get("id"))
-    if chat.get("type") != "private" or not data.startswith(("help:", "goal:", "evi:")):
+    if chat.get("type") != "private" or not data.startswith(("help:", "goal:", "evi:", "sup:")):
         return
     pr = MemberProfile.query.filter_by(telegram_chat_id=str(chat.get("id"))).first()
     if pr is None:
         bot.send(str(chat.get("id")), REPLIES["unknown"])
+        return
+    if data == "sup:team":      # «send it to the team» under Dalila's answer: the question is the message she answered
+        asked = ((query.get("message") or {}).get("reply_to_message") or {}).get("text")
+        if asked:
+            helper.pass_on(pr, asked)
         return
     if data.startswith("evi:"):
         from .event_invites import answer as invite_answer
