@@ -109,10 +109,25 @@ ssh root@IP_السيرفر
 
 ## الخطوة 4: تجهيز السيرفر بأمر واحد (10 دقائق، Render يبقى يعمل)
 
-الصقي:
+**أولًا، مرة واحدة في كل نافذة طرفية جديدة:** اكتبي هذا السطر بيدك (لا تلصقيه) واضغطي Enter:
+
+```bash
+bind 'set enable-bracketed-paste off'
+```
+
+بعض الطرفيات (ومنها Browser terminal في hPanel) تضيف رموزًا مثل `^[[200~` في أول الأمر الملصوق و`~` في آخره، فيظهر خطأ مثل `command not found` أو `No such file`. هذا السطر يمنع ذلك. وتأكدي دائمًا قبل الضغط على Enter أن السطر خالٍ من هذه الرموز.
+
+ثم الصقي هذه الأوامر **واحدًا واحدًا**، واضغطي Enter بعد كل سطر:
+
+```bash
+apt-get install -y curl
+```
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/birowaad/Girls-Castle/main/deploy/setup-server.sh -o setup.sh
+```
+
+```bash
 bash setup.sh
 ```
 
