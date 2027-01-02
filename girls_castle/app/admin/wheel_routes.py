@@ -1,6 +1,6 @@
-"""Admin > Content > Question wheel: the topics' schedule (weekly, or twice a week), the questions, and the size of the
+"""Admin > Content > Question wheel: the topics' schedule (chosen automatically, once or twice a week; the team can change it), the questions, and the size of the
 small rooms (rules in app/wheel/service.py)."""
-from datetime import date, timedelta
+from datetime import date
 
 from flask import abort, flash, redirect, render_template, request, url_for
 
@@ -14,7 +14,6 @@ from ..wheel.bank import KINDS, LEVELS
 from .routes import bp, _confirm
 
 STAFF = (SUPER_ADMIN, ADMIN)
-MAX_WEEKS = 12
 
 
 def _say(ar, en):
@@ -51,14 +50,13 @@ def wheel():
                 return back
             svc.set_slot(day, topic)
             flash(t("flash.saved"), "success")
-        elif action == "fill":
-            day = _day("first")
+        elif action == "days":
             days = {d for d in (f.get("day1", type=int), f.get("day2", type=int)) if d is not None and 0 <= d <= 6}
-            if day is None or day < svc.today() or not days:
-                flash(_say("اختاري تاريخ بداية من اليوم فصاعدًا، ويوم تغيير الموضوع.", "Choose a start date from today on, and the day the topic changes."), "error")
+            if not days:
+                flash(_say("اختاري يوم تغيير الموضوع.", "Choose the day the topic changes."), "error")
                 return back
-            n = svc.fill(day, min(max(f.get("weeks", type=int) or 4, 1), MAX_WEEKS), days)
-            flash(_say(f"المواضيع التي أضيفت إلى الجدول: {n}.", f"Topics added to the schedule: {n}."), "success" if n else "info")
+            svc.reshuffle(days)
+            flash(t("flash.saved"), "success")
         elif action == "unslot":
             slot = db.get_or_404(TopicSlot, f.get("slot_id", type=int) or 0)
             db.session.delete(slot)
@@ -80,9 +78,9 @@ def wheel():
         db.session.commit()
         return back
     topics = QuestionTopic.query.order_by(QuestionTopic.id).all()
-    now, today = svc.current_slot(), svc.today()
+    now, today = svc.slot_now(), svc.today()
     return render_template("admin/wheel.html", topics=topics, now=now, coming=svc.coming_slots(), today=today, ready=svc.ready,
-                           next_day=today + timedelta(days=(6 - today.weekday()) % 7), levels=LEVELS, weeks=range(1, MAX_WEEKS + 1),
+                           levels=LEVELS, days=svc.change_days(),
                            sizes=svc.SPLIT_SIZES, size=svc.split_default(), confirm=ConfirmForm())
 
 

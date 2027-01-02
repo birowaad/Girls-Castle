@@ -1,7 +1,5 @@
-"""Accessibility mode, PDF text versions, voice-room time, badges with progress, member titles and the companion."""
-import json
+"""Accessibility mode, PDF text versions, voice-room time, badges with progress, member titles. The companion: test_companion_support.py."""
 from datetime import timedelta
-from unittest import mock
 
 from app.extensions import db
 from app.journey import rank_for, points, practice_time, RANKS
@@ -171,40 +169,6 @@ def test_pdf_text_is_extracted_editable_and_shown(media_app, client, data):  # n
     login(client, "member@t.dev")
     html = client.get(f"/courses/lesson/{lid}").get_data(as_text=True)
     assert "Corrected text version" in html and "data-read-aloud" in html
-
-
-# ---------------------------------------------------------------- companion
-def test_companion_faq_without_key(app, client, data):
-    app.config["OPENROUTER_API_KEY"] = None
-    d = client.post("/companion/ask", json={"text": "كيف أختبر مستواي؟"}).get_json()
-    assert d["ai"] is False and "الميكروفون" in d["reply"] and d["links"][0]["url"] == "/placement/"
-    d = client.post("/companion/ask", json={"text": "How do I join a session?"}).get_json()
-    assert "RSVP" in d["reply"] and d["links"][0]["url"] == "/events/"
-    assert client.post("/companion/ask", json={"text": ""}).status_code == 400
-
-
-def test_companion_ai_reply_links_are_filtered(app, client, data):
-    app.config["OPENROUTER_API_KEY"] = "test-key"
-    login(client, "member@t.dev")
-    fake = mock.MagicMock()
-    fake.__enter__.return_value.read.return_value = json.dumps({"choices": [
-        {"message": {"content": '{"reply": "افتحي صفحة الفعاليات واضغطي سأحضر.", "links": ["/events/", "https://evil.example"]}'}}]}).encode()
-    with mock.patch("urllib.request.urlopen", return_value=fake) as call:
-        d = client.post("/companion/ask", json={"text": "كيف أنضم؟", "history": [{"role": "companion", "text": "أهلًا"}],
-                                                "page": "/my-castle/"}).get_json()
-    assert d["ai"] and "الفعاليات" in d["reply"] and [l["url"] for l in d["links"]] == ["/events/"]
-    sent = json.loads(call.call_args[0][0].data)
-    assert "Dalila" in sent["messages"][0]["content"] and sent["messages"][0]["role"] == "system" and sent["messages"][1]["role"] == "user"
-
-
-def test_companion_page_and_form_work_without_js(app, client, data):
-    app.config["OPENROUTER_API_KEY"] = None
-    client.get("/lang/ar")
-    html = client.get("/companion/").get_data(as_text=True)
-    assert "دليلة" in html and "cmp-launch" not in html
-    r = client.post("/companion/ask", data={"text": "where are the courses"})
-    assert r.status_code == 200 and "/programs/" in r.get_data(as_text=True)
-    assert "cmp-launch" in client.get("/").get_data(as_text=True)
 
 
 def test_complete_profile_badge_and_distinguished_look(app, client, data):

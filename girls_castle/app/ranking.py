@@ -143,6 +143,49 @@ def castle_points(since=None, now=None):
     return out
 
 
+def castle_minutes(since, now=None):
+    """{user_id: practice minutes since a moment}, the same number as on her own page (journey.practice_time)."""
+    from .models import StudySession
+    out = _minutes(since, now or utcnow())
+    for uid, m in (db.session.query(StudySession.user_id, func.sum(StudySession.minutes))
+                   .filter(StudySession.started_at >= since).group_by(StudySession.user_id)):
+        out[uid] = out.get(uid, 0) + int(m or 0)
+    return out
+
+
+def course_minutes(batch, user_ids, now=None):
+    """{user_id: practice minutes in this batch's course}: its live lessons she attended, the measured time in its own
+    rooms (partner calls, live sessions, the course's events) and its finished challenges."""
+    from .journey import _ended
+    from .models import Attendance, Challenge, ChallengeEntry, Event, PracticeRoom, Session, VoiceSession
+    from .services import PRESENT
+    now = now or utcnow()
+    out = dict.fromkeys(user_ids, 0)
+
+    def add(uid, m):
+        if uid in out:
+            out[uid] += m
+    for uid, start, mins in (db.session.query(Attendance.user_id, Session.starts_at, Session.duration_minutes)
+                             .join(Session, Session.id == Attendance.session_id)
+                             .filter(Attendance.status.in_(PRESENT), Session.batch_id == batch.id, Session.starts_at <= now)):
+        if _ended(start, mins or 60, now):
+            add(uid, mins or 60)
+    rooms = {r for r, in db.session.query(PracticeRoom.id).filter(PracticeRoom.batch_id == batch.id)}
+    rooms |= {r for r, in db.session.query(Event.room_id).filter(
+        Event.program_id == batch.program_id, Event.room_id.isnot(None),
+        db.or_(Event.batch_id.is_(None), Event.batch_id == batch.id))}
+    if rooms:       # with the small rooms opened from them
+        rooms |= {r for r, in db.session.query(PracticeRoom.id).filter(PracticeRoom.parent_id.in_(rooms))}
+        for uid, secs in (db.session.query(VoiceSession.user_id, func.sum(VoiceSession.seconds))
+                          .filter(VoiceSession.room_id.in_(rooms), VoiceSession.seconds > 0).group_by(VoiceSession.user_id)):
+            add(uid, secs / 60)
+    for e in (ChallengeEntry.query.join(Challenge, Challenge.id == ChallengeEntry.challenge_id)
+              .filter(Challenge.program_id == batch.program_id, ChallengeEntry.status.in_(("done", "reviewed")),
+                      ChallengeEntry.done_at.isnot(None))):
+        add(e.user_id, e.practice_minutes())
+    return {uid: int(m + 1e-6) for uid, m in out.items()}
+
+
 def castle(me=None, period="month"):
     since = month_bounds()[0] if period == "month" else None
     return board(castle_points(since), me=me)

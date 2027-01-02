@@ -848,6 +848,14 @@ html.a11y .cmp-launch-text { display: inline; }
 .cmp-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 4px; }
 .cmp-row textarea { flex: 1; resize: vertical; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; font: inherit; }
 .cmp-note { font-size: .75rem; margin: 6px 0 0; }
+.cmp-team { border-top: 1.5px solid var(--line); padding-top: 10px; }
+.cmp-team[hidden], .cmp-to-team[hidden] { display: none; }
+.cmp-team textarea { width: 100%; resize: vertical; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; font: inherit; }
+.cmp-to-team { align-self: flex-start; font-size: .85rem; font-weight: 700; text-decoration: underline; color: var(--d-accent, var(--burgundy)); padding: 4px 0; }
+.cmp-ask-team { display: block; margin-top: 8px; }
+.cmp-mine + .cmp-mine { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.cmp-mine p { margin: 0 0 4px; }
+.cmp-answer { background: var(--d-tint, #fdf3ef); border-radius: 14px; padding: 10px 14px; margin-top: 6px; }
 
 /* ---- Botanical backgrounds (public-domain/free art, see images/botanical/CREDITS.md) ---- */
 .bloom { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(44vw, 560px); z-index: -1; pointer-events: none; overflow: hidden; }

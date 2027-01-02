@@ -7,14 +7,13 @@
 <section class="section"><div class="container" style="max-width:960px">
   {% include "admin/_nav.html" %}
   <h1>{{ t('wheel.admin_title') }}</h1>
-  <p class="muted">{{ 'اختاري الموضوع الذي تلتزم به العضوات، أسبوعيًا أو مرتين في الأسبوع. يبقى الموضوع حتى يبدأ الذي يليه في الجدول.' if ar else 'Choose the topic members keep to, weekly or twice a week. A topic stays until the next one in the schedule starts.' }}</p>
+  <p class="muted">{{ 'تختار المنصة المواضيع عشوائيًا للأسابيع القادمة دون تكرار قريب، فتجد العضوات العجلة في الغرف دائمًا. لا يلزمكِ شيء هنا، ويمكنكِ تغيير أي موضوع متى شئتِ.' if ar else 'The platform picks random topics for the coming weeks, with no topic coming back soon, so members always find the wheel in the rooms. You don\'t have to do anything here, and you can change any topic.' }}</p>
 
   <section class="panel"><h2 style="margin-top:0">{{ 'جدول المواضيع' if ar else 'Topic schedule' }}</h2>
     <ul class="qw-rows">
       {% if now %}<li class="is-now"><span>{{ tr(now.topic, 'name') }} <span class="chip chip-ok">{{ t('wheel.now') }}</span></span><small class="muted">{{ t('wheel.from', date=fdate(now.starts_on)) }}</small></li>{% endif %}
       {% for s in coming %}<li><span>{{ tr(s.topic, 'name') }}</span><small class="muted">{{ t('day.' ~ s.starts_on.weekday()) }} · {{ fdate(s.starts_on) }}</small>
         <form method="post">{{ confirm.hidden_tag() }}<input type="hidden" name="action" value="unslot"><input type="hidden" name="slot_id" value="{{ s.id }}"><button class="btn btn-ghost btn-sm" type="submit">{{ t('common.delete') }}</button></form></li>{% endfor %}
-      {% if not now and not coming %}<li class="muted">{{ 'لا موضوع في الجدول بعد، فالعجلة مخفية عن العضوات. أضيفي موضوعًا أو املئي الجدول تلقائيًا.' if ar else 'Nothing is scheduled yet, so members don\'t have a wheel. Add a topic, or fill the schedule automatically.' }}</li>{% endif %}
     </ul>
     <h3>{{ 'إضافة موضوع أو تغييره' if ar else 'Add or change a topic' }}</h3>
     <form class="form qw-set" method="post">{{ confirm.hidden_tag() }}<input type="hidden" name="action" value="slot">
@@ -22,14 +21,12 @@
       <div class="field"><label for="w-day">{{ 'يبدأ يوم' if ar else 'Starts on' }}</label><input id="w-day" type="date" name="starts_on" required min="{{ (now.starts_on if now and now.starts_on < today else today).isoformat() }}" value="{{ today.isoformat() }}"></div>
       <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button></form>
     <p class="muted" style="font-size:.9rem">{{ 'إذا كان لليوم موضوع، يحل الجديد محله.' if ar else 'If that day already has a topic, the new one replaces it.' }}</p>
-    <details {% if not coming %}open{% endif %}><summary><b>{{ 'ملء الأسابيع القادمة تلقائيًا' if ar else 'Fill the coming weeks automatically' }}</b></summary>
-      <form class="form qw-set" method="post" style="margin-top:12px">{{ confirm.hidden_tag() }}<input type="hidden" name="action" value="fill">
-        <div class="field"><label for="w-first">{{ 'من تاريخ' if ar else 'From' }}</label><input id="w-first" type="date" name="first" required min="{{ today.isoformat() }}" value="{{ (next_day if now else today).isoformat() }}"></div>
-        <div class="field"><label for="w-weeks">{{ 'عدد الأسابيع' if ar else 'Weeks' }}</label><select id="w-weeks" name="weeks">{% for n in weeks %}<option {% if n == 4 %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="w-d1">{{ 'يتغيّر الموضوع يوم' if ar else 'The topic changes on' }}</label><select id="w-d1" name="day1">{% for d in [5, 6, 0, 1, 2, 3, 4] %}<option value="{{ d }}" {% if d == 6 %}selected{% endif %}>{{ t('day.' ~ d) }}</option>{% endfor %}</select></div>
-        <div class="field"><label for="w-d2">{{ 'ومرة ثانية يوم (اختياري)' if ar else 'And again on (optional)' }}</label><select id="w-d2" name="day2"><option value="">{{ 'مرة واحدة في الأسبوع' if ar else 'Once a week' }}</option>{% for d in [5, 6, 0, 1, 2, 3, 4] %}<option value="{{ d }}">{{ t('day.' ~ d) }}</option>{% endfor %}</select></div>
-        <button class="btn btn-outline" type="submit">{{ 'املئي الجدول' if ar else 'Fill the schedule' }}</button></form>
-      <p class="muted" style="font-size:.9rem">{{ 'تتوالى المواضيع بالدور، ولا تتغيّر الأيام التي اخترتِ لها موضوعًا.' if ar else 'Topics take turns, and days that already have a topic are not changed.' }}</p></details>
+    <details><summary><b>{{ 'تغيير الأيام أو خلط المواضيع من جديد' if ar else 'Change the days or shuffle the topics again' }}</b></summary>
+      <form class="form qw-set" method="post" style="margin-top:12px">{{ confirm.hidden_tag() }}<input type="hidden" name="action" value="days">
+        <div class="field"><label for="w-d1">{{ 'يتغيّر الموضوع يوم' if ar else 'The topic changes on' }}</label><select id="w-d1" name="day1">{% for d in [5, 6, 0, 1, 2, 3, 4] %}<option value="{{ d }}" {% if d == days[0] %}selected{% endif %}>{{ t('day.' ~ d) }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="w-d2">{{ 'ومرة ثانية يوم (اختياري)' if ar else 'And again on (optional)' }}</label><select id="w-d2" name="day2"><option value="">{{ 'مرة واحدة في الأسبوع' if ar else 'Once a week' }}</option>{% for d in [5, 6, 0, 1, 2, 3, 4] %}<option value="{{ d }}" {% if days|length > 1 and d == days[1] %}selected{% endif %}>{{ t('day.' ~ d) }}</option>{% endfor %}</select></div>
+        <button class="btn btn-outline" type="submit">{{ 'اخلطي المواضيع' if ar else 'Shuffle the topics' }}</button></form>
+      <p class="muted" style="font-size:.9rem">{{ 'يبقى موضوع اليوم كما هو، وتُختار كل المواضيع القادمة من جديد، حتى التي اخترتِها بنفسك.' if ar else 'Today\'s topic stays. All the coming topics are chosen again, including the ones you picked.' }}</p></details>
   </section>
 
   <section class="panel" style="margin-top:16px"><h2 style="margin-top:0">{{ t('split.field') }}</h2>

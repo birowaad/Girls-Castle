@@ -80,9 +80,8 @@ def plan():
             .order_by(PlacementAttempt.created_at.desc()).first())
     mine = plan_for(current_user, last)
     month = free_month.progress(current_user)
-    week = max([w["n"] for w in month["weeks"] if w["state"] != "ahead"], default=1) if month else 1   # the week she is in
     return render_template("member/plan.html", plan=mine, waiting=last is not None and not last.level_known and not no_level(last),
-                           this_week=week, in_month=month is not None, links=help_links(mine["level"]),
+                           this_week=month["week"] if month else 1, in_month=month is not None, links=help_links(mine["level"]),
                            words=free_month.rule_words(free_month.settings()))
 
 
@@ -500,14 +499,18 @@ def event_ics(event_id):
 @community_access_required
 def honor():
     from ..honor import wall, leaderboard, opted_in
-    from ..honor_groups import claps, goal, groups
+    from flask import session
+    from ..honor_groups import ORDERS, claps, goal, groups
+    if request.args.get("by") in ORDERS:        # her choice stays while she is signed in
+        session["honor_by"] = request.args["by"]
+    by = session.get("honor_by", ORDERS[0])
     items = wall()
     clapped, clapped_today = claps(current_user)
     return render_template("member/honor.html", items=items,
                            board=leaderboard(me=current_user), last=leaderboard(offset=1, limit=3),
                            listed=opted_in(current_user), is_member=current_user.has_role("member"),
                            cheered={c.id for c in items if any(x.user_id == current_user.id for x in c.cheers)},
-                           groups=groups(current_user), goal=goal(current_user), claps=clapped, clapped_today=clapped_today,
+                           by=by, groups=groups(current_user, by=by), goal=goal(current_user), claps=clapped, clapped_today=clapped_today,
                            confirm=ConfirmForm())
 
 
@@ -536,7 +539,7 @@ def honor_clap(user_id):
 @bp.route("/honor/course/<int:batch_id>", methods=["POST"])
 @community_access_required
 def honor_course(batch_id):
-    """Her own choice, for this batch only: every member sees her first name and her points of this course, or nobody
+    """Her own choice, for this batch only: every member sees her first name, her points and her hours of this course, or nobody
     outside the course does."""
     from ..models import Enrollment
     if not ConfirmForm().validate_on_submit() or request.form.get("show") not in ("0", "1"):
@@ -544,7 +547,7 @@ def honor_course(batch_id):
     seat = Enrollment.query.filter_by(user_id=current_user.id, batch_id=batch_id).first()
     if seat is None or not seat.paid:
         abort(404)
-    seat.show_points = request.form["show"] == "1"
+    seat.show_points = seat.show_hours = request.form["show"] == "1"
     db.session.commit()
     flash(t("hgroup.agreed" if seat.show_points else "hgroup.withdrawn"), "success")
     return redirect(url_for("member.honor", _anchor=f"g-b{batch_id}"))

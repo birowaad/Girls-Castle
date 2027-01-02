@@ -82,13 +82,14 @@ def test_day_seven_without_an_event(app, new, tg):
     assert go(app) == 1 and "غرف التدرب" in texts(tg[0])[0]
 
 
-@pytest.mark.parametrize("state,events,said,unsaid", [
-    ("on", 1, "3 فعاليات", "الجاي مجانًا"), ("on", 4, "كملتي الفعاليات", "باقي ليك 0"),
-    ("missed", 1, "لحدي نهايته", "يتجدد"), ("ahead", 0, "وشهرك الجاي مجانًا", "باقي")])
-def test_day_twenty_one_tells_the_truth(app, new, tg, monkeypatch, state, events, said, unsaid):
+@pytest.mark.parametrize("state,events,rooms,said,unsaid", [
+    ("on", 1, 2, "3 فعاليات عشان", "غرف"), ("on", 1, 0, "3 فعاليات ودخول غرفتين للتدرب", "الجاي مجانًا"),
+    ("on", 4, 1, "باقي ليك دخول غرفة واحدة", "باقي ليك 0"),
+    ("missed", 1, 0, "لحدي نهايته", "يتجدد"), ("ahead", 0, 0, "وشهرك الجاي مجانًا", "باقي")])
+def test_day_twenty_one_tells_the_truth(app, new, tg, monkeypatch, state, events, rooms, said, unsaid):
     new(21)
     monkeypatch.setattr(fm, "progress", lambda u, now: {"end": EVENING + timedelta(days=9), "events": events, "need_events": 4,
-                                                        "need_rooms": 2, "state": state, "renew": True})
+                                                        "rooms": rooms, "need_rooms": 2, "state": state, "renew": True})
     assert go(app) == 1
     [text] = texts(tg[0])
     assert said in text and unsaid not in text and "«الكورس الجاي»" in text

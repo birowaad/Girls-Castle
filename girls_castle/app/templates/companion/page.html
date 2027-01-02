@@ -5,5 +5,17 @@
   <h1 style="margin-top:0">{{ t('companion.page_title', name=companion_name) }}</h1>
   <p class="lead">{{ t('companion.page_intro', name=companion_name) }}</p>
   {% with popup=False %}{% include "partials/companion_panel.html" %}{% endwith %}
+  {% if mine %}
+  <section class="panel" id="my-questions" style="margin-top:18px" aria-labelledby="my-questions-h">
+    <h2 id="my-questions-h" style="margin-top:0">{{ t('support.mine') }}</h2>
+    {% for q in mine %}
+    <article class="cmp-mine">
+      <p dir="auto"><strong>{{ q.body }}</strong></p>
+      <p class="muted">{{ fdate(q.created_at) }}{% if not q.answer %} · {{ t('support.closed' if q.status == 'closed' else 'support.waiting') }}{% endif %}</p>
+      {% if q.answer %}<div class="cmp-answer" dir="auto"><b>{{ t('support.answered') }}</b><br><span style="white-space:pre-line">{{ q.answer|urlize(target='_blank', rel='noopener') }}</span></div>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
 </div></section>
 {% endblock %}
