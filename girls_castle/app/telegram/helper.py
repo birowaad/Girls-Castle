@@ -3,6 +3,7 @@
 - Only messages that look like a question. Anything else ("the net is down here", "thank you") still goes to the course
   team as before (absence.note_reply), and so does everything a member writes in the days after an absence message:
   she is answering a person then.
+- Somebody asking when a course starts or what it costs is passed to the team too: that is a person to win, not a how-to.
 - When Dalila does not know, the question goes to the team at once and the answer comes back here. When she does, a
   button under her answer still sends it to them.
 - The AI can take some seconds, so the answer is sent from a background thread: Telegram must not wait for the webhook.
@@ -28,9 +29,13 @@ _ASKS = re.compile(r"[؟?]|^\W*(?:كيف|وين|أين|اين|متى|متين|ه
                    r"how|where|when|what|why|which|can i|can you|do i|is there|help)\b", re.I)
 
 
+# wanting to join a course is for the teacher, not for a robot: those messages stay with the team
+_WANTS_COURSE = re.compile(r"(?=.*(?:كورس|دورة|دورات|course))(?=.*(?:متى|متين|كم|سعر|أسجل|اسجل|التسجيل|when|price|cost|join|enrol))", re.I | re.S)
+
+
 def asks(profile, text):
     """Is this message a question for Dalila?"""
-    if not _ASKS.search(text):
+    if not _ASKS.search(text) or _WANTS_COURSE.search(text):
         return False
     last = (AbsenceNudge.query.filter(AbsenceNudge.user_id == profile.user_id, AbsenceNudge.step > 0,
                                       AbsenceNudge.sent_at > utcnow() - timedelta(days=ABSENCE_DAYS)).first())
@@ -42,11 +47,10 @@ def reply(profile, text, message_id=None):
     if app.config.get("TEAM_ALERTS_SYNC"):
         _reply(profile, text, message_id)
     else:
-        threading.Thread(target=_in_background, args=(app, profile.id, text, message_id), daemon=True).start()
+        threading.Thread(target=_in_background, args=(app, bot.site_url() or "http://localhost", profile.id, text, message_id), daemon=True).start()
 
 
-def _in_background(app, profile_id, text, message_id):
-    base = bot.site_url() or "http://localhost"
+def _in_background(app, base, profile_id, text, message_id):
     with app.test_request_context(base_url=base):      # url_for and the settings need a request
         try:
             profile = db.session.get(MemberProfile, profile_id)

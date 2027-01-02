@@ -226,3 +226,30 @@ def test_answers_to_an_absence_message_still_reach_a_person(tg, data):
     with mock.patch("app.telegram.helper.reply") as dalila:
         tg(_msg("كيف أدخل الغرفة؟", chat=555))          # an account that is not linked
     dalila.assert_not_called()
+
+
+def test_course_interest_stays_with_the_team(tg, data):
+    with mock.patch("app.telegram.helper.reply") as dalila:
+        tg(_msg("متى يبدأ الكورس الجديد؟"))
+        tg(_msg("بكم دورة المحادثة؟"))
+    dalila.assert_not_called()
+
+
+def test_the_background_answer_has_what_it_needs(app, tg, data):
+    """Live, the answer is sent from a thread that starts with nothing: no app, no request."""
+    from threading import Thread
+
+    from app.telegram import helper
+    seen = []
+    with mock.patch.object(helper, "_reply", side_effect=lambda pr, text, mid: seen.append(helper.t("support.to_team", "ar"))), \
+            mock.patch.object(helper.db.session, "get") as get, mock.patch.object(helper.db.session, "remove"):
+        get.return_value.telegram_chat_id = "777"
+        app.config["TEAM_ALERTS_SYNC"] = False
+        with mock.patch.object(helper.threading, "Thread", side_effect=lambda target, args, daemon: Thread(target=target, args=args)) as made:
+            helper.reply(mock.Mock(id=1), "كيف؟")
+            assert made.called
+        import threading
+        for th in threading.enumerate():
+            if th is not threading.current_thread() and th.daemon is False:
+                th.join(5)
+    assert seen == ["أرسلي سؤالي للفريق"]
