@@ -19,10 +19,14 @@
 .hg-you { margin: 14px 0 0; }
 .hg-agree { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--d-tint, #fdf3ef); }
 .hg-agree p { margin: 0 0 10px; }
-.hg-minutes summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
 .hg-by { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
 .hg-by a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--d-card, #fff); color: var(--ink); text-decoration: none; }
 .hg-by a[aria-current] { background: var(--burgundy); border-color: var(--burgundy); color: var(--d-on, #fff5f0); }
+/* A student in the castle's list whose name stays inside her course (member/_rank_list.html) */
+.rk-anon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--d-tint, #fdf3ef); color: var(--d-accent, var(--burgundy)); }
+.rk-anon svg { width: 22px; height: 22px; }
+.rk-num { white-space: nowrap; }
+#everyone { scroll-margin-top: 150px; }
 #groups { scroll-margin-top: 150px; }
 @media (max-width: 480px) {
   .hg .honor-board li { gap: 8px; padding: 8px; }

@@ -2,10 +2,11 @@
 from datetime import timedelta
 
 from app.extensions import db
-from app.honor import celebrate, check_streak, leaderboard, wall
-from app.journey import refresh, update_rank
-from app.models import User, VoiceSession, Celebration, CelebrationCheer, Notification, Attendance, Session
+from app.honor import celebrate, check_streak, wall
+from app.journey import month_start, refresh, update_rank
+from app.models import User, VoiceSession, Celebration, CelebrationCheer, Notification
 from app.models.base import utcnow
+from app.ranking import castle
 from tests.conftest import login, make
 from tests.test_voice import Fresh
 
@@ -47,30 +48,20 @@ def test_streak_and_rank_celebrations(app, data):
     assert celebrate(t, "streak", 4) is None
 
 
-def test_leaderboard_month_order_optout_and_my_place(app, data):
+def test_hours_ranking_month_order_optout_and_last_month(app, data):
     m1, m2 = db.session.get(User, data["member"]), db.session.get(User, data["member2"])
     m3 = make("member3@t.dev", "member", "Huda Member"); db.session.commit()
     _voice(m1.id, 30); _voice(m2.id, 90); _voice(m3.id, 60)
-    _voice(m1.id, 500, when=utcnow().replace(day=1) - timedelta(days=3))     # last month: not in this month's board
-    b = leaderboard(me=m1)
+    _voice(m1.id, 500, when=month_start() - timedelta(days=3))     # last month: not in this month's list
+    b = castle(m1, by="hours")
     assert [r["user"].full_name for r in b["rows"]] == ["Mona Member", "Huda Member", "Sara Member"]
-    assert b["me"]["place"] == 3 and b["me"]["minutes"] == 30
-    last = leaderboard(offset=1, limit=3)
-    assert [r["user"].id for r in last["rows"]] == [m1.id]
+    assert b["me"]["place"] == 3 and b["me"]["hours"] == 30
+    last = castle(period="last", by="hours")
+    assert [(r["user"].id, r["hours"]) for r in last["rows"]] == [(m1.id, 500)]
     m2.profile.show_on_honor = False; db.session.commit()
-    assert [r["user"].full_name for r in leaderboard()["rows"]] == ["Huda Member", "Sara Member"]
-    # staff time never ranks
-    _voice(data["trainer"], 999)
-    assert data["trainer"] not in [r["user"].id for r in leaderboard()["rows"]]
-
-
-def test_course_leaderboard_uses_its_own_sessions(app, data):
-    s = db.session.get(Session, data["session"]); s.starts_at = utcnow() - timedelta(minutes=1)
-    db.session.add(Attendance(session_id=s.id, user_id=data["member2"], status="present"))
-    db.session.commit()
-    _voice(data["member"], 300)
-    rows = leaderboard(program_id=data["program"])["rows"]
-    assert [r["user"].id for r in rows] == [data["member2"]] and rows[0]["minutes"] == 60
+    assert [r["user"].full_name for r in castle(by="hours")["rows"]] == ["Huda Member", "Sara Member"]
+    _voice(data["trainer"], 999)                                   # staff time never ranks
+    assert data["trainer"] not in [r["user"].id for r in castle(by="hours")["rows"]]
 
 
 def test_cheer_toggle_notifies_once(app, client, data):

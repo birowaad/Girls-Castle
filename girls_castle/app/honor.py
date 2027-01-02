@@ -1,21 +1,17 @@
-"""The wall of honour and the monthly ranking: celebrate members in front of everyone so they come back and practise.
+"""The wall of honour: celebrate members in front of everyone so they come back and practise.
 
 - celebrate(): called by journey.py when a member earns a celebrated badge, keeps her weekly goal for a milestone
   number of weeks in a row, or moves up to a higher title. Each moment is stored once (models/honor.py).
 - wall(): the latest moments, for the honour page and the dashboard card.
-- leaderboard(): practice minutes this month (or last month), top members only. It only ever shows the top of the
-  list, never who is at the bottom, and each member sees her own place privately.
+- board(): the top of a ranking, never who is at the bottom. The rankings themselves are in app/ranking.py.
 
 Privacy: a member who turns off "show my name on the wall of honour" (profile setting) is left out of both, including
 older moments. Only members are listed (not trainers or admins).
 
 Per course, later: pass program_id. Course moments (best presentation, keeping up in a course) are created with
-celebrate(user, "presentation", ..., program_id=...) by a trainer, and leaderboard(program_id=...) ranks by the
-course's own live sessions.
+celebrate(user, "presentation", ..., program_id=...) by a trainer.
 """
 from datetime import timedelta
-
-from sqlalchemy import func
 
 from .extensions import db
 from .models.base import utcnow
@@ -83,63 +79,7 @@ def describe(c):
     return "honor.kind." + c.kind, {}
 
 
-# ---------------------------------------------------------------- ranking
-def month_bounds(offset=0, now=None):
-    """Start and end of this month (offset=0) or last month (offset=1)."""
-    now = now or utcnow()
-    start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    end = now
-    for _ in range(offset):
-        end = start
-        start = (start - timedelta(days=1)).replace(day=1)
-    return start, end
-
-
-def _minutes_by_user(start, end, program_id=None):
-    """{user_id: practice minutes} between start and end, counted the same way as her own practice time:
-    live sessions she attended, events she joined or hosted outside a castle room, and measured voice-room time."""
-    from .models import Attendance, Session, Event, EventRSVP, VoiceSession, Batch
-    from .services import PRESENT
-    out = {}
-
-    def add(uid, m):
-        out[uid] = out.get(uid, 0) + (m or 0)
-
-    q = (db.session.query(Attendance.user_id, func.sum(func.coalesce(Session.duration_minutes, 60)))
-         .join(Session, Attendance.session_id == Session.id)
-         .filter(Attendance.status.in_(PRESENT), Session.starts_at >= start, Session.starts_at < end))
-    if program_id:
-        q = q.join(Batch, Session.batch_id == Batch.id).filter(Batch.program_id == program_id)
-    for uid, m in q.group_by(Attendance.user_id):
-        add(uid, m)
-    if program_id:      # a course ranks only by its own live sessions
-        return out
-    events = Event.query.filter(Event.room_id.is_(None), Event.starts_at >= start, Event.starts_at < end).all()
-    if events:
-        ids = [e.id for e in events]
-        seen = {}
-        for e in events:
-            seen.setdefault(e.created_by_id, set()).add(e.id)
-        for eid, uid in db.session.query(EventRSVP.event_id, EventRSVP.user_id).filter(EventRSVP.event_id.in_(ids)):
-            seen.setdefault(uid, set()).add(eid)
-        dur = {e.id: e.duration_minutes or 45 for e in events}
-        for uid, eids in seen.items():
-            add(uid, sum(dur[i] for i in eids))
-    for uid, s in (db.session.query(VoiceSession.user_id, func.sum(VoiceSession.seconds))
-                   .filter(VoiceSession.started_at >= start, VoiceSession.started_at < end, VoiceSession.seconds > 0)
-                   .group_by(VoiceSession.user_id)):
-        add(uid, (s or 0) / 60)
-    return out
-
-
-def leaderboard(offset=0, program_id=None, limit=TOP_N, me=None):
-    """Top members by practice minutes in a month. Returns {rows: [{place, user, minutes}], me: {...} or None}.
-    Members who opted out are skipped (the others close the gap); ties share a place."""
-    start, end = month_bounds(offset)
-    out = board({u: int(m) for u, m in _minutes_by_user(start, end, program_id).items()}, limit, me, value="minutes")
-    return dict(out, start=start, end=end)
-
-
+# ---------------------------------------------------------------- ranking (app/ranking.py, app/honor_groups.py)
 def board(values, limit=TOP_N, me=None, value="points"):
     """A ranking from {user_id: whole number}: {"rows": the top places [{place, user, <value>}], "me": her own line or
     None}. Members who opted out are skipped, and her place is told only when it is one of the top ones."""

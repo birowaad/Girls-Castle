@@ -1,0 +1,22 @@
+{# The rows of app/ranking.py standing(): both numbers, the one that orders the list first. A row without a user is a
+   course student who keeps her name inside her course. #}
+{% from "partials/icons.html" import icon, avatar with context %}
+{% macro nums(points, hours, by) %}{% set pts = t('rank2.points', n=points) %}<span class="hg-nums"><b>{{ hm(hours) if by == 'hours' else pts }}</b> <span>· {{ pts if by == 'hours' else hm(hours) }}</span></span>{% endmacro %}
+{% macro rank_list(rows, by, can_open) %}
+{% if rows %}
+<ol class="honor-board">
+  {% for r in rows %}
+  <li class="{{ 'honor-top' if r.place <= 3 }}{{ ' honor-mine' if r.mine }}">
+    <span class="honor-place"><span aria-hidden="true">{{ ['🥇','🥈','🥉'][r.place - 1] if r.place <= 3 else r.place }}</span><span class="sr-only">{{ t('honor.place', n=r.place) }}</span></span>
+    {% if r.user %}{% set tag = 'a' if can_open else 'span' %}<{{ tag }} class="who"{% if can_open %} href="{{ url_for('member.person', user_id=r.user.id) }}"{% endif %}>{{ avatar(r.user.full_name, 40, r.user) }}<span><strong dir="auto">{{ r.user.first_name }}</strong><br>{{ nums(r.points, r.hours, by) }}</span></{{ tag }}>
+    {% else %}<span class="who"><span class="rk-anon" aria-hidden="true">{{ icon('people') }}</span><span><strong>{{ t('rank2.someone') }}</strong><br>{{ nums(r.points, r.hours, by) }}</span></span>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% else %}<p>{{ t('rank2.empty') }}</p>{% endif %}
+{% endmacro %}
+{% macro rank_me(me, by) %}
+<p class="hg-you"><strong>{{ t('hgroup.mine', n=me.points, time=hm(me.hours)) }}</strong>
+  {% if me.in_top %}{{ t('rank2.place', n=me.place) }}{% elif not me[by] %}{{ t('rank2.start') }}{% elif me.to_top %}{{ t('hgroup.to_top', time=hm(me.to_top)) if by == 'hours' else t('rank2.to_top', n=me.to_top) }}{% endif %}</p>
+{% if not me.named %}<p class="muted">{{ t('rank2.unnamed') }} <a href="{{ url_for('member.honor', _anchor='groups') }}">{{ t('rank2.name_me') }}</a></p>{% endif %}
+{% endmacro %}

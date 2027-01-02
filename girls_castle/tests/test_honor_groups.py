@@ -132,6 +132,7 @@ def test_hours_beside_points_and_her_choice_of_order(app, data):
     from app.journey import practice_time
     assert castle["hours"]["hours"] == practice_time(viewer)["month"]
     c, page = _page(app, "m3@t.dev")
+    page = page.split('id="groups"')[1]                 # above it, the whole castle is ordered by hours
     assert "1 h 30 min" in page and page.index("Mona") < page.index("Huda")
     page = c.get("/my-castle/honor?by=hours&lang=en").get_data(as_text=True).split('id="groups"')[1]
     assert page.index("Huda") < page.index("Mona")

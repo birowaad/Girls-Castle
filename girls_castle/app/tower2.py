@@ -24,18 +24,13 @@ LEVEL_LABELS = ((100, "done"), (75, "close"), (40, "middle"), (1, "started"), (0
 
 
 def period_bounds(period, now=None, offset=0):
-    """(start, end) datetimes of this week (Monday start, as journey.week_start) or month; offset=1 = the one before."""
+    """(start, end) datetimes of this week (Saturday start, as journey.week_start) or month; offset=1 = the one before."""
     from .journey import week_start, month_start
     now = now or utcnow()
     if period == "week":
         start = week_start(now) - timedelta(days=7 * offset)
         return start, min(start + timedelta(days=7), now) if offset == 0 else start + timedelta(days=7)
-    start = month_start(now)
-    end = now
-    for _ in range(offset):
-        end = start
-        start = (start - timedelta(days=1)).replace(day=1)
-    return start, end
+    return month_start(now, offset), month_start(now, offset - 1) if offset else now
 
 
 def _open_challenges(start, end):

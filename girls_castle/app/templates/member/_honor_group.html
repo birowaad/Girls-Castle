@@ -1,7 +1,7 @@
 {# g: one group of app/honor_groups.py (the castle's members, or one running course) #}
 <section class="panel hg{{ ' hg-mine' if g.mine }}" id="g-{{ g.key }}" aria-labelledby="h-{{ g.key }}">
   <h2 id="h-{{ g.key }}">{% if g.batch %}{{ icon('book') }} <bdi>{{ tr(g.batch.program, 'name') }}</bdi> <small class="muted">· <bdi>{{ g.batch.name }}</bdi></small>{% else %}{{ icon('people') }} {{ t('hgroup.castle') }}{% endif %}{% if g.mine %} <span class="chip chip-gold">{{ t('hgroup.yours') }}</span>{% endif %}</h2>
-  <p class="muted hg-help">{{ t('hgroup.course_help') if g.batch else t('hgroup.castle_hours' if by == 'hours' else 'hgroup.castle_help', month=fmonth(board.start)) }}</p>
+  <p class="muted hg-help">{{ t('hgroup.course_help') if g.batch else t('hgroup.castle_hours' if by == 'hours' else 'hgroup.castle_help', month=fmonth(top.start)) }}</p>
   {% if g.pulse and g.pulse.course %}
   <div class="hg-pulse"><span>{{ t('hgroup.batch_done', pct=g.pulse.course) }}{% if g.pulse.active %} · {{ t('hgroup.batch_active', pct=g.pulse.active) }}{% endif %}</span>{{ progress(g.pulse.course, t('pulse.course')) }}</div>
   {% endif %}

@@ -43,6 +43,7 @@ GROUPS = [
         ("admin.leads_page", "lead.admin_title", True, ()),
         ("admin.free_month", "fm.admin_title", True, ()),
         ("admin.placements", "admin.placements", False, ()),
+        ("member.ranking", "rank2.admin", True, ()),
         ("admin.points", "pts.admin_title", True, ()),
         ("admin.contact", "contact.admin_title", True, ()),
         ("admin.open_towers_page", "otw.admin_title", True, ()),

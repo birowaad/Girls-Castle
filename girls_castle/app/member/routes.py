@@ -498,16 +498,16 @@ def event_ics(event_id):
 @bp.route("/honor")
 @community_access_required
 def honor():
-    from ..honor import wall, leaderboard, opted_in
+    from ..honor import wall, opted_in
     from flask import session
-    from ..honor_groups import ORDERS, claps, goal, groups
+    from ..honor_groups import ORDERS, claps, goal, groups, most_practice
     if request.args.get("by") in ORDERS:        # her choice stays while she is signed in
         session["honor_by"] = request.args["by"]
     by = session.get("honor_by", ORDERS[0])
     items = wall()
     clapped, clapped_today = claps(current_user)
     return render_template("member/honor.html", items=items,
-                           board=leaderboard(me=current_user), last=leaderboard(offset=1, limit=3),
+                           top=most_practice(current_user),
                            listed=opted_in(current_user), is_member=current_user.has_role("member"),
                            cheered={c.id for c in items if any(x.user_id == current_user.id for x in c.cheers)},
                            by=by, groups=groups(current_user, by=by), goal=goal(current_user), claps=clapped, clapped_today=clapped_today,
