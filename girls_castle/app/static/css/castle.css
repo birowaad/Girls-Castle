@@ -2760,6 +2760,9 @@ html[dir="rtl"] .hm-level::after { content: " ‹"; }
 .hm-course { border-radius: 24px; padding: 18px; border: 1.5px solid #c69a52; background: linear-gradient(165deg, #741a29, #4a101a 70%); color: #fff5f0; box-shadow: var(--shadow); }
 .hm-course h2 { color: #fff; margin: 0; font-size: 1.35rem; }
 .hm-course > .btn { display: block; text-align: center; margin-top: 14px; }
+.hm-survey { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; border: 1px solid #f3d7a6; border-radius: 16px; background: rgba(243, 215, 166, .14); color: #fff5f0; text-decoration: none; }
+.hm-survey b, .hm-survey small { display: block; }
+.hm-survey em { flex: none; font-style: normal; font-weight: 700; color: #f3d7a6; text-decoration: underline; }
 .hm-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .hm-sub { margin: 2px 0 0; color: #f3d7a6; font-size: .92rem; }
 .hm-ring { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .95rem; color: #fff;

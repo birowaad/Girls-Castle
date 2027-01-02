@@ -7,7 +7,7 @@ from ..extensions import db
 from ..i18n import translate as t
 from ..models import Program, Batch
 from ..courses import week_plan as wp
-from .routes import bp, _can_manage_program, _confirm, ALL_STAFF
+from .routes import bp, _can_manage_batch, _can_manage_program, _confirm, ALL_STAFF
 
 
 @bp.route("/programs/<int:program_id>/weeks", methods=["GET", "POST"])
@@ -81,6 +81,8 @@ def partner_pairs(program_id):
     if not batch:
         flash(t("wp.batch_none"), "info")
         return redirect(url_for("admin.week_plan", program_id=program.id))
+    if not _can_manage_batch(batch):       # the pairs are the names of that batch's students
+        abort(403)
     calls = [ls for ls in wp.planned_lessons(program) if ls.slot == "partner" and not ls.is_held()]
     calls.sort(key=lambda ls: ls.publish_at)
     ls = db.session.get(Lesson, request.values.get("lesson", type=int)) if request.values.get("lesson") else None

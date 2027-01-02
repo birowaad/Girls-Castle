@@ -2,7 +2,7 @@
 import json
 
 from app.extensions import db
-from app.models import PlacementAttempt, User
+from app.models import Enrollment, PlacementAttempt, User
 from app.placement.scoring import OLD_WEIGHTS, OLD_WEIGHTS_NO_TRANSCRIPT, WEIGHTS, WEIGHTS_NO_TRANSCRIPT, trainer_score, final_score, level_for
 from tests.conftest import login
 from tests.test_placement_speaking import SPOKE
@@ -20,6 +20,7 @@ def test_scoring_formula():
 
 
 def test_trainer_scores_and_final_level(app, client, data):
+    db.session.add(Enrollment(user_id=data["member"], batch_id=data["batch"], status="active")); db.session.commit()     # her trainer
     login(client, "member@t.dev")
     client.post("/placement/submit", data={"tasks": TASKS})
     a = PlacementAttempt.query.first()

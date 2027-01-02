@@ -4,7 +4,7 @@ Only sent surveys count, and only the latest one of a student for a batch (an ad
 """
 from collections import Counter
 
-from .questions import FIXABLE, PARTS, QUESTIONS
+from .questions import EVERY, FIXABLE, PARTS, WEEK
 
 # settings the admin can change on the feedback page: key -> (default, smallest, largest)
 SETTINGS = {
@@ -69,7 +69,7 @@ def nps(marks):
 def _counts(rows, key):
     """[{key, n, pct}] of a question's choices, most chosen first; pct is of all the surveys."""
     c = Counter(o for d in rows for o in (d.get(key) if isinstance(d.get(key), list) else [d.get(key)]) if o)
-    out = [{"key": o, "n": c[o], "pct": share(c[o], len(rows)) or 0} for o in QUESTIONS[key]["options"]]
+    out = [{"key": o, "n": c[o], "pct": share(c[o], len(rows)) or 0} for o in EVERY[key]["options"]]
     return sorted(out, key=lambda x: -x["n"])
 
 
@@ -88,6 +88,18 @@ def summarise(rows, eligible=0):
         "hard": _counts(rows, "hard"), "help": _counts(rows, "help"), "needs": _counts(rows, "needs"),
         "unsolved": sum(d.get("help") in ("late", "no") for d in rows), "nps": nps([d.get("nps") for d in rows]),
     }
+
+
+def summarise_week(rows, eligible=0):
+    """The week survey about the platform. A part she has not tried (0) is counted apart, never in the average."""
+    marks = {p: [(d.get("w_ease") or {}).get(p) for d in rows] for p in WEEK["w_ease"]["options"]}
+    ease = [{"key": p, "avg": mean([m for m in ms if m], 2), "n": sum(bool(m) for m in ms), "untried": sum(m == 0 for m in ms)}
+            for p, ms in marks.items()]
+    pairs = [(d["w_start"], d["w_now"]) for d in rows if d.get("w_start") is not None and d.get("w_now") is not None]
+    return {"n": len(rows), "eligible": eligible, "rate": share(len(rows), eligible),
+            "ease": sorted(ease, key=lambda p: (p["avg"] is None, p["avg"])),            # the hardest first
+            "start": mean([a for a, _ in pairs]), "now": mean([b for _, b in pairs]), "change": mean([b - a for a, b in pairs]),
+            **{k: _counts(rows, k) for k in ("w_trouble", "w_late", "w_online", "w_helped", "w_device")}}
 
 
 def alerts(s, cfg):

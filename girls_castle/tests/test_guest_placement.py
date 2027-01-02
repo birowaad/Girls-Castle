@@ -83,7 +83,8 @@ def test_signing_up_saves_the_test(app, client, data):
     assert a.audio_list() == ["", "db:1", ""] and PlacementAudio.query.one().data == b"her voice"
     assert client.get(f"/placement/audio/{a.id}/1").data == b"her voice"
     assert 'id="course"' in client.get(r.location).get_data(as_text=True)
-    assert Notification.query.filter_by(user_id=data["trainer"], message_key="notif.placement").count() == 1
+    assert Notification.query.filter_by(user_id=data["admin"], message_key="notif.placement").count() == 1
+    assert Notification.query.filter_by(user_id=data["trainer"], message_key="notif.placement").count() == 0   # not her student yet
     row = GuestPlacement.query.one()
     assert row.details is None and row.claimed_at and GuestPlacementAudio.query.count() == 0
     assert client.get("/placement/").status_code == 200

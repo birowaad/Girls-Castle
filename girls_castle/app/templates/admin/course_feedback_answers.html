@@ -13,7 +13,7 @@
         <td><bdi dir="ltr">{{ d.before }} → {{ d.after }}</bdi></td><td>{{ d.nps }}</td><td>{{ t('cfb.o.help.' ~ d.help) if d.help }}</td><td><a href="{{ url_for('admin.course_feedback_one', feedback_id=r.id) }}">{{ t('cfb.open_answer') }}</a></td></tr>{% endfor %}</tbody></table></div>
     {% else %}<p class="muted">{{ t('cfb.none') }}</p>{% endif %}</div>
 
-  {% if roster %}
+  {% if roster %}{% with batch = roster.batch %}{% include "admin/_week_open.html" %}{% endwith %}
   <div class="panel" id="students" style="margin-top:22px"><h2 style="margin-top:0">{{ t('cfb.roster') }}</h2>
     <ul class="list">{% for u, st in roster.students %}<li class="row"><a href="{{ url_for('admin.member_detail', user_id=u.id) }}"><bdi>{{ u.full_name }}</bdi></a><span class="chip {{ 'chip-gold' if st == 'open' }}">{{ t('cfb.st.' ~ st) }}</span></li>{% else %}<li class="muted">{{ t('admin.no_enrolled') }}</li>{% endfor %}</ul>
     {% if roster.grants %}<ul class="list">{% for g in roster.grants %}<li><small>{{ g.user.full_name }} · {{ t('cfb.g.' ~ g.kind) }} · {{ g.reason }} · {{ g.granted_by.full_name if g.granted_by else '' }} · {{ fdate(g.created_at) }}</small></li>{% endfor %}</ul>{% endif %}
@@ -22,7 +22,7 @@
       <form class="form" method="post" action="{{ url_for('admin.course_feedback_grant', batch_id=roster.batch.id) }}">{{ confirm.hidden_tag() }}
         <div class="field"><label for="g-user">{{ t('cfb.student') }}</label><select id="g-user" name="user_id">{% for u, st in roster.students %}<option value="{{ u.id }}">{{ u.full_name }} ({{ t('cfb.st.' ~ st) }})</option>{% endfor %}</select></div>
         <div class="field"><label for="g-kind">{{ t('cfb.grant_kind') }}</label><select id="g-kind" name="kind"><option value="early">{{ t('cfb.g.early') }}</option><option value="again">{{ t('cfb.g.again') }}</option></select></div>
-        <div class="field"><label for="g-why">{{ t('cfb.reason') }}</label><input id="g-why" name="reason" maxlength="300" required minlength="5" dir="auto"></div>
+        <div class="field"><label for="g-why">{{ t('cfb.reason') }}</label><input type="text" id="g-why" name="reason" maxlength="300" required minlength="5" dir="auto"></div>
         <button class="btn btn-primary" type="submit">{{ t('cfb.grant_add') }}</button></form></details>
     {% endif %}</div>
   {% else %}<p class="muted" style="margin-top:16px">{{ t('cfb.pick_batch') }}</p>{% endif %}

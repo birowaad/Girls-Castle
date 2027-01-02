@@ -17,8 +17,8 @@
   <form class="row panel" method="get" style="justify-content:flex-start;gap:10px;flex-wrap:wrap;align-items:flex-end">
     <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id, day=prev_day.isoformat(), batch=batch_id) }}" aria-label="{{ t('daily.prev') }}">‹ {{ t('daily.prev') }}</a>
     <div class="field" style="margin:0"><label for="d-day">{{ t('daily.day') }}</label><input id="d-day" type="date" name="day" value="{{ b.day.isoformat() }}"></div>
-    {% if program.batches|length > 1 %}<div class="field" style="margin:0"><label for="d-batch">{{ t('admin.batches') }}</label>
-      <select id="d-batch" name="batch"><option value="">{{ t('daily.all_batches') }}</option>{% for bt in program.batches %}<option value="{{ bt.id }}" {% if batch_id == bt.id %}selected{% endif %}>{{ bt.name }}</option>{% endfor %}</select></div>{% endif %}
+    {% if batches|length > 1 %}<div class="field" style="margin:0"><label for="d-batch">{{ t('admin.batches') }}</label>
+      <select id="d-batch" name="batch"><option value="">{{ t('daily.all_batches') }}</option>{% for bt in batches %}<option value="{{ bt.id }}" {% if batch_id == bt.id %}selected{% endif %}>{{ bt.name }}</option>{% endfor %}</select></div>{% endif %}
     <button class="btn btn-primary btn-sm" type="submit">{{ t('daily.show') }}</button>
     {% if b.day != today %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id, batch=batch_id) }}">{{ t('daily.today') }}</a>{% endif %}
     <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.daily_tasks', program_id=program.id, day=next_day.isoformat(), batch=batch_id) }}" aria-label="{{ t('daily.next') }}">{{ t('daily.next') }} ›</a>

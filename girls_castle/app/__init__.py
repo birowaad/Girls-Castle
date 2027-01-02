@@ -213,7 +213,7 @@ def create_app(config_class=Config):
 
 # pages that show what she has finished: never shown from the browser's saved copy
 FRESH_PAGES = {"courses.course", "member.dashboard", "member.done", "courses.circle", "member.streak", "member.ranking",
-               "member.course_feedback", "member.course_review"}
+               "member.course_feedback", "member.week_survey", "member.course_review"}
 
 
 def _stale_page(error):

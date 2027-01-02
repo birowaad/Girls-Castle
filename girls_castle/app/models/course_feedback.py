@@ -13,6 +13,7 @@ REVIEW_STATES = ("pending", "approved", "rejected", "hidden", "archived")
 REVIEW_NAMES = ("first", "alias", "none")
 REVIEW_PLACES = ("course", "home", "social")     # where she agreed it may appear
 GRANT_KINDS = ("early", "again")                 # early = before she finished the course; again = one more survey
+                                                 # ("week" is a third kind, written only for a whole batch at once)
 
 
 class CourseFeedback(TimestampMixin, db.Model):
@@ -23,7 +24,8 @@ class CourseFeedback(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", name="fk_course_feedback_user"), nullable=False, index=True)
     batch_id = db.Column(db.Integer, db.ForeignKey("batches.id", name="fk_course_feedback_batch"), nullable=False, index=True)
-    attempt = db.Column(db.Integer, nullable=False, default=1)      # 2+ only with an admin's "again" exception
+    form = db.Column(db.String(10), nullable=False, default="end", server_default="end")   # questions.FORMS: end | week
+    attempt = db.Column(db.Integer, nullable=False, default=1)      # counts both forms of this student and batch
     form_version = db.Column(db.Integer, nullable=False, default=1)
     status = db.Column(db.String(10), nullable=False, default="draft", index=True)      # draft | submitted
     draft = db.Column(db.Text)

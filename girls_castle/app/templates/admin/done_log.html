@@ -25,8 +25,8 @@
   </div>
 
   <form class="row panel done-filter" method="get" action="{{ url_for('admin.done_tasks', program_id=program.id) }}">
-    {% if program.batches|length > 1 and not program.is_free %}<div class="field"><label for="dl-batch">{{ t('admin.batches') }}</label>
-      <select id="dl-batch" name="batch"><option value="">{{ t('daily.all_batches') }}</option>{% for b in program.batches %}<option value="{{ b.id }}" {% if batch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>{% endif %}
+    {% if batches|length > 1 %}<div class="field"><label for="dl-batch">{{ t('admin.batches') }}</label>
+      <select id="dl-batch" name="batch"><option value="">{{ t('daily.all_batches') }}</option>{% for b in batches %}<option value="{{ b.id }}" {% if batch_id == b.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select></div>{% endif %}
     <div class="field"><label for="dl-member">{{ t('donelog.student') }}</label>
       <select id="dl-member" name="member"><option value="">{{ t('donelog.all_students') }}</option>{% for u in students %}<option value="{{ u.id }}" {% if member and member.id == u.id %}selected{% endif %}>{{ u.full_name }}</option>{% endfor %}</select></div>
     <div class="field"><label for="dl-days">{{ t('donelog.period') }}</label>

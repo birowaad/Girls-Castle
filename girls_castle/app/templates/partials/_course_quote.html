@@ -1,0 +1,6 @@
+{# One published testimonial inside a course card. Needs q (feedback/reviews.py quotes(), nothing else) and its program. #}
+{% if q %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
+<figure class="cvo-quote"><blockquote dir="auto">{{ q.public_text|truncate(150, leeway=10) }}</blockquote>
+  <figcaption><bdi>{{ q.public_name or t('crv.no_name') }}</bdi> · {{ t('crv.verified') }} · <a href="{{ url_for('programs.detail', slug=q.program.slug) }}#course-voices">{{ t('crv.more') }}</a></figcaption></figure>
+{% endif %}

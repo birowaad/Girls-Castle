@@ -28,11 +28,21 @@
   <div class="hm-hi"><h1>{{ t(greeting, name=current_user.first_name) }}</h1>
     {% set level = lv.level or (pr.english_level if pr else 'A1-A2') %}
     {% if lv.taken %}<a class="tag hm-level" href="{{ url_for('placement.result', attempt_id=lv.attempt_id) }}" title="{{ t('placement.see_result') }}">{{ t('level.' ~ level) }}</a>{% else %}<span class="tag">{{ t('level.' ~ level) }}</span>{% endif %}</div>
+  {# opinions the team approved, for every member as soon as she comes in (Abeer, 2027-01-02): one slim row, her course right after it #}
+  {% if course_voices %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
+  <section class="hm-voices" aria-labelledby="hm-voices-t"><h2 id="hm-voices-t">{{ t('crv.public_title') }}</h2>
+    <ul tabindex="0" aria-labelledby="hm-voices-t">{% for r in course_voices %}<li><a href="{{ url_for('programs.detail', slug=r.program.slug) }}#course-voices">
+      <span class="hm-voice" dir="auto">{{ r.public_text }}</span>
+      <small>{% if r.show_rating and r.rating %}<span class="cvo-stars" role="img" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}</span> {% endif %}<bdi>{{ r.public_name or t('crv.no_name') }}</bdi> · {{ tr(r.program, 'name') }}</small></a></li>{% endfor %}</ul></section>
+  {% endif %}
 
   <div class="hm-cols">
   <div class="hm-col">
     {% for c in courses %}{% with first = loop.first %}{% include "member/_home_course.html" %}{% endwith %}{% endfor %}
-    {% for b in feedback_for[:2] %}
+    {# a course that ended has no card any more: its survey waits here #}
+    {% set carded = courses|map(attribute='batch')|list %}
+    {% for b in feedback_for if b not in carded %}
     <section class="panel card-gold hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('heart') }}</span>
       <div class="hm-text"><b>{{ t('cfb.card_title') }}</b><small><bdi>{{ tr(b.program, 'name') }} · {{ b.name }}</bdi></small><small>{{ t('cfb.card_text') }}</small></div>
       <a class="btn btn-primary btn-sm" href="{{ url_for('member.course_feedback', batch_id=b.id) }}">{{ t('cfb.start') }}</a></section>
@@ -46,7 +56,7 @@
     <section class="hm-course">
       <h2>{{ t('hm.join_title') }}</h2>
       <p class="hm-sub">{{ t('hm.join_text') }}</p>
-      {% if suggestion %}<p class="hm-suggest"><small>{{ t('member.suggested') }}</small><b dir="auto">{{ tr(suggestion, 'name') }}</b></p>{% endif %}
+      {% if suggestion %}<p class="hm-suggest"><small>{{ t('member.suggested') }}</small><b dir="auto">{{ tr(suggestion, 'name') }}</b></p>{% with q = quotes.get(suggestion.id) %}{% include "partials/_course_quote.html" %}{% endwith %}{% endif %}
       <div class="hm-act"><a class="btn btn-gold-solid" href="{{ url_for('programs.detail', slug=suggestion.slug) if suggestion else url_for('programs.index') }}">{{ t('hm.join_cta') }}</a></div>
       {% include "partials/_level_card.html" %}
     </section>

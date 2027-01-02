@@ -1,30 +1,30 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import banner_photo with context %}
 {# The end-of-course survey, built from app/feedback/questions.py. js/course-feedback.js shows one section at a time. #}
-{% block title %}{{ t('cfb.title') }}{% endblock %}
+{% block title %}{{ t('cfb.week_title' if week else 'cfb.title') }}{% endblock %}
 {% macro mark(q) %}{% if q.required %}<span class="req" aria-hidden="true">*</span><span class="sr-only">({{ t('cfb.required') }})</span>{% else %}<small>({{ t('cfb.optional') }})</small>{% endif %}{% endmacro %}
 {% macro num(q) %}{% if numbers[q.key] %}{{ numbers[q.key] }}. {% endif %}{% endmacro %}
-{% macro scale(name, lo, hi, value, label) %}<div class="cfb-scale" role="group" aria-label="{{ label }}">{% for n in range(lo, hi + 1) %}<label><input type="radio" name="{{ name }}" value="{{ n }}" {% if value == n %}checked{% endif %}><span>{{ n }}</span></label>{% endfor %}</div>{% endmacro %}
+{% macro scale(name, lo, hi, value, label) %}<div class="cfb-scale" role="group" aria-label="{{ label }}">{% for n in range(lo or (1 if hi == 5 else 0), hi + 1) %}<label><input type="radio" name="{{ name }}" value="{{ n }}" {% if value == n %}checked{% endif %}><span>{{ n }}</span></label>{% endfor %}{% if hi == 5 and lo == 0 %}<label class="cfb-skip"><input type="radio" name="{{ name }}" value="0" {% if value == 0 %}checked{% endif %}><span>{{ t('cfb.untried') }}</span></label>{% endif %}</div>{% endmacro %}
 {% macro ends(q) %}<p class="cfb-ends"><span>{{ t('cfb.low.' ~ q.key) }}</span><span>{{ t('cfb.high.' ~ q.key) }}</span></p>{% endmacro %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
 <section class="section" style="padding-top:28px"><div class="container cfb">
   <div class="banner damask-soft" style="margin-bottom:22px"><div>
     <p class="eyebrow" style="color:#f3d7a6;margin:0"><bdi>{{ tr(batch.program, 'name') }} · {{ batch.name }}</bdi></p>
-    <h1>{{ t('cfb.title') }}</h1></div>{{ banner_photo('arch-flowers') }}</div>
+    <h1>{{ t('cfb.week_title' if week else 'cfb.title') }}</h1></div>{{ banner_photo('arch-flowers') }}</div>
   <div class="panel cfb-intro" style="margin-bottom:22px">
-    <p><strong>{{ t('cfb.intro1') }}</strong></p><p>{{ t('cfb.intro2') }}</p><p>{{ t('cfb.intro3') }}</p><p>{{ t('cfb.intro4') }}</p>
+    {% if week %}<p><strong>{{ t('cfb.week1') }}</strong></p><p>{{ t('cfb.week2') }}</p><p>{{ t('cfb.week3') }}</p>{% else %}<p><strong>{{ t('cfb.intro1') }}</strong></p><p>{{ t('cfb.intro2') }}</p><p>{{ t('cfb.intro3') }}</p><p>{{ t('cfb.intro4') }}</p>{% endif %}
     <details><summary><strong>{{ t('cfb.who_title') }}</strong></summary><p style="margin-top:8px">{{ t('cfb.who') }}</p><p>{{ t('cfb.who_named') }}</p></details>
   </div>
 
-  <form class="cfb-form" method="post" novalidate data-cfb data-start="{{ first_error or '' }}" data-draft="{{ url_for('member.course_feedback_draft', batch_id=batch.id) }}">
+  <form class="cfb-form" method="post" novalidate data-cfb data-start="{{ first_error or '' }}" data-draft="{{ url_for('member.week_survey_draft' if week else 'member.course_feedback_draft', batch_id=batch.id) }}">
     {{ confirm.hidden_tag() }}
     <div class="cfb-head"><p><span data-where data-text="{{ t('cfb.step', n='{n}', total='{total}') }}"></span><span data-saved role="status" data-ok="{{ t('cfb.saved') }}" data-fail="{{ t('cfb.not_saved') }}"></span></p>
       <div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="{{ sections|length }}" aria-valuenow="1" aria-label="{{ t('cfb.title') }}"><span data-bar style="width:20%"></span></div></div>
     {% for name, questions in sections %}
     <div class="panel cfb-step" data-step="{{ name }}">
       <h2 tabindex="-1">{{ t('cfb.sec.' ~ name) }}</h2>
-      {% if name not in ('about', 'next') %}<p class="muted">{{ t('cfb.secp.' ~ name) }}</p>{% endif %}
+      {% if name not in ('about', 'next') and not week %}<p class="muted">{{ t('cfb.secp.' ~ name) }}</p>{% endif %}
       {% if name == 'about' %}
       <div class="cfb-q"><span class="cfb-label">1. {{ t('cfb.q.batch') }}</span>
         <p style="margin:0"><strong><bdi>{{ tr(batch.program, 'name') }}</bdi></strong> · <bdi>{{ batch.name }}</bdi> · {{ t('cfb.batch_line', month=fmonth(batch.start_date)) }}{% for lv in batch.program.level_list() %} <span class="chip">{{ t('level.' ~ lv) }}</span>{% endfor %}</p>
@@ -34,15 +34,15 @@
       {% set tag = 'div' if q.kind == 'text' else 'fieldset' %}
       <{{ tag }} class="cfb-q{% if err %} is-wrong{% endif %}" id="q-{{ q.key }}" data-q{% if q.required %} data-required{% endif %}{% if q.when %} data-when="{{ q.when[0] }}" data-values="{{ q.when[1]|join(' ') }}"{% endif %}>
         {% if q.kind == 'text' %}<label for="f-{{ q.key }}">{{ num(q) }}{{ t('cfb.q.' ~ q.key) }} {{ mark(q) }}</label>
-        {% if q.key in ('change', 'help_text') %}<p class="muted" style="margin:0 0 6px;font-size:.9rem">{{ t('cfb.h.' ~ q.key) }}</p>{% endif %}
+        {% if q.key in ('change', 'help_text', 'w_trouble_text', 'w_contact', 'w_change') %}<p class="muted" style="margin:0 0 6px;font-size:.9rem">{{ t('cfb.h.' ~ q.key) }}</p>{% endif %}
         <textarea id="f-{{ q.key }}" name="{{ q.key }}" rows="3" maxlength="1500" dir="auto" aria-describedby="e-{{ q.key }}">{{ v or '' }}</textarea>
         {% else %}<legend>{{ num(q) }}{{ t('cfb.q.' ~ q.key) }} {{ mark(q) }}{% if q.kind == 'many' %} <small>{{ t('cfb.many') }}</small>{% endif %}</legend>
         {% if q.kind in ('one', 'many') %}<div class="cfb-opts">{% for o in q.options %}
           <label><input type="{{ 'radio' if q.kind == 'one' else 'checkbox' }}" name="{{ q.key }}" value="{{ o }}" {% if o == q.alone %}data-alone{% endif %} {% if v and (v == o if q.kind == 'one' else o in v) %}checked{% endif %}><span>{{ t('cfb.o.' ~ q.key ~ '.' ~ o) }}</span></label>{% endfor %}</div>
         {% elif q.kind == 'scale' %}{{ scale(q.key, q.min, q.max, v, t('cfb.q.' ~ q.key)) }}{{ ends(q) }}
-        {% else %}{{ ends(q) }}{% for o in q.options %}<div class="cfb-part"><span>{{ t('cfb.o.parts.' ~ o) }}</span>{{ scale(q.key ~ '.' ~ o, q.min, q.max, (v or {}).get(o), t('cfb.o.parts.' ~ o)) }}</div>{% endfor %}{% endif %}
+        {% else %}{{ ends(q) }}{% for o in q.options %}<div class="cfb-part"><span>{{ t('cfb.o.' ~ q.key ~ '.' ~ o) }}</span>{{ scale(q.key ~ '.' ~ o, q.min, q.max, (v or {}).get(o), t('cfb.o.' ~ q.key ~ '.' ~ o)) }}</div>{% endfor %}{% endif %}
         {% endif %}
-        <p class="cfb-err" id="e-{{ q.key }}" role="alert" data-err="{{ t('cfb.err_text' if q.kind == 'text' else 'cfb.err_parts' if q.kind == 'parts' else 'cfb.err_choose') }}"{% if not err %} hidden{% endif %}>{{ t(err) if err }}</p>
+        <p class="cfb-err" id="e-{{ q.key }}" role="alert" data-err="{{ t('cfb.err_text' if q.kind == 'text' else ('cfb.err_ease' if week else 'cfb.err_parts') if q.kind == 'parts' else 'cfb.err_choose') }}"{% if not err %} hidden{% endif %}>{{ t('cfb.err_ease' if week and err == 'cfb.err_parts' else err) if err }}</p>
       </{{ tag }}>
       {% endfor %}
     </div>
