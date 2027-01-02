@@ -16,6 +16,8 @@
 </svg>{% endmacro %}
 
 {% block content %}
+{# A visitor without an account sees the host's first name and how many are coming, never members' full names or files. #}
+{% set signed_in = current_user.is_authenticated %}{% set host_name = ev.creator.full_name if signed_in else ev.creator.first_name %}
 {% set ls = local(ev.starts_at) %}{% set le = local(ev.ends_at) %}
 <section class="section ev-page" style="padding-top:22px" data-tzo="{{ off }}"><div class="container" style="max-width:1100px">
   <a href="{{ url_for('events.index') }}">{{ '→' if text_dir == 'rtl' else '←' }} {{ t('nav.events') }}</a>
@@ -30,11 +32,11 @@
 
   <div class="ev-detail">
     <div class="ev-main">
-      <a class="ev-host who" href="{{ url_for('member.person', user_id=ev.creator.id) if current_user.is_authenticated else '#' }}">{{ avatar(ev.creator.full_name, 52, ev.creator) }}
-        <span><b dir="auto">{{ ev.creator.full_name }}</b><small class="muted">{{ t('events.host') }} · {{ t('profile.member_since', date=fdate(ev.creator.created_at)) }}</small></span></a>
+      <a class="ev-host who" href="{{ url_for('member.person', user_id=ev.creator.id) if current_user.is_authenticated else '#' }}">{{ avatar(host_name, 52, ev.creator) }}
+        <span><b dir="auto">{{ host_name }}</b><small class="muted">{{ t('events.host') }} · {{ t('profile.member_since', date=fdate(ev.creator.created_at)) }}</small></span></a>
       <h2>{{ t('events.about') }}</h2>
       {% if ev.description %}<p class="ev-desc" dir="auto">{{ ev.description }}</p>{% else %}<p class="muted">{{ t('events.no_description') }}</p>{% endif %}
-      {% if fp %}{% set from_event = true %}{% include "partials/room_files.html" %}{% endif %}
+      {% if fp and signed_in %}{% set from_event = true %}{% include "partials/room_files.html" %}{% endif %}
       {{ topic_line(topic_now) }}
       {% if not locked %}<h2>{{ t('events.how_it_works') }}</h2>
       <ol class="ev-steps">
@@ -64,8 +66,8 @@
         <div><dt>{{ t('events.time') }}</dt><dd>{{ ftime(ls) }} <small>({{ tz_label }})</small></dd></div>
         <div><dt>{{ t('events.duration') }}</dt><dd>{{ ev.duration_minutes }} {{ t('events.min') }}</dd></div>
         <div><dt>{{ t('events.participants') }}<small class="ev-cap">{{ t('events.seats_left', n=ev.seats_left()) if ev.seats_left() else t('events.is_full') }}</small></dt>
-          <dd>{{ people(attendees, 3) }}
-          {% if attendees %}<details class="ev-all"><summary>{{ t('events.show_all') }}</summary><ul class="list">{% for u in attendees %}<li class="who">{{ avatar(u.full_name, 26, u) }} <span dir="auto">{{ u.full_name }}</span>{% if u.id == ev.created_by_id %} <small class="muted">· {{ t('events.host') }}</small>{% endif %}</li>{% endfor %}</ul></details>{% endif %}</dd></div>
+          <dd>{% if signed_in %}{{ people(attendees, 3) }}{% else %}{{ t('events.n_going', n=attendees|length) }}{% endif %}
+          {% if attendees and signed_in %}<details class="ev-all"><summary>{{ t('events.show_all') }}</summary><ul class="list">{% for u in attendees %}<li class="who">{{ avatar(u.full_name, 26, u) }} <span dir="auto">{{ u.full_name }}</span>{% if u.id == ev.created_by_id %} <small class="muted">· {{ t('events.host') }}</small>{% endif %}</li>{% endfor %}</ul></details>{% endif %}</dd></div>
       </dl>
 
       <div class="ev-actions">
@@ -115,7 +117,7 @@
   {{ art() }}
   <h2 id="rsvp-confirm-h" class="ev-script">{{ t('events.sure_title') }}</h2>
   <p>{{ t('events.sure_1') }}</p>
-  <p>{{ t('events.sure_2', name=ev.creator.full_name) }}</p>
+  <p>{{ t('events.sure_2', name=ev.creator.first_name if not current_user.is_authenticated else ev.creator.full_name) }}</p>
   <p class="muted">{{ t('events.sure_3') }}</p>
   <div class="ev-dialog-btns">
     <form method="dialog"><button class="btn btn-outline" type="submit">{{ t('events.not_sure') }}</button></form>

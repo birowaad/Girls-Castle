@@ -67,6 +67,9 @@ def create_app(config_class=Config):
 
     @login_manager.unauthorized_handler
     def unauthorized():
+        from .main.guest import guest_mode
+        if request.method == "GET" and guest_mode():     # touring without an account: say what is behind this door
+            return redirect(url_for("main.guest_door", next=request.path))
         flash(i18n.translate("flash.login_required"), "info")
         return redirect(url_for("auth.login", next=request.path))
 

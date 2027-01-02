@@ -77,8 +77,8 @@
         </p>
       </div>
       <div class="ev-card-host">
-        <p class="who">{{ avatar(ev.creator.full_name, 34, ev.creator) }}<span><b dir="auto">{{ ev.creator.full_name }}</b><small class="muted">{{ t('events.host') }}</small></span></p>
-        {{ people(ev.rsvps|map(attribute='user')|list, 4) }}
+        <p class="who">{% set host_name = ev.creator.full_name if current_user.is_authenticated else ev.creator.first_name %}{{ avatar(host_name, 34, ev.creator) }}<span><b dir="auto">{{ host_name }}</b><small class="muted">{{ t('events.host') }}</small></span></p>
+        {% if current_user.is_authenticated %}{{ people(ev.rsvps|map(attribute='user')|list, 4) }}{% elif ev.rsvps %}<p class="muted ev-going-n">{{ t('events.n_going', n=ev.rsvps|length) }}</p>{% endif %}
       </div>
       <div class="ev-card-actions">
         {% if current_user.is_authenticated %}{{ save_button(ev, ev.id in saved, request.full_path) }}{% endif %}

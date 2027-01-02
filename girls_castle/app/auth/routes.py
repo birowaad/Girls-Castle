@@ -64,6 +64,7 @@ def _team_signup_alert(user, google=False):
     team.alert("marketing", f"🌸 عضوة جديدة سجّلت: {user.first_name}"
                             f"{' · ' + pr.country if pr and pr.country else ''}"
                             f"{' · عبر Google' if google else ''}"
+                            f"{' · بدأت بجولة كضيفة' if session.get('guest') else ''}"
                             f"{' · المصدر: ' + leads.source_name(pr.signup_source, 'ar') if pr and pr.signup_source else ''}\nالعدد الكلي الآن: {User.query.count()}")
 
 
