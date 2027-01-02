@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {# Her home page, in the order Abeer chose on 2026-12-28: her course first (no scrolling on a phone), what comes next,
-   her weekly line, then four folded groups. A new block goes inside a group, not above the course. #}
+   her weekly line, then four folded groups, then the common questions. A new block goes inside a group, not above the course. #}
 {% from "partials/badges.html" import badge with context %}
 {% from "partials/macros.html" import field, progress with context %}
 {% from "partials/icons.html" import icon, avatar with context %}
@@ -255,6 +255,7 @@
   {% endcall %}
   </div>
   </div>
+  {% include "member/_faq.html" %}
 </div></section>
 {% if invite %}<script src="{{ url_for('static', filename='js/share.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}

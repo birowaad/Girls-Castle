@@ -2803,6 +2803,10 @@ html[dir="rtl"] .hm-tasks li a:not(.is-done)::after, html[dir="rtl"] .hm-late::a
 .hm-fold > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-inline-end: 6px; border: solid var(--gold-text); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .hm-fold[open] > summary::after { transform: rotate(-135deg); }
 .hm-fold > summary:hover { background: var(--d-tint, #fdf3ef); }
+.hm-faq { padding: 0; overflow: hidden; }
+.hm-faq h2 { margin: 0; padding: 16px 14px 10px; font-size: 1.15rem; border-bottom: 1px solid var(--line); }
+.hm-faq .hm-fold > summary { min-height: 48px; }
+.hm-faq p { margin: 0; padding: 2px 14px 16px; max-width: 70ch; }
 .hm-body { display: grid; gap: 14px; padding: 8px 14px 18px; }
 .hm-body > * { min-width: 0; margin: 0; }
 .hm-body h2 { font-size: 1.25rem; }
