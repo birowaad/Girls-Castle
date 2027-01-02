@@ -1,0 +1,11 @@
+{# Common questions, the last thing on her home page (app/faq.py). One answer is open at a time where the browser knows
+   <details name>; it works without JavaScript. #}
+<section class="panel hm-faq" id="faq" aria-labelledby="faq-h">
+  <h2 id="faq-h">{{ t('faq.title') }}</h2>
+  {% for key, v in faq %}
+  <details class="hm-fold" name="faq">
+    <summary><b class="hm-text">{{ t('faq.q.' ~ key) }}</b></summary>
+    <p>{% if key == 'free' %}{{ t('faq.a.free', until=fdate(v.until), events=v.events, rooms=v.rooms) }}{% else %}{{ t('faq.a.' ~ key) }}{% if v.try %} {{ t('faq.a.net_try') }}{% endif %}{% endif %}</p>
+  </details>
+  {% endfor %}
+</section>

@@ -59,6 +59,7 @@ def dashboard():
     from ..placement.level import level_card
     from ..feedback.service import open_batches, open_weeks
     from ..feedback.reviews import public, quotes
+    from ..faq import questions
     return render_template("member/dashboard.html", course_voices=[r for r in public("home") if r.recommend], quotes=quotes(), feedback_for=open_batches(current_user), week_for=open_weeks(current_user), lv=level_card(current_user), pulse=course_pulse(current_user), s=stats, waiting=m1["waiting"],
                            is_team=sees_everything(current_user), progress_form=ProgressForm(), confirm=ConfirmForm(),
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
@@ -67,7 +68,7 @@ def dashboard():
                            invite=_invite_card(current_user),
                            d=journey, u=current_user, honor=_honor_preview(), done=_done_card(current_user),
                            tower_ch=dashboard_card(current_user), free_month=free_month.progress(current_user),
-                           free_words=free_month.rule_words(free_month.settings()))
+                           free_words=free_month.rule_words(free_month.settings()), faq=questions())
 
 
 @bp.route("/plan")
