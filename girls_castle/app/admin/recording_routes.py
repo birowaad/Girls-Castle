@@ -24,7 +24,7 @@ from ..forms import ConfirmForm
 from ..i18n import translate as t
 from ..models import CourseModule, Lesson, LessonProgress, PlacementAttempt, PlacementAudio
 from ..services import notify
-from .routes import ALL_STAFF, STAFF, _can_manage_program, _confirm, bp
+from .routes import ALL_STAFF, STAFF, _can_see_work, _confirm, bp
 
 REASON_MAX = 150
 
@@ -39,7 +39,7 @@ def member_recordings(user):
     for r in rows:
         program = r.lesson.module.program
         if program.id not in allowed:
-            allowed[program.id] = _can_manage_program(program)
+            allowed[program.id] = _can_see_work(program, user.id)
     rows = [r for r in rows if allowed[r.lesson.module.program_id]]
     rows.sort(key=lambda r: r.completed_at or r.updated_at, reverse=True)
     tests = []
@@ -83,7 +83,7 @@ def recording_delete(progress_id):
     prog = q.first_or_404()
     ls = prog.lesson
     program = ls.module.program
-    if not _can_manage_program(program):
+    if not _can_see_work(program, prog.user_id):
         abort(403)
     back = _back(url_for("admin.member_detail", user_id=prog.user_id))
     marked = prog.teacher_score is not None

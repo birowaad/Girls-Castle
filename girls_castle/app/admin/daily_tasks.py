@@ -14,18 +14,18 @@ from ..extensions import db
 from ..models import Program, Batch, Enrollment, Lesson, CourseModule, LessonProgress, PAID_ENROLLMENT
 from ..models.base import utcnow
 from ..courses.tasks import LOCAL_OFFSET, local_day, pass_mark
-from .routes import bp, _can_manage_program, ALL_STAFF
+from .routes import bp, _can_manage_program, _can_see_work, _own_batches, _own_students, ALL_STAFF
 
 QUIET_DAYS = 3
 
 
 def _students(program, batch_id=None):
+    """The course's students that the signed-in user may see: a trainer's own batches, or all of them for admins."""
     if program.is_free:      # Tower 2: the members who pressed "Start this course" (app/my_courses.py)
         from ..my_courses import joined_users
         return sorted(joined_users(program), key=lambda u: (u.full_name or "").lower())
     q = (Enrollment.query.join(Batch).filter(Batch.program_id == program.id, Enrollment.status.in_(PAID_ENROLLMENT)))
-    if batch_id:
-        q = q.filter(Batch.id == batch_id)
+    q = q.filter(Batch.id.in_([b.id for b in _own_batches(program) if not batch_id or b.id == batch_id] or [0]))
     seen = {}
     for e in q:
         seen.setdefault(e.user_id, e.user)
@@ -97,21 +97,28 @@ def daily_tasks(program_id):
     except ValueError:
         day = local_day(utcnow())
     batch_id = request.args.get("batch", type=int)
-    if batch_id and not any(b.id == batch_id for b in program.batches):
+    batches = _own_batches(program)
+    if batch_id and not any(b.id == batch_id for b in batches):
         batch_id = None
     board = daily_board(program, day, batch_id)
-    return render_template("admin/daily_tasks.html", program=program, b=board, batch_id=batch_id,
+    return render_template("admin/daily_tasks.html", program=program, b=board, batch_id=batch_id, batches=batches,
                            prev_day=day - timedelta(days=1), next_day=day + timedelta(days=1),
                            today=local_day(utcnow()), to_grade_n=len(to_grade(program)))
 
 
 # ---------------------------------------------------------------- tasks the trainer marks herself
+def _mine(program):
+    """Query filter: only the work of the students this user may see."""
+    own = _own_students(program)
+    return [] if own is None else [LessonProgress.user_id.in_(own or [0])]
+
+
 def to_grade(program):
-    """Sent-in tasks of this course that wait for the trainer's mark (Lesson.review_mode == "teacher"), oldest first."""
+    """Sent-in tasks of this course that wait for this trainer's mark (Lesson.review_mode == "teacher"), oldest first."""
     return (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
             .join(CourseModule, CourseModule.id == Lesson.module_id)
             .filter(CourseModule.program_id == program.id, Lesson.review_mode == "teacher",
-                    LessonProgress.status == "completed", LessonProgress.teacher_score.is_(None))
+                    LessonProgress.status == "completed", LessonProgress.teacher_score.is_(None), *_mine(program))
             .order_by(LessonProgress.completed_at).all())
 
 
@@ -126,7 +133,7 @@ def by_task(pending):
 def _graded(program, limit=20, lesson_id=None):
     return (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
             .join(CourseModule, CourseModule.id == Lesson.module_id)
-            .filter(CourseModule.program_id == program.id, LessonProgress.teacher_score.isnot(None))
+            .filter(CourseModule.program_id == program.id, LessonProgress.teacher_score.isnot(None), *_mine(program))
             .filter(*([Lesson.id == lesson_id] if lesson_id else []))
             .order_by(LessonProgress.graded_at.desc()).limit(limit).all())
 
@@ -153,6 +160,8 @@ def grading(program_id):
                 .with_for_update().first_or_404())
         if prog.lesson.module.program_id != program.id:
             abort(404)
+        if not _can_see_work(program, prog.user_id):
+            abort(403)
         if prog.lesson.records and prog.status != "completed":   # she deleted it while this page was open
             flash(t("grade.withdrawn", name=prog.user.first_name), "info")
             return redirect(here)

@@ -16,6 +16,8 @@ def test_placement_privacy_and_trainer_confirm(app, client, data):
     a = PlacementAttempt.query.first()
     client.post("/auth/logout"); login(client, "member2@t.dev")
     assert client.get(f"/placement/result/{a.id}").status_code == 403
+    from app.models import Enrollment
+    db.session.add(Enrollment(user_id=data["member"], batch_id=data["batch"], status="active")); db.session.commit()     # her trainer
     client.post("/auth/logout"); login(client, "trainer@t.dev")
     client.post(f"/admin/placements/{a.id}/confirm", data={"level": "B2-C1"})
     assert db.session.get(User, data["member"]).profile.english_level == "B2-C1"

@@ -12,7 +12,7 @@ from ..models import (Challenge, ChallengeEntry, CHALLENGE_SKILLS, CHALLENGE_PER
                       youtube_id, SUPER_ADMIN, ADMIN, TRAINER)
 from ..models.base import utcnow
 from ..services import notify
-from .routes import bp, _confirm
+from .routes import bp, _can_see_work, _confirm
 
 from ..coach.challenge import COACH_CHOICES
 
@@ -218,6 +218,8 @@ def challenge_starters():
 def challenge_review(entry_id):
     _confirm()
     e = db.get_or_404(ChallengeEntry, entry_id)
+    if e.challenge.program and not _can_see_work(e.challenge.program, e.user_id):
+        abort(403)
     e.feedback = _text("feedback", 2000)
     e.status = "reviewed"
     e.reviewed_at, e.reviewed_by_id = utcnow(), current_user.id
