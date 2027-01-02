@@ -5,6 +5,7 @@ GUIDE: the pages in a few words, for the AI. The detailed answers are in article
 """
 
 PAGES = {
+    "/guest": ("جولة الضيفة", "Guest tour"),
     "/start": ("ابدئي من هنا", "Start here"),
     "/placement/": ("اختبار تحديد المستوى", "Placement test"),
     "/events/": ("الفعاليات ونادي الخميس", "Events & Thursday club"),
@@ -41,6 +42,7 @@ MEMBERS_ONLY = {p for p in PAGES if p.startswith(("/my-castle", "/coach", "/comm
 GUIDE = """Girls' Castle is a women-only community for practising spoken English, with courses by Miss Ibtihal.
 Pages (use these exact paths in "links"):
 - /start : first steps for a new member.
+- /guest : guest tour for a visitor who only wants to look around: no account needed; a sample of what members see, a small exercise, and what an account adds.
 - /auth/register : create an account (it starts with a free period with full access). /auth/login : sign in (email or Google).
 - /level : the same speaking test on a public page that opens without an account; the result suggests the course that fits, and is saved when she signs up (kept 7 days). This is the link to send to a friend.
 - /placement/ : speaking-only placement test, about 5 minutes with the microphone (a question, a picture to describe, four sentences to repeat, a story or opinion; the result is an automatic CEFR estimate with feedback; no trainer reviews it). Allow the microphone when the browser asks. Result appears in her profile.

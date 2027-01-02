@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import icon with context %}
+{# A guest pressed something that is for members: what is behind the door, and how to open it. #}
+{% block title %}{{ t('gt.door.' ~ key) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/guest.css', v=asset_v) }}">
+<section class="section"><div class="container gt-door">
+  <span class="gt-ico">{{ icon('lock') }}</span>
+  <p class="eyebrow">{{ t('gt.door_eyebrow') }}</p>
+  <h1>{{ t('gt.door.' ~ key) }}</h1>
+  <p class="lead">{{ t('gt.door.' ~ key ~ '_t') }}</p>
+  {% if closed %}<p class="flash flash-info">{{ t('gt.door_closed') }}</p>{% endif %}
+  <ul class="gt-ticks">{% for i in [1, 2, 3] %}<li>{{ t('gt.door_b' ~ i) }}</li>{% endfor %}</ul>
+  <div class="gt-actions">
+    <a class="btn btn-primary" href="{{ url_for('auth.register', next=target) }}">{{ t('gt.join') }}</a>
+    <a class="btn btn-outline" href="{{ url_for('main.guest_tour') }}">{{ t('gt.back_tour') }}</a>
+  </div>
+  <p>{{ t('auth.have_account') }} <a href="{{ url_for('auth.login', next=target) }}">{{ t('nav.login') }}</a></p>
+</div></section>
+{% endblock %}

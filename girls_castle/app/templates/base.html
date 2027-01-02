@@ -98,6 +98,16 @@
   </div>
 </div>
 {% endif %}
+{% if guest_mode and request.endpoint != 'auth.register' %}
+<div class="access-bar access-guest guest-bar" role="region" aria-label="{{ t('gt.bar_label') }}">
+  <div class="container row">
+    <span>{{ t('gt.bar') }}</span>
+    <span class="guest-bar-links">{% if request.endpoint != 'main.guest_tour' %}<a href="{{ url_for('main.guest_tour') }}">{{ t('gt.bar_tour') }}</a>{% endif %}
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">{{ t('gt.join') }}</a>
+      {{ post_button(url_for('main.guest_leave'), t('gt.leave'), 'guest-leave') }}</span>
+  </div>
+</div>
+{% endif %}
 {% with messages = get_flashed_messages(with_categories=true) %}
 {% if messages %}<div role="{{ 'alert' if messages|selectattr(0, 'equalto', 'error')|list else 'status' }}"><ul class="flashes container">{% for cat, msg in messages %}<li class="flash flash-{{ cat }}">{{ msg }}</li>{% endfor %}</ul></div>{% endif %}
 {% endwith %}

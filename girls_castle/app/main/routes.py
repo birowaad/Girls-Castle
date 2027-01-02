@@ -3,12 +3,14 @@ from pathlib import Path
 from flask import Blueprint, render_template, redirect, request, session, url_for, current_app, make_response, abort, flash
 from flask_login import current_user, login_required
 
+from . import guest
 from ..extensions import db, limiter
 from ..i18n import translate as t
 from ..models import Program, DiscussionTopic, Session
 from ..models.base import utcnow
 
 bp = Blueprint("main", __name__)
+guest.register(bp)
 
 
 def _live_version():
@@ -221,6 +223,7 @@ def membership_helpers():
            "avatar_presets": PRESETS, "shell": None, "year": max(2026, __import__("datetime").date.today().year),
            "tg_enabled": bool(current_app.config.get("TELEGRAM_BOT_TOKEN") and current_app.config.get("TELEGRAM_BOT_USERNAME"))}
     ctx["a11y"] = a11y_on()
+    ctx["guest_mode"] = guest.guest_mode()
     ctx["founding_offer"] = False
     if current_user.is_authenticated and request.endpoint not in (None, "static", "main.service_worker"):
         from ..founding import is_open, eligible, offer_days

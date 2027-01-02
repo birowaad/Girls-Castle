@@ -1,0 +1,65 @@
+/* The guest tour and the members-only door (templates/guest). Reuses the .phone drawings of "How the castle works". */
+.gt-hero { padding: 36px 0 40px; text-align: center; color: #fff5f0; }
+.gt-hero h1 { color: #fff; margin: 8px 0; }
+.gt-hero p { max-width: 640px; margin: 0 auto; font-size: 1.08rem; }
+.gt-stops { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 0; padding: 0; }
+.gt-stops a { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 15px; border: 1px solid rgba(243,215,166,.7); border-radius: 999px; color: #fff5f0; text-decoration: none; font-weight: 700; }
+.gt-stops a:hover { background: rgba(255,245,240,.14); }
+.gt-stops .ico { width: 18px; height: 18px; color: #f3d7a6; }
+
+.gt-stop, .gt-try, #join { scroll-margin-top: 136px; }   /* the sticky header: two rows on a computer */
+.gt-stops-list { display: grid; gap: 48px; max-width: 980px; }
+.gt-stop { display: grid; grid-template-columns: 1fr auto; gap: 24px 56px; align-items: center; }
+.gt-stop h2, .gt-try h2 { margin: 0 0 8px; }
+.gt-art { margin: 0; display: grid; justify-items: center; gap: 8px; }
+.gt-art figcaption { font-size: .85rem; color: var(--muted); }
+.gt-ticks { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; text-align: start; }
+.gt-ticks li { position: relative; padding-inline-start: 28px; }
+.gt-ticks li::before { content: "✓"; position: absolute; inset-inline-start: 4px; font-weight: 800; color: var(--gold-text); }
+.gt-task i { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--coral); display: grid; place-items: center; font-style: normal; font-size: .72rem; font-weight: 800; }
+.gt-task.is-done i { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+.gt-art .ph-v { gap: 6px; }
+.gt-center { justify-content: center; }
+
+.gt-try { padding: 26px; border-radius: 22px; background: var(--d-card, #fff); border: 1.5px solid var(--line); box-shadow: var(--shadow); }
+.gt-q { border: 0; padding: 0; margin: 20px 0 0; min-width: 0; }
+.gt-q legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.gt-options { display: flex; flex-wrap: wrap; gap: 8px; }
+[dir="rtl"] .gt-options { justify-content: flex-end; }
+.gt-option { min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--coral); background: var(--d-card, #fff); color: var(--d-accent, #5a141e); font: inherit; font-weight: 700; cursor: pointer; }
+.gt-option:hover { background: var(--d-tint, #fdf0ec); }
+.gt-option[aria-disabled="true"] { cursor: default; }
+.gt-option.is-good { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+.gt-option.is-off { text-decoration: line-through; }
+.gt-answer { margin: 8px 0 0; min-height: 1.6em; }
+.gt-result { margin-top: 18px; padding-top: 18px; border-top: 1.5px solid var(--line); }
+.gt-result h3 { margin: 0 0 4px; }
+
+.gt-now { margin: 16px 0; }
+.gt-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.gt-links a { display: grid; gap: 4px; align-content: start; text-decoration: none; }
+.gt-ico { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--d-tint, #fdf0ec); color: var(--d-accent, var(--burgundy)); }
+
+.gt-head { text-align: center; max-width: 640px; margin: 0 auto 22px; }
+.gt-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.gt-plan { display: flex; flex-direction: column; gap: 10px; }
+.gt-plan h3, .gt-plan p, .gt-plan .gt-ticks { margin: 0; }
+.gt-plan .btn { margin-top: auto; }
+.gt-price { font-weight: 800; font-size: 1.15rem; color: var(--d-accent, var(--burgundy)); }
+.gt-table-h { margin: 34px 0 12px; text-align: center; }
+.gt-table { width: 100%; }
+.gt-table td, .gt-table thead th { text-align: center; }
+.gt-table tbody th { text-align: start; font-weight: 600; }
+.gt-note { margin-top: 10px; font-size: .92rem; }
+
+.gt-door { max-width: 620px; text-align: center; }
+.gt-door .lead { margin-inline: auto; }
+.gt-door .gt-ticks { width: fit-content; margin: 18px auto; }
+.gt-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 20px 0 14px; }
+
+@media (max-width: 760px) {
+  .gt-stop, .gt-try, #join { scroll-margin-top: 90px; }
+  .gt-stop { grid-template-columns: 1fr; }
+  .gt-try { padding: 20px 16px; }
+  .gt-table th, .gt-table td { padding: 10px 6px; font-size: .9rem; }
+}
