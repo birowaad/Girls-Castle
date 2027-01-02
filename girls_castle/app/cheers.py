@@ -45,13 +45,13 @@ def has_seat(user):
 
 
 def may_cheer(target):
-    """target: a LessonProgress or ChallengeEntry. The course's trainers and the admins; a free challenge that belongs
+    """target: a LessonProgress or ChallengeEntry. The admins and the trainer of her own batch; a free challenge that belongs
     to no course: the trainers of the student's own batch."""
-    from .admin.routes import _can_manage_program
+    from .admin.routes import _can_see_work
     if target.user_id == current_user.id:
         return False
     program = target.lesson.module.program if isinstance(target, LessonProgress) else target.challenge.program
-    return _can_manage_program(program) if program else teaches(target.user)
+    return _can_see_work(program, target.user_id) if program else teaches(target.user)
 
 
 def finished(target):

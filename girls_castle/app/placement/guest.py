@@ -20,7 +20,7 @@ from flask_login import current_user
 from ..extensions import db, limiter
 from ..forms import ConfirmForm
 from ..i18n import translate as t
-from ..models import GuestPlacement, GuestPlacementAudio, PlacementAttempt, PlacementAudio, Role, User
+from ..models import GuestPlacement, GuestPlacementAudio, PlacementAttempt, PlacementAudio
 from ..models.base import utcnow
 from ..services import notify
 from . import analyse
@@ -211,7 +211,8 @@ def claim(user):
     if not _empty(row.id, claimed_at=utcnow()):     # another request was faster
         db.session.rollback()
         return None
-    for staff in User.query.join(Role).filter(Role.name.in_(("super_admin", "admin", "trainer"))):
+    from .routes import reviewers
+    for staff in reviewers(user.id):
         notify(staff.id, "notif.placement", url_for("admin.placements"), name=user.full_name, name_ar=user.full_name)
     db.session.commit()
     if working:

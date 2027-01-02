@@ -208,7 +208,7 @@ def submit():
         else:
             markers.append("")
     attempt.audio_files = ",".join(markers)
-    for staff in User.query.join(Role).filter(Role.name.in_(("super_admin", "admin", "trainer"))):
+    for staff in reviewers(current_user.id):
         notify(staff.id, "notif.placement", url_for("admin.placements"), name=current_user.full_name, name_ar=current_user.full_name)
     db.session.commit()
     attempt_id = attempt.id
@@ -235,10 +235,23 @@ def _read_audio(f):
     return mime, data
 
 
+def reviewers(user_id):
+    """Who may review this member's test, so who is told about it: the admins and the trainers of her own batches."""
+    from ..models import Batch, Enrollment, Instructor
+    from ..admin.routes import SEAT_STATUSES
+    own = (db.session.query(Instructor.user_id).join(Batch, Batch.instructor_id == Instructor.id)
+           .join(Enrollment, Enrollment.batch_id == Batch.id)
+           .filter(Enrollment.user_id == user_id, Enrollment.status.in_(SEAT_STATUSES), Instructor.user_id.isnot(None)))
+    return (User.query.join(Role).filter(Role.name.in_(("super_admin", "admin"))
+                                         | (Role.name == "trainer") & User.id.in_(own)).all())
+
+
 def _attempt_for_viewer(attempt_id):
     a = db.get_or_404(PlacementAttempt, attempt_id)
-    if a.user_id != current_user.id and not current_user.has_role("super_admin", "admin", "trainer"):
-        abort(403)
+    if a.user_id != current_user.id:       # the admins, and the trainer of her own batch
+        from ..admin.routes import _can_see_placement
+        if not current_user.has_role("super_admin", "admin", "trainer") or not _can_see_placement(a):
+            abort(403)
     return a
 
 

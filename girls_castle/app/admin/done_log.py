@@ -17,7 +17,7 @@ from ..extensions import db
 from ..i18n import get_locale, translate as t
 from ..models import Program
 from .daily_tasks import _students
-from .routes import bp, _can_manage_program, ALL_STAFF
+from .routes import bp, _can_manage_program, _own_batches, ALL_STAFF
 
 PERIODS = (1, 7, 30)      # days; anything else = all the time
 PER_PAGE = 50
@@ -51,7 +51,8 @@ def done_tasks(program_id):
     if not _can_manage_program(program):
         abort(403)
     batch_id = request.args.get("batch", type=int)
-    if program.is_free or not any(b.id == batch_id for b in program.batches):
+    batches = [] if program.is_free else _own_batches(program)
+    if not any(b.id == batch_id for b in batches):
         batch_id = None
     days = request.args.get("days", type=int)
     days = days if days in PERIODS else None
@@ -75,7 +76,7 @@ def done_tasks(program_id):
     return render_template("admin/done_log.html", program=program, programs=_my_programs(), students=students,
                            table=table, member=member, me=me, why=log.states(member, me["missing"]) if me else {},
                            rows=attach(rows[(page - 1) * PER_PAGE:page * PER_PAGE]), total=len(rows), page=page, pages=pages,
-                           batch_id=batch_id, days=days, periods=PERIODS)
+                           batch_id=batch_id, batches=batches, days=days, periods=PERIODS)
 
 
 def _cell(value):

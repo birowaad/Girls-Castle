@@ -11,7 +11,7 @@
     <div class="banner damask-soft hero-banner ti-hero">
       <div class="ti-hero-in">
         <span class="ti-ico" aria-hidden="true">{{ icon(tw.icon) }}</span>
-        <p class="ti-label">{{ t('tower.label_0' ~ n) }} · <span class="ti-state ti-state-{{ tw.state }}">{{ t('ti.state_' ~ tw.state) }}</span></p>
+        <p class="ti-label">{{ t('tower.label_0' ~ n) }} · {% set state = tw.state if tower_open(n) else 'soon' %}<span class="ti-state ti-state-{{ state }}">{{ t('ti.state_' ~ state) }}</span></p>
         <h1>{{ t('cv.name' ~ n) }}</h1>
         <p class="ti-tagline">{{ t('ti.t' ~ n ~ '.tagline') }}</p>
         <p class="ti-lead">{{ t('ti.t' ~ n ~ '.lead') }}</p>

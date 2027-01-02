@@ -504,24 +504,31 @@ def live_join(lesson_id):
 @bp.route("/recording/<int:progress_id>")
 @login_required
 def recording_file(progress_id):
-    """Play a recording: only the student who sent it and the course's trainers / admins."""
+    """Play a recording: only the student who sent it, her batch's trainer and the admins."""
     from . import recording
-    from ..admin.routes import _can_manage_program
+    from ..admin.routes import _can_see_work
     prog = db.get_or_404(LessonProgress, progress_id)
     if not prog.audio_key:
         abort(404)
     mine = prog.user_id == current_user.id
-    if not mine and not (_is_teacher() and _can_manage_program(prog.lesson.module.program)):
+    if not mine and not (_is_teacher() and _can_see_work(prog.lesson.module.program, prog.user_id)):
         abort(404)
     return _private(recording.serve(prog))
 
 
 def _tell_trainers(ls, prog):
-    """A task the trainer marks herself was sent in: tell the course's trainers (once per sending)."""
+    """A task the trainer marks herself was sent in: tell the trainer of her batch (once per sending). A batch without
+    a trainer: the admins, since nobody else may open it. A free course has no batches of its own: its trainers."""
+    from ..models import Role, User
     program = ls.module.program
-    trainers = {b.instructor.user_id for b in program.batches if b.instructor and b.instructor.user_id}
-    if program.lead_instructor and program.lead_instructor.user_id:
+    hers = [b for b in program.batches if program.is_free or any(
+        e.user_id == current_user.id and e.status in PAID_ENROLLMENT for e in b.enrollments)]
+    trainers = {b.instructor.user_id for b in hers if b.instructor and b.instructor.user_id}
+    if program.is_free and program.lead_instructor and program.lead_instructor.user_id:
         trainers.add(program.lead_instructor.user_id)
+    if not trainers:
+        trainers = {u.id for u in User.query.join(Role).filter(Role.name.in_(("super_admin", "admin")),
+                                                             User.is_active_account.is_(True))}
     for uid in trainers - {current_user.id}:
         notify(uid, "notif.task_to_grade", url_for("admin.grading", program_id=program.id) + f"#p{prog.id}",
                name=current_user.full_name, title=ls.title_en, title_ar=ls.title_ar)

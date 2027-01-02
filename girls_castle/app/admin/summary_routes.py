@@ -2,6 +2,7 @@
 key ideas, the follow-up page (a tab per course, then batch, week and state), and the admin's page: who sees the first
 mark, whether its services run, how close it is to the trainers."""
 from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 
 from ..courses import summary_score as ss
 from ..decorators import role_required
@@ -10,8 +11,8 @@ from ..forms import ConfirmForm
 from ..i18n import translate as t
 from ..models import (ADMIN, SUPER_ADMIN, CourseModule, Lesson, LessonProgress, Program, SummaryGuide,
                       SummaryReview)
-from .daily_tasks import _students
-from .routes import ALL_STAFF, _can_manage_program, _confirm, bp
+from .daily_tasks import _mine, _students
+from .routes import ALL_STAFF, _can_manage_program, _confirm, _own_batches, bp
 
 
 @bp.route("/lessons/<int:lesson_id>/summary", methods=["GET", "POST"])
@@ -76,11 +77,13 @@ def _tabs():
     """[{"program", "waiting"}] for the courses this user teaches or runs that have summary tasks."""
     has = {pid for (pid,) in db.session.query(CourseModule.program_id).join(Lesson, Lesson.module_id == CourseModule.id)
            .filter(Lesson.slot == ss.SLOT).distinct()}
-    n = dict(db.session.query(CourseModule.program_id, db.func.count(LessonProgress.id))
-             .join(Lesson, Lesson.module_id == CourseModule.id).join(LessonProgress, LessonProgress.lesson_id == Lesson.id)
-             .filter(Lesson.slot == ss.SLOT, LessonProgress.status == "completed", LessonProgress.teacher_score.is_(None))
-             .group_by(CourseModule.program_id))
-    return [{"program": p, "waiting": n.get(p.id, 0)} for p in Program.query.order_by(Program.sort_order, Program.id)
+
+    def waiting(p):
+        return (LessonProgress.query.join(Lesson, Lesson.id == LessonProgress.lesson_id)
+                .join(CourseModule, CourseModule.id == Lesson.module_id)
+                .filter(CourseModule.program_id == p.id, Lesson.slot == ss.SLOT, LessonProgress.status == "completed",
+                        LessonProgress.teacher_score.is_(None), *_mine(p)).count())
+    return [{"program": p, "waiting": waiting(p)} for p in Program.query.order_by(Program.sort_order, Program.id)
             if p.id in has and _can_manage_program(p)]
 
 
@@ -130,7 +133,7 @@ def summaries(program_id=None):
     program = db.get_or_404(Program, program_id)
     if not _can_manage_program(program):
         abort(403)
-    batches = [] if program.is_free else sorted(program.batches, key=lambda b: b.start_date, reverse=True)
+    batches = [] if program.is_free else sorted(_own_batches(program), key=lambda b: b.start_date, reverse=True)
     known = {b.id for b in batches}
     if "batch" in request.args:               # "" = all batches
         batch_id = request.args.get("batch", type=int)
@@ -139,7 +142,7 @@ def summaries(program_id=None):
         now = plan_batch(program)
         batch_id = now.id if now and now.id in known else None
     show = request.args.get("show") if request.args.get("show") in SHOW else None
-    weeks = _weeks(program, _students(program, batch_id), everyone=not batch_id)
+    weeks = _weeks(program, _students(program, batch_id), everyone=not batch_id and (program.is_free or current_user.is_staff))
     totals = {s: sum(w["n"][s] for w in weeks if w["open"]) for s in SHOW}
     if show:
         weeks = [{**w, "rows": [r for r in w["rows"] if r["state"] == show]} for w in weeks if w["open"] and w["n"][show]]

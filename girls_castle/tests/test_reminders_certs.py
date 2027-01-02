@@ -168,6 +168,7 @@ def test_certificate_after_all_lessons(app, client, data):
 
 
 def test_trainer_issues_and_revokes(app, client, data):
+    db.session.add(Enrollment(user_id=data["member2"], batch_id=data["batch"], status="active")); db.session.commit()
     login(client, "trainer@t.dev")
     client.post("/admin/certificates", data={"action": "issue", "email": "member2@t.dev", "program_id": data["program"]})
     cert = Certificate.query.one()

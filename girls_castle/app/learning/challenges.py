@@ -96,6 +96,9 @@ def challenge(challenge_id):
     entry = _entry(c)
     teacher = is_trainer(current_user)
     finished = [e for e in c.entries if e.finished]
+    if teacher and c.program:           # a course's challenge: a trainer reads the answers of her own students only
+        from ..admin.routes import _can_see_work
+        finished = [e for e in finished if _can_see_work(c.program, e.user_id)]
     progress = None
     if c.program_id and not teacher:
         from ..achievement import course_progress

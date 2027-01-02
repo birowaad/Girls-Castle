@@ -21,6 +21,7 @@ from ..storage import collect_keys, delete_keys
 bp = Blueprint("admin", __name__)
 STAFF = (SUPER_ADMIN, ADMIN)
 ALL_STAFF = (SUPER_ADMIN, ADMIN, TRAINER)
+SEAT_STATUSES = ("pending", "active", "completed")      # a cancelled seat is not her student any more
 
 
 def _can_manage_batch(batch):
@@ -41,6 +42,38 @@ def _visible_batches():
     if current_user.has_role(*STAFF):
         return q.all()
     return q.join(Instructor).filter(Instructor.user_id == current_user.id).all()
+
+
+def _own_batches(program):
+    """This course's batches that the signed-in user may open: all of them for admins, a trainer's own for her."""
+    return [b for b in program.batches if _can_manage_batch(b)]
+
+
+def _own_students(program=None, statuses=SEAT_STATUSES):
+    """Whose work a trainer may see: the ids of the students in her own batches (of this course, or of all of them).
+    None = no limit: the admins, and a free course, which members join without a batch."""
+    if current_user.has_role(*STAFF) or (program is not None and program.is_free):
+        return None
+    q = (db.session.query(Enrollment.user_id).join(Batch, Batch.id == Enrollment.batch_id)
+         .join(Instructor, Instructor.id == Batch.instructor_id)
+         .filter(Instructor.user_id == current_user.id, Enrollment.status.in_(statuses)))
+    if program is not None:
+        q = q.filter(Batch.program_id == program.id)
+    return {uid for (uid,) in q}
+
+
+def _can_see_work(program, user_id):
+    """May she see, mark or delete what this student sent in this course? Teaching the course is not enough: a trainer
+    of another batch of it does not see her."""
+    if not _can_manage_program(program):
+        return False
+    own = _own_students(program)
+    return own is None or user_id in own
+
+
+def _can_see_placement(attempt):
+    own = _own_students()
+    return own is None or attempt.user_id in own
 
 
 def _confirm():
@@ -537,7 +570,9 @@ def placements():
     from ..placement.scoring import RUBRIC, level_for, weights_for
     from ..placement.analyse import resume
     status = request.args.get("status", "submitted")
-    q = PlacementAttempt.query
+    own = _own_students()       # a trainer: the tests of her own students; the admins: everyone's
+    mine = PlacementAttempt.query if own is None else PlacementAttempt.query.filter(PlacementAttempt.user_id.in_(own or [0]))
+    q = mine
     if status in ("submitted", "confirmed"):
         q = q.filter_by(status=status)
     rows = q.order_by(PlacementAttempt.created_at.desc()).limit(200).all()
@@ -549,7 +584,7 @@ def placements():
                            overrides={r.id: r.confirmed_level for r in rows if r.status == "confirmed"
                                       and (r.final_score is None or r.confirmed_level != level_for(r.final_score))},
                            rubric=RUBRIC, weights={i: weights_for(d) for i, d in details.items()}, status=status,
-                           pending=PlacementAttempt.query.filter_by(status="submitted").count(), confirm=ConfirmForm())
+                           pending=mine.filter_by(status="submitted").count(), confirm=ConfirmForm())
 
 
 @bp.route("/placements/<int:attempt_id>/confirm", methods=["POST"])
@@ -562,6 +597,8 @@ def confirm_placement(attempt_id):
     from ..placement.scoring import RUBRIC, trainer_score, final_score, level_for, weights_for
     _confirm()
     a = db.get_or_404(PlacementAttempt, attempt_id)
+    if not _can_see_placement(a):
+        abort(403)
     f = request.form
     rubric = {}
     for c in RUBRIC:
@@ -804,9 +841,9 @@ def course_report(program_id):
         abort(403)
     lessons = [ls for m in program.modules for ls in m.lessons]
     learners = {}
-    for b in program.batches:
+    for b in _own_batches(program):
         for e in b.enrollments:
-            if e.status in ("pending", "active", "completed"):
+            if e.status in SEAT_STATUSES:
                 learners[e.user_id] = e.user
     rows = LessonProgress.query.filter(LessonProgress.lesson_id.in_([ls.id for ls in lessons] or [0])).all()
     grid = {(r.user_id, r.lesson_id): r for r in rows}
@@ -921,6 +958,17 @@ def featured():
 
 
 # ---------------- certificates (trainers + admins) ----------------
+def _can_certify(program, user_id):
+    """Admins: any certificate. A trainer: only a student with a confirmed seat in her own batch of that course."""
+    if current_user.has_role(*STAFF):
+        return True
+    if not program or not _can_manage_program(program):
+        return False
+    from ..models import PAID_ENROLLMENT
+    own = _own_students(program, PAID_ENROLLMENT)
+    return own is None or user_id in own
+
+
 @bp.route("/certificates", methods=["GET", "POST"])
 @role_required(*ALL_STAFF)
 def certificates():
@@ -930,6 +978,8 @@ def certificates():
         f = request.form
         if f.get("action") in ("revoke", "restore"):
             c = db.get_or_404(Certificate, f.get("cert_id", type=int))
+            if not _can_certify(c.the_program, c.user_id):
+                abort(403)
             c.revoked = f.get("action") == "revoke"
         elif f.get("action") == "issue":
             user = User.query.filter_by(email=(f.get("email") or "").strip().lower()).first()
@@ -937,15 +987,23 @@ def certificates():
             if not user or not program:
                 flash(t("cert.issue_missing"), "error")
                 return redirect(url_for("admin.certificates"))
+            if not _can_certify(program, user.id):
+                flash(t("cert.not_yours"), "error")
+                return redirect(url_for("admin.certificates"))
             issue_course_certificate(user, program, name=f.get("name") or None, issued_by=current_user)
         else:
             abort(400)
         db.session.commit()
         flash(t("flash.saved"), "success")
         return redirect(url_for("admin.certificates"))
-    rows = Certificate.query.order_by(Certificate.created_at.desc()).limit(300).all()
+    q = Certificate.query.order_by(Certificate.created_at.desc())
+    own = _own_students()
+    if own is not None:
+        q = q.filter(Certificate.user_id.in_(own or [0]))
+    rows = [c for c in q.limit(300) if own is None or _can_certify(c.the_program, c.user_id)]
+    programs = [p for p in Program.query.order_by(Program.sort_order) if _can_manage_program(p)]
     from ..courses.completion import issued_early
-    return render_template("admin/certificates.html", rows=rows, early={c.id for c in rows if issued_early(c)}, programs=Program.query.order_by(Program.sort_order).all(),
+    return render_template("admin/certificates.html", rows=rows, early={c.id for c in rows if issued_early(c)}, programs=programs,
                            confirm=ConfirmForm())
 
 

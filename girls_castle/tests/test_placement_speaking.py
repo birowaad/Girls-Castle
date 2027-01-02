@@ -7,7 +7,7 @@ from unittest import mock
 
 from app.courses import summary_score
 from app.extensions import db
-from app.models import PlacementAttempt, User
+from app.models import Enrollment, PlacementAttempt, User
 from app.models.base import utcnow
 from app.placement import analyse
 from app.placement.bank import BANK, TASK_BY_ID, audio_name, draw_tasks
@@ -170,6 +170,7 @@ def test_no_text_means_no_level_and_a_retake_at_once(app, client, data):
     test = client.get("/placement/").get_data(as_text=True)              # nobody reviews it by hand: no 30 days to wait
     assert "Take the test again now" in test and 'data-start disabled' not in test
     assert client.get("/my-castle/").status_code == 200
+    db.session.add(Enrollment(user_id=data["member"], batch_id=data["batch"], status="active")); db.session.commit()     # her trainer
     client.post("/auth/logout"); login(client, "trainer@t.dev")
     client.post(f"/admin/placements/{a.id}/confirm", data={"fluency": 3, "pronunciation": 3, "grammar": 3, "vocabulary": 3, "level": "auto"})
     db.session.expire_all()
@@ -213,6 +214,7 @@ def test_the_trainers_decision_is_never_overwritten(app, client, data):
 
 
 def test_results_from_the_old_test_still_open(app, client, data):
+    db.session.add(Enrollment(user_id=data["member"], batch_id=data["batch"], status="active")); db.session.commit()     # her trainer
     a = PlacementAttempt(user_id=data["member"], quiz_score=80, speaking_score=50, total=65, suggested_level="B1-B2",
                          details=json.dumps({"correct": 9, "n": 12, "speech_recognised": True, "tasks": [
                              {"task": 0, "prompt": "Introduce yourself.", "transcript": "Hi", "words": 1, "wpm": 5, "score": 50}]}))
