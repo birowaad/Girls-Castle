@@ -25,6 +25,7 @@ GROUPS = [
         ("admin.summaries", "sfu.title", False, ("admin.summary_guide",)),
         ("admin.summary_score", "ssc.admin_title", True, ()),
         ("admin.course_feedback", "cfb.nav_insights", False, ()),
+        ("admin.course_feedback_week", "cfb.week_nav", False, ()),
         ("admin.course_feedback_answers", "cfb.nav_answers", False, ("admin.course_feedback_one",)),
         ("admin.course_reviews", "crv.nav", False, ()),
         ("admin.instructors", "admin.instructors", True, ()),

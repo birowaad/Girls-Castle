@@ -32,6 +32,11 @@
   <div class="hm-cols">
   <div class="hm-col">
     {% for c in courses %}{% with first = loop.first %}{% include "member/_home_course.html" %}{% endwith %}{% endfor %}
+    {% for b in week_for[:2] %}
+    <section class="panel card-gold hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('heart') }}</span>
+      <div class="hm-text"><b>{{ t('cfb.week_card') }}</b><small>{{ t('cfb.week_card_text') }}</small></div>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('member.week_survey', batch_id=b.id) }}">{{ t('cfb.start') }}</a></section>
+    {% endfor %}
     {% for b in feedback_for[:2] %}
     <section class="panel card-gold hm-row"><span class="hm-ic" aria-hidden="true">{{ icon('heart') }}</span>
       <div class="hm-text"><b>{{ t('cfb.card_title') }}</b><small><bdi>{{ tr(b.program, 'name') }} · {{ b.name }}</bdi></small><small>{{ t('cfb.card_text') }}</small></div>

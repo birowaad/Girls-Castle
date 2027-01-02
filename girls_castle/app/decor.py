@@ -48,6 +48,7 @@ PAGES = {
     "community.topic": ("oleander", "still"),
     "member.review": ("rose", "still"),
     "member.course_feedback": ("rose", "still"),
+    "member.week_survey": ("rose", "still"),
     "member.course_feedback_thanks": ("blossom", "petals"),
     "member.course_review": ("rose", "still"),
     "main.search": ("blossom", "still"),

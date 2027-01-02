@@ -83,3 +83,4 @@
 .cvo-quote { margin: 12px 0; padding: 10px 14px; border-inline-start: 3px solid var(--gold); background: var(--d-tint, #fdf0ec); border-radius: 10px; color: var(--ink); }
 .cvo-quote blockquote { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
 .cvo-quote figcaption { margin-top: 6px; font-size: .88rem; color: var(--muted); }
+.cfb-scale .cfb-skip span { width: auto; padding-inline: 12px; font-weight: 400; font-size: .9rem; }

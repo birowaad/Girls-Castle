@@ -13,16 +13,10 @@
         <td><bdi dir="ltr">{{ d.before }} → {{ d.after }}</bdi></td><td>{{ d.nps }}</td><td>{{ t('cfb.o.help.' ~ d.help) if d.help }}</td><td><a href="{{ url_for('admin.course_feedback_one', feedback_id=r.id) }}">{{ t('cfb.open_answer') }}</a></td></tr>{% endfor %}</tbody></table></div>
     {% else %}<p class="muted">{{ t('cfb.none') }}</p>{% endif %}</div>
 
-  {% if roster %}
+  {% if roster %}{% with batch = roster.batch %}{% include "admin/_week_open.html" %}{% endwith %}
   <div class="panel" id="students" style="margin-top:22px"><h2 style="margin-top:0">{{ t('cfb.roster') }}</h2>
     <ul class="list">{% for u, st in roster.students %}<li class="row"><a href="{{ url_for('admin.member_detail', user_id=u.id) }}"><bdi>{{ u.full_name }}</bdi></a><span class="chip {{ 'chip-gold' if st == 'open' }}">{{ t('cfb.st.' ~ st) }}</span></li>{% else %}<li class="muted">{{ t('admin.no_enrolled') }}</li>{% endfor %}</ul>
     {% if roster.grants %}<ul class="list">{% for g in roster.grants %}<li><small>{{ g.user.full_name }} · {{ t('cfb.g.' ~ g.kind) }} · {{ g.reason }} · {{ g.granted_by.full_name if g.granted_by else '' }} · {{ fdate(g.created_at) }}</small></li>{% endfor %}</ul>{% endif %}
-    {% if current_user.is_staff and roster.students|selectattr(1, 'equalto', 'early')|list %}
-    <form class="form card-gold panel" method="post" action="{{ url_for('admin.course_feedback_open', batch_id=roster.batch.id) }}" style="margin-top:14px">{{ confirm.hidden_tag() }}
-      <h3 style="margin:0">{{ t('cfb.open_title') }}</h3><p class="muted" style="margin:0">{{ t('cfb.open_text') }}</p>
-      <div class="field"><label for="o-why">{{ t('cfb.reason') }}</label><input type="text" id="o-why" name="reason" maxlength="300" required minlength="5" dir="auto" value="{{ t('cfb.open_why') }}"></div>
-      <button class="btn btn-primary" type="submit">{{ t('cfb.open_do') }}</button></form>
-    {% endif %}
     {% if current_user.is_staff and roster.students %}
     <details style="margin-top:12px"><summary><strong>{{ t('cfb.grant_title') }}</strong></summary><p class="muted">{{ t('cfb.grant_text') }}</p>
       <form class="form" method="post" action="{{ url_for('admin.course_feedback_grant', batch_id=roster.batch.id) }}">{{ confirm.hidden_tag() }}

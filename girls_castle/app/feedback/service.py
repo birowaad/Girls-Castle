@@ -5,9 +5,9 @@ She may send it for a batch of a paid course when her seat is confirmed and she 
     - the batch is over (courses/completion.py) and she holds its certificate or did at least `min_done` % of the
       lessons (admin setting; a course without lessons on the platform only needs the batch to be over), or
     - an admin wrote an "early" exception for her (CourseFeedbackGrant, with the reason).
-An admin can also open it for a whole running batch (open_for_batch: an "early" exception for each student).
-One survey per batch. An "again" exception allows one more; the newest one is the one that counts. A survey sent before
-the batch ended through an "early" exception does not use up the one at the end, so the real result is still asked for.
+Apart from it, an admin can open the short "week" survey about the platform for a whole running batch (open_week). It is
+sent once, closes when the batch ends, and changes nothing in the end-of-course survey or its numbers.
+One survey per batch. An "again" exception allows one more; the newest one is the one that counts.
 """
 import json
 from datetime import datetime, time, timedelta
@@ -65,36 +65,9 @@ def eligible_ids(batch, min_done=None, now=None):
     return finished_ids(batch, min_done, now) | (seats & set(_grants(batch, "early")))
 
 
-def sent(user_id, batch_id):
-    return (CourseFeedback.query.filter_by(user_id=user_id, batch_id=batch_id, status="submitted")
+def sent(user_id, batch_id, form="end"):
+    return (CourseFeedback.query.filter_by(user_id=user_id, batch_id=batch_id, status="submitted", form=form)
             .order_by(CourseFeedback.attempt.desc()).all())
-
-
-def _allowed(user_id, batch, rows, now=None):
-    """May she send another one after these? An admin's "again", or hers was sent before the end and now she finished."""
-    from ..courses.tasks import local_day
-    now = now or utcnow()
-    extra = _grants(batch, "again").count(user_id)
-    if (local_day(now) >= batch.end_date and all(local_day(r.submitted_at) < batch.end_date for r in rows[-1:])
-            and user_id in _grants(batch, "early") and user_id in finished_ids(batch, now=now)):
-        extra += 1
-    return len(rows) <= extra
-
-
-def open_for_batch(batch, reason, admin_id):
-    """Open the survey now for every student of the batch who cannot send it yet. Returns how many. The card is on
-    their home pages at once; the notification and the Telegram message come from invite_finished within the hour."""
-    able = eligible_ids(batch)
-    ids = sorted({e.user_id for e in batch.enrollments if e.status in PAID_ENROLLMENT} - able)
-    for uid in ids:
-        db.session.add(CourseFeedbackGrant(user_id=uid, batch_id=batch.id, kind="early", reason=reason, granted_by_id=admin_id))
-    return len(ids)
-
-
-def midway(batch, now=None):
-    """The course is still running (the survey was opened early): the page says so, and what "after" means then."""
-    from ..courses.completion import _over
-    return not _over(batch, now or utcnow())
 
 
 def state(user, batch, now=None):
@@ -103,8 +76,42 @@ def state(user, batch, now=None):
         return None
     done = sent(user.id, batch.id)
     if done:
-        return "open" if _allowed(user.id, batch, done, now) else "sent"
+        return "open" if len(done) <= _grants(batch, "again").count(user.id) else "sent"
     return "open" if user.id in eligible_ids(batch, now=now) else "early"
+
+
+def running(batch, now=None):
+    from ..courses.completion import _over
+    return not batch.program.is_free and batch.status != "cancelled" and not _over(batch, now or utcnow())
+
+
+def week_missing(batch):
+    """Confirmed students of a running batch for whom the week survey is not open yet."""
+    if not running(batch):
+        return set()
+    return {e.user_id for e in batch.enrollments if e.status in PAID_ENROLLMENT} - set(_grants(batch, "week"))
+
+
+def open_week(batch, reason, admin_id):
+    """Open the week survey for every student it is not open for. Returns how many. The card is on their home pages at
+    once; the notification and the Telegram message come from invite_finished within the hour."""
+    ids = sorted(week_missing(batch))
+    for uid in ids:
+        db.session.add(CourseFeedbackGrant(user_id=uid, batch_id=batch.id, kind="week", reason=reason, granted_by_id=admin_id))
+    return len(ids)
+
+
+def week_state(user, batch, now=None):
+    """"open" | "sent" | None: it was not opened for her, or the batch is over."""
+    if not any(e.user_id == user.id and e.status in PAID_ENROLLMENT for e in batch.enrollments):
+        return None
+    if sent(user.id, batch.id, "week"):
+        return "sent"
+    return "open" if running(batch, now) and user.id in _grants(batch, "week") else None
+
+
+def open_weeks(user, now=None):
+    return [e.batch for e in user.enrollments if e.status in PAID_ENROLLMENT and week_state(user, e.batch, now) == "open"]
 
 
 def open_batches(user, now=None):
@@ -114,17 +121,19 @@ def open_batches(user, now=None):
 
 
 # ------------------------------------------------------------------ saving
-def draft_of(user, batch, create=False):
+def draft_of(user, batch, create=False, form="end"):
     """Her unsent survey for this batch. With create, a new one numbered after those she already sent."""
-    row = CourseFeedback.query.filter_by(user_id=user.id, batch_id=batch.id, status="draft").first()
+    mine = CourseFeedback.query.filter_by(user_id=user.id, batch_id=batch.id)
+    row = mine.filter_by(status="draft", form=form).first()
     if row is None and create:
-        row = CourseFeedback(user_id=user.id, batch_id=batch.id, attempt=len(sent(user.id, batch.id)) + 1, form_version=FORM_VERSION)
+        last = mine.order_by(CourseFeedback.attempt.desc()).first()
+        row = CourseFeedback(user_id=user.id, batch_id=batch.id, attempt=(last.attempt if last else 0) + 1, form=form, form_version=FORM_VERSION)
         db.session.add(row)
         try:
             db.session.commit()
         except IntegrityError:          # the same form saved twice at once: the other request made it
             db.session.rollback()
-            row = CourseFeedback.query.filter_by(user_id=user.id, batch_id=batch.id, status="draft").first()
+            row = mine.filter_by(status="draft", form=form).first()
     return row
 
 
@@ -135,9 +144,9 @@ def draft_data(row):
         return {}
 
 
-def save_draft(user, batch, data):
+def save_draft(user, batch, data, form="end"):
     """False when there is nothing to save into any more (the survey was sent from another tab)."""
-    row = draft_of(user, batch, create=True)
+    row = draft_of(user, batch, create=True, form=form)
     if row is None:
         return False
     # only while it is still a draft: a late automatic save never reopens a sent survey
@@ -147,9 +156,9 @@ def save_draft(user, batch, data):
     return bool(n)
 
 
-def submit(user, batch, data):
+def submit(user, batch, data, form="end"):
     """Send a checked survey. Returns it, or None when it was already sent (a double tap, another tab)."""
-    row = draft_of(user, batch, create=True)
+    row = draft_of(user, batch, create=True, form=form)
     now = utcnow()
     # one request wins the change draft -> submitted
     if row is None or not CourseFeedback.query.filter_by(id=row.id, status="draft").update(
@@ -160,18 +169,21 @@ def submit(user, batch, data):
     db.session.expire(row)          # the update above went past the session
     for question, option, number, text in to_rows(final(data)):
         db.session.add(CourseFeedbackAnswer(feedback_id=row.id, question=question, option=option, number=number, text=text))
-    notify(user.id, "notif.cfb_received", url_for("member.course_feedback_thanks", batch_id=batch.id),
+    notify(user.id, "notif.cfb_received", url_for("member.course_feedback_thanks", batch_id=batch.id, form=None if form == "end" else form),
            program=batch.program.name_en, program_ar=batch.program.name_ar)
     db.session.flush()
-    _tell_team(batch)
+    if form == "week":
+        _tell_week(batch, data)
+    else:
+        _tell_team(batch)
     db.session.commit()
     return row
 
 
-def responses(batch_ids):
+def responses(batch_ids, form="end"):
     """The surveys that count: the newest sent one of each student for each batch, newest first."""
     rows = (CourseFeedback.query.options(selectinload(CourseFeedback.answers))
-            .filter(CourseFeedback.status == "submitted", CourseFeedback.batch_id.in_(list(batch_ids) or [0]))
+            .filter(CourseFeedback.status == "submitted", CourseFeedback.form == form, CourseFeedback.batch_id.in_(list(batch_ids) or [0]))
             .order_by(CourseFeedback.attempt.desc()).all())
     newest = {}
     for r in rows:
@@ -216,22 +228,31 @@ def _tell_team(batch):
             notify_once(uid, "notif.cfb_alert", link + "#alerts", batch)
 
 
+def _tell_week(batch, data):
+    """The trainer hears of new answers; she and the admins hear when a student is stuck and asks for help."""
+    link = url_for("admin.course_feedback_week", batch=batch.id)
+    notify_once(trainer_id(batch), "notif.cfb_week_new", link, batch)
+    if data.get("w_contact") == "yes" or data.get("w_helped") == "no":
+        for uid in {trainer_id(batch), *admins()}:
+            notify_once(uid, "notif.cfb_week_help", link + "#help", batch)
+
+
 TELEGRAM = {
     "ar": ("🌸 وصلتِ لنهاية {program}، مبروك!\n\nدايرين نسمع رأيك في الكورس: شنو فادك وشنو نطوّرو. الاستبيان بياخد 5–7 دقائق، "
            "وإجاباتك ما بتظهر للعضوات أو الزائرات.", "ابدئي الاستبيان"),
-    "ar_open": ("🌸 فتحنا ليك استبيان {program}!\n\nدايرين نسمع رأيك لحدي هسي: شنو فادك وشنو صعب عليك، عشان نحل أي مشكلة والكورس لسه ماشي. الاستبيان بياخد 5–7 دقائق، "
-                "وإجاباتك ما بتظهر للعضوات أو الزائرات. وبعده، لو حابة، بتكتبي رأي منفصل للنشر.", "ابدئي الاستبيان"),
-    "en_open": ("🌸 The {program} survey is open for you!\n\nTell us what has helped you so far and what is hard, so we can fix problems while the course is still running. It takes "
-                "5–7 minutes, and your answers are never shown to members or visitors. After it you can write a separate opinion "
-                "for publishing, if you like.", "Start the survey"),
     "en": ("🌸 You reached the end of {program}, well done!\n\nTell us what helped you and what we should improve. It takes "
            "5–7 minutes, and your answers are never shown to members or visitors.", "Start the survey"),
+    "ar_week": ("🌸 كيف ماشة معاك المنصة في {program}؟\n\nاستبيان قصير (3–4 دقائق) عن سهولة المنصة والتعوّد عليها، "
+                "عشان نحل أي مشكلة بتأخرك بدري. إجاباتك ما بتظهر للعضوات أو الزائرات.", "ابدئي الاستبيان"),
+    "en_week": ("🌸 How is the platform working for you in {program}?\n\nA short survey (3–4 minutes) about how easy it is "
+                "and getting used to it, so we can fix anything that slows you down. Your answers are never shown to members or "
+                "visitors.", "Start the survey"),
 }
 
 
 def invite_finished(now=None):
     """Invite each student once when her batch has ended and she finished the course, and once when an admin opened the
-    survey for her earlier: a notification in the castle, and one Telegram message when she linked the bot. Runs about
+    week survey for her batch: a notification in the castle, and one Telegram message when she linked the bot. Runs about
     hourly in the background; no reminders after it."""
     from ..courses.tasks import local_day
     now = now or utcnow()
@@ -240,31 +261,31 @@ def invite_finished(now=None):
     for b in Batch.query.filter(Batch.end_date > today - timedelta(days=INVITE_DAYS),
                                 (Batch.end_date <= today) | (Batch.status == "completed")).all():
         if not b.program.is_free and b.status != "cancelled":
-            n += _invite(b, finished_ids(b, now=now), "notif.cfb_invite", now)
+            n += _invite(b, finished_ids(b, now=now), "end", now)
     opened = {}
-    for g in CourseFeedbackGrant.query.filter(CourseFeedbackGrant.kind == "early",
-                                              CourseFeedbackGrant.created_at > now - timedelta(days=INVITE_DAYS)):
+    for g in CourseFeedbackGrant.query.filter(CourseFeedbackGrant.kind == "week", CourseFeedbackGrant.created_at > now - timedelta(days=INVITE_DAYS)):
         opened.setdefault(g.batch_id, set()).add(g.user_id)
     for batch_id, ids in opened.items():
         b = db.session.get(Batch, batch_id)
-        n += _invite(b, (ids & eligible_ids(b, now=now)) - finished_ids(b, now=now), "notif.cfb_open", now)
+        if running(b, now):
+            n += _invite(b, ids & {e.user_id for e in b.enrollments if e.status in PAID_ENROLLMENT}, "week", now)
     return n
 
 
-def _invite(b, ids, key, now):
+def _invite(b, ids, form, now):
     import html
     from ..telegram import absence, bot
     from ..telegram.task_nudges import WAKING, offset_of
-    link = url_for("member.course_feedback", batch_id=b.id)
+    key = "notif.cfb_week" if form == "week" else "notif.cfb_invite"
+    link = url_for("member.week_survey" if form == "week" else "member.course_feedback", batch_id=b.id)
     n = 0
     told = {u for (u,) in db.session.query(Notification.user_id).filter_by(message_key=key, link=link)}
-    for uid in sorted(ids - told):
+    answered = {u for (u,) in db.session.query(CourseFeedback.user_id).filter_by(batch_id=b.id, status="submitted", form=form)}
+    for uid in sorted(ids - told - answered):
         user = User.query.filter_by(id=uid).with_for_update().first()       # two workers never invite her twice
         pr = user.profile
         awake = WAKING[0] <= (now + timedelta(minutes=offset_of(pr))).hour < WAKING[1] if pr else True
-        rows = sent(uid, b.id)
-        if (not user.is_active_account or not awake or (rows and not _allowed(uid, b, rows, now))
-                or Notification.query.filter_by(user_id=uid, message_key=key, link=link).first()):
+        if not user.is_active_account or not awake or Notification.query.filter_by(user_id=uid, message_key=key, link=link).first():
             db.session.commit()
             continue
         notify(uid, key, link, program=b.program.name_en, program_ar=b.program.name_ar)
@@ -272,6 +293,6 @@ def _invite(b, ids, key, now):
         n += 1
         if bot.enabled() and pr and pr.telegram_chat_id and pr.telegram_reminders:
             lang = absence.lang_of(user)
-            text, button = TELEGRAM[lang if key == "notif.cfb_invite" else lang + "_open"]
+            text, button = TELEGRAM[lang if form == "end" else lang + "_week"]
             bot.deliver(pr.telegram_chat_id, text.format(program=html.escape(b.program.t("name", lang))), (button, bot.site_url() + link))
     return n

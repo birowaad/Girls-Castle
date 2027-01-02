@@ -10,7 +10,7 @@ from werkzeug.datastructures import MultiDict
 
 from app.extensions import db
 from app.feedback import reviews, service, stats
-from app.feedback.questions import PARTS, QUESTIONS, check, final, from_rows, read
+from app.feedback.questions import EVERY, PARTS, WEEK, QUESTIONS, check, final, from_rows, read
 from app.models import (Batch, CourseFeedback, CourseFeedbackAnswer, CourseModule, CourseReview, CourseReviewLog, Enrollment,
                         Lesson, LessonProgress, Notification, User, UserAvatar)
 from tests.conftest import login, make
@@ -449,7 +449,7 @@ def test_every_text_exists_in_both_languages():
     import pathlib
     root = pathlib.Path(__file__).resolve().parent.parent / "app" / "translations"
     ar, en = (json.loads((root / f"{x}.json").read_text("utf-8")) for x in ("ar", "en"))
-    need = [f"cfb.q.{k}" for k in QUESTIONS] + [f"cfb.o.{k}.{o}" for k, q in QUESTIONS.items() for o in q.get("options", ())]
+    need = [f"cfb.q.{k}" for k in EVERY] + [f"cfb.o.{k}.{o}" for k, q in EVERY.items() for o in q.get("options", ())]
     assert not [k for k in need if k not in ar or k not in en]
     assert {k for k in ar if k.startswith(("cfb.", "crv."))} == {k for k in en if k.startswith(("cfb.", "crv."))}
 
@@ -467,43 +467,65 @@ def test_programme_with_surveys_can_still_be_deleted(app, ended):
     assert not CourseFeedback.query.count() and not CourseFeedbackAnswer.query.count() and not CourseReview.query.count()
 
 
-# ------------------------------------------------------------------ opened early for a whole batch
-def test_admin_opens_it_for_a_running_batch_and_the_end_survey_stays(app, client, ended, monkeypatch):
+# ------------------------------------------------------------------ the short survey about the platform, for a running batch
+def week(**over):
+    form = {"w_device": "android", "w_trouble": ["sound"], "w_trouble_text": "المايك وقف", "w_start": "4", "w_now": "8", "w_online": "habit",
+            "w_late": ["net", "time"], "w_helped": "fast", "w_change": "زر أوضح للمهمة", "w_contact": "no", **{f"w_ease.{p}": "4" for p in WEEK["w_ease"]["options"]}}
+    return {k: v for k, v in {**form, **over}.items() if v is not None}
+
+
+def test_week_survey_about_the_platform_is_apart_from_the_end_one(app, client, ended, monkeypatch):
     monkeypatch.setattr("app.telegram.task_nudges.WAKING", (0, 24))
     b = db.session.get(Batch, ended["batch"])
     b.end_date = date.today() + timedelta(days=30)
     db.session.add(Enrollment(user_id=ended["member2"], batch_id=b.id, status="pending"))       # not confirmed: left out
     db.session.commit()
-    url, form = f"/admin/course-feedback/batches/{b.id}/open", {"reason": "آراء أثناء الكورس"}
-    assert as_(client, "member@t.dev").post(url, data=form).status_code == 403
+    url, form, mine = f"/admin/course-feedback/batches/{b.id}/open", {"reason": "الأسبوع الثاني"}, f"/my-castle/platform-survey/{b.id}"
+    as_(client, "member@t.dev")
+    assert client.get(mine).status_code == 404 and client.post(url, data=form).status_code == 403
     assert as_(client, "trainer@t.dev").post(url, data=form).status_code == 403
     as_(client, "admin@t.dev").post(url, data={"reason": ""})
-    assert not service.eligible_ids(b)
-    assert url in client.get(f"/admin/course-feedback/answers?batch={b.id}").text
+    assert service.week_missing(b) == {ended["member"]}
+    assert url in client.get(f"/admin/course-feedback/platform?batch={b.id}").text
     client.post(url, data=form)
     client.post(url, data=form)                                                                # twice changes nothing
-    assert service.eligible_ids(b) == {ended["member"]} and len(service._grants(b, "early")) == 1
+    assert len(service._grants(b, "week")) == 1 and not service.week_missing(b)
     with app.test_request_context():
         assert service.invite_finished() == 1 and service.invite_finished() == 0
-    assert "notif.cfb_open" in keys(ended["member"]) and "notif.cfb_invite" not in keys(ended["member"])
+    assert "notif.cfb_week" in keys(ended["member"]) and "notif.cfb_invite" not in keys(ended["member"])
+    assert as_(client, "member2@t.dev").get(mine).status_code == 404
     as_(client, "member@t.dev")
-    assert ended["url"] in client.get("/my-castle/").text
-    assert "The course is still running, and we want" in client.get(ended["url"]).text
-    send(client, ended)
-    assert send(client, ended).location.endswith("/thanks") and CourseFeedback.query.count() == 1
-    assert client.post(ended["review"], data=REVIEW).status_code == 302                         # and her testimonial
-    # the course really ends: she is asked once more, and once only
-    for r in CourseFeedback.query:
-        r.submitted_at -= timedelta(days=9)
+    assert f'btn-sm" href="{mine}"' in client.get("/my-castle/").text and client.get(ended["url"]).status_code == 403     # the end one stays closed
+    page = client.get(mine).text
+    assert set(re.findall(r'data-q[^>]*', page)) and not re.search(r'id="q-(?!w_)', page)
+    assert client.post(mine + "/draft", data=week(w_like="كل شي")).status_code == 200 and "كل شي" in client.get(mine).text
+    assert client.post(mine, data=week(**{"w_ease.rooms": None})).status_code == 400
+    assert client.post(mine, data=week(w_trouble=["sound", "none"])).status_code == 400
+    r = client.post(mine, data=week(w_contact="yes", **{"w_ease.rooms": "0", "w_ease.tasks": "2"}))
+    assert r.status_code == 302 and client.get(r.location).status_code == 200
+    client.post(mine, data=week())
+    assert CourseFeedback.query.filter_by(form="week", status="submitted").count() == 1 and f'btn-sm" href="{mine}"' not in client.get("/my-castle/").text
+    assert client.post(ended["review"], data=REVIEW).status_code == 302                         # her own testimonial, if she likes
+    assert client.get("/admin/course-feedback/platform").status_code == 403
+    # results: her trainer and the admins, apart from the end-of-course numbers
+    assert "notif.cfb_week_help" in keys(ended["admin"]) and "notif.cfb_week_new" in keys(ended["trainer"])
+    assert not service.responses([b.id])
+    s = stats.summarise_week([from_rows(x.answers) for x in service.responses([b.id], "week")], 1)
+    ease = {p["key"]: p for p in s["ease"]}
+    assert ease["rooms"]["avg"] is None and ease["rooms"]["untried"] == 1 and s["ease"][0]["key"] == "tasks" and s["change"] == 4
+    one = f"/admin/course-feedback/answers/{CourseFeedback.query.filter_by(form='week').one().id}"
+    text = as_(client, "trainer@t.dev").get(f"/admin/course-feedback/platform?batch={b.id}").text
+    assert "Sara Member" in text and "زر أوضح للمهمة" in text and client.get(one).status_code == 200
+    as_(client, "trainer2@t.dev")
+    assert client.get(f"/admin/course-feedback/platform?batch={b.id}").status_code == 403 and client.get(one).status_code == 403
+    assert "Sara Member" not in client.get("/admin/course-feedback/platform").text
+    # the course ends: the full survey is asked for as always, and it alone makes the results
     b.end_date = date.today() - timedelta(days=1)
     db.session.commit()
     with app.test_request_context():
-        assert service.invite_finished() == 1 and service.invite_finished() == 0
-    assert "The course is still running, and we want" not in client.get(ended["url"]).text
-    send(client, ended, after="10")
-    send(client, ended, after="1")
-    assert CourseFeedback.query.count() == 2
-    assert [from_rows(r.answers)["after"] for r in service.responses([b.id])] == [10]
+        assert service.invite_finished() == 1
+    assert send(as_(client, "member@t.dev"), ended).status_code == 302
+    assert len(service.responses([b.id])) == 1 and len(service.responses([b.id], "week")) == 1
 
 
 def test_approved_ones_show_to_members_and_on_the_card_of_a_course_with_an_open_batch(client, ended):

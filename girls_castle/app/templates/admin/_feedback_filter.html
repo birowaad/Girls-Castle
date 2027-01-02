@@ -1,7 +1,7 @@
 {# Filters shared by the feedback pages. Needs f, programs, batches, trainers; search = show the search box (q). #}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
 <nav class="filters" style="margin-bottom:16px" aria-label="{{ t('cfb.nav_insights') }}">
-  {% for ep, label in [('admin.course_feedback', 'cfb.nav_insights'), ('admin.course_feedback_answers', 'cfb.nav_answers'), ('admin.course_reviews', 'crv.nav')] %}
+  {% for ep, label in [('admin.course_feedback', 'cfb.nav_insights'), ('admin.course_feedback_week', 'cfb.week_nav'), ('admin.course_feedback_answers', 'cfb.nav_answers'), ('admin.course_reviews', 'crv.nav')] %}
   <a href="{{ url_for(ep, program=f.program, batch=f.batch, trainer=f.trainer) }}" {% if request.endpoint == ep %}aria-current="true"{% endif %}>{{ t(label) }}</a>{% endfor %}
 </nav>
 <form class="cfa-filter" method="get">

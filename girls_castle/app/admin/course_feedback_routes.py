@@ -10,7 +10,7 @@ from ..extensions import db
 from ..forms import ConfirmForm
 from ..i18n import get_locale, translate as t
 from ..feedback import reviews, service, stats
-from ..feedback.questions import NUMBERS, SECTIONS, from_rows
+from ..feedback.questions import FORMS, from_rows
 from ..models import CourseFeedback, CourseFeedbackGrant, CourseReview, GRANT_KINDS, PAID_ENROLLMENT, REVIEW_STATES
 from .routes import bp, ALL_STAFF, STAFF, _confirm, _require_batch, _visible_batches
 
@@ -100,6 +100,7 @@ def course_feedback_answers():
                   "students": sorted(((e.user, "sent" if e.user_id in answered else "open" if e.user_id in able else "early")
                                       for e in b.enrollments if e.status in PAID_ENROLLMENT), key=lambda x: (x[1], x[0].full_name))}
     return render_template("admin/course_feedback_answers.html", rows=rows[:200], total=len(rows), q=q, only=only, roster=roster,
+                           week_missing=len(service.week_missing(shown[0])) if roster else 0,
                            **_filters(mine, f))
 
 
@@ -110,7 +111,9 @@ def course_feedback_one(feedback_id):
     _require_batch(row.batch_id)
     if row.status != "submitted":        # an unsent draft is hers alone
         abort(404)
-    return render_template("admin/course_feedback_one.html", row=row, data=from_rows(row.answers), sections=SECTIONS, numbers=NUMBERS)
+    sections, _, numbers = FORMS[row.form]
+    nth = sum(r.attempt <= row.attempt for r in service.sent(row.user_id, row.batch_id, row.form))
+    return render_template("admin/course_feedback_one.html", row=row, data=from_rows(row.answers), sections=sections, numbers=numbers, nth=nth)
 
 
 @bp.route("/course-feedback/batches/<int:batch_id>/exception", methods=["POST"])
@@ -143,21 +146,34 @@ def course_feedback_grant(batch_id):
 @bp.route("/course-feedback/batches/<int:batch_id>/open", methods=["POST"])
 @role_required(*STAFF)
 def course_feedback_open(batch_id):
-    """Open the survey now for the whole batch, before the course ends. The reason is kept for each student."""
+    """Open the short survey about the platform for a whole running batch. The reason is kept for each student."""
     _confirm()
     batch = _require_batch(batch_id)
     reason = (request.form.get("reason") or "").strip()[:300]
-    back = redirect(url_for("admin.course_feedback_answers", batch=batch.id) + "#students")
-    if batch.program.is_free or batch.status == "cancelled":
+    back = redirect(url_for("admin.course_feedback_week", batch=batch.id))
+    if not service.running(batch):
         abort(400)
     if len(reason) < 5:
         flash(t("cfb.grant_reason"), "error")
         return back
-    n = service.open_for_batch(batch, reason, current_user.id)
+    n = service.open_week(batch, reason, current_user.id)
     db.session.commit()
-    current_app.logger.info("COURSE FEEDBACK opened early: batch %s, %s students, by %s", batch.id, n, current_user.id)
+    current_app.logger.info("COURSE FEEDBACK week survey opened: batch %s, %s students, by %s", batch.id, n, current_user.id)
     flash(t("cfb.open_done", n=n) if n else t("cfb.open_none"), "success" if n else "info")
     return back
+
+
+@bp.route("/course-feedback/platform")
+@role_required(*ALL_STAFF)
+def course_feedback_week():
+    """The short survey about the platform: totals, and by name only the students who are stuck and need the team."""
+    mine, shown, f = _scope()
+    rows = [(r, from_rows(r.answers)) for r in service.responses([b.id for b in shown], "week")]
+    open_for = {(g.user_id, g.batch_id) for g in CourseFeedbackGrant.query.filter(
+        CourseFeedbackGrant.kind == "week", CourseFeedbackGrant.batch_id.in_([b.id for b in shown] or [0]))}
+    return render_template("admin/course_feedback_week.html", s=stats.summarise_week([d for _, d in rows], len(open_for)), rows=rows[:60],
+                           stuck=[(r, d) for r, d in rows if d.get("w_contact") == "yes" or d.get("w_helped") == "no"], cfg=stats.settings(),
+                           shown=shown, week_missing=len(service.week_missing(shown[0])) if f["batch"] and shown else 0, **_filters(mine, f))
 
 
 @bp.route("/course-feedback/report.<fmt>")

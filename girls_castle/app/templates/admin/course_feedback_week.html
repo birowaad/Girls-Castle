@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ t('cfb.week_nav') }}{% endblock %}
+{% macro dash(v, suffix='') %}{{ '—' if v is none else v ~ suffix }}{% endmacro %}
+{% macro bars(items, prefix) %}<ul class="cfa-bars">{% for o in items %}<li class="{{ 'is-zero' if not o.n }}"><div><span>{{ t(prefix ~ o.key) }}</span><b>{{ o.pct }}% <small class="muted">({{ o.n }})</small></b></div><div class="bar" aria-hidden="true"><span style="width:{{ o.pct }}%"></span></div></li>{% endfor %}</ul>{% endmacro %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('cfb.week_nav') }}</h1>
+  <p class="muted">{{ t('cfb.week_about') }}</p>
+  {% include "admin/_feedback_filter.html" %}
+  {% if f.batch and shown %}{% with batch = shown[0] %}{% include "admin/_week_open.html" %}{% endwith %}{% endif %}
+  {% if not s.n %}<p class="panel">{{ t('cfb.none_yet') if s.eligible else t('cfb.week_closed') }}</p>{% else %}
+  <div class="cfa-cards">
+    <div class="panel"><div class="stat">{{ s.n }}</div><p>{{ t('cfb.s_answers') }}</p><small class="muted">{{ t('cfb.x_of', n=s.n, total=s.eligible) }}</small></div>
+    <div class="panel"><div class="stat">{% if s.change is none %}—{% else %}<bdi dir="ltr">{{ '%+g' % s.change }}</bdi>{% endif %}</div><p>{{ t('cfb.week_change') }}</p>{% if s.start is not none %}<small class="muted">{{ t('cfb.from_to', before=s.start, after=s.now) }}</small>{% endif %}</div>
+    <div class="panel"><div class="stat">{{ stuck|length }}</div><p>{{ t('cfb.week_stuck') }}</p></div>
+  </div>
+  {% if s.n < cfg.min_answers %}<p class="flash flash-info">{{ t('cfb.small_n', n=s.n) }}</p>{% endif %}
+  <div class="panel" id="help" style="margin-bottom:22px"><h2 style="margin-top:0">{{ t('cfb.week_stuck') }}</h2>
+    {% if stuck %}<ul class="cfa-alerts">{% for r, d in stuck %}<li><strong><bdi>{{ r.user.full_name }}</bdi></strong> <small class="muted"><bdi>{{ tr(r.batch.program, 'name') }} · {{ r.batch.name }}</bdi></small>{% if d.w_trouble_text %}<br><span dir="auto">{{ d.w_trouble_text }}</span>{% endif %}<br><a href="{{ url_for('admin.course_feedback_one', feedback_id=r.id) }}">{{ t('cfb.open_answer') }}</a></li>{% endfor %}</ul>
+    {% else %}<p class="muted" style="margin:0">{{ t('cfb.week_no_stuck') }}</p>{% endif %}</div>
+  <div class="grid-2">
+    <div class="panel"><h2 style="margin-top:0">{{ t('cfb.week_ease') }}</h2><p class="muted">{{ t('cfb.week_ease_sub') }}</p>
+      <ul class="cfa-bars">{% for p in s.ease %}<li class="{{ 'is-zero' if not p.n }}"><div><span>{{ t('cfb.o.w_ease.' ~ p.key) }}</span><b>{{ dash(p.avg) }} <small class="muted">({{ p.n }}{% if p.untried %} · {{ t('cfb.untried') }}: {{ p.untried }}{% endif %})</small></b></div><div class="bar" aria-hidden="true"><span style="width:{{ (p.avg or 0) * 20 }}%"></span></div></li>{% endfor %}</ul></div>
+    {% for key in ['w_trouble', 'w_late', 'w_online', 'w_helped', 'w_device'] %}
+    <div class="panel"><h2 style="margin-top:0">{{ t('cfb.q.' ~ key) }}</h2><p class="muted">{{ t('cfb.week_of', n=s.n) }}</p>{{ bars(s[key], 'cfb.o.' ~ key ~ '.') }}</div>{% endfor %}
+    {% for key in ['w_change', 'w_trouble_text', 'w_like'] %}
+    <div class="panel"><h2 style="margin-top:0">{{ t('cfb.q.' ~ key) }}</h2>{% for r, d in rows if d.get(key) %}<blockquote class="cfa-quote" dir="auto">{{ d[key] }}<small dir="{{ text_dir }}"><a href="{{ url_for('admin.course_feedback_one', feedback_id=r.id) }}">{{ t('cfb.open_answer') }}</a></small></blockquote>{% else %}<p class="muted">{{ t('cfb.none') }}</p>{% endfor %}</div>{% endfor %}
+  </div>{% endif %}
+</div></section>
+{% endblock %}
