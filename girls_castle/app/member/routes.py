@@ -57,7 +57,8 @@ def dashboard():
     my_review = PlatformReview.query.filter_by(user_id=current_user.id).first()
     from ..courses.pulse import course_pulse
     from ..placement.level import level_card
-    return render_template("member/dashboard.html", lv=level_card(current_user), pulse=course_pulse(current_user), s=stats, waiting=m1["waiting"],
+    from ..feedback.service import open_batches
+    return render_template("member/dashboard.html", feedback_for=open_batches(current_user), lv=level_card(current_user), pulse=course_pulse(current_user), s=stats, waiting=m1["waiting"],
                            is_team=sees_everything(current_user), progress_form=ProgressForm(), confirm=ConfirmForm(),
                            suggestion=suggestion, greeting=greeting, courses=courses, placement=placement, my_events=my_events,
                            next_event=soon[0] if soon else None, featured=featured,

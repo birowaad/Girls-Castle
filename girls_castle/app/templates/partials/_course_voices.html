@@ -1,0 +1,18 @@
+{# Published testimonials. Needs: reviews (feedback/reviews.py public(), nothing else) and with_course (name the course). #}
+{% from "partials/icons.html" import preset_avatar with context %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
+<section class="cvo" id="course-voices" aria-labelledby="cvo-title"><div class="container">
+  <h2 id="cvo-title" style="margin:0">{{ t('crv.public_title') }}</h2>
+  <p class="muted" style="margin:6px 0 0">{{ t('crv.public_sub') }}</p>
+  <ul class="cvo-row" tabindex="0" aria-label="{{ t('crv.public_title') }}">
+    {% for r in reviews %}{% set name = r.public_name or t('crv.no_name') %}
+    <li><figure>
+      {% if r.show_rating and r.rating %}<p class="cvo-stars" role="img" aria-label="{{ r.rating }}/5">{{ '★' * r.rating }}</p>{% endif %}
+      <blockquote dir="auto">{{ r.public_text }}</blockquote>
+      <figcaption>{% if r.public_photo %}<img src="{{ url_for('main.course_voice_photo', review_id=r.id) }}" width="44" height="44" alt="" loading="lazy">{% endif %}
+        <span><strong><bdi>{{ name }}</bdi></strong>{% if with_course %}<small><a href="{{ url_for('programs.detail', slug=r.program.slug) }}">{{ tr(r.program, 'name') }}</a></small>{% else %}<small>{{ tr(r.program, 'name') }}</small>{% endif %}
+        <small>✓ {{ t('crv.verified') }}{% if r.recommend %} · {{ t('crv.recommends') }}{% endif %}</small></span></figcaption>
+    </figure></li>
+    {% endfor %}
+  </ul>
+</div></section>

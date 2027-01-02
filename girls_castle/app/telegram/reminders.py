@@ -175,6 +175,12 @@ def start_background_loop(app, every=60):
                         except Exception as exc:
                             db.session.rollback()
                             app.logger.warning("Certificate notice error: %s", str(exc)[:300])
+                        try:  # their students are asked for their opinion of the course, once
+                            from ..feedback.service import invite_finished
+                            invite_finished()
+                        except Exception as exc:
+                            db.session.rollback()
+                            app.logger.warning("Course feedback invitation error: %s", str(exc)[:300])
                     from ..courses import summary_score      # first marks for new summaries, in a thread of their own
                     summary_score.kick(app)
                     if rounds % 10 == 1:  # every ~10 minutes: absence follow-up (ladder only in the evening)

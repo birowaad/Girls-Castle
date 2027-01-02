@@ -1,0 +1,80 @@
+/* End-of-course survey, the testimonial form, the team's feedback pages and the published testimonials */
+.cfb { max-width: 760px; }
+.cfb-intro p { margin: 0 0 10px; }
+.cfb-form { scroll-margin-top: 90px; }
+.cfb-head { display: none; margin-bottom: 18px; }
+.cfb-form.is-steps .cfb-head { display: block; }
+.cfb-head p { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 6px; font-weight: 700; }
+.cfb-head [data-saved] { font-weight: 400; color: var(--muted); font-size: .88rem; }
+.cfb-step { margin-bottom: 20px; }
+.cfb-step h2 { margin-top: 0; }
+.cfb-step h2:focus { outline: none; }
+.cfb-q { border: 0; margin: 0; padding: 18px 0; border-top: 1px solid var(--line); min-width: 0; scroll-margin-top: 90px; }
+.cfb-q legend, .cfb-q > label, .cfb-q .cfb-label { font-weight: 700; padding: 0; margin-bottom: 8px; display: block; float: none; }
+.cfb-q legend { float: inline-start; width: 100%; }        /* floated: the line above stays whole, no gap under it */
+.cfb-q legend + * { clear: both; }
+.cfb-q legend small, .cfb-q > label small { font-weight: 400; color: var(--muted); }
+.cfb-q .req { color: var(--d-ruby, var(--ruby)); }
+.cfb-q textarea, .cfb-q input[type=text] { width: 100%; }
+.cfb-q textarea, .cfb-q input[type=text], .cfb-q select, .cfa-filter select, .cfa-filter input { font: inherit; padding: 9px 12px; min-height: 44px; border: 1.5px solid var(--coral); border-radius: 12px; background: var(--card); color: var(--ink); }
+.cfb-err { color: var(--d-ruby, var(--ruby)); font-weight: 700; margin: 8px 0 0; }
+.cfb-q.is-wrong { border-inline-start: 4px solid var(--d-ruby, var(--ruby)); padding-inline-start: 12px; }
+.cfb-opts { display: grid; gap: 8px; }
+.cfb-opts label { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 14px; cursor: pointer; font-weight: 500; }
+.cfb-opts input { margin-top: 5px; flex: none; accent-color: var(--d-bar, var(--burgundy)); }
+.cfb-opts label:has(input:checked) { border-color: var(--d-accent, var(--burgundy)); background: var(--d-tint, #fdf0ec); font-weight: 700; }
+.cfb-scale { display: flex; flex-wrap: wrap; gap: 6px; }
+.cfb-scale label { position: relative; flex: 1 0 40px; max-width: 58px; cursor: pointer; }
+.cfb-scale input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.cfb-scale span { display: grid; place-items: center; min-height: 44px; border: 1.5px solid var(--coral); border-radius: 12px; font-weight: 700; color: var(--d-accent, var(--burgundy)); }
+.cfb-scale input:checked + span { background: var(--burgundy); border-color: var(--burgundy); color: var(--d-on, #fff); }
+.cfb-scale input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+.cfb-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .88rem; margin: 6px 0 0; }
+.cfb-part { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; padding: 10px 0; }
+.cfb-part + .cfb-part { border-top: 1px dashed var(--line); }
+.cfb-part > span { flex: 1 1 220px; }
+.cfb-part .cfb-scale { flex: 0 1 250px; flex-wrap: nowrap; }
+.cfb-nav { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.cfb-nav [data-send], .cfb-nav [data-next] { margin-inline-start: auto; }
+.cfb-form:not(.is-steps) [data-prev], .cfb-form:not(.is-steps) [data-next] { display: none; }
+
+/* the team's pages */
+.cfa-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 20px; }
+.cfa-filter label { display: grid; gap: 4px; font-size: .9rem; font-weight: 700; }
+.cfa-filter select, .cfa-filter input { min-width: 150px; max-width: 100%; }
+.cfa-cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 20px; }
+.cfa-cards .panel { margin: 0; }
+.cfa-cards p { margin: 6px 0 0; }
+.cfa-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cfa-bars li > div:first-child { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.cfa-bars b { white-space: nowrap; }
+.cfa-bars .is-zero { color: var(--muted); }
+.cfa-split { display: flex; gap: 2px; height: 14px; margin: 8px 0; }
+.cfa-split span { min-width: 4px; border-radius: 4px; }
+.cfa-up { background: var(--d-bar, var(--burgundy)); } .cfa-mid { background: var(--gold); } .cfa-down { background: var(--coral); }
+.cfa-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.cfa-key i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-inline-end: 8px; }
+.cfa-alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cfa-alerts li { border-inline-start: 4px solid var(--d-ruby, var(--ruby)); background: var(--d-tint, #fdf0ec); border-radius: 10px; padding: 10px 14px; }
+.cfa-quote { margin: 0 0 10px; padding: 10px 14px; background: var(--d-tint, #fdf0ec); border-radius: 12px; white-space: pre-line; overflow-wrap: anywhere; }
+.cfa-quote small { display: block; margin-top: 4px; color: var(--muted); }
+.cfa-table { overflow-x: auto; }
+.cfa-table table { border-collapse: collapse; width: 100%; }
+.cfa-table th, .cfa-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.cfa-table thead th { font-size: .88rem; }
+.cfa-dl { display: grid; gap: 14px; margin: 0; }
+.cfa-dl dt { font-weight: 700; }
+.cfa-dl dd { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* published testimonials: a row she moves herself, nothing moves on its own */
+.cvo { padding: 46px 0; }
+.cvo-row { list-style: none; margin: 18px 0 0; padding: 4px 2px 14px; display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; }
+.cvo-row li { flex: 0 0 min(340px, 86%); scroll-snap-align: start; }
+.cvo-row figure { margin: 0; height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--d-card, #fff); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 18px; }
+.cvo-row blockquote { margin: 0; flex: 1; line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
+.cvo-row figcaption { display: flex; gap: 12px; align-items: center; }
+.cvo-row figcaption strong, .cvo-row figcaption small { display: block; }
+.cvo-row figcaption small { color: var(--muted); }
+.cvo-row img { border-radius: 50%; object-fit: cover; }
+.cvo-stars { margin: 0; color: var(--gold); letter-spacing: 1px; }
+.cfb-form [hidden] { display: none !important; }

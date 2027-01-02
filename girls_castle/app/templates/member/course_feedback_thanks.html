@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ t('cfb.thanks_title') }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
+<section class="section"><div class="container cfb">
+  <div class="panel card-gold" style="text-align:center;margin-bottom:22px">
+    <h1 style="font-size:1.7rem">{{ t('cfb.thanks_title') }}</h1>
+    <p>{{ t('cfb.thanks_text') }}</p>
+    <a href="{{ url_for('member.dashboard') }}">{{ t('cfb.back_home') }}</a>
+  </div>
+  <div class="panel">
+    {% if mine %}
+    <h2 style="margin-top:0">{{ t('crv.mine') }}</h2>
+    <p><span class="chip">{{ t('crv.withdrawn_state') if mine.consent_withdrawn_at else t('crv.s.' ~ mine.status) }}</span></p>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('member.course_review', batch_id=batch.id) }}">{{ t('crv.mine') }}</a>
+    {% else %}
+    <form method="get">
+      <fieldset class="cfb-q" style="border-top:0;padding-top:0"><legend>{{ t('crv.invite') }}</legend>
+        <p class="muted">{{ t('crv.invite_note') }}</p>
+        <div class="cfb-opts">
+          <label><input type="radio" name="share" value="no" checked><span>{{ t('crv.no') }}</span></label>
+          <label><input type="radio" name="share" value="yes"><span>{{ t('crv.yes') }}</span></label>
+        </div></fieldset>
+      <button class="btn btn-primary" type="submit">{{ t('crv.go') }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div></section>
+{% endblock %}

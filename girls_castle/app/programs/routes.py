@@ -22,7 +22,8 @@ def index():
     else:
         level = None
     from ..courses.pulse import course_pulse
-    return render_template("programs/index.html", pulse=course_pulse(current_user), programs=programs, level=level, levels=LEVELS)
+    from ..feedback.reviews import public
+    return render_template("programs/index.html", reviews=public("course", limit=6), pulse=course_pulse(current_user), programs=programs, level=level, levels=LEVELS)
 
 
 def _my_enrollments():
@@ -39,7 +40,8 @@ def detail(slug):
     mine = _my_enrollments()
     no_seat = not any(b.id in mine and mine[b.id].status in ("pending", "active") for b in program.batches)
     offer_next = no_seat and all(b.is_full() for b in program.open_batches())    # nothing to book: keep her interest
-    return render_template("programs/detail.html", program=program, mine=mine, form=ConfirmForm(), offer_next=offer_next)
+    from ..feedback.reviews import public
+    return render_template("programs/detail.html", reviews=public("course", program), program=program, mine=mine, form=ConfirmForm(), offer_next=offer_next)
 
 
 @bp.route("/<slug>/next-batch", methods=["POST"])

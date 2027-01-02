@@ -1,0 +1,15 @@
+{# Filters shared by the feedback pages. Needs f, programs, batches, trainers; search = show the search box (q). #}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
+<nav class="filters" style="margin-bottom:16px" aria-label="{{ t('cfb.nav_insights') }}">
+  {% for ep, label in [('admin.course_feedback', 'cfb.nav_insights'), ('admin.course_feedback_answers', 'cfb.nav_answers'), ('admin.course_reviews', 'crv.nav')] %}
+  <a href="{{ url_for(ep, program=f.program, batch=f.batch, trainer=f.trainer) }}" {% if request.endpoint == ep %}aria-current="true"{% endif %}>{{ t(label) }}</a>{% endfor %}
+</nav>
+<form class="cfa-filter" method="get">
+  <label>{{ t('cfb.course') }}<select name="program"><option value="">{{ t('cfb.all') }}</option>{% for i, n in programs %}<option value="{{ i }}" {% if f.program == i %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+  <label>{{ t('cfb.batch') }}<select name="batch"><option value="">{{ t('cfb.all') }}</option>{% for b in batches %}<option value="{{ b.id }}" {% if f.batch == b.id %}selected{% endif %}>{{ tr(b.program, 'name') }} · {{ b.name }}</option>{% endfor %}</select></label>
+  {% if trainers %}<label>{{ t('cfb.trainer') }}<select name="trainer"><option value="">{{ t('cfb.all') }}</option>{% for i, n in trainers %}<option value="{{ i }}" {% if f.trainer == i %}selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>{% endif %}
+  {% if search %}<label>{{ t('cfb.search') }}<input type="search" name="q" value="{{ q }}" placeholder="{{ t('cfb.search_ph') }}" maxlength="80"></label>{% endif %}
+  {% if only is defined %}<label>{{ t('cfb.only') }}<select name="only"><option value="">{{ t('cfb.all') }}</option>{% for o in ['unsolved', 'unhappy'] %}<option value="{{ o }}" {% if only == o %}selected{% endif %}>{{ t('cfb.only_' ~ o) }}</option>{% endfor %}</select></label>{% endif %}
+  {% if status is defined and status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <button class="btn btn-primary btn-sm" type="submit">{{ t('cfb.apply') }}</button>
+</form>

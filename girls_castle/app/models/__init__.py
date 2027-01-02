@@ -28,3 +28,7 @@ from .suggestion import Suggestion, SUGGESTION_CATEGORIES, SUGGESTION_AREAS, SUG
 from .summary import SummaryGuide, SummaryReview  # noqa
 from .circle import TaskCheer, CirclePost, CircleReaction, CircleSeen, CirclePollOption, CircleVote, CircleMention, CHEER_KINDS  # noqa
 from .streak import MemberDay, MemberStreak, StreakDuo, StreakNote, DAY_KINDS, DUO_LENGTHS  # noqa
+from .course_feedback import (  # noqa
+    CourseFeedback, CourseFeedbackAnswer, CourseFeedbackGrant, CourseFeedbackAlert, CourseReview, CourseReviewLog,
+    REVIEW_STATES, REVIEW_NAMES, REVIEW_PLACES, GRANT_KINDS,
+)

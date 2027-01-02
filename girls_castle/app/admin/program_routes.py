@@ -15,7 +15,8 @@ from ..models import (Program, Batch, Enrollment, Session, Attendance, CourseMod
                       LessonFile, Event, EventRSVP, SavedEvent, EventTemplate, ReminderLog, DailyChallenge,
                       CoachMessage, Challenge, Celebration, CelebrationCheer, TelegramImport, MemberProfile,
                       LearningResource, Assignment, Feedback, Certificate, ProgressRecord, ContestAward,
-                      SkillRequest, CirclePost, PAID_ENROLLMENT)
+                      SkillRequest, CirclePost, CourseFeedback, CourseFeedbackAnswer, CourseFeedbackGrant,
+                      CourseFeedbackAlert, CourseReview, CourseReviewLog, PAID_ENROLLMENT)
 from ..courses.circle_extras import files_of
 from ..storage import collect_keys, delete_keys
 from .routes import bp, STAFF, _confirm
@@ -86,8 +87,15 @@ def delete_program(program):
     Challenge.query.filter(Challenge.program_id == pid).update(
         {Challenge.program_id: None, Challenge.is_published: False}, **nosync)
 
+    feedback_ids = _ids(db.session.query(CourseFeedback.id).filter(CourseFeedback.batch_id.in_(batch_ids)))
+    review_ids = _ids(db.session.query(CourseReview.id).filter(CourseReview.program_id == pid))
     # rows that only make sense inside this programme
     for model, cond in (
+        (CourseFeedbackAnswer, CourseFeedbackAnswer.feedback_id.in_(feedback_ids)),
+        (CourseFeedback, CourseFeedback.id.in_(feedback_ids)),
+        (CourseFeedbackGrant, CourseFeedbackGrant.batch_id.in_(batch_ids)),
+        (CourseFeedbackAlert, CourseFeedbackAlert.batch_id.in_(batch_ids)),
+        (CourseReviewLog, CourseReviewLog.review_id.in_(review_ids)), (CourseReview, CourseReview.id.in_(review_ids)),
         (EventRSVP, EventRSVP.event_id.in_(event_ids)), (SavedEvent, SavedEvent.event_id.in_(event_ids)),
         (ReminderLog, ReminderLog.event_id.in_(event_ids)), (Event, Event.id.in_(event_ids)),
         (EventTemplate, EventTemplate.id.in_(template_ids)),

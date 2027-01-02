@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ t('cfb.title') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:640px"><div class="panel" style="text-align:center">
+  <p class="eyebrow"><bdi>{{ tr(batch.program, 'name') }} · {{ batch.name }}</bdi></p>
+  <h1 style="font-size:1.6rem">{{ t('cfb.closed_title') }}</h1>
+  <p>{% if batch.end_date > today and batch.status != 'completed' %}{{ t('cfb.closed_ends', date=fdate(batch.end_date)) }}{% else %}{{ t('cfb.closed_share') }}{% endif %}</p>
+  <a class="btn btn-primary" href="{{ url_for('member.dashboard') }}">{{ t('cfb.back_home') }}</a>
+</div></div></section>
+{% endblock %}
