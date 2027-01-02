@@ -1,0 +1,7 @@
+{# Opens the short survey about the platform for a running batch. Needs batch, week_missing (how many students) and confirm. #}
+{% if current_user.is_staff and week_missing %}
+<form class="form card-gold panel" id="week-open" method="post" action="{{ url_for('admin.course_feedback_open', batch_id=batch.id) }}" style="margin:22px 0;max-width:none">{{ confirm.hidden_tag() }}
+  <h2 style="margin:0">{{ t('cfb.open_title') }}</h2><p class="muted" style="margin:0">{{ t('cfb.open_text', n=week_missing) }}</p>
+  <div class="field"><label for="o-why">{{ t('cfb.reason') }}</label><input type="text" id="o-why" name="reason" maxlength="300" required minlength="5" dir="auto" value="{{ t('cfb.open_why') }}"></div>
+  <button class="btn btn-primary" type="submit">{{ t('cfb.open_do') }}</button></form>
+{% endif %}

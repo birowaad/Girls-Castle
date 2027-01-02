@@ -83,7 +83,8 @@ def verified(review):
     """She really holds a confirmed seat in that batch, and she finished the course (or has an admin's exception)."""
     seat = Enrollment.query.filter(Enrollment.user_id == review.user_id, Enrollment.batch_id == review.batch_id,
                                    Enrollment.status.in_(PAID_ENROLLMENT)).first()
-    return seat is not None and (review.user_id in service.eligible_ids(review.batch) or bool(service.sent(review.user_id, review.batch_id)))
+    return seat is not None and (review.user_id in service.eligible_ids(review.batch) or bool(service.sent(review.user_id, review.batch_id))
+                                 or bool(service.sent(review.user_id, review.batch_id, "week")))
 
 
 ACTIONS = {"approve": "approved", "reject": "rejected", "hide": "hidden", "archive": "archived"}
@@ -128,3 +129,12 @@ def public(place, program=None, limit=12):
     rows = [r for r in q.order_by(CourseReview.reviewed_at.desc(), CourseReview.id.desc())
             if r.consented and place in r.place_list and r.user.is_active_account and r.program.is_published]
     return rows[:limit]
+
+
+def quotes():
+    """{program id: its newest published testimonial that recommends the course}, for the course cards."""
+    found = {}
+    for r in public("course", limit=None):
+        if r.recommend:
+            found.setdefault(r.program_id, r)
+    return found
