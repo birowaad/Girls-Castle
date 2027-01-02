@@ -5,7 +5,9 @@ She may send it for a batch of a paid course when her seat is confirmed and she 
     - the batch is over (courses/completion.py) and she holds its certificate or did at least `min_done` % of the
       lessons (admin setting; a course without lessons on the platform only needs the batch to be over), or
     - an admin wrote an "early" exception for her (CourseFeedbackGrant, with the reason).
-One survey per batch. An "again" exception allows one more; the newest one is the one that counts.
+An admin can also open it for a whole running batch (open_for_batch: an "early" exception for each student).
+One survey per batch. An "again" exception allows one more; the newest one is the one that counts. A survey sent before
+the batch ended through an "early" exception does not use up the one at the end, so the real result is still asked for.
 """
 import json
 from datetime import datetime, time, timedelta
@@ -68,13 +70,40 @@ def sent(user_id, batch_id):
             .order_by(CourseFeedback.attempt.desc()).all())
 
 
+def _allowed(user_id, batch, rows, now=None):
+    """May she send another one after these? An admin's "again", or hers was sent before the end and now she finished."""
+    from ..courses.tasks import local_day
+    now = now or utcnow()
+    extra = _grants(batch, "again").count(user_id)
+    if (local_day(now) >= batch.end_date and all(local_day(r.submitted_at) < batch.end_date for r in rows[-1:])
+            and user_id in _grants(batch, "early") and user_id in finished_ids(batch, now=now)):
+        extra += 1
+    return len(rows) <= extra
+
+
+def open_for_batch(batch, reason, admin_id):
+    """Open the survey now for every student of the batch who cannot send it yet. Returns how many. The card is on
+    their home pages at once; the notification and the Telegram message come from invite_finished within the hour."""
+    able = eligible_ids(batch)
+    ids = sorted({e.user_id for e in batch.enrollments if e.status in PAID_ENROLLMENT} - able)
+    for uid in ids:
+        db.session.add(CourseFeedbackGrant(user_id=uid, batch_id=batch.id, kind="early", reason=reason, granted_by_id=admin_id))
+    return len(ids)
+
+
+def midway(batch, now=None):
+    """The course is still running (the survey was opened early): the page says so, and what "after" means then."""
+    from ..courses.completion import _over
+    return not _over(batch, now or utcnow())
+
+
 def state(user, batch, now=None):
     """"open" she may send it now | "sent" she already did | "early" the course is not finished for her | None: not hers."""
     if batch.program.is_free or not any(e.user_id == user.id and e.status in PAID_ENROLLMENT for e in batch.enrollments):
         return None
     done = sent(user.id, batch.id)
     if done:
-        return "open" if len(done) <= _grants(batch, "again").count(user.id) else "sent"
+        return "open" if _allowed(user.id, batch, done, now) else "sent"
     return "open" if user.id in eligible_ids(batch, now=now) else "early"
 
 
@@ -190,42 +219,59 @@ def _tell_team(batch):
 TELEGRAM = {
     "ar": ("🌸 وصلتِ لنهاية {program}، مبروك!\n\nدايرين نسمع رأيك في الكورس: شنو فادك وشنو نطوّرو. الاستبيان بياخد 5–7 دقائق، "
            "وإجاباتك ما بتظهر للعضوات أو الزائرات.", "ابدئي الاستبيان"),
+    "ar_open": ("🌸 فتحنا ليك استبيان {program}!\n\nدايرين نسمع رأيك لحدي هسي: شنو فادك وشنو صعب عليك، عشان نحل أي مشكلة والكورس لسه ماشي. الاستبيان بياخد 5–7 دقائق، "
+                "وإجاباتك ما بتظهر للعضوات أو الزائرات. وبعده، لو حابة، بتكتبي رأي منفصل للنشر.", "ابدئي الاستبيان"),
+    "en_open": ("🌸 The {program} survey is open for you!\n\nTell us what has helped you so far and what is hard, so we can fix problems while the course is still running. It takes "
+                "5–7 minutes, and your answers are never shown to members or visitors. After it you can write a separate opinion "
+                "for publishing, if you like.", "Start the survey"),
     "en": ("🌸 You reached the end of {program}, well done!\n\nTell us what helped you and what we should improve. It takes "
            "5–7 minutes, and your answers are never shown to members or visitors.", "Start the survey"),
 }
 
 
 def invite_finished(now=None):
-    """Invite each student once when her batch has ended and she finished the course: a notification in the castle, and
-    one Telegram message when she linked the bot. Runs about hourly in the background; no reminders after it."""
-    import html
+    """Invite each student once when her batch has ended and she finished the course, and once when an admin opened the
+    survey for her earlier: a notification in the castle, and one Telegram message when she linked the bot. Runs about
+    hourly in the background; no reminders after it."""
     from ..courses.tasks import local_day
-    from ..telegram import absence, bot
-    from ..telegram.task_nudges import WAKING, offset_of
     now = now or utcnow()
     today = local_day(now)
     n = 0
     for b in Batch.query.filter(Batch.end_date > today - timedelta(days=INVITE_DAYS),
                                 (Batch.end_date <= today) | (Batch.status == "completed")).all():
-        if b.program.is_free or b.status == "cancelled":
-            continue
-        link = url_for("member.course_feedback", batch_id=b.id)
-        text_link = bot.site_url() + link
-        told = {u for (u,) in db.session.query(Notification.user_id).filter_by(message_key="notif.cfb_invite", link=link)}
-        answered = {u for (u,) in db.session.query(CourseFeedback.user_id).filter_by(batch_id=b.id, status="submitted")}
-        for uid in sorted(finished_ids(b, now=now) - told - answered):
-            user = User.query.filter_by(id=uid).with_for_update().first()       # two workers never invite her twice
-            pr = user.profile
-            awake = WAKING[0] <= (now + timedelta(minutes=offset_of(pr))).hour < WAKING[1] if pr else True
-            if not user.is_active_account or not awake or Notification.query.filter_by(
-                    user_id=uid, message_key="notif.cfb_invite", link=link).first():
-                db.session.commit()
-                continue
-            notify(uid, "notif.cfb_invite", link, program=b.program.name_en, program_ar=b.program.name_ar)
+        if not b.program.is_free and b.status != "cancelled":
+            n += _invite(b, finished_ids(b, now=now), "notif.cfb_invite", now)
+    opened = {}
+    for g in CourseFeedbackGrant.query.filter(CourseFeedbackGrant.kind == "early",
+                                              CourseFeedbackGrant.created_at > now - timedelta(days=INVITE_DAYS)):
+        opened.setdefault(g.batch_id, set()).add(g.user_id)
+    for batch_id, ids in opened.items():
+        b = db.session.get(Batch, batch_id)
+        n += _invite(b, (ids & eligible_ids(b, now=now)) - finished_ids(b, now=now), "notif.cfb_open", now)
+    return n
+
+
+def _invite(b, ids, key, now):
+    import html
+    from ..telegram import absence, bot
+    from ..telegram.task_nudges import WAKING, offset_of
+    link = url_for("member.course_feedback", batch_id=b.id)
+    n = 0
+    told = {u for (u,) in db.session.query(Notification.user_id).filter_by(message_key=key, link=link)}
+    for uid in sorted(ids - told):
+        user = User.query.filter_by(id=uid).with_for_update().first()       # two workers never invite her twice
+        pr = user.profile
+        awake = WAKING[0] <= (now + timedelta(minutes=offset_of(pr))).hour < WAKING[1] if pr else True
+        rows = sent(uid, b.id)
+        if (not user.is_active_account or not awake or (rows and not _allowed(uid, b, rows, now))
+                or Notification.query.filter_by(user_id=uid, message_key=key, link=link).first()):
             db.session.commit()
-            n += 1
-            if bot.enabled() and pr and pr.telegram_chat_id and pr.telegram_reminders:
-                lang = absence.lang_of(user)
-                text, button = TELEGRAM[lang]
-                bot.deliver(pr.telegram_chat_id, text.format(program=html.escape(b.program.t("name", lang))), (button, text_link))
+            continue
+        notify(uid, key, link, program=b.program.name_en, program_ar=b.program.name_ar)
+        db.session.commit()
+        n += 1
+        if bot.enabled() and pr and pr.telegram_chat_id and pr.telegram_reminders:
+            lang = absence.lang_of(user)
+            text, button = TELEGRAM[lang if key == "notif.cfb_invite" else lang + "_open"]
+            bot.deliver(pr.telegram_chat_id, text.format(program=html.escape(b.program.t("name", lang))), (button, bot.site_url() + link))
     return n

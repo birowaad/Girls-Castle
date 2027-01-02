@@ -46,7 +46,7 @@
     <section class="hm-course">
       <h2>{{ t('hm.join_title') }}</h2>
       <p class="hm-sub">{{ t('hm.join_text') }}</p>
-      {% if suggestion %}<p class="hm-suggest"><small>{{ t('member.suggested') }}</small><b dir="auto">{{ tr(suggestion, 'name') }}</b></p>{% endif %}
+      {% if suggestion %}<p class="hm-suggest"><small>{{ t('member.suggested') }}</small><b dir="auto">{{ tr(suggestion, 'name') }}</b></p>{% with q = quotes.get(suggestion.id) %}{% include "partials/_course_quote.html" %}{% endwith %}{% endif %}
       <div class="hm-act"><a class="btn btn-gold-solid" href="{{ url_for('programs.detail', slug=suggestion.slug) if suggestion else url_for('programs.index') }}">{{ t('hm.join_cta') }}</a></div>
       {% include "partials/_level_card.html" %}
     </section>
@@ -256,5 +256,6 @@
   </div>
   </div>
 </div></section>
+{% if course_voices %}{% with reviews = course_voices, with_course = true %}{% include "partials/_course_voices.html" %}{% endwith %}{% endif %}
 {% if invite %}<script src="{{ url_for('static', filename='js/share.js', v=asset_v) }}" defer></script>{% endif %}
 {% endblock %}

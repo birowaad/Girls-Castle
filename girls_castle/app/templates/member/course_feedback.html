@@ -11,9 +11,9 @@
 <section class="section" style="padding-top:28px"><div class="container cfb">
   <div class="banner damask-soft" style="margin-bottom:22px"><div>
     <p class="eyebrow" style="color:#f3d7a6;margin:0"><bdi>{{ tr(batch.program, 'name') }} · {{ batch.name }}</bdi></p>
-    <h1>{{ t('cfb.title') }}</h1></div>{{ banner_photo('arch-flowers') }}</div>
+    <h1>{{ t('cfb.mid_h1' if midway else 'cfb.title') }}</h1></div>{{ banner_photo('arch-flowers') }}</div>
   <div class="panel cfb-intro" style="margin-bottom:22px">
-    <p><strong>{{ t('cfb.intro1') }}</strong></p><p>{{ t('cfb.intro2') }}</p><p>{{ t('cfb.intro3') }}</p><p>{{ t('cfb.intro4') }}</p>
+    {% if midway %}<p class="cfa-quote" role="note"><strong>{{ t('cfb.mid_title') }}</strong> {{ t('cfb.mid_text') }}</p>{% else %}<p><strong>{{ t('cfb.intro1') }}</strong></p>{% endif %}<p>{{ t('cfb.intro2') }}</p><p>{{ t('cfb.intro3') }}</p><p>{{ t('cfb.intro4') }}</p>
     <details><summary><strong>{{ t('cfb.who_title') }}</strong></summary><p style="margin-top:8px">{{ t('cfb.who') }}</p><p>{{ t('cfb.who_named') }}</p></details>
   </div>
 

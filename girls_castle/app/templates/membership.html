@@ -43,6 +43,7 @@
       <ul style="margin:0;padding-inline-start:20px">{% for f in course_features %}<li>{{ t('pcourse.f.' ~ f, period=format_period(course_founding)) }}</li>{% endfor %}</ul>
       {% if c.batch %}<p style="margin:0"><strong>{{ t('programs.next_batch_seats', batch=c.batch.name, n=c.batch.seats_left(), cap=c.batch.capacity) }}</strong></p>
       {{ seat_price(c.batch, c.batch.discount_percent) }}
+      {% with q = quotes.get(c.program.id) %}{% include "partials/_course_quote.html" %}{% endwith %}
       <a class="btn btn-primary" href="{{ url_for('programs.detail', slug=c.program.slug) }}">{{ t('pcourse.join') }}</a>
       {% else %}<p style="margin:0" class="muted">{{ t('lead.closed' if c.program else 'pcourse.closed') }}</p>
       {% if c.program %}{{ next_course(c.program, ask=False) }}{% endif %}

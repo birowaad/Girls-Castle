@@ -22,8 +22,8 @@ def index():
     else:
         level = None
     from ..courses.pulse import course_pulse
-    from ..feedback.reviews import public
-    return render_template("programs/index.html", reviews=public("course", limit=6), pulse=course_pulse(current_user), programs=programs, level=level, levels=LEVELS)
+    from ..feedback.reviews import public, quotes
+    return render_template("programs/index.html", quotes=quotes(), reviews=public("course", limit=6), pulse=course_pulse(current_user), programs=programs, level=level, levels=LEVELS)
 
 
 def _my_enrollments():

@@ -429,7 +429,6 @@ def test_reports_hold_totals_only(client, ended):
     login(client, "member@t.dev")
     send(client, ended, change="كلام سري")
     as_(client, "admin@t.dev")
-    client.get("/lang/ar")
 
     def cells():
         wb = load_workbook(io.BytesIO(client.get("/admin/course-feedback/report.xlsx").data))
@@ -466,3 +465,58 @@ def test_programme_with_surveys_can_still_be_deleted(app, ended):
         delete_program(b.program)
         db.session.commit()
     assert not CourseFeedback.query.count() and not CourseFeedbackAnswer.query.count() and not CourseReview.query.count()
+
+
+# ------------------------------------------------------------------ opened early for a whole batch
+def test_admin_opens_it_for_a_running_batch_and_the_end_survey_stays(app, client, ended, monkeypatch):
+    monkeypatch.setattr("app.telegram.task_nudges.WAKING", (0, 24))
+    b = db.session.get(Batch, ended["batch"])
+    b.end_date = date.today() + timedelta(days=30)
+    db.session.add(Enrollment(user_id=ended["member2"], batch_id=b.id, status="pending"))       # not confirmed: left out
+    db.session.commit()
+    url, form = f"/admin/course-feedback/batches/{b.id}/open", {"reason": "آراء أثناء الكورس"}
+    assert as_(client, "member@t.dev").post(url, data=form).status_code == 403
+    assert as_(client, "trainer@t.dev").post(url, data=form).status_code == 403
+    as_(client, "admin@t.dev").post(url, data={"reason": ""})
+    assert not service.eligible_ids(b)
+    assert url in client.get(f"/admin/course-feedback/answers?batch={b.id}").text
+    client.post(url, data=form)
+    client.post(url, data=form)                                                                # twice changes nothing
+    assert service.eligible_ids(b) == {ended["member"]} and len(service._grants(b, "early")) == 1
+    with app.test_request_context():
+        assert service.invite_finished() == 1 and service.invite_finished() == 0
+    assert "notif.cfb_open" in keys(ended["member"]) and "notif.cfb_invite" not in keys(ended["member"])
+    as_(client, "member@t.dev")
+    assert ended["url"] in client.get("/my-castle/").text
+    assert "The course is still running, and we want" in client.get(ended["url"]).text
+    send(client, ended)
+    assert send(client, ended).location.endswith("/thanks") and CourseFeedback.query.count() == 1
+    assert client.post(ended["review"], data=REVIEW).status_code == 302                         # and her testimonial
+    # the course really ends: she is asked once more, and once only
+    for r in CourseFeedback.query:
+        r.submitted_at -= timedelta(days=9)
+    b.end_date = date.today() - timedelta(days=1)
+    db.session.commit()
+    with app.test_request_context():
+        assert service.invite_finished() == 1 and service.invite_finished() == 0
+    assert "The course is still running, and we want" not in client.get(ended["url"]).text
+    send(client, ended, after="10")
+    send(client, ended, after="1")
+    assert CourseFeedback.query.count() == 2
+    assert [from_rows(r.answers)["after"] for r in service.responses([b.id])] == [10]
+
+
+def test_approved_ones_show_to_members_and_on_the_card_of_a_course_with_an_open_batch(client, ended):
+    b = db.session.get(Batch, ended["batch"])
+    b.status = "completed"
+    r = approved(ended)
+    as_(client, "member2@t.dev")
+    assert REVIEW["body"] in client.get("/my-castle/").text
+    assert "cvo-quote" not in client.get("/programs/").text                                     # no batch to join yet
+    db.session.add(Batch(program=b.program, name="Batch 2", start_date=date.today() + timedelta(days=5),
+                         end_date=date.today() + timedelta(days=45), capacity=9, status="open", instructor=b.instructor))
+    db.session.commit()
+    assert "cvo-quote" in client.get("/programs/").text
+    r.status = "pending"
+    db.session.commit()
+    assert REVIEW["body"] not in client.get("/my-castle/").text + client.get("/programs/").text

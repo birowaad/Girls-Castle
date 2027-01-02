@@ -275,7 +275,8 @@ def membership():
         from ..founding import eligible, ensure_code
         if eligible(user):
             share_link = url_for("main.referral", code=ensure_code(user), _external=True)
-    return render_template("membership.html", plans=plans if plans_open else [], features=PLAN_FEATURES,
+    from ..feedback.reviews import quotes
+    return render_template("membership.html", quotes=quotes(), plans=plans if plans_open else [], features=PLAN_FEATURES,
                            plans_open=plans_open, founding_open=is_open() and plans_open,
                            free_rule=rule_words(free_settings()), free_features=FREE_FEATURES, course_features=COURSE_FEATURES, courses=course_cards(),
                            course_founding=current_app.config["FOUNDING_DAYS"],

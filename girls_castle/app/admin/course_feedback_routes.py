@@ -140,6 +140,26 @@ def course_feedback_grant(batch_id):
     return back
 
 
+@bp.route("/course-feedback/batches/<int:batch_id>/open", methods=["POST"])
+@role_required(*STAFF)
+def course_feedback_open(batch_id):
+    """Open the survey now for the whole batch, before the course ends. The reason is kept for each student."""
+    _confirm()
+    batch = _require_batch(batch_id)
+    reason = (request.form.get("reason") or "").strip()[:300]
+    back = redirect(url_for("admin.course_feedback_answers", batch=batch.id) + "#students")
+    if batch.program.is_free or batch.status == "cancelled":
+        abort(400)
+    if len(reason) < 5:
+        flash(t("cfb.grant_reason"), "error")
+        return back
+    n = service.open_for_batch(batch, reason, current_user.id)
+    db.session.commit()
+    current_app.logger.info("COURSE FEEDBACK opened early: batch %s, %s students, by %s", batch.id, n, current_user.id)
+    flash(t("cfb.open_done", n=n) if n else t("cfb.open_none"), "success" if n else "info")
+    return back
+
+
 @bp.route("/course-feedback/report.<fmt>")
 @role_required(*STAFF)
 def course_feedback_report(fmt):

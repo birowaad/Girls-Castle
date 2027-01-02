@@ -54,7 +54,7 @@ def course_feedback(batch_id):
     else:
         data = service.draft_data(service.draft_of(current_user, batch))
     return render_template("member/course_feedback.html", batch=batch, data=data, errors=errors, sections=SECTIONS, numbers=NUMBERS,
-                           first_error=next((name for name, _ in SECTIONS if any(SECTION_OF[k] == name for k in errors)), None),
+                           midway=service.midway(batch), first_error=next((name for name, _ in SECTIONS if any(SECTION_OF[k] == name for k in errors)), None),
                            confirm=ConfirmForm()), 400 if errors else 200
 
 
