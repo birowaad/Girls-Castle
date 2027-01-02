@@ -5,6 +5,7 @@ the same plan, so free members never compete with course students (who earn poin
 - one group for each running paid batch, by the points of that course only (ranking.course_points, the same number as the
   course's own ranking page, which stays as it is and is only for its students).
 - every name shows her points and her practice hours; each member chooses which of the two orders the lists (ORDERS).
+- most_practice(): the whole castle in one list by practice hours (the full ranking is on /my-castle/ranking).
 - goal(): one bar that everybody's points fill together this week (Saturday to Friday).
 
 Privacy
@@ -19,27 +20,20 @@ The heavy counting is kept for CACHE_SECONDS for everyone; names are checked aga
 hers disappears at once.
 """
 import time
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from flask import current_app
 from sqlalchemy import func
 
 from .extensions import db
-from .honor import TOP_N, board, month_bounds
+from .honor import TOP_N, board
+from .journey import month_start, week_start
 from .models.base import utcnow
-from .ranking import COURSE_TOP, castle_minutes, castle_points, course_minutes, course_points
+from .ranking import COURSE_TOP, castle_minutes, castle_points, course_minutes, course_points, standing, unnamed
 
 CACHE_SECONDS = 300
 ORDERS = ("points", "hours")
 GOAL_MIN = 100          # points; the goal of a very quiet week
-
-
-def week_start(now=None):
-    """Saturday 00:00 of this week in the platform's day, as UTC."""
-    from .courses.tasks import LOCAL_OFFSET, local_day
-    day = local_day(now or utcnow())
-    day -= timedelta(days=(day.weekday() - 5) % 7)
-    return datetime(day.year, day.month, day.day) - LOCAL_OFFSET
 
 
 def running_batches(now=None):
@@ -72,10 +66,12 @@ def _collect(now):
         ids = _students(b)
         courses.append({"batch": b.id, "ids": set(ids), "points": course_points(b, ids), "hours": course_minutes(b, ids, now),
                         "pulse": pulses.get(b.id)})
-    month = month_bounds(now=now)[0]
+    month = month_start(now)
     free = members - in_course
-    return {"castle": {"points": {u: p for u, p in castle_points(month, now).items() if u in free},
-                       "hours": {u: m for u, m in castle_minutes(month, now).items() if u in free}},
+    points, hours = castle_points(month, now), castle_minutes(month, now)
+    return {"castle": {"points": {u: p for u, p in points.items() if u in free},
+                       "hours": {u: m for u, m in hours.items() if u in free}},
+            "all": {"points": points, "hours": hours, "start": month},
             "castle_ids": free, "courses": courses, "week": week, "goal": min(100, int(100 * done / target))}
 
 
@@ -143,6 +139,14 @@ def groups(viewer, now=None, by="points"):
                             agreed=agreed, ask_hours=agreed and not seat.show_hours, pulse=c["pulse"],
                             points=c["points"].get(viewer.id, 0), hours=c["hours"].get(viewer.id, 0)))
     return sorted(out, key=lambda g: not g["mine"])
+
+
+def most_practice(viewer, limit=5, now=None):
+    """The members who practised most this month in the whole castle, course students included: ranking.standing()."""
+    now = now or utcnow()
+    a = _data(now)["all"]
+    me = viewer if viewer.has_role("member") else None
+    return dict(standing(a["points"], a["hours"], me, "hours", limit, unnamed(now)), start=a["start"])
 
 
 def goal(viewer, now=None):

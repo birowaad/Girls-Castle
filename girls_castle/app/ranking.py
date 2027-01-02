@@ -1,18 +1,22 @@
-"""The castle points ranking: all the members (this month, or since they joined) and the students of each batch.
+"""The ranking by practice hours or castle points: all the members, in a course or not (this week, this month, last month,
+or since they joined), and the students of each batch.
 
 - castle(): the same points as on her own page (journey.points), counted for everybody with a few grouped queries
   instead of one member at a time. tests/test_ranking.py checks that both always give the same number. "This month"
-  counts what she did since the 1st; the weekly membership points are only in the total.
+  counts what she did since the 1st; the weekly membership points are only in the total. The hours are the ones of
+  journey.practice_time().
 - course(): what her batch earned in the course itself: lessons, tasks, challenges and live sessions attended.
 
 What shows, like the wall of honour (honor.board): the top places only, first name and picture, members who show their
 name there (MemberProfile.show_on_honor). Nobody else's place is told, only how many points she needs to enter the list,
 so the page never says how many students a course has (courses/pulse.py keeps that private too).
+A student of a running paid course keeps her true place in the castle's list, but without her name, picture or course
+until she agrees that it shows outside her course (unnamed()). Only the team sees every member (everyone()).
 """
 from sqlalchemy import func
 
 from .extensions import db
-from .honor import board, month_bounds
+from .honor import TOP_N
 from .models.base import utcnow
 
 COURSE_TOP = 5
@@ -81,9 +85,8 @@ def _events(since, now):
 
 def _minutes(since, now):
     """{user: practice minutes}, like journey._timed_items() without self-study (it earns no points)."""
-    from .models import Attendance, ChallengeEntry, Event, EventRSVP, Session, VoiceSession
-    from .journey import _ended
-    from .services import PRESENT
+    from .models import ChallengeEntry, Event, EventRSVP, VoiceSession
+    from .journey import _ended, live_lessons
     out = {}
 
     def add(uid, m):
@@ -91,11 +94,8 @@ def _minutes(since, now):
 
     def recent(q, at):
         return q.filter(at >= since) if since is not None else q
-    for uid, start, mins in recent(db.session.query(Attendance.user_id, Session.starts_at, Session.duration_minutes)
-                                   .join(Session, Session.id == Attendance.session_id)
-                                   .filter(Attendance.status.in_(PRESENT), Session.starts_at <= now), Session.starts_at):
-        if _ended(start, mins or 60, now):
-            add(uid, mins or 60)
+    for uid, _, mins in live_lessons(now, since=since):
+        add(uid, mins)
     outside = {e.id: e for e in recent(Event.query.filter(Event.room_id.is_(None), Event.starts_at <= now), Event.starts_at)
                if _ended(e.starts_at, e.duration_minutes or 45, now)}
     who = {(e.id, e.created_by_id) for e in outside.values()}
@@ -144,32 +144,30 @@ def castle_points(since=None, now=None):
 
 
 def castle_minutes(since, now=None):
-    """{user_id: practice minutes since a moment}, the same number as on her own page (journey.practice_time)."""
+    """{user_id: practice minutes since a moment (None = everything)}, the same number as on her own page (journey.practice_time)."""
     from .models import StudySession
     out = _minutes(since, now or utcnow())
-    for uid, m in (db.session.query(StudySession.user_id, func.sum(StudySession.minutes))
-                   .filter(StudySession.started_at >= since).group_by(StudySession.user_id)):
+    q = db.session.query(StudySession.user_id, func.sum(StudySession.minutes)).filter(StudySession.minutes > 0)
+    if since is not None:
+        q = q.filter(StudySession.started_at >= since)
+    for uid, m in q.group_by(StudySession.user_id):
         out[uid] = out.get(uid, 0) + int(m or 0)
     return out
 
 
 def course_minutes(batch, user_ids, now=None):
-    """{user_id: practice minutes in this batch's course}: its live lessons she attended, the measured time in its own
+    """{user_id: practice minutes in this batch's course, from its beginning}: its live lessons she attended, the measured time in its own
     rooms (partner calls, live sessions, the course's events) and its finished challenges."""
-    from .journey import _ended
-    from .models import Attendance, Challenge, ChallengeEntry, Event, PracticeRoom, Session, VoiceSession
-    from .services import PRESENT
+    from .journey import live_lessons
+    from .models import Challenge, ChallengeEntry, Event, PracticeRoom, VoiceSession
     now = now or utcnow()
     out = dict.fromkeys(user_ids, 0)
 
     def add(uid, m):
         if uid in out:
             out[uid] += m
-    for uid, start, mins in (db.session.query(Attendance.user_id, Session.starts_at, Session.duration_minutes)
-                             .join(Session, Session.id == Attendance.session_id)
-                             .filter(Attendance.status.in_(PRESENT), Session.batch_id == batch.id, Session.starts_at <= now)):
-        if _ended(start, mins or 60, now):
-            add(uid, mins or 60)
+    for uid, _, mins in live_lessons(now, batch_id=batch.id):
+        add(uid, mins)
     rooms = {r for r, in db.session.query(PracticeRoom.id).filter(PracticeRoom.batch_id == batch.id)}
     rooms |= {r for r, in db.session.query(Event.room_id).filter(
         Event.program_id == batch.program_id, Event.room_id.isnot(None),
@@ -186,9 +184,87 @@ def course_minutes(batch, user_ids, now=None):
     return {uid: int(m + 1e-6) for uid, m in out.items()}
 
 
-def castle(me=None, period="month"):
-    since = month_bounds()[0] if period == "month" else None
-    return board(castle_points(since), me=me)
+# ---------------------------------------------------------------- the lists
+PERIODS = ("month", "week", "last", "all")
+ORDERS = ("hours", "points")
+
+
+def unnamed(now=None):
+    """The students of a running paid course who have not agreed that their name, points and hours show outside it."""
+    from .honor_groups import running_batches
+    from .models import Enrollment
+    return {u for u, in db.session.query(Enrollment.user_id).filter(
+        Enrollment.status == "active", Enrollment.batch_id.in_([b.id for b in running_batches(now)] or [0]),
+        db.or_(Enrollment.show_points.is_(False), Enrollment.show_hours.is_(False)))}
+
+
+def _ranked(points, hours, by, users):
+    """[(place, user, points, minutes)] of these users, those with nothing last. The same number = the same place."""
+    def key(u):
+        two = (points.get(u.id, 0), hours.get(u.id, 0))
+        return two if by == "points" else two[::-1]
+    rows, place, last = [], 0, None
+    for i, u in enumerate(sorted(users, key=lambda u: ([-n for n in key(u)], u.full_name))):
+        if key(u)[0] != last:
+            place, last = i + 1, key(u)[0]
+        rows.append((place, u, points.get(u.id, 0), hours.get(u.id, 0)))
+    return rows
+
+
+def _members(ids=None, **only):
+    from .models import MemberProfile, Role, User
+    q = (User.query.options(db.joinedload(User.profile)).join(Role, Role.id == User.role_id).join(MemberProfile, MemberProfile.user_id == User.id)
+         .filter(Role.name == "member", User.is_active_account.is_(True)).filter_by(**only))
+    return q.filter(User.id.in_(list(ids) or [0])).all() if ids is not None else q.all()
+
+
+def standing(points, hours, me=None, by="points", limit=TOP_N, hide=()):
+    """The top of a list: {"rows": [{"place", "user" (None = she keeps her name private), "mine", "points", "hours"}],
+    "me": {"listed", "named", "points", "hours", "place", "in_top", "to_top"} or None}. hide: the ids without a name."""
+    from .honor import opted_in
+    main = points if by == "points" else hours
+    ranked = _ranked(points, hours, by, [u for u in _members({u for u, n in main.items() if n >= 1}) if opted_in(u)])
+    rows = [{"place": p, "mine": bool(me and u.id == me.id), "points": pts, "hours": mins,
+             "user": None if u.id in hide and not (me and u.id == me.id) else u}
+            for p, u, pts, mins in ranked if p <= limit]
+    mine = None
+    if me is not None:
+        place, have = next((p for p, u, _, _ in ranked if u.id == me.id), None), main.get(me.id, 0)
+        cutoff = main[ranked[limit - 1][1].id] if len(ranked) >= limit else 0
+        mine = {"listed": opted_in(me), "named": me.id not in hide, "points": points.get(me.id, 0), "hours": hours.get(me.id, 0),
+                "place": place, "in_top": bool(place and place <= limit), "to_top": max(1, cutoff - have + 1) if cutoff else 0}
+    return {"rows": rows, "me": mine}
+
+
+def _castle_numbers(period, now):
+    """({user: points}, {user: minutes}, the period's first moment or None)."""
+    from .journey import month_start, week_start
+    since = {"week": week_start(now), "month": month_start(now), "last": month_start(now, 1), "all": None}[period]
+    points, hours = castle_points(since, now), castle_minutes(since, now)
+    if period == "last":        # since the 1st of last month, without what came after it
+        this = month_start(now)
+        for whole, later in ((points, castle_points(this, now)), (hours, castle_minutes(this, now))):
+            for u, n in later.items():
+                whole[u] = max(0, whole.get(u, 0) - n)
+    return points, hours, since
+
+
+def castle(me=None, period="month", by="points", everyone=False, now=None):
+    """All the members in one list, course students included. everyone=True (the team only): also "all", every member
+    with her name, her numbers and what the others see of her ("open" | "unnamed" | "hidden")."""
+    now = now or utcnow()
+    points, hours, since = _castle_numbers(period, now)
+    hide = unnamed(now)
+    out = dict(standing(points, hours, me, by, TOP_N, hide), start=since)
+    if everyone:
+        out["all"] = _everyone(points, hours, by, _members(), hide)
+    return out
+
+
+def _everyone(points, hours, by, users, hide=()):
+    return [{"place": p if (pts if by == "points" else mins) else None, "user": u, "points": pts, "hours": mins,
+             "seen": "hidden" if not u.profile.show_on_honor else "unnamed" if u.id in hide else "open"}
+            for p, u, pts, mins in _ranked(points, hours, by, users)]
 
 
 def course_points(batch, user_ids):
@@ -211,10 +287,15 @@ def course_points(batch, user_ids):
     return out
 
 
-def course(batch, me=None):
-    """The students of one batch, by the points of this course."""
+def course(batch, me=None, by="points", everyone=False):
+    """The students of one batch, by the points or the practice hours of this course from its beginning."""
     from .courses.pulse import _students
-    return board(course_points(batch, _students(batch)), limit=COURSE_TOP, me=me)
+    ids = _students(batch)
+    points, hours = course_points(batch, ids), course_minutes(batch, ids)
+    out = standing(points, hours, me, by, COURSE_TOP)
+    if everyone:
+        out["all"] = _everyone(points, hours, by, _members(ids))
+    return out
 
 
 def batches_for(user):

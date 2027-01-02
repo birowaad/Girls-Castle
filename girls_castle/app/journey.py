@@ -6,7 +6,7 @@ title and her badges.
 To rename a title, change its text in translations/ar.json and en.json ("rank.<code>"); to move the thresholds,
 edit RANKS below. The codes are stored on each profile, so keep them stable.
 """
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func
 
@@ -91,18 +91,75 @@ def voice_added(user_id, room_id, now=None):
 
 
 # ---------------------------------------------------------------- practice time
+def _utc_midnight(day):
+    """00:00 of a platform day (Riyadh), as UTC."""
+    from .courses.tasks import LOCAL_OFFSET
+    return datetime(day.year, day.month, day.day) - LOCAL_OFFSET
+
+
 def week_start(now=None):
-    now = now or utcnow()
-    return (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    """Saturday 00:00 of this week in the platform's day, as UTC: the same week on her page, in the rankings, in the
+    castle's goal and on the weekly chart."""
+    from .courses.tasks import local_day
+    day = local_day(now or utcnow())
+    return _utc_midnight(day - timedelta(days=(day.weekday() - 5) % 7))
 
 
-def month_start(now=None):
-    now = now or utcnow()
-    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+def month_start(now=None, back=0):
+    """The 1st of this month (back=1: of the month before) 00:00 in the platform's day, as UTC."""
+    from .courses.tasks import local_day
+    day = local_day(now or utcnow()).replace(day=1)
+    for _ in range(back):
+        day = (day - timedelta(days=1)).replace(day=1)
+    return _utc_midnight(day)
 
 
 def _ended(start, minutes, now):
     return start + timedelta(minutes=minutes) <= now
+
+
+def live_lessons(now, user_id=None, batch_id=None, since=None):
+    """[(user_id, session, minutes)]: the live lessons that have ended and where she was marked present or late.
+
+    A lesson held outside the castle (Google Meet) gives its full length. A weekly-plan lesson held in the castle's own
+    room is already measured there as voice time, so it adds nothing here: the same hour is never counted twice. Only
+    when the room measured less than what counts as being present (her call failed, and the trainer marked her) is the
+    lesson completed to its full length."""
+    from .courses.partners import LIVE_OPEN_BEFORE, LIVE_PRESENT_MINUTES
+    from .models import Attendance, Lesson, PracticeRoom, Session, VoiceSession
+    from .services import PRESENT
+    q = (db.session.query(Attendance.user_id, Session).join(Session, Session.id == Attendance.session_id)
+         .filter(Attendance.status.in_(PRESENT), Session.starts_at <= now))
+    if user_id is not None:
+        q = q.filter(Attendance.user_id == user_id)
+    if batch_id is not None:
+        q = q.filter(Session.batch_id == batch_id)
+    if since is not None:
+        q = q.filter(Session.starts_at >= since)
+    rows = [(uid, s, s.duration_minutes or 60) for uid, s in q if _ended(s.starts_at, s.duration_minutes or 60, now)]
+    sessions = {s.id: s for _, s, _ in rows}
+    planned = {i for i, in db.session.query(Lesson.session_id).filter(Lesson.slot == "live",
+                                                                       Lesson.session_id.in_(list(sessions) or [0]))}
+    voice = {}
+    if planned:
+        main = db.aliased(PracticeRoom)         # the live room itself, or the one a small room was opened from
+        v = (db.session.query(VoiceSession.user_id, main.batch_id, VoiceSession.started_at, VoiceSession.seconds)
+             .join(PracticeRoom, PracticeRoom.id == VoiceSession.room_id)
+             .join(main, main.id == func.coalesce(PracticeRoom.parent_id, PracticeRoom.id))
+             .filter(main.kind == "live", main.batch_id.in_({sessions[i].batch_id for i in planned}), VoiceSession.seconds > 0))
+        if user_id is not None:
+            v = v.filter(VoiceSession.user_id == user_id)
+        for uid, batch, at, secs in v:
+            voice.setdefault((uid, batch), []).append((at, secs))
+    out = []
+    for uid, s, length in rows:
+        if s.id in planned:
+            first, last = s.starts_at - LIVE_OPEN_BEFORE, s.starts_at + timedelta(minutes=length + 30)
+            measured = sum(secs for at, secs in voice.get((uid, s.batch_id), ()) if first <= at <= last) / 60
+            length = 0 if measured >= min(LIVE_PRESENT_MINUTES, max(1, length // 2)) else length - measured
+        if length > 0:
+            out.append((uid, s, length))
+    return out
 
 
 def _outside_events(user_id, now):
@@ -131,14 +188,9 @@ MINUTE_KINDS = ("lesson", "event", "club", "room", "challenge", "study")
 def _kind_items(user_id, now):
     """(start, minutes, kind) for everything that adds to her practice time. kind is one of MINUTE_KINDS: lesson (live
     course session), event, club (Book Club discussion), room (practice with other members), challenge, study."""
-    from .models import Attendance, Event, Session, VoiceSession
-    from .services import PRESENT
-    items = []
+    from .models import Event, PracticeRoom, VoiceSession
     # A live lesson or an outside event is added once it has ended (its full length; attendance comes from the trainer).
-    for s in (Session.query.join(Attendance, Attendance.session_id == Session.id)
-              .filter(Attendance.user_id == user_id, Attendance.status.in_(PRESENT), Session.starts_at <= now)):
-        if _ended(s.starts_at, s.duration_minutes or 60, now):
-            items.append((s.starts_at, s.duration_minutes or 60, "lesson"))
+    items = [(s.starts_at, m, "lesson") for _, s, m in live_lessons(now, user_id=user_id)]
     for e in _outside_events(user_id, now):
         items.append((e.starts_at, e.duration_minutes or 45, "club" if e.book_id else "event"))
     voice = (db.session.query(VoiceSession.started_at, VoiceSession.seconds, VoiceSession.room_id)
@@ -146,6 +198,8 @@ def _kind_items(user_id, now):
     room_kind = {room_id: "club" if book_id else "event" for room_id, book_id in
                  db.session.query(Event.room_id, Event.book_id)
                  .filter(Event.room_id.in_({v.room_id for v in voice} or [0]))}
+    room_kind.update((r, "lesson") for r, in db.session.query(PracticeRoom.id).filter(      # a live lesson in the castle
+        PracticeRoom.kind == "live", PracticeRoom.id.in_({v.room_id for v in voice} or [0])))
     for started, seconds, room_id in voice:
         items.append((started, seconds / 60, room_kind.get(room_id, "room")))
     # Tower 2: every weekly / monthly challenge she finished adds its practice minutes (on the day she sent it in)

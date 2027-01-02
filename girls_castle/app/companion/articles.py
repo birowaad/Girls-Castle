@@ -151,8 +151,8 @@ ARTICLES = [
        "/guidelines"),
     _a("time_counted", "كيف يُحسب وقت تدريبي؟", "How is my practice time counted?",
        "وقتي، وقت تدريبي، ساعاتي، دقائقي، وقتي ما اتحسب، لم يحسب وقتي، يحسب الوقت، هدفي الأسبوعي، هدف أسبوعي، practice time, my hours, minutes, time not counted, weekly goal",
-       "يبدأ الحساب وحده عندما تضغطين «انضمّي بالمايكروفون» وتكون معكِ عضوة أخرى على الأقل، ويشمل وقت الاستماع. لا يُحسب إن كنتِ وحدكِ في الغرفة، ويتوقف بعد نصف ساعة متواصلة والميكروفون مغلق. وقت مدرّبة المحادثة لا يدخل فيه. تجدين المجموع والهدف الأسبوعي في «قلعتي».",
-       "Counting starts by itself when you press “Join with microphone” and at least one other member is there; listening counts too. It does not count while you are alone, and stops after half an hour with the microphone off. Time with the speaking coach is separate. Your totals and weekly goal are in My Castle.",
+       "يبدأ الحساب وحده عندما تضغطين «انضمّي بالمايكروفون» وتكون معكِ عضوة أخرى على الأقل، ويشمل وقت الاستماع. لا يُحسب إن كنتِ وحدكِ في الغرفة، ويتوقف بعد نصف ساعة متواصلة والميكروفون مغلق. وقت مدرّبة المحادثة لا يدخل فيه. تجدين وقتكِ هذا الأسبوع (من السبت) وهذا الشهر والمجموع في «قلعتي».",
+       "Counting starts by itself when you press “Join with microphone” and at least one other member is there; listening counts too. It does not count while you are alone, and stops after half an hour with the microphone off. Time with the speaking coach is separate. Your time this week (from Saturday), this month and in total is in My Castle.",
        "/my-castle/"),
     # ------------------------------------------------------------ coach, book club, community
     _a("coach", "كيف أستخدم مدرّبة المحادثة؟", "How do I use the speaking coach?",
@@ -197,9 +197,9 @@ ARTICLES = [
        "The flame at the top counts your days in a row in the castle. If you miss one or two days after a streak of 3 or more, win them back on “My streaks” within 3 days for {restore} points a day, up to 4 days a month. You can also keep a streak with a friend.",
        "/my-castle/streak"),
     _a("honor", "ما هي لوحة الشرف وترتيب النقاط؟ وكيف أخفي اسمي؟", "What are the wall of honour and the ranking? Can I hide my name?",
-       "لوحة الشرف، ترتيب، ترتيب النقاط، المتصدرات، أخفي اسمي، إخفاء اسمي، wall of honour, honor, ranking, leaderboard, hide my name",
-       "لوحة الشرف تحتفي بإنجازات العضوات، و«ترتيب النقاط» يعرض أوائل القلعة هذا الشهر وكل الوقت. إن أردتِ الخصوصية، فزر إخفاء اسمكِ في صفحة الترتيب نفسها. وطالبة الكورس لا يظهر اسمها ضمن كورسها إلا بموافقتها.",
-       "The wall of honour celebrates members' achievements, and the points ranking shows the top members this month and of all time. For privacy, hide your name on the ranking page itself. A course student's name appears in her course's group only if she agrees.",
+       "لوحة الشرف، ترتيب، ترتيب النقاط، ترتيب ساعات التدريب، الأكثر تدريبًا، الأكثر تحدثًا، المتصدرات، أخفي اسمي، إخفاء اسمي، wall of honour, honor, ranking, leaderboard, hide my name",
+       "لوحة الشرف تحتفي بإنجازات العضوات، و«ترتيب ساعات التدريب والنقاط» يعرض أوائل القلعة كلها هذا الأسبوع وهذا الشهر والشهر الماضي ومنذ البداية. إن أردتِ الخصوصية، فزر إخفاء اسمكِ في صفحة الترتيب نفسها. وطالبة الكورس المدفوع تظهر «عضوة من القلعة» بلا اسم، إلا إذا وافقت في لوحة الشرف.",
+       "The wall of honour celebrates members' achievements, and the practice hours and points ranking shows the top members of the whole castle this week, this month, last month and of all time. For privacy, hide your name on the ranking page itself. A paid-course student shows as “A castle member”, without her name, unless she agrees on the wall of honour.",
        "/my-castle/honor", "/my-castle/ranking"),
     # ------------------------------------------------------------ Telegram
     _a("telegram", "كيف أربط تلغرام لتصلني التذكيرات؟", "How do I link Telegram for reminders?",

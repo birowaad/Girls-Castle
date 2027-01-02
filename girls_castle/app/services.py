@@ -70,10 +70,9 @@ def member_stats(user):
     past = Session.query.filter(Session.batch_id.in_(batch_ids or [0]), Session.starts_at <= now).count()
     attended = attended_count(user.id)
     rate = round(attended / past * 100) if past else 0
-    week_start = now - timedelta(days=now.weekday())
-    week_start = week_start.replace(hour=0, minute=0, second=0, microsecond=0)
+    from .journey import week_start
     this_week = (Attendance.query.join(Session)
-                 .filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT), Session.starts_at >= week_start)
+                 .filter(Attendance.user_id == user.id, Attendance.status.in_(PRESENT), Session.starts_at >= week_start(now))
                  .count())
     goal = (user.profile.weekly_goal_sessions if user.profile else 2) or 2
     # the Google Meet link of upcoming lessons is shown only once her payment is confirmed (Tower 1)

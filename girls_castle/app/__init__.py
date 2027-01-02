@@ -118,6 +118,10 @@ def create_app(config_class=Config):
         name_ar = app.config.get("COMPANION_NAME_AR", "دليلة")
         name_en = app.config.get("COMPANION_NAME_EN", "Dalila")
         def fmonth(d):
+            from datetime import datetime
+            if isinstance(d, datetime):        # a moment (UTC): the month it is in on the platform's day
+                from .courses.tasks import local_day
+                d = local_day(d)
             ms = i18n.AR_MONTHS if i18n.get_locale() == "ar" else i18n.EN_MONTHS
             return f"{ms[d.month - 1]} {d.year}"
         from .honor import describe

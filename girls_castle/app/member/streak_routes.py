@@ -1,4 +1,4 @@
-"""Her streaks (app/streak.py), alone and with a friend (app/duo.py), and the castle points ranking (app/ranking.py)."""
+"""Her streaks (app/streak.py), alone and with a friend (app/duo.py), and the ranking by hours or points (app/ranking.py)."""
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
@@ -61,17 +61,19 @@ def streak_seen():
 @community_access_required
 def ranking():
     from ..honor import opted_in
-    from ..ranking import batches_for, castle, course
+    from ..ranking import ORDERS, PERIODS, batches_for, castle, course
     batches = batches_for(current_user)
     is_member = current_user.has_role("member")
     me = current_user if is_member else None
     batch = next((b for b in batches if b.id == request.args.get("batch", type=int)), None)
     if request.args.get("batch") and not batch:
         return redirect(url_for("member.ranking"))
-    period = "all" if request.args.get("period") == "all" else "month"
-    return render_template("member/ranking.html", batches=batches, batch=batch, period=period, is_member=is_member,
+    period = request.args.get("period") if request.args.get("period") in PERIODS else PERIODS[0]
+    by = request.args.get("by") if request.args.get("by") in ORDERS else ORDERS[0]
+    everyone = current_user.is_staff or bool(batch and not is_member)       # a trainer: the students of her own batch
+    return render_template("member/ranking.html", batches=batches, batch=batch, period=period, periods=PERIODS, by=by, is_member=is_member,
                            listed=opted_in(current_user), confirm=ConfirmForm(),
-                           board=course(batch, me) if batch else castle(me, period))
+                           board=course(batch, me, by, everyone) if batch else castle(me, period, by, everyone))
 
 
 # ---------------------------------------------------------------- with a friend (app/duo.py)
