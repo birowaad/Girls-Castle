@@ -126,6 +126,8 @@
 </section>
 {% endif %}
 
+{% if course_voices %}{% with reviews = course_voices, with_course = true %}{% include "partials/_course_voices.html" %}{% endwith %}{% endif %}
+
 <section class="cv-moat" aria-labelledby="cv-moat-title">
   <div class="container cv-moat-in">
     <div class="cv-moat-copy">

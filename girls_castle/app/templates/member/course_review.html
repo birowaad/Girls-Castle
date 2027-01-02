@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ t('crv.title') }}{% endblock %}
+{% macro err(k) %}{% if errors.get(k) %}<p class="cfb-err" role="alert">{{ t(errors[k]) }}</p>{% endif %}{% endmacro %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
+<section class="section"><div class="container cfb">
+  <h1>{{ t('crv.title') }}</h1>
+  <p class="lead">{{ t('crv.intro') }}</p>
+  {% if mine %}
+  <div class="panel" style="margin-bottom:22px">
+    <div class="row"><h2 style="margin:0">{{ t('crv.mine') }}</h2><span class="chip {{ 'chip-gold' if mine.status == 'pending' }}">{{ t('crv.withdrawn_state') if mine.consent_withdrawn_at else t('crv.s.' ~ mine.status) }}</span></div>
+    <blockquote class="cfa-quote" dir="auto" style="margin-top:12px">{{ mine.body }}</blockquote>
+    {% if mine.excerpt %}<p><strong>{{ t('crv.shown_text') }}</strong></p><blockquote class="cfa-quote" dir="auto">{{ mine.excerpt }}</blockquote>{% endif %}
+    <div class="row" style="justify-content:flex-start;gap:10px">
+      {% if not editing %}<a class="btn btn-outline btn-sm" href="{{ url_for('member.course_review', batch_id=batch.id, edit=1) }}#form">{{ t('crv.edit') }}</a>{% endif %}
+      {% if not mine.consent_withdrawn_at %}<form method="post" action="{{ url_for('member.course_review_withdraw', batch_id=batch.id) }}">{{ confirm.hidden_tag() }}<button class="btn btn-outline btn-sm" type="submit">{{ t('crv.withdraw') }}</button></form>{% endif %}
+    </div>
+    <p class="muted" style="margin:10px 0 0;font-size:.9rem">{{ t('crv.edit_hint') }}</p>
+  </div>
+  {% endif %}
+  {% if editing %}
+  <form class="panel" id="form" method="post" novalidate>
+    {{ confirm.hidden_tag() }}
+    <div class="cfb-q" style="border-top:0;padding-top:0"><span class="cfb-label">{{ t('crv.course') }}</span><bdi>{{ tr(batch.program, 'name') }} · {{ batch.name }}</bdi></div>
+    <div class="cfb-q"><label for="body">{{ t('crv.body') }} <span class="req">*</span></label>
+      <textarea id="body" name="body" rows="5" maxlength="{{ body_max }}" dir="auto">{{ v.body or '' if v }}</textarea>{{ err('body') }}</div>
+    <div class="cfb-q"><label for="benefit">{{ t('crv.benefit') }} <small>({{ t('cfb.optional') }})</small></label>
+      <textarea id="benefit" name="benefit" rows="2" maxlength="400" dir="auto">{{ v.benefit or '' if v }}</textarea></div>
+    <fieldset class="cfb-q"><legend>{{ t('crv.recommend') }} <span class="req">*</span></legend>
+      <div class="cfb-opts"><label><input type="radio" name="recommend" value="yes" {% if v and v.recommend %}checked{% endif %}><span>{{ t('crv.rec_yes') }}</span></label>
+        <label><input type="radio" name="recommend" value="no" {% if v and v.recommend == false %}checked{% endif %}><span>{{ t('crv.rec_no') }}</span></label></div>{{ err('recommend') }}
+      <label for="why" style="margin-top:10px;display:block">{{ t('crv.why') }}</label><textarea id="why" name="recommend_why" rows="2" maxlength="400" dir="auto">{{ v.recommend_why or '' if v }}</textarea></fieldset>
+    <div class="cfb-q"><label for="rating">{{ t('crv.rating') }} <small>({{ t('cfb.optional') }})</small></label>
+      <select id="rating" name="rating"><option value="">{{ t('crv.no_rating') }}</option>{% for n in range(5, 0, -1) %}<option value="{{ n }}" {% if v and v.rating == n %}selected{% endif %}>{{ '★' * n }}</option>{% endfor %}</select>
+      <label class="check" style="font-weight:400;margin-top:10px;display:flex;gap:8px"><input type="checkbox" name="show_rating" value="1" {% if v and v.show_rating %}checked{% endif %}><span>{{ t('crv.show_rating') }}</span></label></div>
+    <fieldset class="cfb-q"><legend>{{ t('crv.name') }} <span class="req">*</span></legend>
+      <div class="cfb-opts">{% for n in names %}<label><input type="radio" name="name_mode" value="{{ n }}" {% if v and v.name_mode == n %}checked{% endif %}><span>{{ t('crv.name.' ~ n, name=current_user.first_name) }}</span></label>{% endfor %}</div>
+      <label for="alias" style="margin-top:10px;display:block">{{ t('crv.alias') }}</label><input type="text" id="alias" name="alias" maxlength="40" dir="auto" value="{{ v.alias or '' if v }}">{{ err('name_mode') }}</fieldset>
+    {% if photo %}<div class="cfb-q"><label class="check" style="display:flex;gap:8px"><input type="checkbox" name="use_photo" value="1" {% if v and v.use_photo %}checked{% endif %}><span>{{ t('crv.photo') }}</span></label>
+      <p class="muted" style="margin:0;font-size:.9rem">{{ t('crv.photo_hint') }}</p></div>{% endif %}
+    <fieldset class="cfb-q"><legend>{{ t('crv.places') }} <span class="req">*</span></legend>
+      {% set on = ((v.places or '') if v else '').split(',') %}
+      <div class="cfb-opts">{% for p in places %}<label><input type="checkbox" name="places" value="{{ p }}" {% if p in on %}checked{% endif %}><span>{{ t('crv.place.' ~ p) }}</span></label>{% endfor %}</div>{{ err('places') }}</fieldset>
+    {# never ticked beforehand, not even when she edits: every version needs her consent again #}
+    <div class="cfb-q"><div class="cfb-opts"><label><input type="checkbox" name="consent" value="1"><span>{{ t('crv.consent') }}</span></label></div>{{ err('consent') }}
+      <p class="muted" style="margin:8px 0 0;font-size:.9rem">{{ t('crv.withdraw_hint') }}</p></div>
+    <button class="btn btn-primary" type="submit">{{ t('crv.send') }}</button>
+  </form>
+  {% endif %}
+</div></section>
+{% endblock %}

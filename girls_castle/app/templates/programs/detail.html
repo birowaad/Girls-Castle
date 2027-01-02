@@ -62,4 +62,5 @@
     <a class="btn btn-primary" href="{{ contact }}" target="_blank" rel="noopener">{{ t('programs.contact_trainer') }}</a>{% endif %}
   </aside>
 </div></section>
+{% if reviews %}{% with with_course = false %}{% include "partials/_course_voices.html" %}{% endwith %}{% endif %}
 {% endblock %}

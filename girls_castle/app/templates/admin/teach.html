@@ -21,6 +21,10 @@
     </article>
     {% else %}<p class="muted">{{ t('teach.no_programs') }}</p>{% endfor %}
   </div>
+  <div class="panel card-gold" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin-bottom:22px">
+    <div><h2 style="margin:0">{{ icon('heart') }} {{ t('cfb.title_trainer') }}</h2><p class="muted" style="margin:4px 0 0">{{ t('cfb.teach_text') }}</p></div>
+    <a class="btn btn-primary btn-sm" href="{{ url_for('admin.course_feedback') }}">{{ t('cfb.open_insights') }}</a>
+  </div>
   <div class="grid-2">
     <div class="panel"><h2>{{ icon('calendar') }} {{ t('teach.scheduled') }}</h2>
       <ul class="list">{% for ls in scheduled %}<li class="row"><span>{{ tr(ls, 'title') }} <small class="muted">· {{ tr(ls.module.program, 'name') }}</small></span><span class="chip chip-gold">{{ fdate(ls.local('publish_at'), True) }}</span></li>{% else %}<li class="muted">{{ t('teach.none_scheduled') }}</li>{% endfor %}</ul>

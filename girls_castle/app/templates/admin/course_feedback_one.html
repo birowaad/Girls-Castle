@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ t('cfb.one_title', name=row.user.first_name) }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/course-feedback.css', v=asset_v) }}">
+<section class="section"><div class="container" style="max-width:820px">
+  {% include "admin/_nav.html" %}
+  <p class="admin-crumb"><a href="{{ url_for('admin.course_feedback_answers', batch=row.batch_id) }}">{{ t('cfb.nav_answers') }}</a></p>
+  <h1>{{ t('cfb.one_title', name=row.user.full_name) }}</h1>
+  <p class="muted"><bdi>{{ tr(row.batch.program, 'name') }} · {{ row.batch.name }}</bdi> · {{ fdate(row.submitted_at) }}{% if row.attempt > 1 %} · {{ t('cfb.attempt', n=row.attempt) }}{% endif %}</p>
+  {% for name, questions in sections %}
+  <div class="panel" style="margin-bottom:18px"><h2 style="margin-top:0">{{ t('cfb.sec.' ~ name) }}</h2><dl class="cfa-dl">
+    {% for q in questions %}{% set v = data.get(q.key) %}{% if v is not none or 'when' not in q %}
+    <div><dt>{% if numbers[q.key] %}{{ numbers[q.key] }}. {% endif %}{{ t('cfb.q.' ~ q.key) }}</dt>
+      <dd{% if q.kind == 'text' %} dir="auto"{% endif %}>{% if v is none %}<span class="muted">{{ t('cfb.no_answer') }}</span>{% elif q.kind == 'one' %}{{ t('cfb.o.' ~ q.key ~ '.' ~ v) }}{% elif q.kind == 'many' %}{% for o in v %}• {{ t('cfb.o.' ~ q.key ~ '.' ~ o) }}{{ '\n' if not loop.last }}{% endfor %}{% elif q.kind == 'scale' %}<bdi dir="ltr">{{ v }} / 10</bdi>{% elif q.kind == 'parts' %}{% for o, n in v.items() %}{{ t('cfb.o.parts.' ~ o) }}: <bdi dir="ltr">{{ n }} / 5</bdi>{{ '\n' if not loop.last }}{% endfor %}{% else %}{{ v }}{% endif %}</dd></div>
+    {% endif %}{% endfor %}</dl></div>
+  {% endfor %}
+</div></section>
+{% endblock %}

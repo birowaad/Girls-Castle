@@ -140,6 +140,8 @@ def create_app(config_class=Config):
     from .admin import member_routes  # noqa: F401  (add / edit / delete a member account)
     from .admin import lead_routes  # noqa: F401  (who wants the next course, where members come from)
     from .admin import cheer_routes  # noqa: F401  (the trainer reacts to a finished task)
+    from .admin import course_feedback_routes  # noqa: F401  (end-of-course survey: numbers, answers, testimonials)
+    from .member import course_feedback_routes as _member_feedback  # noqa: F401  (the survey and her testimonial)
     from .courses import circle  # noqa: F401  (each batch's own small community)
     from .community import hall  # noqa: F401  (the castle community, for every member)
     from .admin import recording_routes  # noqa: F401  (delete a member's voice recordings)
@@ -203,7 +205,8 @@ def create_app(config_class=Config):
 
 
 # pages that show what she has finished: never shown from the browser's saved copy
-FRESH_PAGES = {"courses.course", "member.dashboard", "member.done", "courses.circle", "member.streak", "member.ranking"}
+FRESH_PAGES = {"courses.course", "member.dashboard", "member.done", "courses.circle", "member.streak", "member.ranking",
+               "member.course_feedback", "member.course_review"}
 
 
 def _stale_page(error):

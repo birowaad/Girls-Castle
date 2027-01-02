@@ -36,7 +36,8 @@ def home():
     from ..free_month import is_open as month_open, settings as month_settings
     free_until = month_settings()["until"] if not current_user.is_authenticated and month_open() else None
     pulse = None if current_user.is_authenticated else course_pulse(None)
-    return render_template("home.html", pulse=pulse, voices=voices, rating=rating, free_until=free_until, now_info=castle_now(current_user))
+    from ..feedback.reviews import public
+    return render_template("home.html", course_voices=public("home"), pulse=pulse, voices=voices, rating=rating, free_until=free_until, now_info=castle_now(current_user))
 
 
 @bp.route("/castle-now")
@@ -137,7 +138,7 @@ def guidelines():
     return render_template("guidelines.html")
 
 
-LEGAL_UPDATED = "2026-12-29"
+LEGAL_UPDATED = "2027-01-02"
 
 
 @bp.route("/privacy")
@@ -433,3 +434,17 @@ def certificate_signature(code, slot):
         abort(404)
     return Response(data, mimetype="image/png", headers={"Cache-Control": "public, max-age=3600",
                                                           "X-Content-Type-Options": "nosniff"})
+
+
+@bp.route("/course-voice/<int:review_id>/photo")
+def course_voice_photo(review_id):
+    """Her photo beside her published testimonial: only while it is public and she agreed to show this very photo."""
+    from ..models import CourseReview, UserAvatar
+    r = db.get_or_404(CourseReview, review_id)
+    row = db.session.get(UserAvatar, r.user_id)
+    if r.status != "approved" or not r.consented or not {"course", "home"} & set(r.place_list) or not r.public_photo or row is None:
+        abort(404)
+    resp = make_response(row.data)
+    resp.headers["Content-Type"] = row.mime
+    resp.headers["Cache-Control"] = "no-cache"      # gone as soon as she takes her consent back
+    return resp

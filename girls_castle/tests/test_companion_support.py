@@ -57,6 +57,7 @@ def test_every_article_is_complete_and_its_pages_open(app, client, data):
     ("عندي اقتراح للموقع", "suggest"), ("how do I add friends", "friends"), ("كيف احذف تسجيل المهمة", "rerecord"),
     ("كيف اكسب نقاط اكثر", "points"), ("في واحدة ضايقتني في الغرفة", "behaviour"), ("داير أفتح فعالية براي", "host_event"),
     ("الآيفون بيقفل الصوت لما أقفل الشاشة", "iphone"), ("How do I join a session?", "join_event"),
+    ("وين ألقى استبيان الكورس؟", "course_survey"), ("كيف أسحب رأيي في الكورس", "course_testimonial"),
 ])
 def test_members_own_words_find_the_right_article(app, text, want):
     found = articles.search(text)

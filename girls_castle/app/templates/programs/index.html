@@ -39,4 +39,5 @@
     {% else %}<p class="muted">{{ t('programs.none_level') }}</p>{% endfor %}
   </div>
 </div></section>
+{% if reviews %}{% with with_course = true %}{% include "partials/_course_voices.html" %}{% endwith %}{% endif %}
 {% endblock %}

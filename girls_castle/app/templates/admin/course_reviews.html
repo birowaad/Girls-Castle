@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import post_button with context %}
+{% block title %}{{ t('crv.nav') }}{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <h1>{{ t('crv.admin_title') }}</h1>
+  <p class="muted">{{ t('crv.admin_text' if current_user.is_staff else 'crv.trainer_text') }}</p>
+  {% with search = true %}{% include "admin/_feedback_filter.html" %}{% endwith %}
+  <nav class="filters" style="margin-bottom:16px" aria-label="{{ t('crv.nav') }}">
+    <a href="{{ url_for('admin.course_reviews', program=f.program, batch=f.batch, trainer=f.trainer) }}" {% if not status %}aria-current="true"{% endif %}>{{ t('cfb.all') }}</a>
+    {% for st in states %}<a href="{{ url_for('admin.course_reviews', status=st, program=f.program, batch=f.batch, trainer=f.trainer) }}" {% if status == st %}aria-current="true"{% endif %}>{{ t('crv.s.' ~ st) }} ({{ counts[st] }})</a>{% endfor %}
+  </nav>
+  {% for r in rows %}
+  <article class="panel" id="r{{ r.id }}" style="margin-bottom:16px">
+    <div class="row"><div><strong><bdi>{{ r.user.full_name }}</bdi></strong> <span class="muted">· <bdi>{{ tr(r.program, 'name') }} · {{ r.batch.name }}</bdi> · {{ fdate(r.updated_at) }}</span></div>
+      <span class="chip {{ 'chip-gold' if r.status == 'pending' }}">{{ t('crv.s.' ~ r.status) }}</span></div>
+    <p class="muted" style="margin:10px 0 6px"><strong>{{ t('crv.original') }}</strong></p>
+    <blockquote class="cfa-quote" dir="auto">{{ r.body }}</blockquote>
+    {% if r.benefit %}<p style="margin:0 0 6px"><strong>{{ t('crv.benefit') }}:</strong> <bdi>{{ r.benefit }}</bdi></p>{% endif %}
+    <p style="margin:0 0 6px"><strong>{{ t('crv.recommend') }}</strong> {{ t('crv.rec_yes' if r.recommend else 'crv.rec_no') }}{% if r.recommend_why %} · <bdi>{{ r.recommend_why }}</bdi>{% endif %}{% if r.rating %} · <span style="color:var(--gold)">{{ '★' * r.rating }}</span>{% endif %}</p>
+    {% if r.excerpt %}<p class="muted" style="margin:10px 0 6px"><strong>{{ t('crv.excerpt') }}</strong></p><blockquote class="cfa-quote" dir="auto">{{ r.excerpt }}</blockquote>{% endif %}
+    <ul class="list" style="margin:0 0 12px">
+      <li>{% if r.consented %}✓ {{ t('crv.consent_ok', date=fdate(r.consent_at)) }}: {% for p in r.place_list %}{{ t('crv.place.' ~ p) }}{{ '، ' if lang == 'ar' and not loop.last else ', ' if not loop.last }}{% endfor %}{% else %}✗ {{ t('crv.no_consent') }}{% endif %}</li>
+      <li>{{ '✓ ' ~ t('crv.checked') if checked[r.id] else '✗ ' ~ t('crv.not_checked') }}</li>
+      <li>{{ t('crv.appears_as') }}: <bdi>{{ r.public_name or t('crv.no_name') }}</bdi>، {{ t('crv.photo_yes' if r.public_photo else 'crv.photo_no') }}</li></ul>
+    {% if current_user.is_staff %}
+    <div class="chips">{% for a, st in [('approve', 'approved'), ('reject', 'rejected'), ('hide', 'hidden'), ('archive', 'archived')] if r.status != st and (a != 'approve' or (r.consented and checked[r.id])) %}
+      {{ post_button(url_for('admin.course_review_decide', review_id=r.id, action=a, status=status), t('crv.do.' ~ a), 'btn btn-sm ' ~ ('btn-primary' if a == 'approve' else 'btn-outline')) }}{% endfor %}</div>
+    <details style="margin-top:12px"><summary>{{ t('crv.excerpt_edit') }}</summary><p class="muted">{{ t('crv.excerpt_hint') }}</p>
+      <form class="form" method="post" action="{{ url_for('admin.course_review_excerpt', review_id=r.id, status=status) }}">{{ confirm.hidden_tag() }}
+        <div class="field"><label for="x{{ r.id }}">{{ t('crv.excerpt') }}</label><textarea id="x{{ r.id }}" name="excerpt" rows="4" maxlength="{{ body_max }}" dir="auto">{{ r.public_text }}</textarea></div>
+        <div class="field"><label for="w{{ r.id }}">{{ t('crv.excerpt_why') }}</label><input id="w{{ r.id }}" name="note" maxlength="300" required dir="auto"></div>
+        <button class="btn btn-primary btn-sm" type="submit">{{ t('common.save') }}</button></form></details>
+    {% endif %}
+    <details style="margin-top:8px"><summary>{{ t('crv.log') }}</summary><ul class="list">{% for x in r.log %}<li><small>{{ fdate(x.created_at, True) }} · {{ t('crv.a.' ~ x.action) }} · {{ x.actor.full_name if x.actor else '—' }}{% if x.action == 'edited' %}<br>{{ x.note }}<br>{{ t('crv.was') }}: <bdi>{{ x.before }}</bdi><br>{{ t('crv.now') }}: <bdi>{{ x.after }}</bdi>{% endif %}</small></li>{% endfor %}</ul></details>
+  </article>
+  {% else %}<p class="muted">{{ t('crv.none') }}</p>{% endfor %}
+</div></section>
+{% endblock %}

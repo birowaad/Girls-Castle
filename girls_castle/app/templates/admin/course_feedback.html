@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% set heading = t('cfb.title_admin' if current_user.is_staff else 'cfb.title_trainer') %}
+{% block title %}{{ heading }}{% endblock %}
+{% macro signed(v) %}{% if v is none %}—{% else %}<bdi dir="ltr">{{ '%+g' % v }}</bdi>{% endif %}{% endmacro %}
+{% macro dash(v, suffix='') %}{{ '—' if v is none else v ~ suffix }}{% endmacro %}
+{% macro bars(items, prefix) %}<ul class="cfa-bars">{% for o in items %}<li class="{{ 'is-zero' if not o.n }}"><div><span>{{ t(prefix ~ o.key) }}</span><b>{{ o.pct }}% <small class="muted">({{ o.n }})</small></b></div><div class="bar" aria-hidden="true"><span style="width:{{ o.pct }}%"></span></div></li>{% endfor %}</ul>{% endmacro %}
+{% macro quotes(rows, label='') %}{% for r, text in rows %}<blockquote class="cfa-quote" dir="auto">{{ text }}<small dir="{{ text_dir }}">{{ label }}<bdi>{{ tr(r.batch.program, 'name') }} · {{ r.batch.name }}</bdi> · <a href="{{ url_for('admin.course_feedback_one', feedback_id=r.id) }}">{{ t('cfb.open_answer') }}</a></small></blockquote>{% endfor %}{% endmacro %}
+{% block content %}
+<section class="section"><div class="container">
+  {% include "admin/_nav.html" %}
+  <h1>{{ heading }}</h1>
+  <p class="muted">{{ t('cfb.scope_admin' if current_user.is_staff else 'cfb.scope_trainer') }}</p>
+  {% include "admin/_feedback_filter.html" %}
+  {% if current_user.is_staff %}<p class="row" style="justify-content:flex-start;gap:10px">
+    {% for k, label in [('xlsx', 'cfb.excel'), ('pdf', 'cfb.pdf')] %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_feedback_report', fmt=k, program=f.program, batch=f.batch, trainer=f.trainer) }}">{{ t(label) }}</a>{% endfor %}</p>{% endif %}
+
+  <div class="cfa-cards">
+    <div class="panel"><div class="stat">{{ s.n }}</div><p>{{ t('cfb.s_answers') }}</p><small class="muted">{{ t('cfb.x_of_answers', n=s.n, total=s.eligible) }}</small></div>
+    <div class="panel"><div class="stat">{{ dash(s.rate, '%') }}</div><p>{{ t('cfb.s_rate') }}</p></div>
+    <div class="panel"><div class="stat">{{ signed(s.change) }}</div><p>{{ t('cfb.s_change') }}</p>{% if s.pairs %}<small class="muted">{{ t('cfb.from_to', before=s.before, after=s.after) }}</small>{% endif %}</div>
+    <div class="panel"><div class="stat">{{ signed(s.nps.score) }}</div><p>{{ t('cfb.s_nps') }}</p></div>
+    <div class="panel"><div class="stat">{{ s.unsolved }}</div><p>{{ t('cfb.s_unsolved') }}</p></div>
+  </div>
+  {% if not s.n %}<p class="panel">{{ t('cfb.none_yet') }}</p>{% elif s.n < cfg.min_answers %}<p class="flash flash-info">{{ t('cfb.small_n', n=s.n) }}</p>{% endif %}
+
+  {% if s.n %}
+  <div class="panel" id="alerts" style="margin-bottom:22px"><h2 style="margin-top:0">{{ t('cfb.alerts') }}</h2>
+    {% set ns = namespace(any=false) %}
+    <ul class="cfa-alerts">{% for x in per %}{% for a in x.alerts %}{% set ns.any = true %}
+      <li><strong><bdi>{{ tr(x.batch.program, 'name') }} · {{ x.batch.name }}</bdi></strong><br>{{ t('cfb.al.' ~ a.kind, name=t(('cfb.o.parts.' if a.kind == 'part' else 'cfb.o.hard.') ~ a.key).rstrip('.') if a.key else '', value=a.value, limit=a.limit) }} <small class="muted">· {{ t('cfb.built_on', n=a.n) }}</small></li>{% endfor %}{% endfor %}</ul>
+    {% if not ns.any %}<p class="muted" style="margin:0">{{ t('cfb.no_alerts') }}</p>{% endif %}
+  </div>
+  <div class="grid-2">
+    <div class="panel"><h2 style="margin-top:0">{{ t('cfb.s_change') }}</h2>
+      <ul class="cfa-bars">{% for label, v in [('cfb.s_before', s.before), ('cfb.s_after', s.after)] %}<li><div><span>{{ t(label) }}</span><b><bdi dir="ltr">{{ dash(v) }} / 10</bdi></b></div><div class="bar" aria-hidden="true"><span style="width:{{ (v or 0) * 10 }}%"></span></div></li>{% endfor %}</ul>
+      <p class="muted">{{ t('cfb.pairs_line', n=s.pairs, up=s.improved, same=s.same, less=s.less) }}</p></div>
+    <div class="panel"><h2 style="margin-top:0">{{ t('cfb.s_nps') }}</h2>
+      {% set split = [('cfa-up', 'cfb.nps_up', s.nps.promoters), ('cfa-mid', 'cfb.nps_mid', s.nps.passives), ('cfa-down', 'cfb.nps_down', s.nps.detractors)] %}
+      <div class="cfa-split" aria-hidden="true">{% for c, label, n in split if n %}<span class="{{ c }}" style="flex:{{ n }}" title="{{ t(label) }}: {{ n }}"></span>{% endfor %}</div>
+      <ul class="cfa-key">{% for c, label, n in split %}<li><i class="{{ c }}" aria-hidden="true"></i>{{ t(label) }}: <b>{{ n }}</b></li>{% endfor %}</ul>
+      <p class="muted">{{ t('cfb.nps_how', n=s.nps.n) }}</p></div>
+    <div class="panel"><h2 style="margin-top:0">{{ t('cfb.parts_title') }}</h2><p class="muted">{{ t('cfb.parts_sub') }}</p>
+      <ul class="cfa-bars">{% for p in s.best_parts %}<li><div><span>{{ t('cfb.o.parts.' ~ p.key) }}</span><b>{{ p.avg }} <small class="muted">({{ p.n }})</small></b></div><div class="bar" aria-hidden="true"><span style="width:{{ p.avg * 20 }}%"></span></div></li>{% endfor %}</ul></div>
+    {% for key in ['hard', 'help', 'gains', 'needs', 'goal', 'experience'] %}
+    <div class="panel"><h2 style="margin-top:0">{{ t('cfb.' ~ key ~ '_title') }}</h2>{% if key in ('hard', 'gains', 'needs') %}<p class="muted">{{ t('cfb.of_answers', n=s.n) }}</p>{% endif %}{{ bars(s[key], 'cfb.o.' ~ key ~ '.') }}</div>
+    {% endfor %}
+    {% for key, label in [('best', 'cfb.texts_best'), ('change', 'cfb.texts_change'), ('help_text', 'cfb.texts_help')] %}
+    <div class="panel"><h2 style="margin-top:0">{{ t(label) }}</h2><p class="muted">{{ t('cfb.latest') }}</p>{{ quotes(texts[key]) or '' }}{% if not texts[key] %}<p class="muted">{{ t('cfb.none') }}</p>{% endif %}</div>{% endfor %}
+    <div class="panel"><h2 style="margin-top:0">{{ t('cfb.texts_other') }}</h2>{{ quotes(texts.hard_other) }}{{ quotes(texts.needs_other) }}{{ quotes(texts.more) }}{% if not (texts.hard_other or texts.needs_other or texts.more) %}<p class="muted">{{ t('cfb.none') }}</p>{% endif %}</div>
+  </div>
+  {% endif %}
+
+  <div class="panel" style="margin-top:22px"><div class="row"><h2 style="margin:0">{{ t('cfb.reviews_box') }}</h2><a class="btn btn-outline btn-sm" href="{{ url_for('admin.course_reviews', program=f.program, batch=f.batch, trainer=f.trainer) }}">{{ t('cfb.reviews_open') }}</a></div>
+    <p class="chips" style="margin:10px 0 0">{% for st in ['pending', 'approved', 'rejected', 'hidden', 'archived'] %}<span class="chip {{ 'chip-gold' if st == 'pending' and review_states.get(st) }}">{{ t('crv.s.' ~ st) }}: {{ review_states.get(st, 0) }}</span> {% endfor %}</p></div>
+
+  {% if per %}
+  <div class="panel" style="margin-top:22px"><h2 style="margin-top:0">{{ t('cfb.compare') }}</h2><div class="cfa-table" tabindex="0"><table>
+    <thead><tr><th>{{ t('cfb.batch') }}</th><th>{{ t('cfb.trainer') }}</th><th>{{ t('cfb.s_answers') }}</th><th>{{ t('cfb.s_rate') }}</th><th>{{ t('cfb.s_change') }}</th><th>{{ t('cfb.s_nps') }}</th>{% for p in per[0].s.parts %}<th>{{ t('cfb.o.parts.' ~ p.key) }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for x in per %}<tr><th scope="row"><a href="{{ url_for('admin.course_feedback', batch=x.batch.id) }}"><bdi>{{ tr(x.batch.program, 'name') }} · {{ x.batch.name }}</bdi></a></th><td>{{ x.batch.instructor.display_name if x.batch.instructor else '—' }}</td>
+      <td>{{ t('cfb.x_of', n=x.s.n, total=x.s.eligible) }}</td><td>{{ dash(x.s.rate, '%') }}</td><td>{{ signed(x.s.change) }}</td><td>{{ signed(x.s.nps.score) }}</td>{% for p in x.s.parts %}<td>{{ dash(p.avg) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+  {% endif %}
+
+  {% if current_user.is_staff %}
+  <details class="panel" style="margin-top:22px"><summary><strong>{{ t('cfb.limits') }}</strong></summary>
+    <form class="form" method="post" action="{{ url_for('admin.course_feedback_settings') }}" style="margin-top:14px">{{ confirm.hidden_tag() }}
+      {% for k, (default, lo, hi) in limits.items() %}<div class="field"><label for="l-{{ k }}">{{ t('cfb.l.' ~ k) }}</label><input id="l-{{ k }}" name="{{ k }}" type="number" min="{{ lo }}" max="{{ hi }}" step="{{ '0.1' if k == 'part_low' else '1' }}" value="{{ cfg[k] }}"></div>{% endfor %}
+      <button class="btn btn-primary" type="submit">{{ t('common.save') }}</button></form></details>
+  {% endif %}
+</div></section>
+{% endblock %}
