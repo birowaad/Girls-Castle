@@ -495,7 +495,7 @@ def test_week_survey_about_the_platform_is_apart_from_the_end_one(app, client, e
     assert "notif.cfb_week" in keys(ended["member"]) and "notif.cfb_invite" not in keys(ended["member"])
     assert as_(client, "member2@t.dev").get(mine).status_code == 404
     as_(client, "member@t.dev")
-    assert f'btn-sm" href="{mine}"' in client.get("/my-castle/").text and client.get(ended["url"]).status_code == 403     # the end one stays closed
+    assert f'hm-survey" href="{mine}"' in client.get("/my-castle/").text and client.get(ended["url"]).status_code == 403     # the end one stays closed
     page = client.get(mine).text
     assert set(re.findall(r'data-q[^>]*', page)) and not re.search(r'id="q-(?!w_)', page)
     assert client.post(mine + "/draft", data=week(w_like="كل شي")).status_code == 200 and "كل شي" in client.get(mine).text
@@ -504,7 +504,7 @@ def test_week_survey_about_the_platform_is_apart_from_the_end_one(app, client, e
     r = client.post(mine, data=week(w_contact="yes", **{"w_ease.rooms": "0", "w_ease.tasks": "2"}))
     assert r.status_code == 302 and client.get(r.location).status_code == 200
     client.post(mine, data=week())
-    assert CourseFeedback.query.filter_by(form="week", status="submitted").count() == 1 and f'btn-sm" href="{mine}"' not in client.get("/my-castle/").text
+    assert CourseFeedback.query.filter_by(form="week", status="submitted").count() == 1 and f'hm-survey" href="{mine}"' not in client.get("/my-castle/").text
     assert client.post(ended["review"], data=REVIEW).status_code == 302                         # her own testimonial, if she likes
     assert client.get("/admin/course-feedback/platform").status_code == 403
     # results: her trainer and the admins, apart from the end-of-course numbers
@@ -539,6 +539,12 @@ def test_approved_ones_show_to_members_and_on_the_card_of_a_course_with_an_open_
                          end_date=date.today() + timedelta(days=45), capacity=9, status="open", instructor=b.instructor))
     db.session.commit()
     assert "cvo-quote" in client.get("/programs/").text
+    home = client.get("/my-castle/").text
+    assert home.index("hm-voices") < home.index("hm-cols")                                      # as soon as she comes in
+    r.recommend = False                                                                         # only those who recommend it
+    db.session.commit()
+    assert REVIEW["body"] not in client.get("/my-castle/").text
+    r.recommend = True
     r.status = "pending"
     db.session.commit()
     assert REVIEW["body"] not in client.get("/my-castle/").text + client.get("/programs/").text

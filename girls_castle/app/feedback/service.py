@@ -93,8 +93,8 @@ def week_missing(batch):
 
 
 def open_week(batch, reason, admin_id):
-    """Open the week survey for every student it is not open for. Returns how many. The card is on their home pages at
-    once; the notification and the Telegram message come from invite_finished within the hour."""
+    """Open the week survey for every student it is not open for. Returns how many. The line in their course
+    card is there at once; the notification and the Telegram message come from invite_finished within the hour."""
     ids = sorted(week_missing(batch))
     for uid in ids:
         db.session.add(CourseFeedbackGrant(user_id=uid, batch_id=batch.id, kind="week", reason=reason, granted_by_id=admin_id))

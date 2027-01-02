@@ -19,6 +19,10 @@
     {% if day.late_n %}<a class="hm-late" href="{{ url }}#today">{{ t('hm.late', n=day.late_n) }}</a>{% endif %}
   </div>
   {% endif %}
+  {# her survey opens from inside her course card, nowhere else on this page (Abeer, 2027-01-02) #}
+  {% for waiting_for, ep, key in [(week_for, 'member.week_survey', 'week'), (feedback_for, 'member.course_feedback', 'end')] if c.batch in waiting_for %}
+  <a class="hm-survey" href="{{ url_for(ep, batch_id=c.batch.id) }}"><span><b>{{ t('cfb.week_card' if key == 'week' else 'cfb.card_title') }}</b><small>{{ t('cfb.week_card_text' if key == 'week' else 'cfb.card_text') }}</small></span><em>{{ t('cfb.start') }}</em></a>
+  {% endfor %}
   <a class="btn btn-gold-solid" href="{{ url }}">{{ t('hm.open_course') }}</a>
   {% if first %}{% include "partials/_level_card.html" %}{% endif %}
 </section>
