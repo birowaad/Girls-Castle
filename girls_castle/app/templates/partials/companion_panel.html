@@ -1,6 +1,9 @@
 {# The companion's chat panel: used in the pop-up on every page and on the full /companion/ page. #}
 {% set cl = {'you': t('companion.you'), 'thinking': t('companion.thinking', name=companion_name), 'error': t('companion.error'),
-             'listen': t('a11y.read_aloud'), 'name': companion_name, 'replied': t('companion.replied', name=companion_name)} %}
+             'listen': t('a11y.read_aloud'), 'name': companion_name, 'replied': t('companion.replied', name=companion_name),
+             'team': t('support.to_team')} %}
+{% set who = '-pop' if popup else '' %}
+{% set visitor_link = none if current_user.is_authenticated else trainer_contact_link() %}
 <section class="cmp-panel" aria-labelledby="cmp-title" data-companion data-ask="{{ url_for('companion.ask') }}" data-l='{{ cl|tojson }}'>
   <div class="cmp-head">
     <span class="cmp-avatar" aria-hidden="true"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="24" r="23" fill="#FBE4E1" stroke="#C89858" stroke-width="2"/><path d="M14 40c1-7 5-11 10-11s9 4 10 11" fill="#800008"/><circle cx="24" cy="20" r="7" fill="#f3cdb8"/><path d="M16 21c0-7 4-11 8-11s8 4 8 11c-1-4-4-6-8-6s-7 2-8 6z" fill="#3a1418"/><path d="M19 8l2 3 3-4 3 4 2-3 1 5H18z" fill="#C89858"/></svg></span>
@@ -13,8 +16,8 @@
     <div class="cmp-msg cmp-them" dir="auto"><strong class="sr-only">{{ companion_name }}: </strong><span style="white-space:pre-line">{{ answer }}</span>
       {% if links %}<span class="cmp-links">{% for l in links %}<a href="{{ l.url }}">{{ l.label }}</a>{% endfor %}</span>{% endif %}</div>{% endif %}
   </div>
-  <div class="cmp-suggest" data-cmp-suggest>
-    {% for k in ['level', 'join', 'founding', 'courses'] %}<button type="button" class="chip" data-cmp-q="{{ t('companion.q.' ~ k) }}">{{ t('companion.q.' ~ k) }}</button>{% endfor %}
+  <div class="cmp-suggest" data-cmp-suggest role="group" aria-label="{{ t('companion.ready') }}">
+    {% for q in ready_questions() %}<button type="button" class="chip" data-cmp-q>{{ q }}</button>{% endfor %}
   </div>
   <form class="cmp-form" method="post" action="{{ url_for('companion.ask') }}" data-cmp-form>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -25,4 +28,16 @@
     </div>
     <p class="cmp-note muted">{{ t('companion.note') }}</p>
   </form>
+  {% if current_user.is_authenticated %}
+  <form class="cmp-form cmp-team" method="post" action="{{ url_for('companion.to_team') }}" data-cmp-team{% if solved is not defined or solved %} hidden{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="cmp-t{{ who }}">{{ t('support.form_label') }}</label>
+    <textarea id="cmp-t{{ who }}" name="text" rows="3" maxlength="1000" required dir="auto" data-cmp-team-text>{{ question or '' }}</textarea>
+    <div class="cmp-row"><button class="btn btn-primary btn-sm" type="submit">{{ t('support.form_send') }}</button>
+      <button class="btn-ghost" type="button" data-cmp-team-close>{{ t('support.cancel') }}</button></div>
+  </form>
+  <button type="button" class="btn-ghost cmp-to-team" data-cmp-team-open>{{ t('support.to_team') }}</button>
+  {% elif visitor_link %}
+  <a class="btn-ghost cmp-to-team" data-cmp-visitor href="{{ visitor_link }}" target="_blank" rel="noopener">{{ t('support.visitor') }}</a>
+  {% endif %}
 </section>

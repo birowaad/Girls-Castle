@@ -1,7 +1,7 @@
 """end-of-course feedback and testimonials
 
 Revision ID: b6e1f4a9c3d7
-Revises: d4a8e1c7f2b5
+Revises: f2c7a9e4b6d1
 Create Date: 2027-01-02 13:13:44.699460
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'b6e1f4a9c3d7'
-down_revision = 'd4a8e1c7f2b5'
+down_revision = 'f2c7a9e4b6d1'
 branch_labels = None
 depends_on = None
 

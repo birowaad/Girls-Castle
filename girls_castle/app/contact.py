@@ -99,6 +99,7 @@ def tested_level(user):
 
 def register(app):
     app.jinja_env.globals["teacher_link"] = teacher_link
+    app.jinja_env.globals["trainer_contact_link"] = trainer_contact_url
 
 
 def save(raw):
